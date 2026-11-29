@@ -22,12 +22,6 @@
       "piles": ["deck", "discard"]
     },
     {
-      "id": "actions-area",
-      "cell": { "row": 1, "col": 2 },
-      "piles": [],
-      "widget": "actions"
-    },
-    {
       "id": "p1-melds",
       "label": "P1 Melds",
       "cell": { "row": 2, "col": 2 },

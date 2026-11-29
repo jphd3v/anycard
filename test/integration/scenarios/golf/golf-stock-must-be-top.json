@@ -12,7 +12,7 @@
       "fromPileId": "deck",
       "toPileId": "P2-draw",
       "cardId": 51,
-      "expectedError": "You must draw the top stock card."
+      "expectedError": "Take the top card of the stock."
     }
   ]
 }

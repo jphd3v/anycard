@@ -22,12 +22,6 @@
       "label": "Table"
     },
     {
-      "id": "actions-zone",
-      "cell": { "row": 1, "col": 3 },
-      "piles": [],
-      "widget": "actions"
-    },
-    {
       "id": "P1-hand-zone",
       "cell": { "row": 2, "col": 0, "colspan": 4 },
       "piles": ["P1-hand"],

@@ -1,3 +1,4 @@
+import { outcomeNames, outcomeOfWinnerName } from "../../shared/outcome.js";
 import type {
   GameEvent,
   GameLogEntry,
@@ -6,18 +7,30 @@ import type {
 } from "../../shared/schemas.js";
 import { GameLogEntrySchema } from "../../shared/schemas.js";
 import type { GamePlugin } from "./rules/interface.js";
-import { applyEvent } from "./state.js";
+import { applyEvent } from "./event-application.js";
 import { formatCard } from "./util/card-notation.js";
 import { isPileVisibleToPlayer } from "./visibility.js";
+import {
+  isPhrase,
+  phrase,
+  seatText,
+  withSeatRefs,
+  type Phrase,
+  type Text,
+} from "../../shared/phrase.js";
 
-function getPlayerLabel(state: GameState, playerId: string | null): string {
-  if (!playerId) return "System";
-  const player = state.players.find((entry) => entry.id === playerId);
-  return player?.name && player.name.trim().length > 0 ? player.name : playerId;
+function getPlayerLabel(state: GameState, playerId: string | null): Text {
+  if (!playerId) return phrase("The game");
+  if (state.players.some((entry) => entry.id === playerId)) {
+    return seatText(playerId);
+  }
+  // A winner that is no seat, such as a team or a tie, in the game's words.
+  return phrase(playerId);
 }
 
-function getPileLabel(state: GameState, pileId: string): string {
+function getPileLabel(state: GameState, pileId: string): Text {
   const overrideLabel = state.pileProperties?.[pileId]?.label;
+  if (isPhrase(overrideLabel)) return overrideLabel;
   if (typeof overrideLabel === "string" && overrideLabel.trim().length > 0) {
     return overrideLabel;
   }
@@ -36,8 +49,7 @@ function describeCardBatch(state: GameState, cardIds: number[]): string {
   if (labels.length <= 4) {
     return labels.join(", ");
   }
-  const preview = labels.slice(0, 3).join(", ");
-  return `${preview}, +${labels.length - 3} more`;
+  return `${labels.slice(0, 3).join(", ")}, +${labels.length - 3}`;
 }
 
 function isPileVisibleToViewer(
@@ -51,6 +63,12 @@ function isPileVisibleToViewer(
   return isPileVisibleToPlayer(pile, viewerId);
 }
 
+/**
+ * A log entry names the cards if the viewer saw them at either end: a card
+ * that left the viewer's own hand face-down is still known to them. Animation
+ * events (viewer-projection.ts) redact by destination only, because they show
+ * the card as it lands.
+ */
 function canViewerSeeMovedCards(
   state: GameState,
   event: Extract<GameEvent, { type: "move-cards" }>,
@@ -82,58 +100,64 @@ function readNumberField(value: unknown, key: string): number | null {
   return candidate;
 }
 
-function readStringField(value: unknown, key: string): string | null {
+function readTextField(value: unknown, key: string): Text | null {
   if (!value || typeof value !== "object") return null;
   const candidate = (value as Record<string, unknown>)[key];
+  if (isPhrase(candidate)) return candidate;
   if (typeof candidate !== "string") return null;
   const trimmed = candidate.trim();
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function readRecapEntries(value: unknown): string[] {
+function readRecapEntries(value: unknown): Text[] {
   if (!value || typeof value !== "object") return [];
   const recap = (value as Record<string, unknown>).recap;
   if (!Array.isArray(recap)) return [];
-  return recap
-    .filter((entry): entry is string => typeof entry === "string")
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+  return recap.flatMap((entry): Text[] => {
+    if (isPhrase(entry)) return [entry];
+    if (typeof entry !== "string") return [];
+    const trimmed = entry.trim();
+    return trimmed.length > 0 ? [trimmed] : [];
+  });
 }
 
-function detectRoundMessages(previous: unknown, next: unknown): string[] {
-  const markers: Array<{ key: string; label: string }> = [
-    { key: "dealNumber", label: "Deal" },
-    { key: "roundNumber", label: "Round" },
-    { key: "handNumber", label: "Hand" },
+const sameText = (a: Text | undefined, b: Text | undefined) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+function detectRoundMessages(previous: unknown, next: unknown): Text[] {
+  const markers: Array<{ key: string; started: Phrase }> = [
+    { key: "dealNumber", started: phrase("Deal {n} started.") },
+    { key: "roundNumber", started: phrase("Round {n} started.") },
+    { key: "handNumber", started: phrase("Hand {n} started.") },
   ];
-  const out: string[] = [];
+  const out: Text[] = [];
 
   for (const marker of markers) {
     const previousValue = readNumberField(previous, marker.key);
     const nextValue = readNumberField(next, marker.key);
     if (nextValue == null) continue;
     if (previousValue == null || previousValue !== nextValue) {
-      out.push(`${marker.label} ${nextValue} started.`);
+      out.push({ ...marker.started, params: { n: nextValue } });
     }
   }
 
-  const previousResult = readStringField(previous, "result");
-  const nextResult = readStringField(next, "result");
-  if (nextResult && nextResult !== previousResult) {
+  const previousResult = readTextField(previous, "result");
+  const nextResult = readTextField(next, "result");
+  if (nextResult && !sameText(nextResult, previousResult ?? undefined)) {
     out.push(nextResult);
   }
 
   return out;
 }
 
-function detectRecapMessages(previous: unknown, next: unknown): string[] {
+function detectRecapMessages(previous: unknown, next: unknown): Text[] {
   const previousRecap = readRecapEntries(previous);
   const nextRecap = readRecapEntries(next);
   if (nextRecap.length === 0) return [];
   if (nextRecap.length <= previousRecap.length) return [];
 
-  const hasPrefix = previousRecap.every(
-    (entry, index) => nextRecap[index] === entry
+  const hasPrefix = previousRecap.every((entry, index) =>
+    sameText(nextRecap[index], entry)
   );
   if (!hasPrefix) {
     return [nextRecap[nextRecap.length - 1]];
@@ -141,8 +165,9 @@ function detectRecapMessages(previous: unknown, next: unknown): string[] {
   return nextRecap.slice(previousRecap.length);
 }
 
-function resolveActionIntentLabel(state: GameState, actionId: string): string {
+function resolveActionIntentLabel(state: GameState, actionId: string): Text {
   const actionCell = state.actions?.cells?.find((cell) => cell.id === actionId);
+  if (isPhrase(actionCell?.label)) return actionCell.label;
   const label =
     typeof actionCell?.label === "string" ? actionCell.label.trim() : "";
   if (label.length > 0) return label;
@@ -180,7 +205,8 @@ function buildGenericGameLog(
     timestamp?: string;
     intentTimestampMs: number | null;
     imported: boolean;
-    message: string;
+    message: Text;
+    actionId?: string;
     hasExplicitActionEntry: boolean;
     hasSeenNonAnnounceEvent: boolean;
   } | null = null;
@@ -191,7 +217,9 @@ function buildGenericGameLog(
   addEntry({
     turnNumber: 0,
     kind: "setup",
-    message: `Game started: ${initialState.gameName}.`,
+    message: phrase("Game started: {game}.", {
+      game: phrase(initialState.gameName),
+    }),
     timestamp: setupTimestamp,
     imported: setupImported,
   });
@@ -200,7 +228,9 @@ function buildGenericGameLog(
     addEntry({
       turnNumber: currentTurn,
       kind: "turn",
-      message: `Turn started: ${getPlayerLabel(state, currentPlayer)}.`,
+      message: phrase("{player}'s turn.", {
+        player: getPlayerLabel(state, currentPlayer),
+      }),
       actorId: currentPlayer,
       eventType: "set-current-player",
       timestamp: setupTimestamp,
@@ -232,7 +262,7 @@ function buildGenericGameLog(
       : null;
     const message = matchingIntent
       ? resolveActionIntentLabel(state, matchingIntent.action)
-      : "Action executed.";
+      : phrase("Action done.");
     const imported = hasMatchingIntent
       ? nextActionIntentIndex <= Math.max(0, importedExecutedIntentCount)
       : isImportedEvent;
@@ -246,6 +276,7 @@ function buildGenericGameLog(
         : null,
       imported,
       message,
+      ...(matchingIntent ? { actionId: matchingIntent.action } : {}),
       hasExplicitActionEntry: false,
       hasSeenNonAnnounceEvent: false,
     };
@@ -262,6 +293,9 @@ function buildGenericGameLog(
         eventType: "action-intent",
         timestamp: currentActionGroup.timestamp,
         imported: currentActionGroup.imported,
+        ...(currentActionGroup.actionId
+          ? { actionId: currentActionGroup.actionId }
+          : {}),
       });
     }
     currentActionGroup = null;
@@ -315,24 +349,33 @@ function buildGenericGameLog(
         const actorId = event.playerId ?? currentPlayer;
         const actor =
           event.executorRole === "system"
-            ? "System"
+            ? phrase("The game")
             : getPlayerLabel(state, actorId);
         const fromPile = getPileLabel(state, event.fromPileId);
         const toPile = getPileLabel(state, event.toPileId);
         const cardSummary = describeCardBatch(state, event.cardIds);
         const cardsVisible = canViewerSeeMovedCards(state, event, viewerId);
-        let message: string;
-        if (cardsVisible) {
-          message =
-            event.cardIds.length === 1
-              ? `${actor} moved ${cardSummary} from ${fromPile} to ${toPile}.`
-              : `${actor} moved ${event.cardIds.length} cards from ${fromPile} to ${toPile} (${cardSummary}).`;
-        } else {
-          message =
-            event.cardIds.length === 1
-              ? `${actor} moved a hidden card from ${fromPile} to ${toPile}.`
-              : `${actor} moved ${event.cardIds.length} hidden cards from ${fromPile} to ${toPile}.`;
-        }
+        const n = event.cardIds.length;
+        const params = {
+          actor,
+          from: fromPile,
+          to: toPile,
+          cards: cardSummary,
+          n,
+        };
+        const message = cardsVisible
+          ? n === 1
+            ? phrase("{actor} moved {cards} from {from} to {to}.", params)
+            : phrase(
+                "{actor} moved {n} cards from {from} to {to} ({cards}).",
+                params
+              )
+          : n === 1
+            ? phrase("{actor} moved a hidden card from {from} to {to}.", params)
+            : phrase(
+                "{actor} moved {n} hidden cards from {from} to {to}.",
+                params
+              );
         addEntry({
           turnNumber: currentTurn,
           kind: "move",
@@ -341,6 +384,12 @@ function buildGenericGameLog(
           eventType: event.type,
           timestamp: eventTimestamp,
           imported: isImported,
+          move: {
+            from: event.fromPileId,
+            to: event.toPileId,
+            count: n,
+            ...(cardsVisible ? { cards: cardSummary } : {}),
+          },
         });
         break;
       }
@@ -384,7 +433,7 @@ function buildGenericGameLog(
           addEntry({
             turnNumber: currentTurn,
             kind: "round",
-            message,
+            message: withSeatRefs(message, state.players),
             actorId: event.playerId,
             eventType: event.type,
             timestamp: eventTimestamp,
@@ -400,7 +449,7 @@ function buildGenericGameLog(
           addEntry({
             turnNumber: currentTurn,
             kind: "recap",
-            message: recapMessage,
+            message: withSeatRefs(recapMessage, state.players),
             actorId: event.playerId,
             eventType: event.type,
             timestamp: eventTimestamp,
@@ -422,7 +471,9 @@ function buildGenericGameLog(
             addEntry({
               turnNumber: currentTurn,
               kind: "turn",
-              message: `Turn started: ${getPlayerLabel(state, currentPlayer)}.`,
+              message: phrase("{player}'s turn.", {
+                player: getPlayerLabel(state, currentPlayer),
+              }),
               actorId: currentPlayer,
               eventType: event.type,
               timestamp: eventTimestamp,
@@ -432,7 +483,7 @@ function buildGenericGameLog(
             addEntry({
               turnNumber: currentTurn,
               kind: "system",
-              message: "Turn order cleared.",
+              message: phrase("Nobody's turn."),
               actorId: event.playerId,
               eventType: event.type,
               timestamp: eventTimestamp,
@@ -443,13 +494,20 @@ function buildGenericGameLog(
         break;
       }
       case "set-winner": {
-        const winnerLabel = event.winner
-          ? getPlayerLabel(state, event.winner)
-          : "No winner";
+        const ended = event.outcome ?? outcomeOfWinnerName(event.winner);
+        const names = outcomeNames(ended).map((name) =>
+          getPlayerLabel(state, name)
+        );
+        const player = names.join(", ");
         addEntry({
           turnNumber: currentTurn,
           kind: "winner",
-          message: `Winner: ${winnerLabel}.`,
+          message:
+            ended.kind === "won"
+              ? phrase("Winner: {player}.", { player })
+              : ended.kind === "lost"
+                ? phrase("Loser: {player}.", { player })
+                : phrase("No winner."),
           actorId: event.winner,
           eventType: event.type,
           timestamp: eventTimestamp,

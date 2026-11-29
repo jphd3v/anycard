@@ -75,7 +75,7 @@ Going out is permitted only if:
 1. The partnership has completed at least one canasta, and
 2. The hand is emptied by discarding or by melding the final card.
 
-If the partnership has no canasta, the last card is not allowed to be melded; a card must be retained for the final discard.
+If the partnership has no canasta, the last card is not allowed to be melded; a card must be retained for the final discard. Since discarding the last card would also go out, a player whose partnership has no canasta may not meld down to fewer than two cards (unless that meld completes a canasta).
 
 ## Scoring
 

@@ -20,9 +20,9 @@
         "cells": [
           { "row": 0, "col": 0, "text": "Team", "role": "header" },
           { "row": 0, "col": 1, "text": "Score", "role": "header" },
-          { "row": 1, "col": 0, "text": "Team A (S+N)", "role": "body" },
+          { "row": 1, "col": 0, "text": "Team A (S + N)", "role": "body" },
           { "row": 1, "col": 1, "text": "0", "role": "body" },
-          { "row": 2, "col": 0, "text": "Team B (W+E)", "role": "body" },
+          { "row": 2, "col": 0, "text": "Team B (W + E)", "role": "body" },
           { "row": 2, "col": 1, "text": "0", "role": "body" }
         ]
       }

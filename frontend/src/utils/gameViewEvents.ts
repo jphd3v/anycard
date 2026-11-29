@@ -1,9 +1,18 @@
+import { outcomeOfWinnerName } from "../../../shared/outcome";
 import type {
   CardView,
   GameView,
+  PileView,
   ViewEventPayload,
 } from "../../../shared/schemas";
-import type { PendingDragMove } from "../state";
+
+export interface PendingDragMove {
+  gameId: string;
+  playerId: string;
+  fromPileId: string;
+  toPileId: string;
+  cardId: number;
+}
 
 type ApplyViewEventOptions = {
   animateOnlyCards?: boolean;
@@ -122,19 +131,19 @@ export function applyViewEventToView(
           }
 
           const seenIds = new Set<number>();
-          return {
-            ...pile,
-            cards: nextCards.filter((card) => {
+          return withCards(
+            pile,
+            nextCards.filter((card) => {
               if (seenIds.has(card.id)) return false;
               seenIds.add(card.id);
               return true;
-            }),
-          };
+            })
+          );
         }
 
         const filteredCards = pile.cards.filter((card) => !idSet.has(card.id));
         if (filteredCards.length !== pile.cards.length) {
-          return { ...pile, cards: filteredCards };
+          return withCards(pile, filteredCards);
         }
         return pile;
       });
@@ -144,15 +153,34 @@ export function applyViewEventToView(
 
     case "set-current-player":
       if (animateOnlyCards) {
-        return { ...next, currentPlayer: finalView.currentPlayer ?? null };
+        return {
+          ...next,
+          currentPlayer: finalView.currentPlayer ?? null,
+          currentSeatId: finalView.currentSeatId,
+        };
       }
-      return { ...next, currentPlayer: event.player ?? null };
+      return {
+        ...next,
+        currentPlayer: event.player ?? null,
+        currentSeatId:
+          event.player === finalView.currentPlayer
+            ? finalView.currentSeatId
+            : event.player,
+      };
 
     case "set-winner":
       if (animateOnlyCards) {
-        return { ...next, winner: finalView.winner ?? null };
+        return {
+          ...next,
+          winner: finalView.winner ?? null,
+          outcome: finalView.outcome ?? null,
+        };
       }
-      return { ...next, winner: event.winner ?? null };
+      return {
+        ...next,
+        winner: event.winner ?? null,
+        outcome: event.outcome ?? outcomeOfWinnerName(event.winner ?? null),
+      };
 
     case "set-scoreboards":
       if (animateOnlyCards) {
@@ -184,7 +212,7 @@ export function applyViewEventToView(
         return next;
       }
       const piles = prev.piles.map((pile) =>
-        pile.id === pileId ? { ...pile, cards: finalPile.cards } : pile
+        pile.id === pileId ? withCards(pile, finalPile.cards) : pile
       );
       return { ...next, piles };
     }
@@ -201,6 +229,11 @@ export function applyViewEventToView(
       // Unknown event types are ignored for now
       return next;
   }
+}
+
+/** Counts follow the displayed cards, including face-down cards. */
+export function withCards(pile: PileView, cards: CardView[]): PileView {
+  return { ...pile, cards, totalCards: cards.length };
 }
 
 export function applyOptimisticDragMove(
@@ -220,16 +253,13 @@ export function applyOptimisticDragMove(
 
   const piles = prev.piles.map((pile) => {
     if (pile.id === move.fromPileId) {
-      return {
-        ...pile,
-        cards: pile.cards.filter((card) => card.id !== move.cardId),
-      };
+      return withCards(
+        pile,
+        pile.cards.filter((card) => card.id !== move.cardId)
+      );
     }
     if (pile.id === move.toPileId) {
-      return {
-        ...pile,
-        cards: [...pile.cards, movingCard],
-      };
+      return withCards(pile, [...pile.cards, movingCard]);
     }
     return pile;
   });

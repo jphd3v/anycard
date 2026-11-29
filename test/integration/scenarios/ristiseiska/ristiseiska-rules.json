@@ -14,32 +14,32 @@
     },
     {
       "type": "move",
-      "playerId": "P1",
-      "fromPileId": "P1-hand",
-      "toPileId": "hearts-table",
-      "cardId": 32
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "clubs-table",
+      "cardId": 5
     }
   ],
   "expect": {
-    "currentPlayer": "P2",
+    "currentPlayer": "P1",
     "scoreboards": [
       {
         "id": "ristiseiska-counts",
-        "title": "Cards in hand",
+        "title": { "key": "Cards in hand" },
         "rows": 4,
         "cols": 2,
         "cells": [
           {
             "row": 0,
             "col": 0,
-            "text": "Player",
+            "text": { "key": "Player" },
             "role": "header",
             "align": "left"
           },
           {
             "row": 0,
             "col": 1,
-            "text": "Cards",
+            "text": { "key": "Cards" },
             "role": "header",
             "align": "right"
           },
@@ -50,7 +50,7 @@
             "role": "header",
             "align": "left"
           },
-          { "row": 1, "col": 1, "text": "17", "align": "right" },
+          { "row": 1, "col": 1, "text": "18", "align": "right" },
           {
             "row": 2,
             "col": 0,
@@ -58,7 +58,7 @@
             "role": "header",
             "align": "left"
           },
-          { "row": 2, "col": 1, "text": "17", "align": "right" },
+          { "row": 2, "col": 1, "text": "16", "align": "right" },
           {
             "row": 3,
             "col": 0,

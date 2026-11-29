@@ -1,23 +1,12 @@
 import type { GameState, Pile } from "../../shared/schemas.js";
 import { createRandom, fisherYates, stringToSeed } from "./util/random.js";
 
-export function applyShuffleToState(
-  state: GameState,
-  seedString?: string
-): GameState {
-  const normalizedSeed =
-    typeof seedString === "string" && seedString.trim().length > 0
-      ? seedString.trim()
-      : typeof state.seed === "string" && state.seed.trim().length > 0
-        ? state.seed.trim()
-        : Date.now().toString(36);
-  // If no seed provided, default to a timestamp-based one; canonicalize to upper-case for readability
-  const seedKey = normalizedSeed.toUpperCase();
+/** Shuffles every shuffle group with `seed`, canonicalized to upper case. */
+export function applyShuffleToState(state: GameState, seed: string): GameState {
+  const seedKey = seed.trim().toUpperCase();
+  if (seedKey.length === 0) throw new Error("A shuffle needs a seed");
   const seedNum = stringToSeed(seedKey);
   const random = createRandom(seedNum);
-
-  const label = state.rulesId ?? state.gameId ?? "unknown";
-  console.log(`[Game ${label}] Shuffling decks with seed: "${seedKey}"`);
 
   const nextState: GameState = {
     ...state,

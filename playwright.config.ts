@@ -3,17 +3,33 @@ import { defineConfig } from "@playwright/test";
 const frontendPort = Number(process.env.PW_FRONTEND_PORT ?? 5176);
 const backendPort = Number(process.env.PW_BACKEND_PORT ?? 3011);
 const frontendUrl = `http://localhost:${frontendPort}`;
-const frontendUrlLoopback = `http://127.0.0.1:${frontendPort}`;
 const backendUrl = `http://localhost:${backendPort}`;
 
 export default defineConfig({
   testDir: "test/ui-smoke",
+  forbidOnly: true,
   outputDir: "test-artifacts/test-results",
   use: {
     headless: true,
+    // The app follows the browser's language; the checks read English.
+    locale: "en-US",
     baseURL: frontendUrl,
+    // A new player's welcome shows once; tests start past it, except the
+    // welcome's own (welcome.spec.ts).
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: frontendUrl,
+          localStorage: [{ name: "welcomed", value: "true" }],
+        },
+      ],
+    },
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    // A trace and a screenshot show a failure; recording video of every test costs
+    // CPU in all four workers.
+    video: "off",
+    trace: "retain-on-failure",
     launchOptions: {
       args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"],
     },
@@ -26,7 +42,9 @@ export default defineConfig({
     timeout: 10000,
   },
   timeout: 60000,
-  globalTimeout: 180000, // 3 minutes for Chromium-only suite
+  // Per-test timeouts catch hangs; this only bounds a runaway suite, with
+  // headroom for slower CI runners and loaded machines.
+  globalTimeout: 600000,
   workers: 4, // Chromium handles parallelization well
   retries: 0, // No retries to save time (tests should be stable)
   fullyParallel: true, // Run tests in parallel across files
@@ -42,16 +60,19 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `PORT=${backendPort} CLIENT_ORIGIN=${frontendUrl},${frontendUrlLoopback} BACKEND_LLM_ENABLED=true LLM_POLICY_MODE=firstCandidate LLM_BASE_URL=http://127.0.0.1:1234/v1 npm --prefix backend run dev`,
+      command: `PORT=${backendPort} MAX_ACTIVE_GAMES=1000 SUPABASE_IDENTITY_ENABLED=false SUPABASE_AUTOSAVE_ENABLED=false npm --prefix backend run dev`,
       url: `${backendUrl}/healthz`,
       reuseExistingServer: false,
       timeout: 60000,
     },
+    // The tests load the production build, as the app ships it: its CSS
+    // minifier rewrites rules the dev server keeps as written. The build
+    // ignores frontend/.env, as the APK's does.
     {
-      command: `VITE_SERVER_URL=${backendUrl} VITE_BROWSER_LLM_ENABLED=true npm --prefix frontend run dev -- --port ${frontendPort}`,
+      command: `frontend/node_modules/.bin/vite build frontend --mode offline-android --outDir ../test-artifacts/ui-smoke-build --emptyOutDir --logLevel warn && VITE_SERVER_URL=${backendUrl} frontend/node_modules/.bin/vite preview frontend --mode offline-android --outDir ../test-artifacts/ui-smoke-build --port ${frontendPort} --strictPort`,
       url: frontendUrl,
       reuseExistingServer: false,
-      timeout: 60000,
+      timeout: 120000,
     },
   ],
   projects: [

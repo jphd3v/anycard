@@ -1,0 +1,35 @@
+{
+  "id": "golf-peek-visibility",
+  "rulesId": "golf",
+  "seed": "GOLF-INTEGRATION-1",
+  "intents": [{ "type": "action", "playerId": "P1", "action": "start-game" }],
+  "expect": {
+    "currentPlayer": "P2",
+    "rulesState": {
+      "players": ["P1", "P2"],
+      "hasDealt": true,
+      "dealNumber": 1,
+      "dealerIndex": 1,
+      "phase": "peek",
+      "firstPlayer": "P2",
+      "turnPhase": "turn",
+      "drawnFrom": null,
+      "knockedBy": null,
+      "finalTurnsRemaining": 0,
+      "peekReady": { "P1": false, "P2": false },
+      "scores": { "P1": 0, "P2": 0 },
+      "lastHandScores": { "P1": 0, "P2": 0 }
+    },
+    "piles": {
+      "P1-near-left": { "size": 1, "visibility": "owner" },
+      "P1-near-right": { "size": 1, "visibility": "owner" },
+      "P1-far-left": { "size": 1, "visibility": "hidden" },
+      "P1-far-right": { "size": 1, "visibility": "hidden" },
+      "P2-near-left": { "size": 1, "visibility": "owner" },
+      "P2-near-right": { "size": 1, "visibility": "owner" },
+      "P2-far-left": { "size": 1, "visibility": "hidden" },
+      "P2-far-right": { "size": 1, "visibility": "hidden" },
+      "discard": { "size": 1, "visibility": "public" }
+    }
+  }
+}

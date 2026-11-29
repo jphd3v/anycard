@@ -1,1 +1,5 @@
-npm run verify
+# Hooks run outside an interactive shell, so select the Node version from .nvmrc.
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" && nvm use --silent
+npm run guard -- --staged
+# The fast checks; the full verify runs before a push (pre-push) and in CI.
+node scripts/verify.mjs --quick

@@ -1,17 +1,9 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import type { GameState, GameLayout } from "../../shared/schemas.js";
 import { GameStateSchema, GameLayoutSchema } from "../../shared/schemas.js";
 import { applyShuffleToState } from "./shuffler.js";
-import { loadGameMeta } from "./rules/meta.js";
-import { resolveRulesDir } from "./util/rules-path.js";
+import { loadGameMeta } from "./game-meta.js";
+import { readRulesFile } from "./game-data.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
-
-// Get the project root directory (two levels up from this file)
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const RULES_DIR = resolveRulesDir(__dirname);
 
 function validateRulesId(rulesId: string) {
   // First check format - only allow alphanumeric and hyphens
@@ -25,23 +17,13 @@ function validateRulesId(rulesId: string) {
   }
 }
 
-export function loadInitialState(
-  rulesId: string,
-  configPath?: string
-): GameState {
+export function loadInitialState(rulesId: string): GameState {
   validateRulesId(rulesId);
 
-  const resolvedPath = configPath
-    ? path.resolve(configPath)
-    : path.resolve(RULES_DIR, rulesId, `${rulesId}.initial-state.json`);
-
-  // Path traversal protection - ensure the resolved path is within RULES_DIR
-  const rulesRoot = path.resolve(RULES_DIR) + path.sep;
-  if (!resolvedPath.startsWith(rulesRoot)) {
-    throw new Error("Refusing to load initial state outside RULES_DIR");
+  const raw = readRulesFile(rulesId, `${rulesId}.initial-state.json`);
+  if (raw === undefined) {
+    throw new Error(`Initial state not found for rulesId ${rulesId}`);
   }
-
-  const raw = fs.readFileSync(resolvedPath, "utf8");
   const json = JSON.parse(raw);
   const meta = loadGameMeta(rulesId);
   const withDefaults = {
@@ -49,39 +31,33 @@ export function loadInitialState(
     gameId: json.gameId ?? "__TEMPLATE__",
     rulesId,
     gameName: json.gameName ?? meta.gameName,
-    players: Array.isArray(json.players)
-      ? json.players.map((player: Record<string, unknown>) => ({
-          ...player,
-          aiRuntime:
-            player.aiRuntime ??
-            (player.isAi ? ("backend" as const) : ("none" as const)),
-          aiSponsorConnectionId:
-            player.aiSponsorConnectionId !== undefined
-              ? player.aiSponsorConnectionId
-              : null,
-        }))
-      : [],
+    players: Array.isArray(json.players) ? json.players : [],
   };
   const parsed = GameStateSchema.parse(withDefaults);
   return parsed;
 }
 
-export function loadLayout(rulesId: string, configPath?: string): GameLayout {
+/** A layout of the game, or undefined when the game has none for that orientation. */
+export function loadOptionalLayout(
+  rulesId: string,
+  orientation: "landscape" | "portrait"
+): GameLayout | undefined {
   validateRulesId(rulesId);
+  const raw = readRulesFile(rulesId, `${rulesId}.layout-${orientation}.json`);
+  return raw === undefined
+    ? undefined
+    : GameLayoutSchema.parse(JSON.parse(raw));
+}
 
-  const resolvedPath = configPath
-    ? path.resolve(configPath)
-    : path.resolve(RULES_DIR, rulesId, `${rulesId}.layout-landscape.json`);
-
-  // Path traversal protection - ensure the resolved path is within RULES_DIR
-  const rulesRoot = path.resolve(RULES_DIR) + path.sep;
-  if (!resolvedPath.startsWith(rulesRoot)) {
-    throw new Error("Refusing to load layout outside RULES_DIR");
+/** The landscape layout, which every game must have. */
+export function loadLayout(rulesId: string): GameLayout {
+  const layout = loadOptionalLayout(rulesId, "landscape");
+  if (!layout) {
+    throw new Error(
+      `Layout file not found for rulesId ${rulesId}. ${rulesId}.layout-landscape.json must exist and validate against GameLayoutSchema.`
+    );
   }
-
-  const raw = fs.readFileSync(resolvedPath, "utf8");
-  const parsed = GameLayoutSchema.parse(JSON.parse(raw));
-  return parsed;
+  return layout;
 }
 
 // Update signature to accept seed
@@ -90,6 +66,8 @@ export function loadAndValidateGameConfig(
   seed?: string
 ): GameState {
   const initialState = loadInitialState(rulesId);
+  const shuffleSeed =
+    seed?.trim() || initialState.seed?.trim() || Date.now().toString(36);
 
   let layout: GameLayout;
 
@@ -97,17 +75,6 @@ export function loadAndValidateGameConfig(
     layout = loadLayout(rulesId);
   } catch (err) {
     const details = err instanceof Error ? err.message : String(err);
-    const code =
-      err && typeof err === "object" && "code" in err
-        ? (err as { code?: string }).code
-        : undefined;
-
-    if (code === "ENOENT") {
-      throw new Error(
-        `Layout file not found for rulesId ${rulesId}. ${rulesId}.layout-landscape.json must exist and validate against GameLayoutSchema.`
-      );
-    }
-
     throw new Error(
       `Layout validation failed for rulesId ${rulesId}: ${details}`
     );
@@ -137,31 +104,9 @@ export function loadAndValidateGameConfig(
       ", "
     )}] which are not defined in initial-state.piles`;
 
-    if (process.env.NODE_ENV === "production") {
-      console.error(message);
-      // In production, we log an error and return the initial state without failing
-      // Apply shuffle before returning
-      return applyShuffleToState(initialState, seed);
-    } else {
-      // In development, throw an error to fail fast
-      throw new Error(message);
-    }
+    throw new Error(message);
   }
 
   // Apply shuffle before returning
-  return applyShuffleToState(initialState, seed);
-}
-
-export function loadRulesForGame(rulesId: string): string {
-  validateRulesId(rulesId);
-
-  const gameRulesPath = path.resolve(RULES_DIR, rulesId, `${rulesId}.rules.md`);
-
-  // Path traversal protection - ensure the resolved path is within RULES_DIR
-  const rulesRoot = path.resolve(RULES_DIR) + path.sep;
-  if (!gameRulesPath.startsWith(rulesRoot)) {
-    throw new Error("Refusing to load rules outside RULES_DIR");
-  }
-
-  return fs.readFileSync(gameRulesPath, "utf8");
+  return applyShuffleToState(initialState, shuffleSeed);
 }

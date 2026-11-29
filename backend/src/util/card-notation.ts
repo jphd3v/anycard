@@ -3,7 +3,7 @@
  * This ensures consistency across all games (e.g. using ♠️ instead of "spades").
  */
 
-export const SUIT_SYMBOLS: Record<string, string> = {
+const SUIT_SYMBOLS: Record<string, string> = {
   clubs: "♣️",
   diamonds: "♦️",
   hearts: "♥️",

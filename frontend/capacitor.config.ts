@@ -3,7 +3,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const insecureMobileMode = process.env.MOBILE_INSECURE === "true";
 
 const config: CapacitorConfig = {
-  appId: "app.anycard.game",
+  appId: "io.github.jphd3v.anycard",
   appName: "Anycard",
   webDir: "dist",
   server: {

@@ -1,0 +1,10 @@
+{
+  "id": "crazy-eights-auto-playthrough",
+  "rulesId": "crazy-eights",
+  "seed": "CRAZY-EIGHTS-AUTO-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "first-legal",
+    "maxMoves": 10000
+  }
+}

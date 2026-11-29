@@ -1,6 +1,5 @@
 dist
 node_modules
-.vercel
 coverage
 *.log
 frontend/android/app/src/main/assets/public
@@ -10,3 +9,9 @@ frontend/android/.gradle
 frontend/android/build
 frontend/android/app/build
 frontend/android/capacitor-cordova-android-plugins/build
+
+# Preserve upstream source and generated reports
+tools/anti-slop/src
+tools/anti-slop/LICENSE
+test-artifacts
+.lighthouseci

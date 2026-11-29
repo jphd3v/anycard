@@ -1,9 +1,11 @@
+import { isOver } from "../../../../shared/outcome.js";
 import type { GamePlugin, GameRuleModule } from "../interface.js";
 import type { ValidationState } from "../../validation-state.js";
 import type {
   ActionCell,
   ActionGrid,
   ClientIntent,
+  GameLogEntry,
   Scoreboard,
   ScoreboardCell,
 } from "../../../../shared/schemas.js";
@@ -11,15 +13,31 @@ import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
 import {
   distributeRoundRobin,
   gatherAllCards,
   shuffleAllCards,
 } from "../util/dealing.js";
-
-const META = loadGameMeta("skruuvi");
+import {
+  READY_ACTION,
+  emptyReady,
+  pressReady,
+  readyInBar,
+  readyGrid,
+} from "../util/ready.js";
+import { points, seatNotes } from "../util/seat-status.js";
+import { standingFromLead } from "../util/standing.js";
+import {
+  isPhrase,
+  phrase,
+  seatRef,
+  seatText,
+  type Phrase,
+  type PhraseParam,
+  type Text,
+} from "../../../../shared/phrase.js";
+import { clearTrickCaption, trickCaption } from "../util/tricks.js";
 
 const SEATS = ["N", "E", "S", "W"] as const;
 const TOTAL_DEALS = 24;
@@ -28,12 +46,7 @@ type Seat = (typeof SEATS)[number];
 type Partnership = "NS" | "EW";
 type GameMode = "kitty" | "kotka" | "bolshevik";
 type Denomination =
-  | "misere"
-  | "spades"
-  | "clubs"
-  | "diamonds"
-  | "hearts"
-  | "grand";
+  "misere" | "spades" | "clubs" | "diamonds" | "hearts" | "grand";
 
 type SkruuviPhase =
   | "setup"
@@ -59,6 +72,10 @@ type SkruuviPhase =
   | "bolshevik-contract-choice"
   | "bolshevik-doubling"
   | "bolshevik-redouble"
+  | "ready-auction"
+  | "ready-kitty"
+  | "ready-bolshevik"
+  | "ready-contract"
   | "play";
 
 interface Bid {
@@ -111,8 +128,8 @@ interface SkruuviRulesState {
   mode: GameMode | null;
   scores: Record<Seat, number>;
   lastDealDelta: Record<Seat, number>;
-  result: string | null;
-  recap: string[];
+  result: Text | null;
+  recap: Text[];
   auction: {
     history: Array<{ player: Seat; call: string }>;
     highestBid: Bid | null;
@@ -146,12 +163,14 @@ interface SkruuviRulesState {
   allPassDoublingPasses: number;
   bolshevik: BolshevikSetState;
   penalties: Record<Seat, number>;
+  ready?: Record<string, boolean>;
+  readyLeader?: Seat;
 }
 
 interface InfractionPenalty {
   seat: Seat;
   points: number;
-  text: string;
+  text: Text;
 }
 
 const RANK_VALUE: Record<string, number> = {
@@ -209,10 +228,6 @@ function partnerOf(seat: Seat): Seat {
   if (seat === "S") return "N";
   if (seat === "E") return "W";
   return "E";
-}
-
-function sideOf(seat: Seat): Partnership {
-  return seat === "N" || seat === "S" ? "NS" : "EW";
 }
 
 function normalSessionIndexForDeal(dealNumber: number): number {
@@ -434,15 +449,19 @@ function denominationOrder(mode: GameMode): Denomination[] {
   return mode === "kitty" ? DENOM_ORDER_KITTY : DENOM_ORDER_KOTKA;
 }
 
-function denominationLabel(denomination: Denomination): string {
-  if (denomination === "grand") return "Grand";
-  if (denomination === "misere") return "Misere";
+function denominationLabel(denomination: Denomination): Text {
+  if (denomination === "grand") return phrase("Grand");
+  if (denomination === "misere") return phrase("Misère");
   return getSuitSymbol(denomination);
 }
 
-function bidLabel(bid: Bid | null): string {
+function bidLabel(bid: Bid | null): Text {
   if (!bid) return "—";
-  return `${bid.level} ${denominationLabel(bid.denomination)} (${bid.bidder})`;
+  return phrase("{level} {denomination} by {bidder}", {
+    level: bid.level,
+    denomination: denominationLabel(bid.denomination),
+    bidder: bid.bidder,
+  });
 }
 
 function compareBids(mode: GameMode, a: Bid, b: Bid): number {
@@ -626,15 +645,46 @@ function getAllPassExchangeSteps(
   ];
 }
 
-function formatDealMode(mode: GameMode | null): string {
-  if (mode === "kitty") return "Kitty";
-  if (mode === "kotka") return "Kotka";
-  if (mode === "bolshevik") return "Bolshevik";
+function formatDealMode(mode: GameMode | null): Text {
+  if (mode === "kitty") return phrase("Kitty");
+  if (mode === "kotka") return phrase("Kotka");
+  if (mode === "bolshevik") return phrase("Bolshevik");
   return "—";
 }
 
-function formatPhase(phase: SkruuviPhase): string {
-  return phase.replace(/-/g, " ");
+const PHASE_NAMES: Record<SkruuviPhase, Phrase> = {
+  setup: phrase("Before the deal"),
+  auction: phrase("Bidding"),
+  "kitty-bidder-pass4": phrase("Passing 4 cards"),
+  "kitty-partner-distribute3": phrase("Handing out 3 cards"),
+  "kotka-pass4-out": phrase("Passing 4 cards"),
+  "kotka-pass4-back": phrase("Passing 4 back"),
+  "extended-bidding": phrase("More bidding"),
+  "defender-exchange-out": phrase("Defenders swap"),
+  "defender-exchange-back": phrase("Defenders swap"),
+  "doubling-def-left": phrase("Doubling"),
+  "doubling-def-right": phrase("Doubling"),
+  "redouble-first": phrase("Redoubling"),
+  "redouble-second": phrase("Redoubling"),
+  "all-pass-exchange": phrase("Partners swap"),
+  "all-pass-doubling": phrase("Doubling"),
+  "all-pass-redouble-first": phrase("Redoubling"),
+  "all-pass-redouble-second": phrase("Redoubling"),
+  "bolshevik-auction": phrase("Bolshevik bids"),
+  "bolshevik-bidder-choice": phrase("Bolshevik bids"),
+  "bolshevik-bidder-distribute3": phrase("Handing out 3 cards"),
+  "bolshevik-contract-choice": phrase("Choosing contract"),
+  "bolshevik-doubling": phrase("Doubling"),
+  "bolshevik-redouble": phrase("Redoubling"),
+  "ready-auction": phrase("Getting ready"),
+  "ready-kitty": phrase("Getting ready"),
+  "ready-bolshevik": phrase("Getting ready"),
+  "ready-contract": phrase("Getting ready"),
+  play: phrase("Playing"),
+};
+
+function formatPhase(phase: SkruuviPhase): Text {
+  return PHASE_NAMES[phase] ?? phase;
 }
 
 function addInfractionPenalty(
@@ -659,40 +709,45 @@ function withInfractionPenalty(
   if (!penalty) return rs;
   events.push({
     type: "announce",
-    text: `${penalty.text} Penalty: ${penalty.seat} -${penalty.points}.`,
+    text: phrase("{infraction} {player} loses {points} points.", {
+      infraction: penalty.text,
+      player: seatRef(penalty.seat),
+      points: penalty.points,
+    }),
     anchor: { type: "screen" },
   });
   return addInfractionPenalty(rs, penalty.seat, penalty.points);
 }
 
-function sideLabelForSeat(rs: SkruuviRulesState, seat: Seat): string {
+function sideLabelForSeat(rs: SkruuviRulesState, seat: Seat): Text {
   if (rs.mode === "bolshevik" && rs.contract?.declarer) {
-    return rs.contract.declarer === seat ? "Solo" : "Def";
+    return rs.contract.declarer === seat ? phrase("Solo") : phrase("Def");
   }
-  if (rs.dealNumber <= 0) {
-    return sideOf(seat);
-  }
-  const partner = partnerOfForDeal(rs.dealNumber, seat);
-  return [seat, partner].sort().join("");
+  const partner =
+    rs.dealNumber <= 0
+      ? partnerOf(seat)
+      : partnerOfForDeal(rs.dealNumber, seat);
+  const [a, b] = [seat, partner].sort();
+  return phrase("{a}, {b}", { a: seatRef(a), b: seatRef(b) });
 }
 
-function buildScoreboards(
-  state: ValidationState,
-  rs: SkruuviRulesState
-): Scoreboard[] {
-  const playerName = (seat: Seat) =>
-    state.players.find((p) => p.id === seat)?.name ?? seat;
-
+function buildScoreboards(rs: SkruuviRulesState): Scoreboard[] {
   const scoreCells: ScoreboardCell[] = [
-    { row: 0, col: 0, text: "Player", role: "header", align: "left" },
-    { row: 0, col: 1, text: "Side", role: "header", align: "center" },
-    { row: 0, col: 2, text: "Total", role: "header", align: "right" },
-    { row: 0, col: 3, text: "Last Deal", role: "header", align: "right" },
+    { row: 0, col: 0, text: phrase("Player"), role: "header", align: "left" },
+    { row: 0, col: 1, text: phrase("Side"), role: "header", align: "center" },
+    { row: 0, col: 2, text: phrase("Total"), role: "header", align: "right" },
+    {
+      row: 0,
+      col: 3,
+      text: phrase("Last deal"),
+      role: "header",
+      align: "right",
+    },
   ];
 
   SEATS.forEach((seat, idx) => {
     scoreCells.push(
-      { row: idx + 1, col: 0, text: playerName(seat), align: "left" },
+      { row: idx + 1, col: 0, text: seatText(seat), align: "left" },
       {
         row: idx + 1,
         col: 1,
@@ -715,49 +770,61 @@ function buildScoreboards(
   });
 
   const detailsCells: ScoreboardCell[] = [
-    { row: 0, col: 0, text: "Field", role: "header", align: "left" },
-    { row: 0, col: 1, text: "Value", role: "header", align: "left" },
-    { row: 1, col: 0, text: "Deal", role: "header", align: "left" },
+    { row: 0, col: 0, text: phrase("Field"), role: "header", align: "left" },
+    { row: 0, col: 1, text: phrase("Value"), role: "header", align: "left" },
+    { row: 1, col: 0, text: phrase("Deal"), role: "header", align: "left" },
     { row: 1, col: 1, text: `${rs.dealNumber}/${TOTAL_DEALS}` },
-    { row: 2, col: 0, text: "Mode", role: "header", align: "left" },
+    { row: 2, col: 0, text: phrase("Mode"), role: "header", align: "left" },
     { row: 2, col: 1, text: formatDealMode(rs.mode) },
-    { row: 3, col: 0, text: "Phase", role: "header", align: "left" },
+    { row: 3, col: 0, text: phrase("Phase"), role: "header", align: "left" },
     { row: 3, col: 1, text: formatPhase(rs.phase) },
-    { row: 4, col: 0, text: "Bid / Contract", role: "header", align: "left" },
+    {
+      row: 4,
+      col: 0,
+      text: phrase("Bid / Contract"),
+      role: "header",
+      align: "left",
+    },
     {
       row: 4,
       col: 1,
       text: rs.contract?.allPass
-        ? "All-pass Misere"
+        ? phrase("All-pass Misère")
         : bidLabel(rs.auction.highestBid),
     },
-    { row: 5, col: 0, text: "Tricks", role: "header", align: "left" },
+    { row: 5, col: 0, text: phrase("Tricks"), role: "header", align: "left" },
     {
       row: 5,
       col: 1,
       text: `NS ${rs.round.tricksNS} / EW ${rs.round.tricksEW}`,
     },
-    { row: 6, col: 0, text: "Multiplier", role: "header", align: "left" },
+    {
+      row: 6,
+      col: 0,
+      text: phrase("Multiplier"),
+      role: "header",
+      align: "left",
+    },
     {
       row: 6,
       col: 1,
       text: rs.contract ? `x${rs.contract.multiplier}` : "x1",
     },
-    { row: 7, col: 0, text: "Dealer", role: "header", align: "left" },
-    { row: 7, col: 1, text: rs.dealer },
+    { row: 7, col: 0, text: phrase("Dealer"), role: "header", align: "left" },
+    { row: 7, col: 1, text: seatText(rs.dealer) },
   ];
 
   return [
     {
       id: "skruuvi-score",
-      title: "Skruuvi Scores",
+      title: phrase("Scores"),
       rows: 5,
       cols: 4,
       cells: scoreCells,
     },
     {
       id: "skruuvi-round",
-      title: "Current Deal",
+      title: phrase("This deal"),
       rows: 8,
       cols: 2,
       cells: detailsCells,
@@ -778,7 +845,7 @@ function buildStartActions(
       cells: [
         {
           id: "start-bolshevik-deal",
-          label: "Start Bolshevik Deal",
+          label: phrase("Start Bolshevik deal"),
           enabled: canStart,
           row: 0,
           col: 0,
@@ -792,14 +859,14 @@ function buildStartActions(
     cells: [
       {
         id: "start-game",
-        label: "Start Deal",
+        label: phrase("Start deal"),
         enabled: true,
         row: 0,
         col: 0,
       },
       {
         id: "start-bolshevik-set",
-        label: "Start Bolshevik Set",
+        label: phrase("Start Bolshevik set"),
         enabled: true,
         row: 0,
         col: 1,
@@ -821,8 +888,20 @@ function buildBidActions(
   const passEnabled =
     !isExtended || (rs.auction.highestBid?.level ?? 0) >= minFinal;
 
-  const cells: ActionCell[] = [];
-  let row = 0;
+  // Each column is named once, above it, so a button shows only its level
+  // and suit and stays one short line.
+  const cells: ActionCell[] = order.map((denomination, col) => ({
+    id: `heading:${denomination}`,
+    label:
+      denomination === "misere"
+        ? phrase("Misère")
+        : denominationLabel(denomination),
+    enabled: false,
+    heading: true,
+    row: 0,
+    col,
+  }));
+  let row = 1;
   for (let level = 1; level <= 7; level++) {
     let col = 0;
     for (const denomination of order) {
@@ -832,7 +911,10 @@ function buildBidActions(
         : level >= minOpenLevel;
       cells.push({
         id: bidActionId(level, denomination),
-        label: `${level} ${denominationLabel(denomination)}`,
+        label:
+          denomination === "misere" || denomination === "grand"
+            ? `${level}`
+            : `${level}${denominationLabel(denomination)}`,
         enabled: higherThanCurrent,
         row,
         col,
@@ -844,14 +926,19 @@ function buildBidActions(
 
   cells.push({
     id: "pass",
-    label: "Pass",
+    label: phrase("Pass"),
     enabled: passEnabled,
     row,
     col: 0,
     colspan: Math.max(1, order.length),
   });
 
-  return { rows: row + 1, cols: Math.max(1, order.length), cells };
+  return {
+    rows: row + 1,
+    cols: Math.max(1, order.length),
+    cells,
+    keypad: true,
+  };
 }
 
 function buildDoubleActions(
@@ -859,12 +946,12 @@ function buildDoubleActions(
   canRedouble: boolean
 ): ActionGrid {
   const cells: ActionCell[] = [
-    { id: "pass", label: "Pass", enabled: true, row: 0, col: 0 },
+    { id: "pass", label: phrase("Pass"), enabled: true, row: 0, col: 0 },
   ];
   if (canDouble) {
     cells.push({
       id: "double",
-      label: "Double",
+      label: phrase("Double"),
       enabled: true,
       row: 0,
       col: 1,
@@ -873,7 +960,7 @@ function buildDoubleActions(
   if (canRedouble) {
     cells.push({
       id: "redouble",
-      label: "Redouble",
+      label: phrase("Redouble"),
       enabled: true,
       row: 0,
       col: canDouble ? 2 : 1,
@@ -891,10 +978,10 @@ function buildBolshevikAuctionActions(
     rows: 1,
     cols: 2,
     cells: [
-      { id: "pass", label: "Pass", enabled: true, row: 0, col: 0 },
+      { id: "pass", label: phrase("Pass"), enabled: true, row: 0, col: 0 },
       {
         id: "bolshevik",
-        label: "Bolshevik",
+        label: phrase("Bolshevik"),
         enabled: !alreadyPlayed,
         row: 0,
         col: 1,
@@ -908,36 +995,87 @@ function buildBolshevikChoiceActions(): ActionGrid {
     rows: 1,
     cols: 2,
     cells: [
-      { id: "pass", label: "Pass", enabled: true, row: 0, col: 0 },
-      { id: "bolshevik", label: "Bolshevik", enabled: true, row: 0, col: 1 },
+      { id: "pass", label: phrase("Pass"), enabled: true, row: 0, col: 0 },
+      {
+        id: "bolshevik",
+        label: phrase("Bolshevik"),
+        enabled: true,
+        row: 0,
+        col: 1,
+      },
     ],
   };
 }
 
 function buildBolshevikContractActions(): ActionGrid {
   const cells: ActionCell[] = [
-    { id: "pass", label: "7 Misere", enabled: true, row: 0, col: 0 },
+    {
+      id: "pass",
+      label: phrase("{n} Misère", { n: 7 }),
+      enabled: true,
+      row: 0,
+      col: 0,
+    },
     { id: "bid:7:spades", label: "7 ♠️", enabled: true, row: 0, col: 1 },
     { id: "bid:7:clubs", label: "7 ♣️", enabled: true, row: 0, col: 2 },
     { id: "bid:7:diamonds", label: "7 ♦️", enabled: true, row: 0, col: 3 },
     { id: "bid:7:hearts", label: "7 ♥️", enabled: true, row: 0, col: 4 },
-    { id: "bid:7:grand", label: "7 Grand", enabled: true, row: 0, col: 5 },
+    {
+      id: "bid:7:grand",
+      label: phrase("{n} Grand", { n: 7 }),
+      enabled: true,
+      row: 0,
+      col: 5,
+    },
   ];
   return { rows: 1, cols: 6, cells };
 }
 
-function withUiEvents(
+function isReadyPhase(phase: SkruuviPhase): boolean {
+  return (
+    phase === "ready-auction" ||
+    phase === "ready-kitty" ||
+    phase === "ready-bolshevik" ||
+    phase === "ready-contract"
+  );
+}
+
+function formatContractSummary(rs: SkruuviRulesState): Text | null {
+  const contract = rs.contract;
+  if (!contract) return null;
+  if (contract.allPass) {
+    if (contract.multiplier === 3) return phrase("All-pass Misère, redoubled.");
+    if (contract.multiplier === 2) return phrase("All-pass Misère, doubled.");
+    return phrase("All-pass Misère.");
+  }
+  const params = {
+    player: contract.declarer ? seatRef(contract.declarer) : "",
+    level: contract.level,
+    denomination: denominationLabel(contract.denomination),
+  };
+  if (contract.multiplier === 3)
+    return phrase("{player} plays {level} {denomination}, redoubled.", params);
+  if (contract.multiplier === 2)
+    return phrase("{player} plays {level} {denomination}, doubled.", params);
+  return phrase("{player} plays {level} {denomination}.", params);
+}
+
+function skruuviActions(
   state: ValidationState,
   rs: SkruuviRulesState,
-  events: EngineEvent[],
   currentPlayer: string | null
-) {
-  events.push({ type: "set-rules-state", rulesState: rs });
-  events.push({ type: "set-current-player", player: currentPlayer });
-
+): ActionGrid {
   let actions: ActionGrid = { rows: 0, cols: 0, cells: [] };
-  if (rs.phase === "setup" && !state.winner) {
+  if (rs.phase === "setup" && !isOver(state)) {
     actions = buildStartActions(rs, currentPlayer);
+  } else if (isReadyPhase(rs.phase)) {
+    actions =
+      (rs.phase === "ready-contract" || rs.phase === "ready-auction") &&
+      rs.mode &&
+      currentPlayer &&
+      isSeat(currentPlayer)
+        ? readyInBar(buildBidActions(rs, currentPlayer, rs.mode, false))
+        : readyGrid();
   } else if (
     (rs.phase === "auction" || rs.phase === "extended-bidding") &&
     rs.mode &&
@@ -979,16 +1117,21 @@ function withUiEvents(
     actions = buildDoubleActions(false, true);
   }
 
-  events.push({ type: "set-actions", actions });
-  events.push({
-    type: "set-scoreboards",
-    scoreboards: buildScoreboards(state, rs),
-  });
+  return actions;
+}
+
+function withUiEvents(
+  rs: SkruuviRulesState,
+  events: EngineEvent[],
+  currentPlayer: string | null
+) {
+  events.push({ type: "set-rules-state", rulesState: rs });
+  events.push({ type: "set-current-player", player: currentPlayer });
 }
 
 function ensureSkruuviSeats(state: ValidationState): string | null {
   if (state.players.length !== 4) {
-    return "Skruuvi requires exactly 4 players.";
+    return "Skruuvi is played by four players.";
   }
   const ids = state.players
     .map((p) => p.id)
@@ -1090,32 +1233,42 @@ function buildDealStart(
       : rs.bolshevik,
     recap: [
       isBolshevik
-        ? `Bolshevik deal ${nextBolshevikDeal} started, dealer ${dealer}.`
-        : `Deal ${nextDealNumber} started (${mode === "kitty" ? "Kitty" : "Kotka"}), dealer ${dealer}.`,
+        ? phrase("Bolshevik deal {n} started, dealer {dealer}.", {
+            n: nextBolshevikDeal,
+            dealer,
+          })
+        : phrase("Deal {n} started ({mode}), dealer {dealer}.", {
+            n: nextDealNumber,
+            mode: formatDealMode(mode),
+            dealer,
+          }),
     ],
   };
-
-  events.push({
-    type: "announce",
-    text: isBolshevik
-      ? `Bolshevik deal ${nextBolshevikDeal}: dealer ${dealer}.`
-      : `Deal ${nextDealNumber}: ${mode === "kitty" ? "Kitty" : "Kotka"} game. Dealer ${dealer}.`,
-    anchor: { type: "screen" },
-  });
 
   const bolshevikActor = isBolshevik
     ? (bolshevikAuctionOrder(nextRulesState)[0] ?? null)
     : null;
-  withUiEvents(
-    state,
-    nextRulesState,
-    events,
-    isBolshevik ? bolshevikActor : dealer
-  );
+  withUiEvents(nextRulesState, events, isBolshevik ? bolshevikActor : dealer);
   return { valid: true, engineEvents: events };
 }
 
+/** Stops for everyone to see the final contract before the first lead. */
 function enterPlayPhase(
+  state: ValidationState,
+  rs: SkruuviRulesState,
+  events: EngineEvent[],
+  openingLeader: Seat
+) {
+  const gated: SkruuviRulesState = {
+    ...rs,
+    phase: "ready-contract",
+    ready: emptyReady(SEATS),
+    readyLeader: openingLeader,
+  };
+  withUiEvents(gated, events, openingLeader);
+}
+
+function startPlayPhase(
   state: ValidationState,
   rs: SkruuviRulesState,
   events: EngineEvent[],
@@ -1136,14 +1289,10 @@ function enterPlayPhase(
       allPassTrickPenaltyEW: 0,
     },
   };
+  delete nextRulesState.ready;
+  delete nextRulesState.readyLeader;
 
-  events.push({
-    type: "announce",
-    text: `Play starts. ${openingLeader} leads.`,
-    anchor: { type: "screen" },
-  });
-
-  withUiEvents(state, nextRulesState, events, openingLeader);
+  withUiEvents(nextRulesState, events, openingLeader);
 }
 
 function computeContractComponent(
@@ -1183,14 +1332,14 @@ function computeContractComponent(
 
 function computeSeatDeltas(rs: SkruuviRulesState): {
   deltas: Record<Seat, number>;
-  summary: string;
+  summary: Text;
   bolshevikRaw: boolean;
 } {
   const contract = rs.contract;
   if (!contract) {
     return {
       deltas: { N: 0, E: 0, S: 0, W: 0 },
-      summary: "No contract.",
+      summary: phrase("No contract."),
       bolshevikRaw: false,
     };
   }
@@ -1215,7 +1364,10 @@ function computeSeatDeltas(rs: SkruuviRulesState): {
     }
     return {
       deltas: result,
-      summary: `All-pass Misere: NS penalty ${nsPenalty}, EW penalty ${ewPenalty}.`,
+      summary: phrase("All-pass Misère: NS penalty {ns}, EW penalty {ew}.", {
+        ns: nsPenalty,
+        ew: ewPenalty,
+      }),
       bolshevikRaw: false,
     };
   }
@@ -1233,10 +1385,30 @@ function computeSeatDeltas(rs: SkruuviRulesState): {
     for (const defender of defenders) {
       result[defender] = eachDefender;
     }
-    const contractText = `${contract.level} ${denominationLabel(contract.denomination)} x${contract.multiplier}`;
     return {
       deltas: result,
-      summary: `${contractText} Bolshevik by ${declarer}: won ${declarerTricks} tricks.`,
+      summary:
+        declarerTricks === 1
+          ? phrase(
+              "{level} {denomination} x{multiplier}, Bolshevik by {player}: won {n} trick.",
+              {
+                level: contract.level,
+                denomination: denominationLabel(contract.denomination),
+                multiplier: contract.multiplier,
+                player: declarer,
+                n: declarerTricks,
+              }
+            )
+          : phrase(
+              "{level} {denomination} x{multiplier}, Bolshevik by {player}: won {n} tricks.",
+              {
+                level: contract.level,
+                denomination: denominationLabel(contract.denomination),
+                multiplier: contract.multiplier,
+                player: declarer,
+                n: declarerTricks,
+              }
+            ),
       bolshevikRaw: true,
     };
   }
@@ -1262,10 +1434,30 @@ function computeSeatDeltas(rs: SkruuviRulesState): {
     result[seat] = defendersDelta;
   }
 
-  const contractText = `${contract.level} ${denominationLabel(contract.denomination)} x${contract.multiplier}`;
   return {
     deltas: result,
-    summary: `${contractText} by ${contract.declarer}: main side won ${mainTricks} tricks.`,
+    summary:
+      mainTricks === 1
+        ? phrase(
+            "{level} {denomination} x{multiplier} by {player}: the main side won {n} trick.",
+            {
+              level: contract.level,
+              denomination: denominationLabel(contract.denomination),
+              multiplier: contract.multiplier,
+              player: contract.declarer ?? "",
+              n: mainTricks,
+            }
+          )
+        : phrase(
+            "{level} {denomination} x{multiplier} by {player}: the main side won {n} tricks.",
+            {
+              level: contract.level,
+              denomination: denominationLabel(contract.denomination),
+              multiplier: contract.multiplier,
+              player: contract.declarer ?? "",
+              n: mainTricks,
+            }
+          ),
     bolshevikRaw: false,
   };
 }
@@ -1277,6 +1469,15 @@ function determineWinner(scores: Record<Seat, number>): Seat | null {
   }
   return ranked[0];
 }
+
+/** "A, B, C": each item a phrase param, so seats in it stay seat refs. */
+function listOf(items: PhraseParam[]): PhraseParam {
+  return items.reduce((a, b) => phrase("{a}, {b}", { a, b }));
+}
+
+/** A seat and its score change, as in "N -5". */
+const seatScore = (seat: Seat, score: string): Phrase =>
+  phrase("{player} {score}", { player: seatRef(seat), score });
 
 function finishRound(
   state: ValidationState,
@@ -1292,7 +1493,13 @@ function finishRound(
   let nextScores: Record<Seat, number> = { ...rs.scores };
   let lastDealDelta: Record<Seat, number> = { ...deltas };
   let nextBolshevik: BolshevikSetState = { ...rs.bolshevik };
-  let resultText = `Deal ${rs.dealNumber} scored: NS ${nsValue >= 0 ? "+" : ""}${nsValue}, EW ${ewValue >= 0 ? "+" : ""}${ewValue}.`;
+  let resultText: Text = phrase("Deal {n} scored: NS {ns}, EW {ew}.", {
+    n: rs.dealNumber,
+    ns: nsValue >= 0 ? `+${nsValue}` : String(nsValue),
+    ew: ewValue >= 0 ? `+${ewValue}` : String(ewValue),
+  });
+  // rulesState keeps `resultText` and `summary` as saved games recorded them;
+  // what is announced names each seat with seatRef.
 
   if (bolshevikRaw) {
     nextBolshevik = {
@@ -1333,11 +1540,20 @@ function finishRound(
         W: (rs.scores.W ?? 0) + normalized.W,
       };
       lastDealDelta = normalized;
-      resultText = `Bolshevik session scored: N ${normalized.N >= 0 ? "+" : ""}${normalized.N}, E ${normalized.E >= 0 ? "+" : ""}${normalized.E}, S ${normalized.S >= 0 ? "+" : ""}${normalized.S}, W ${normalized.W >= 0 ? "+" : ""}${normalized.W}.`;
+      const plus = (n: number) => (n >= 0 ? `+${n}` : String(n));
+      resultText = phrase("Bolshevik set scored: N {n}, E {e}, S {s}, W {w}.", {
+        n: plus(normalized.N),
+        e: plus(normalized.E),
+        s: plus(normalized.S),
+        w: plus(normalized.W),
+      });
       nextBolshevik = buildEmptyBolshevikSet();
     } else {
       lastDealDelta = { N: 0, E: 0, S: 0, W: 0 };
-      resultText = `Bolshevik deal ${nextBolshevik.dealsPlayed} recorded (raw session scores pending).`;
+      resultText = phrase(
+        "Bolshevik deal {n} noted. The set is scored when it ends.",
+        { n: nextBolshevik.dealsPlayed }
+      );
     }
   } else {
     nextScores = {
@@ -1348,10 +1564,12 @@ function finishRound(
     };
   }
 
-  const penaltySummary = SEATS.filter((seat) => (rs.penalties[seat] ?? 0) > 0)
-    .map((seat) => `${seat} -${rs.penalties[seat]}`)
-    .join(", ");
-  if (penaltySummary.length > 0) {
+  const roundSummary = phrase("{summary} {result}", {
+    summary,
+    result: resultText,
+  });
+  const penalised = SEATS.filter((seat) => (rs.penalties[seat] ?? 0) > 0);
+  if (penalised.length > 0) {
     for (const seat of SEATS) {
       const penalty = rs.penalties[seat] ?? 0;
       if (penalty > 0) {
@@ -1361,14 +1579,19 @@ function finishRound(
     }
   }
 
-  events.push({
-    type: "announce",
-    text:
-      penaltySummary.length > 0
-        ? `${summary} ${resultText} Penalties: ${penaltySummary}.`
-        : `${summary} ${resultText}`,
-    anchor: { type: "screen" },
-  });
+  // The deal's summary and result stay in the recap and the scores; only
+  // the penalties have nowhere else to be read.
+  if (penalised.length > 0) {
+    events.push({
+      type: "announce",
+      text: phrase("Penalties: {penalties}.", {
+        penalties: listOf(
+          penalised.map((seat) => seatScore(seat, `-${rs.penalties[seat]}`))
+        ),
+      }),
+      anchor: { type: "screen" },
+    });
+  }
 
   const finishedGame = !nextBolshevik.active && rs.dealNumber >= TOTAL_DEALS;
   if (finishedGame) {
@@ -1382,20 +1605,15 @@ function finishRound(
       result: resultText,
       bolshevik: nextBolshevik,
       penalties: buildEmptyPenaltyMap(),
-      recap: [...rs.recap.slice(-4), `${summary} ${resultText}`],
+      recap: [...rs.recap.slice(-4), roundSummary],
     };
-    withUiEvents(state, endState, events, null);
+    withUiEvents(endState, events, null);
     if (winner) {
-      events.push({
-        type: "announce",
-        text: `Match complete. Winner: ${winner}.`,
-        anchor: { type: "screen" },
-      });
       events.push({ type: "set-winner", winner });
     } else {
       events.push({
         type: "announce",
-        text: "Match complete. Tie.",
+        text: phrase("The match is over: it's a tie."),
         anchor: { type: "screen" },
       });
       events.push({ type: "set-winner", winner: null });
@@ -1443,10 +1661,10 @@ function finishRound(
     allPassDoublingPasses: 0,
     bolshevik: nextBolshevik,
     penalties: buildEmptyPenaltyMap(),
-    recap: [...rs.recap.slice(-4), `${summary} ${resultText}`],
+    recap: [...rs.recap.slice(-4), roundSummary],
   };
 
-  withUiEvents(state, nextState, events, nextDealer);
+  withUiEvents(nextState, events, nextDealer);
 }
 
 function applyRoundTrickProgress(
@@ -1540,17 +1758,40 @@ function legalMoveTargetsForCurrentPhase(
   return [];
 }
 
+/** Says where a card may go now, for a card put somewhere else. */
+function whereCardsGo(targets: string[]): Text {
+  if (targets.length === 0) {
+    return phrase(
+      "Cards are played after the bidding. Choose from the options first."
+    );
+  }
+  if (targets.includes("table")) return phrase("Play your card to the table.");
+  const [first, second, third] = targets
+    .map((pileId) => asSeat(pileId.replace(/-hand$/, "")))
+    .filter((seat): seat is Seat => !!seat)
+    .map(seatRef);
+  if (third)
+    return phrase("Give this card to {first}, {second} or {third}.", {
+      first,
+      second,
+      third,
+    });
+  if (second)
+    return phrase("Give this card to {first} or {second}.", { first, second });
+  return phrase("Give this card to {player}.", { player: first ?? "" });
+}
+
 function validateActionAvailable(
   state: ValidationState,
   rs: SkruuviRulesState,
   action: string
-): string | null {
+): Text | null {
   const currentPlayer = asSeat(state.currentPlayer ?? "");
-  if (!currentPlayer) return "No active player.";
+  if (!currentPlayer) return phrase("Nobody is to play just now.");
   let actions: ActionGrid = { rows: 0, cols: 0, cells: [] };
 
   if (rs.phase === "auction" || rs.phase === "extended-bidding") {
-    if (!rs.mode) return "Mode is missing.";
+    if (!rs.mode) return phrase("The kind of deal isn't settled yet.");
     actions = buildBidActions(
       rs,
       currentPlayer,
@@ -1572,6 +1813,8 @@ function validateActionAvailable(
     actions = buildDoubleActions(false, true);
   } else if (rs.phase === "setup") {
     actions = buildStartActions(rs, currentPlayer);
+  } else if (isReadyPhase(rs.phase)) {
+    actions = readyGrid();
   } else if (rs.phase === "bolshevik-auction") {
     actions = buildBolshevikAuctionActions(rs, currentPlayer);
   } else if (rs.phase === "bolshevik-bidder-choice") {
@@ -1583,12 +1826,18 @@ function validateActionAvailable(
   } else if (rs.phase === "bolshevik-redouble") {
     actions = buildDoubleActions(false, true);
   } else {
-    return "No actions available in this phase.";
+    return phrase(
+      "There is nothing to choose just now. Play a card from your hand."
+    );
   }
 
   const cell = actions.cells.find((entry) => entry.id === action);
-  if (!cell) return "That action is not available right now.";
-  if (!cell.enabled) return "That action is currently disabled.";
+  if (!cell) return phrase("That choice isn't open to you now.");
+  if (!cell.enabled) {
+    return action.startsWith("bid:") && rs.auction.highestBid
+      ? phrase("Your bid must be higher than the last one.")
+      : phrase("That choice isn't open to you now.");
+  }
   return null;
 }
 
@@ -1597,13 +1846,15 @@ function enterBolshevikBid(
   rs: SkruuviRulesState,
   events: EngineEvent[],
   declarer: Seat,
-  announceText: string
+  announceText: Text
 ): ValidationResult {
   const kittyCards = state.piles.deck.cards?.map((card) => card.id) ?? [];
   if (kittyCards.length !== 4) {
     return {
       valid: false,
-      reason: "Bolshevik deal requires a kitty of 4 cards.",
+      reason: phrase(
+        "This Bolshevik deal can't go on: the kitty should hold 4 cards."
+      ),
       engineEvents: [],
     };
   }
@@ -1616,7 +1867,7 @@ function enterBolshevikBid(
   });
   events.push({
     type: "announce",
-    text: "Bolshevik kitty is revealed.",
+    text: phrase("The kitty is turned face up."),
     anchor: { type: "pile", pileId: "table" },
   });
   events.push({
@@ -1655,7 +1906,7 @@ function enterBolshevikBid(
       bolshevikChoiceIndex: 0,
     },
   };
-  withUiEvents(state, nextState, events, declarer);
+  withUiEvents(nextState, events, declarer);
   return { valid: true, engineEvents: events };
 }
 
@@ -1671,7 +1922,7 @@ function annulBolshevikDeal(
     phase: "setup",
     dealer: nextDealer,
     mode: null,
-    result: "Bolshevik deal annulled (all passed).",
+    result: phrase("Everyone passed, so the Bolshevik deal is cancelled."),
     auction: {
       history: [],
       highestBid: null,
@@ -1702,14 +1953,122 @@ function annulBolshevikDeal(
     allPassDoublingPasses: 0,
     penalties: buildEmptyPenaltyMap(),
     lastDealDelta: { N: 0, E: 0, S: 0, W: 0 },
-    recap: [...rs.recap.slice(-4), "Bolshevik deal annulled (all passed)."],
+    recap: [
+      ...rs.recap.slice(-4),
+      phrase("Everyone passed, so the Bolshevik deal is cancelled."),
+    ],
   };
   events.push({
     type: "announce",
-    text: "Bolshevik deal annulled (all passed). Next dealer.",
+    text: phrase(
+      "Everyone passed, so the Bolshevik deal is cancelled. The deal passes on."
+    ),
     anchor: { type: "screen" },
   });
-  withUiEvents(state, nextState, events, nextDealer);
+  withUiEvents(nextState, events, nextDealer);
+  return { valid: true, engineEvents: events };
+}
+
+function handleReady(
+  state: ValidationState,
+  intent: ClientIntent,
+  rs: SkruuviRulesState,
+  actor: Seat
+): ValidationResult {
+  if (intent.type !== "action" || intent.action !== READY_ACTION) {
+    return {
+      valid: false,
+      reason: phrase("Look over the table, then press Ready."),
+      engineEvents: [],
+    };
+  }
+  const press = pressReady({
+    order: SEATS,
+    ready: rs.ready,
+    seat: actor,
+    turn: state.currentPlayer,
+    strictTurn: false,
+    notYourTurn: phrase("It's not your turn yet."),
+    alreadyReady: phrase("You are already ready."),
+  });
+  if (!press.ok) {
+    return { valid: false, reason: press.reason, engineEvents: [] };
+  }
+  const events: EngineEvent[] = [];
+
+  if (press.waitingFor) {
+    withUiEvents({ ...rs, ready: press.ready }, events, press.waitingFor);
+    return { valid: true, engineEvents: events };
+  }
+
+  const rest = { ...rs };
+  delete rest.ready;
+  delete rest.readyLeader;
+  if (rs.phase === "ready-auction") {
+    const auctionBidder = rs.mainPlayers!.bidder;
+    if (rs.mode === "kitty") {
+      const kittyCards = (state.piles.deck.cards ?? []).map((card) => card.id);
+      if (kittyCards.length !== 4) {
+        return {
+          valid: false,
+          reason: phrase("The kitty should hold 4 cards."),
+          engineEvents: [],
+        };
+      }
+      events.push({
+        type: "move-cards",
+        fromPileId: "deck",
+        toPileId: "table",
+        cardIds: kittyCards as [number, ...number[]],
+      });
+      events.push({
+        type: "announce",
+        text: phrase("The kitty is turned face up."),
+        anchor: { type: "pile", pileId: "table" },
+      });
+      withUiEvents(
+        { ...rest, phase: "ready-kitty", ready: emptyReady(SEATS) },
+        events,
+        auctionBidder
+      );
+      return { valid: true, engineEvents: events };
+    }
+    withUiEvents({ ...rest, phase: "kotka-pass4-out" }, events, auctionBidder);
+    return { valid: true, engineEvents: events };
+  }
+  if (rs.phase === "ready-contract") {
+    startPlayPhase(state, rs, events, rs.readyLeader ?? nextSeat(rs.dealer));
+    return { valid: true, engineEvents: events };
+  }
+  if (rs.phase === "ready-bolshevik") {
+    const declarer = rs.contract?.declarer;
+    if (!declarer) {
+      return {
+        valid: false,
+        reason: phrase("Nobody has declared Bolshevik yet."),
+        engineEvents: [],
+      };
+    }
+    const [firstDefender] = bolshevikDefenderOrder(declarer);
+    withUiEvents(
+      { ...rest, phase: "bolshevik-doubling" },
+      events,
+      firstDefender
+    );
+    return { valid: true, engineEvents: events };
+  }
+
+  const bidder = rs.mainPlayers!.bidder;
+  const kittyCards = (state.piles.table.cards ?? []).map((card) => card.id);
+  if (kittyCards.length > 0) {
+    events.push({
+      type: "move-cards",
+      fromPileId: "table",
+      toPileId: `${bidder}-hand`,
+      cardIds: kittyCards as [number, ...number[]],
+    });
+  }
+  withUiEvents({ ...rest, phase: "kitty-bidder-pass4" }, events, bidder);
   return { valid: true, engineEvents: events };
 }
 
@@ -1720,10 +2079,10 @@ const validate: GameRuleModule["validate"] = (
   const rs = getRulesState(state.rulesState);
   const currentPlayer = asSeat(state.currentPlayer ?? "");
 
-  if (state.winner) {
+  if (isOver(state)) {
     return {
       valid: false,
-      reason: "The match is already finished.",
+      reason: phrase("This match is over. Start a new one from the menu."),
       engineEvents: [],
     };
   }
@@ -1731,7 +2090,7 @@ const validate: GameRuleModule["validate"] = (
   if (!isSeat(intent.playerId)) {
     return {
       valid: false,
-      reason: "Skruuvi uses seats N, E, S, W.",
+      reason: phrase("Skruuvi is played by North, East, South and West."),
       engineEvents: [],
     };
   }
@@ -1741,14 +2100,14 @@ const validate: GameRuleModule["validate"] = (
     if (intent.type !== "action") {
       return {
         valid: false,
-        reason: "Use a start action to begin.",
+        reason: phrase("Deal the cards to begin."),
         engineEvents: [],
       };
     }
     if (currentPlayer && actor !== currentPlayer) {
       return {
         valid: false,
-        reason: "Only dealer may start.",
+        reason: phrase("The dealer deals the cards."),
         engineEvents: [],
       };
     }
@@ -1767,7 +2126,7 @@ const validate: GameRuleModule["validate"] = (
       if (!bolshevikSessionCanContinue(rs)) {
         return {
           valid: false,
-          reason: "Bolshevik set is complete.",
+          reason: phrase("The Bolshevik deals are all played."),
           engineEvents: [],
         };
       }
@@ -1775,13 +2134,21 @@ const validate: GameRuleModule["validate"] = (
     }
     return {
       valid: false,
-      reason: "Unknown start action.",
+      reason: phrase("Deal the cards to begin."),
       engineEvents: [],
     };
   }
 
   if (!currentPlayer || actor !== currentPlayer) {
-    return { valid: false, reason: "It is not your turn.", engineEvents: [] };
+    return {
+      valid: false,
+      reason: phrase("It's not your turn yet."),
+      engineEvents: [],
+    };
+  }
+
+  if (isReadyPhase(rs.phase)) {
+    return handleReady(state, intent, rs, actor);
   }
 
   const events: EngineEvent[] = [];
@@ -1790,14 +2157,14 @@ const validate: GameRuleModule["validate"] = (
     if (intent.action !== "continue-play") {
       return {
         valid: false,
-        reason: "This phase expects card moves, not actions.",
+        reason: phrase("Now play a card from your hand."),
         engineEvents: [],
       };
     }
     if (handCardCount(state, actor) > 0) {
       return {
         valid: false,
-        reason: "You still have cards to play.",
+        reason: phrase("Play your cards first."),
         engineEvents: [],
       };
     }
@@ -1808,7 +2175,7 @@ const validate: GameRuleModule["validate"] = (
     const nextWithCards = nextSeatWithCards(state, actor, trickPlayers);
 
     if (nextWithCards) {
-      withUiEvents(state, rs, events, nextWithCards);
+      withUiEvents(rs, events, nextWithCards);
       return { valid: true, engineEvents: events };
     }
 
@@ -1828,9 +2195,13 @@ const validate: GameRuleModule["validate"] = (
         cardIds: tableCardIds as [number, ...number[]],
       });
     }
+    events.push(clearTrickCaption(state, "table"));
     events.push({
       type: "announce",
-      text: `Trick ${rs.round.trickNumber} won by ${winner}.`,
+      text: phrase("{player} takes trick {n}.", {
+        player: seatRef(winner),
+        n: rs.round.trickNumber,
+      }),
       anchor: { type: "pile", pileId: "table" },
     });
 
@@ -1843,7 +2214,7 @@ const validate: GameRuleModule["validate"] = (
     }
 
     afterTrick = { ...afterTrick, round: { ...afterTrick.round } };
-    withUiEvents(state, afterTrick, events, winner);
+    withUiEvents(afterTrick, events, winner);
     return { valid: true, engineEvents: events };
   }
 
@@ -1858,7 +2229,7 @@ const validate: GameRuleModule["validate"] = (
       if (order.length === 0) {
         return {
           valid: false,
-          reason: "No eligible Bolshevik declarers remain.",
+          reason: phrase("Nobody is left who can declare Bolshevik."),
           engineEvents: [],
         };
       }
@@ -1867,7 +2238,7 @@ const validate: GameRuleModule["validate"] = (
       if (expectedActor !== actor) {
         return {
           valid: false,
-          reason: "Bolshevik auction order mismatch.",
+          reason: phrase("It's not your turn to answer yet."),
           engineEvents: [],
         };
       }
@@ -1881,7 +2252,7 @@ const validate: GameRuleModule["validate"] = (
       if (intent.action !== "pass" && intent.action !== "bolshevik") {
         return {
           valid: false,
-          reason: "Use pass or Bolshevik.",
+          reason: phrase("Choose Pass or Bolshevik."),
           engineEvents: [],
         };
       }
@@ -1894,8 +2265,9 @@ const validate: GameRuleModule["validate"] = (
         if (forcedOnLast) {
           return {
             valid: false,
-            reason:
-              "Forced Bolshevik deal: last eligible player must bid Bolshevik.",
+            reason: phrase(
+              "This Bolshevik deal is forced: you are the last one who can declare, so declare Bolshevik."
+            ),
             engineEvents: [],
           };
         }
@@ -1918,7 +2290,7 @@ const validate: GameRuleModule["validate"] = (
       const done = nextState.exchange.bolshevikAuctionIndex >= order.length;
       if (!done) {
         const nextActor = order[nextState.exchange.bolshevikAuctionIndex];
-        withUiEvents(state, nextState, events, nextActor);
+        withUiEvents(nextState, events, nextActor);
         return { valid: true, engineEvents: events };
       }
 
@@ -1933,7 +2305,9 @@ const validate: GameRuleModule["validate"] = (
           nextState,
           events,
           bidders[0],
-          `${bidders[0]} bids Bolshevik.`
+          phrase("{player} declares Bolshevik.", {
+            player: seatRef(bidders[0]),
+          })
         );
       }
 
@@ -1947,10 +2321,13 @@ const validate: GameRuleModule["validate"] = (
       };
       events.push({
         type: "announce",
-        text: `Multiple Bolshevik bids (${bidders.join(", ")}). ${bidders[0]} chooses first.`,
+        text: phrase(
+          "Several players declared Bolshevik ({players}). {player} chooses first.",
+          { players: listOf(bidders.map(seatRef)), player: seatRef(bidders[0]) }
+        ),
         anchor: { type: "screen" },
       });
-      withUiEvents(state, choiceState, events, bidders[0]);
+      withUiEvents(choiceState, events, bidders[0]);
       return { valid: true, engineEvents: events };
     }
 
@@ -1961,14 +2338,14 @@ const validate: GameRuleModule["validate"] = (
       if (!expected || expected !== actor) {
         return {
           valid: false,
-          reason: "Invalid Bolshevik bidder choice turn.",
+          reason: phrase("It's not your turn to choose yet."),
           engineEvents: [],
         };
       }
       if (intent.action !== "pass" && intent.action !== "bolshevik") {
         return {
           valid: false,
-          reason: "Use pass to withdraw or Bolshevik to declare.",
+          reason: phrase("Choose Pass to drop out, or Bolshevik to declare."),
           engineEvents: [],
         };
       }
@@ -1979,7 +2356,9 @@ const validate: GameRuleModule["validate"] = (
           rs,
           events,
           actor,
-          `${actor} keeps Bolshevik declaration.`
+          phrase("{player} keeps the Bolshevik declaration.", {
+            player: seatRef(actor),
+          })
         );
       }
 
@@ -1987,7 +2366,9 @@ const validate: GameRuleModule["validate"] = (
       if (remaining.length === 0) {
         return {
           valid: false,
-          reason: "At least one Bolshevik bidder must remain.",
+          reason: phrase(
+            "Someone has to stay in for Bolshevik, so you can't drop out now."
+          ),
           engineEvents: [],
         };
       }
@@ -2004,7 +2385,10 @@ const validate: GameRuleModule["validate"] = (
           },
           events,
           remaining[0],
-          `${actor} withdraws. ${remaining[0]} becomes Bolshevik declarer.`
+          phrase("{player} drops out. {other} plays the Bolshevik.", {
+            player: seatRef(actor),
+            other: seatRef(remaining[0]),
+          })
         );
       }
       const nextState: SkruuviRulesState = {
@@ -2017,10 +2401,12 @@ const validate: GameRuleModule["validate"] = (
       };
       events.push({
         type: "announce",
-        text: `${actor} withdraws Bolshevik bid.`,
+        text: phrase("{player} drops out of the Bolshevik.", {
+          player: seatRef(actor),
+        }),
         anchor: { type: "screen" },
       });
-      withUiEvents(state, nextState, events, remaining[0]);
+      withUiEvents(nextState, events, remaining[0]);
       return { valid: true, engineEvents: events };
     }
 
@@ -2028,7 +2414,7 @@ const validate: GameRuleModule["validate"] = (
       if (!rs.contract?.declarer) {
         return {
           valid: false,
-          reason: "Missing Bolshevik declarer.",
+          reason: phrase("Nobody has declared Bolshevik yet."),
           engineEvents: [],
         };
       }
@@ -2045,18 +2431,18 @@ const validate: GameRuleModule["validate"] = (
         if (!parsed || parsed.level !== 7 || parsed.denomination === "misere") {
           return {
             valid: false,
-            reason: "Choose 7 Misere (pass) or a 7-level suit/grand.",
+            reason: phrase("Choose 7 Misère, or a suit or Grand at level 7."),
             engineEvents: [],
           };
         }
         nextContract.denomination = parsed.denomination;
       }
 
-      const [firstDefender] = bolshevikDefenderOrder(rs.contract.declarer);
       const nextState: SkruuviRulesState = {
         ...rs,
         contract: nextContract,
-        phase: "bolshevik-doubling",
+        phase: "ready-bolshevik",
+        ready: emptyReady(SEATS),
         exchange: {
           ...rs.exchange,
           bolshevikPasses: 0,
@@ -2068,10 +2454,13 @@ const validate: GameRuleModule["validate"] = (
       };
       events.push({
         type: "announce",
-        text: `Bolshevik contract: 7 ${denominationLabel(nextContract.denomination)}.`,
+        text: phrase("Bolshevik contract: {level} {denomination}.", {
+          level: 7,
+          denomination: denominationLabel(nextContract.denomination),
+        }),
         anchor: { type: "screen" },
       });
-      withUiEvents(state, nextState, events, firstDefender);
+      withUiEvents(nextState, events, rs.contract.declarer);
       return { valid: true, engineEvents: events };
     }
 
@@ -2079,7 +2468,7 @@ const validate: GameRuleModule["validate"] = (
       if (!rs.contract?.declarer) {
         return {
           valid: false,
-          reason: "Missing Bolshevik declarer.",
+          reason: phrase("Nobody has declared Bolshevik yet."),
           engineEvents: [],
         };
       }
@@ -2098,17 +2487,19 @@ const validate: GameRuleModule["validate"] = (
         };
         events.push({
           type: "announce",
-          text: `${actor} doubles Bolshevik.`,
+          text: phrase("{player} doubles the Bolshevik.", {
+            player: seatRef(actor),
+          }),
           anchor: { type: "screen" },
         });
-        withUiEvents(state, doubled, events, rs.contract.declarer);
+        withUiEvents(doubled, events, rs.contract.declarer);
         return { valid: true, engineEvents: events };
       }
 
       if (intent.action !== "pass") {
         return {
           valid: false,
-          reason: "Use pass or double.",
+          reason: phrase("Choose Pass or Double."),
           engineEvents: [],
         };
       }
@@ -2122,7 +2513,7 @@ const validate: GameRuleModule["validate"] = (
         ...rs,
         exchange: { ...rs.exchange, bolshevikPasses: passes },
       };
-      withUiEvents(state, nextState, events, defenders[passes]);
+      withUiEvents(nextState, events, defenders[passes]);
       return { valid: true, engineEvents: events };
     }
 
@@ -2130,7 +2521,7 @@ const validate: GameRuleModule["validate"] = (
       if (!rs.contract?.declarer) {
         return {
           valid: false,
-          reason: "Missing Bolshevik declarer.",
+          reason: phrase("Nobody has declared Bolshevik yet."),
           engineEvents: [],
         };
       }
@@ -2146,7 +2537,9 @@ const validate: GameRuleModule["validate"] = (
         };
         events.push({
           type: "announce",
-          text: `${actor} redoubles Bolshevik.`,
+          text: phrase("{player} redoubles the Bolshevik.", {
+            player: seatRef(actor),
+          }),
           anchor: { type: "screen" },
         });
         enterPlayPhase(state, redoubled, events, openingLeader);
@@ -2155,7 +2548,7 @@ const validate: GameRuleModule["validate"] = (
       if (intent.action !== "pass") {
         return {
           valid: false,
-          reason: "Use pass or redouble.",
+          reason: phrase("Choose Pass or Redouble."),
           engineEvents: [],
         };
       }
@@ -2165,7 +2558,11 @@ const validate: GameRuleModule["validate"] = (
 
     if (rs.phase === "auction") {
       if (!rs.mode) {
-        return { valid: false, reason: "Mode missing.", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("The kind of deal isn't settled yet."),
+          engineEvents: [],
+        };
       }
       const nextRulesState: SkruuviRulesState = {
         ...rs,
@@ -2206,7 +2603,7 @@ const validate: GameRuleModule["validate"] = (
             allPassDoublingPasses: 0,
             recap: [
               ...nextRulesState.recap,
-              "All players passed. All-pass Misere.",
+              phrase("Everyone passed: All-pass Misère."),
             ],
           };
 
@@ -2216,7 +2613,7 @@ const validate: GameRuleModule["validate"] = (
             if (kittyCards.length !== 4) {
               return {
                 valid: false,
-                reason: "Kitty must contain 4 cards in all-pass kitty game.",
+                reason: phrase("The kitty should hold 4 cards in this deal."),
                 engineEvents: [],
               };
             }
@@ -2240,12 +2637,7 @@ const validate: GameRuleModule["validate"] = (
             afterAllPass.dealer,
             afterAllPass.dealNumber
           )[0];
-          events.push({
-            type: "announce",
-            text: "All-pass Misere: exchange one card with partner.",
-            anchor: { type: "screen" },
-          });
-          withUiEvents(state, afterAllPass, events, step.actor);
+          withUiEvents(afterAllPass, events, step.actor);
           return { valid: true, engineEvents: events };
         }
 
@@ -2256,7 +2648,6 @@ const validate: GameRuleModule["validate"] = (
           const highest = nextRulesState.auction.highestBid;
           const bidder = highest.bidder;
           const partner = partnerOfForDeal(nextRulesState.dealNumber, bidder);
-          const mode = nextRulesState.mode!;
 
           const afterAuction: SkruuviRulesState = {
             ...nextRulesState,
@@ -2280,57 +2671,17 @@ const validate: GameRuleModule["validate"] = (
             },
           };
 
-          events.push({
-            type: "announce",
-            text: `Kitty bid: ${bidLabel(highest)}.`,
-            anchor: { type: "screen" },
-          });
-
-          if (mode === "kitty") {
-            const kittyCards =
-              state.piles.deck.cards?.map((card) => card.id) ?? [];
-            if (kittyCards.length !== 4) {
-              return {
-                valid: false,
-                reason: "Kitty must contain 4 cards.",
-                engineEvents: [],
-              };
-            }
-            events.push({
-              type: "move-cards",
-              fromPileId: "deck",
-              toPileId: "table",
-              cardIds: kittyCards as [number, ...number[]],
-            });
-            events.push({
-              type: "announce",
-              text: "Kitty is revealed.",
-              anchor: { type: "pile", pileId: "table" },
-            });
-            events.push({
-              type: "move-cards",
-              fromPileId: "table",
-              toPileId: `${bidder}-hand`,
-              cardIds: kittyCards as [number, ...number[]],
-            });
-            const afterKitty = {
-              ...afterAuction,
-              phase: "kitty-bidder-pass4" as SkruuviPhase,
-            };
-            withUiEvents(state, afterKitty, events, bidder);
-            return { valid: true, engineEvents: events };
-          }
-
-          const afterKotka = {
+          const gatedAuction: SkruuviRulesState = {
             ...afterAuction,
-            phase: "kotka-pass4-out" as SkruuviPhase,
+            phase: "ready-auction",
+            ready: emptyReady(SEATS),
           };
-          withUiEvents(state, afterKotka, events, bidder);
+          withUiEvents(gatedAuction, events, bidder);
           return { valid: true, engineEvents: events };
         }
 
         const nextPlayer = nextSeat(actor);
-        withUiEvents(state, nextRulesState, events, nextPlayer);
+        withUiEvents(nextRulesState, events, nextPlayer);
         return { valid: true, engineEvents: events };
       }
 
@@ -2338,7 +2689,7 @@ const validate: GameRuleModule["validate"] = (
       if (!parsed) {
         return {
           valid: false,
-          reason: "Invalid bid action.",
+          reason: phrase("That bid isn't one of the choices."),
           engineEvents: [],
         };
       }
@@ -2349,7 +2700,7 @@ const validate: GameRuleModule["validate"] = (
       ) {
         return {
           valid: false,
-          reason: "Bid is not high enough.",
+          reason: phrase("Your bid must be higher than the last one."),
           engineEvents: [],
         };
       }
@@ -2360,7 +2711,9 @@ const validate: GameRuleModule["validate"] = (
       ) {
         return {
           valid: false,
-          reason: "Opening bid in Kotka must be at least level 6.",
+          reason: phrase(
+            "In Kotka the first bid must be at level 6 or higher."
+          ),
           engineEvents: [],
         };
       }
@@ -2376,7 +2729,7 @@ const validate: GameRuleModule["validate"] = (
       }
 
       const nextPlayer = nextSeat(actor);
-      withUiEvents(state, nextRulesState, events, nextPlayer);
+      withUiEvents(nextRulesState, events, nextPlayer);
       return { valid: true, engineEvents: events };
     }
 
@@ -2384,7 +2737,7 @@ const validate: GameRuleModule["validate"] = (
       if (!rs.mode || !rs.mainPlayers || !rs.auction.highestBid) {
         return {
           valid: false,
-          reason: "Extended bidding state is invalid.",
+          reason: phrase("The bidding can't go on from here."),
           engineEvents: [],
         };
       }
@@ -2410,7 +2763,7 @@ const validate: GameRuleModule["validate"] = (
           if (!finalBid) {
             return {
               valid: false,
-              reason: "Final bid is missing.",
+              reason: phrase("Nobody has bid yet."),
               engineEvents: [],
             };
           }
@@ -2418,7 +2771,10 @@ const validate: GameRuleModule["validate"] = (
           if (finalBid.level < minLevel) {
             return {
               valid: false,
-              reason: `Final contract must be at least level ${minLevel}.`,
+              reason: phrase(
+                "The final contract must be at level {level} or higher.",
+                { level: minLevel }
+              ),
               engineEvents: [],
             };
           }
@@ -2438,15 +2794,9 @@ const validate: GameRuleModule["validate"] = (
             contract: nextContract,
             recap: [
               ...nextRulesState.recap,
-              `Contract: ${bidLabel(finalBid)}.`,
+              phrase("Contract: {bid}.", { bid: bidLabel(finalBid) }),
             ],
           };
-
-          events.push({
-            type: "announce",
-            text: `Final contract: ${bidLabel(finalBid)}.`,
-            anchor: { type: "screen" },
-          });
 
           const defenderExchangeAllowed =
             afterBidding.mode === "kitty" &&
@@ -2461,7 +2811,7 @@ const validate: GameRuleModule["validate"] = (
               ...afterBidding,
               phase: "defender-exchange-out" as SkruuviPhase,
             };
-            withUiEvents(state, afterExchange, events, leftDef);
+            withUiEvents(afterExchange, events, leftDef);
             return { valid: true, engineEvents: events };
           }
 
@@ -2473,11 +2823,11 @@ const validate: GameRuleModule["validate"] = (
             ...afterBidding,
             phase: "doubling-def-left" as SkruuviPhase,
           };
-          withUiEvents(state, afterDoubles, events, firstDefender);
+          withUiEvents(afterDoubles, events, firstDefender);
           return { valid: true, engineEvents: events };
         }
 
-        withUiEvents(state, nextRulesState, events, otherMain);
+        withUiEvents(nextRulesState, events, otherMain);
         return { valid: true, engineEvents: events };
       }
 
@@ -2485,7 +2835,7 @@ const validate: GameRuleModule["validate"] = (
       if (!parsed) {
         return {
           valid: false,
-          reason: "Invalid bid action.",
+          reason: phrase("That bid isn't one of the choices."),
           engineEvents: [],
         };
       }
@@ -2493,7 +2843,7 @@ const validate: GameRuleModule["validate"] = (
       if (compareBids(rs.mode, bid, rs.auction.highestBid) <= 0) {
         return {
           valid: false,
-          reason: "Bid is not high enough.",
+          reason: phrase("Your bid must be higher than the last one."),
           engineEvents: [],
         };
       }
@@ -2505,7 +2855,7 @@ const validate: GameRuleModule["validate"] = (
       nextRulesState.auction.highestBid = bid;
       nextRulesState.auction.consecutivePasses = 0;
 
-      withUiEvents(state, nextRulesState, events, otherMain);
+      withUiEvents(nextRulesState, events, otherMain);
       return { valid: true, engineEvents: events };
     }
 
@@ -2517,7 +2867,7 @@ const validate: GameRuleModule["validate"] = (
       ) {
         return {
           valid: false,
-          reason: "No declarer contract.",
+          reason: phrase("Nobody has a contract yet."),
           engineEvents: [],
         };
       }
@@ -2544,23 +2894,23 @@ const validate: GameRuleModule["validate"] = (
         if (!redoubler1) {
           return {
             valid: false,
-            reason: "Main players missing for redouble.",
+            reason: phrase("Nobody has a contract to redouble."),
             engineEvents: [],
           };
         }
         events.push({
           type: "announce",
-          text: `${actor} doubles.`,
+          text: phrase("{player} doubles.", { player: seatRef(actor) }),
           anchor: { type: "screen" },
         });
-        withUiEvents(state, doubled, events, redoubler1);
+        withUiEvents(doubled, events, redoubler1);
         return { valid: true, engineEvents: events };
       }
 
       if (intent.action !== "pass") {
         return {
           valid: false,
-          reason: "Use pass or double.",
+          reason: phrase("Choose Pass or Double."),
           engineEvents: [],
         };
       }
@@ -2570,7 +2920,7 @@ const validate: GameRuleModule["validate"] = (
           ...rs,
           phase: "doubling-def-right" as SkruuviPhase,
         };
-        withUiEvents(state, nextState, events, secondDefender);
+        withUiEvents(nextState, events, secondDefender);
         return { valid: true, engineEvents: events };
       }
 
@@ -2584,7 +2934,13 @@ const validate: GameRuleModule["validate"] = (
         rs.contract.declarer === null ||
         !rs.contract.doubledBy
       ) {
-        return { valid: false, reason: "No active double.", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase(
+            "Nobody has doubled, so there is nothing to redouble."
+          ),
+          engineEvents: [],
+        };
       }
       const declarer = rs.contract.declarer;
       const partner =
@@ -2602,7 +2958,7 @@ const validate: GameRuleModule["validate"] = (
         };
         events.push({
           type: "announce",
-          text: `${actor} redoubles.`,
+          text: phrase("{player} redoubles.", { player: seatRef(actor) }),
           anchor: { type: "screen" },
         });
         enterPlayPhase(state, redoubled, events, openingLeader);
@@ -2612,7 +2968,7 @@ const validate: GameRuleModule["validate"] = (
       if (intent.action !== "pass") {
         return {
           valid: false,
-          reason: "Use pass or redouble.",
+          reason: phrase("Choose Pass or Redouble."),
           engineEvents: [],
         };
       }
@@ -2622,12 +2978,12 @@ const validate: GameRuleModule["validate"] = (
         if (!nextRedoubler) {
           return {
             valid: false,
-            reason: "Main players missing.",
+            reason: phrase("Nobody has a contract yet."),
             engineEvents: [],
           };
         }
         const nextState = { ...rs, phase: "redouble-second" as SkruuviPhase };
-        withUiEvents(state, nextState, events, nextRedoubler);
+        withUiEvents(nextState, events, nextRedoubler);
         return { valid: true, engineEvents: events };
       }
 
@@ -2637,7 +2993,11 @@ const validate: GameRuleModule["validate"] = (
 
     if (rs.phase === "all-pass-doubling") {
       if (!rs.contract || !rs.contract.allPass) {
-        return { valid: false, reason: "Not in all-pass.", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That choice is only for a deal everyone passed."),
+          engineEvents: [],
+        };
       }
       if (intent.action === "double") {
         const doubled: SkruuviRulesState = {
@@ -2652,17 +3012,19 @@ const validate: GameRuleModule["validate"] = (
         };
         events.push({
           type: "announce",
-          text: `${actor} doubles all-pass.`,
+          text: phrase("{player} doubles the All-pass Misère.", {
+            player: seatRef(actor),
+          }),
           anchor: { type: "screen" },
         });
-        withUiEvents(state, doubled, events, nextSeat(actor));
+        withUiEvents(doubled, events, nextSeat(actor));
         return { valid: true, engineEvents: events };
       }
 
       if (intent.action !== "pass") {
         return {
           valid: false,
-          reason: "Use pass or double.",
+          reason: phrase("Choose Pass or Double."),
           engineEvents: [],
         };
       }
@@ -2675,7 +3037,7 @@ const validate: GameRuleModule["validate"] = (
         ...rs,
         allPassDoublingPasses: nextPasses,
       };
-      withUiEvents(state, nextState, events, nextSeat(actor));
+      withUiEvents(nextState, events, nextSeat(actor));
       return { valid: true, engineEvents: events };
     }
 
@@ -2686,7 +3048,9 @@ const validate: GameRuleModule["validate"] = (
       if (!rs.contract || !rs.contract.allPass || !rs.contract.doubledBy) {
         return {
           valid: false,
-          reason: "No active all-pass double.",
+          reason: phrase(
+            "Nobody has doubled, so there is nothing to redouble."
+          ),
           engineEvents: [],
         };
       }
@@ -2701,7 +3065,9 @@ const validate: GameRuleModule["validate"] = (
         };
         events.push({
           type: "announce",
-          text: `${actor} redoubles all-pass.`,
+          text: phrase("{player} redoubles the All-pass Misère.", {
+            player: seatRef(actor),
+          }),
           anchor: { type: "screen" },
         });
         enterPlayPhase(state, redoubled, events, nextSeat(rs.dealer));
@@ -2711,7 +3077,7 @@ const validate: GameRuleModule["validate"] = (
       if (intent.action !== "pass") {
         return {
           valid: false,
-          reason: "Use pass or redouble.",
+          reason: phrase("Choose Pass or Redouble."),
           engineEvents: [],
         };
       }
@@ -2721,7 +3087,7 @@ const validate: GameRuleModule["validate"] = (
           ...rs,
           phase: "all-pass-redouble-second" as SkruuviPhase,
         };
-        withUiEvents(state, nextState, events, prevSeat(rs.contract.doubledBy));
+        withUiEvents(nextState, events, prevSeat(rs.contract.doubledBy));
         return { valid: true, engineEvents: events };
       }
 
@@ -2731,7 +3097,7 @@ const validate: GameRuleModule["validate"] = (
 
     return {
       valid: false,
-      reason: "This phase expects card moves, not actions.",
+      reason: phrase("Now play a card from your hand."),
       engineEvents: [],
     };
   }
@@ -2739,7 +3105,7 @@ const validate: GameRuleModule["validate"] = (
   if (intent.type !== "move") {
     return {
       valid: false,
-      reason: "Unsupported intent type.",
+      reason: phrase("Choose from the options or play a card."),
       engineEvents: [],
     };
   }
@@ -2748,7 +3114,7 @@ const validate: GameRuleModule["validate"] = (
   if (intent.fromPileId !== fromExpected) {
     return {
       valid: false,
-      reason: "You must move a card from your own hand.",
+      reason: phrase("Play a card from your own hand."),
       engineEvents: [],
     };
   }
@@ -2757,7 +3123,7 @@ const validate: GameRuleModule["validate"] = (
   if (!legalTargets.includes(intent.toPileId)) {
     return {
       valid: false,
-      reason: "That move target is not legal in this phase.",
+      reason: whereCardsGo(legalTargets),
       engineEvents: [],
     };
   }
@@ -2766,7 +3132,7 @@ const validate: GameRuleModule["validate"] = (
   if (moveCardId === undefined) {
     return {
       valid: false,
-      reason: "Move is missing card id.",
+      reason: phrase("Choose a card first."),
       engineEvents: [],
     };
   }
@@ -2775,7 +3141,7 @@ const validate: GameRuleModule["validate"] = (
   if (!card) {
     return {
       valid: false,
-      reason: "Card not found in your hand.",
+      reason: phrase("That card isn't in your hand."),
       engineEvents: [],
     };
   }
@@ -2785,12 +3151,18 @@ const validate: GameRuleModule["validate"] = (
   if (rs.phase === "kitty-partner-distribute3") {
     const targetSeat = asSeat(intent.toPileId.replace(/-hand$/, ""));
     if (!targetSeat) {
-      return { valid: false, reason: "Invalid target hand.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("Give the card to another player."),
+        engineEvents: [],
+      };
     }
     if (rs.exchange.partnerGivenTo.includes(targetSeat)) {
       return {
         valid: false,
-        reason: "You already gave a card to that player.",
+        reason: phrase(
+          "You have already given that player a card. Give this one to someone else."
+        ),
         engineEvents: [],
       };
     }
@@ -2806,7 +3178,12 @@ const validate: GameRuleModule["validate"] = (
     ) {
       return {
         valid: false,
-        reason: "This all-pass exchange move is out of sequence.",
+        reason:
+          step && step.actor === actor
+            ? phrase("Give this card to {player}.", {
+                player: seatRef(step.target),
+              })
+            : phrase("It's not your turn to pass a card yet."),
         engineEvents: [],
       };
     }
@@ -2817,7 +3194,7 @@ const validate: GameRuleModule["validate"] = (
     if (intent.toPileId !== "table") {
       return {
         valid: false,
-        reason: "Play cards to the table pile.",
+        reason: phrase("Play your card to the table."),
         engineEvents: [],
       };
     }
@@ -2830,7 +3207,12 @@ const validate: GameRuleModule["validate"] = (
         if (hasLeadSuit) {
           return {
             valid: false,
-            reason: `Must follow suit (${getSuitSymbol(leadSuit)}).`,
+            reason: phrase(
+              "Follow suit: you have {suit}, so play one of them.",
+              {
+                suit: getSuitSymbol(leadSuit),
+              }
+            ),
             engineEvents: [],
           };
         }
@@ -2848,7 +3230,10 @@ const validate: GameRuleModule["validate"] = (
         postMovePenalty = {
           seat: actor,
           points: 5,
-          text: `Opening-lead signal violation by ${actor}: partner doubled and signaled ${getSuitSymbol(requiredSuit)}.`,
+          text: phrase(
+            "{player} should have led {suit}, the suit their doubling partner signalled.",
+            { player: seatRef(actor), suit: getSuitSymbol(requiredSuit) }
+          ),
         };
       }
     }
@@ -2878,22 +3263,20 @@ const validate: GameRuleModule["validate"] = (
         {
           seat: actor,
           points: 5,
-          text: `Kitty packet by ${actor} is convention-invalid.`,
+          text: phrase(
+            "{player} passed the 4 kitty cards out of the agreed order.",
+            { player: seatRef(actor) }
+          ),
         },
         events
       );
     }
     if (count >= 4) {
       nextState.phase = "kitty-partner-distribute3";
-      events.push({
-        type: "announce",
-        text: "Kitty partner distributes one card to each other player.",
-        anchor: { type: "screen" },
-      });
-      withUiEvents(state, nextState, events, rs.mainPlayers!.partner);
+      withUiEvents(nextState, events, rs.mainPlayers!.partner);
       return { valid: true, engineEvents: events };
     }
-    withUiEvents(state, nextState, events, actor);
+    withUiEvents(nextState, events, actor);
     return { valid: true, engineEvents: events };
   }
 
@@ -2907,10 +3290,10 @@ const validate: GameRuleModule["validate"] = (
     if (nextGiven.length >= 3) {
       nextState.phase = "extended-bidding";
       nextState.auction.consecutivePasses = 0;
-      withUiEvents(state, nextState, events, rs.mainPlayers!.bidder);
+      withUiEvents(nextState, events, rs.mainPlayers!.bidder);
       return { valid: true, engineEvents: events };
     }
-    withUiEvents(state, nextState, events, actor);
+    withUiEvents(nextState, events, actor);
     return { valid: true, engineEvents: events };
   }
 
@@ -2931,17 +3314,19 @@ const validate: GameRuleModule["validate"] = (
         {
           seat: actor,
           points: 5,
-          text: `Kotka outbound packet by ${actor} is convention-invalid.`,
+          text: phrase("{player} passed the 4 cards out of the agreed order.", {
+            player: seatRef(actor),
+          }),
         },
         events
       );
     }
     if (count >= 4) {
       nextState.phase = "kotka-pass4-back";
-      withUiEvents(state, nextState, events, rs.mainPlayers!.partner);
+      withUiEvents(nextState, events, rs.mainPlayers!.partner);
       return { valid: true, engineEvents: events };
     }
-    withUiEvents(state, nextState, events, actor);
+    withUiEvents(nextState, events, actor);
     return { valid: true, engineEvents: events };
   }
 
@@ -2962,7 +3347,10 @@ const validate: GameRuleModule["validate"] = (
         {
           seat: actor,
           points: 5,
-          text: `Kotka return packet by ${actor} is convention-invalid.`,
+          text: phrase(
+            "{player} passed the 4 cards back out of the agreed order.",
+            { player: seatRef(actor) }
+          ),
         },
         events
       );
@@ -2970,17 +3358,21 @@ const validate: GameRuleModule["validate"] = (
     if (count >= 4) {
       nextState.phase = "extended-bidding";
       nextState.auction.consecutivePasses = 0;
-      withUiEvents(state, nextState, events, rs.mainPlayers!.bidder);
+      withUiEvents(nextState, events, rs.mainPlayers!.bidder);
       return { valid: true, engineEvents: events };
     }
-    withUiEvents(state, nextState, events, actor);
+    withUiEvents(nextState, events, actor);
     return { valid: true, engineEvents: events };
   }
 
   if (rs.phase === "defender-exchange-out") {
     const targetSeat = asSeat(intent.toPileId.replace(/-hand$/, ""));
     if (!targetSeat) {
-      return { valid: false, reason: "Invalid target hand.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("Give the card to another player."),
+        engineEvents: [],
+      };
     }
     const nextState: SkruuviRulesState = {
       ...rs,
@@ -2993,19 +3385,18 @@ const validate: GameRuleModule["validate"] = (
         },
       },
     };
-    withUiEvents(
-      state,
-      nextState,
-      events,
-      partnerOfForDeal(rs.dealNumber, actor)
-    );
+    withUiEvents(nextState, events, partnerOfForDeal(rs.dealNumber, actor));
     return { valid: true, engineEvents: events };
   }
 
   if (rs.phase === "defender-exchange-back") {
     const targetSeat = asSeat(intent.toPileId.replace(/-hand$/, ""));
     if (!targetSeat) {
-      return { valid: false, reason: "Invalid target hand.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("Give the card to another player."),
+        engineEvents: [],
+      };
     }
     const nextState: SkruuviRulesState = {
       ...rs,
@@ -3021,7 +3412,7 @@ const validate: GameRuleModule["validate"] = (
     const declarer = rs.contract!.declarer!;
     const partner = partnerOfForDeal(rs.dealNumber, declarer);
     const [firstDefender] = defendersClockwiseFrom(declarer, partner);
-    withUiEvents(state, nextState, events, firstDefender);
+    withUiEvents(nextState, events, firstDefender);
     return { valid: true, engineEvents: events };
   }
 
@@ -3033,7 +3424,9 @@ const validate: GameRuleModule["validate"] = (
       if (givenTo.includes(targetSeat)) {
         return {
           valid: false,
-          reason: "You already gave a card to that defender.",
+          reason: phrase(
+            "You have already given that player a card. Give this one to someone else."
+          ),
           engineEvents: [],
         };
       }
@@ -3050,10 +3443,10 @@ const validate: GameRuleModule["validate"] = (
     const done = givenTo.length >= 3;
     if (done) {
       nextState.phase = "bolshevik-contract-choice";
-      withUiEvents(state, nextState, events, rs.contract!.declarer);
+      withUiEvents(nextState, events, rs.contract!.declarer);
       return { valid: true, engineEvents: events };
     }
-    withUiEvents(state, nextState, events, actor);
+    withUiEvents(nextState, events, actor);
     return { valid: true, engineEvents: events };
   }
 
@@ -3083,13 +3476,13 @@ const validate: GameRuleModule["validate"] = (
     if (nextIndex >= 4) {
       nextState.phase = "all-pass-doubling";
       nextState.allPassDoublingPasses = 0;
-      withUiEvents(state, nextState, events, rs.dealer);
+      withUiEvents(nextState, events, rs.dealer);
       return { valid: true, engineEvents: events };
     }
     const nextActor = getAllPassExchangeSteps(rs.dealer, rs.dealNumber)[
       nextIndex
     ].actor;
-    withUiEvents(state, nextState, events, nextActor);
+    withUiEvents(nextState, events, nextActor);
     return { valid: true, engineEvents: events };
   }
 
@@ -3105,12 +3498,20 @@ const validate: GameRuleModule["validate"] = (
     ];
 
     if (trickCards.length < 4) {
+      events.push(
+        trickCaption(
+          state,
+          "table",
+          trickCards.map((entry) => entry.player),
+          SEATS.length
+        )
+      );
       let nextState: SkruuviRulesState = {
         ...rs,
         round: { ...rs.round, currentTrick: trickCards },
       };
       nextState = withInfractionPenalty(nextState, postMovePenalty, events);
-      withUiEvents(state, nextState, events, nextSeat(actor));
+      withUiEvents(nextState, events, nextSeat(actor));
       return { valid: true, engineEvents: events };
     }
 
@@ -3125,9 +3526,13 @@ const validate: GameRuleModule["validate"] = (
       toPileId: "deck",
       cardIds: orderedIds as [number, ...number[]],
     });
+    events.push(clearTrickCaption(state, "table"));
     events.push({
       type: "announce",
-      text: `Trick ${rs.round.trickNumber} won by ${winner}.`,
+      text: phrase("{player} takes trick {n}.", {
+        player: seatRef(winner),
+        n: rs.round.trickNumber,
+      }),
       anchor: { type: "pile", pileId: "table" },
     });
 
@@ -3136,13 +3541,13 @@ const validate: GameRuleModule["validate"] = (
       return { valid: true, engineEvents: events };
     }
 
-    withUiEvents(state, afterTrick, events, winner);
+    withUiEvents(afterTrick, events, winner);
     return { valid: true, engineEvents: events };
   }
 
   return {
     valid: false,
-    reason: "Illegal move for this phase.",
+    reason: phrase("That isn't possible right now."),
     engineEvents: [],
   };
 };
@@ -3159,7 +3564,7 @@ const listLegalIntentsForPlayer: GameRuleModule["listLegalIntentsForPlayer"] = (
 
   const current = asSeat(state.currentPlayer ?? "");
   const canActInSetup =
-    rs.phase === "setup" && !state.winner && (!current || current === seat);
+    rs.phase === "setup" && !isOver(state) && (!current || current === seat);
   if (canActInSetup) {
     const setupActions = [
       "start-game",
@@ -3178,7 +3583,7 @@ const listLegalIntentsForPlayer: GameRuleModule["listLegalIntentsForPlayer"] = (
     return intents;
   }
 
-  if (state.winner || current !== seat) return [];
+  if (isOver(state) || current !== seat) return [];
 
   const actionPhases = new Set<SkruuviPhase>([
     "auction",
@@ -3195,6 +3600,10 @@ const listLegalIntentsForPlayer: GameRuleModule["listLegalIntentsForPlayer"] = (
     "bolshevik-contract-choice",
     "bolshevik-doubling",
     "bolshevik-redouble",
+    "ready-auction",
+    "ready-kitty",
+    "ready-bolshevik",
+    "ready-contract",
   ]);
 
   if (actionPhases.has(rs.phase)) {
@@ -3203,6 +3612,7 @@ const listLegalIntentsForPlayer: GameRuleModule["listLegalIntentsForPlayer"] = (
       "double",
       "redouble",
       "bolshevik",
+      READY_ACTION,
       ...Array.from({ length: 7 }, (_, i) =>
         ["misere", "spades", "clubs", "diamonds", "hearts", "grand"].map(
           (denom) => bidActionId(i + 1, denom as Denomination)
@@ -3255,16 +3665,186 @@ const listLegalIntentsForPlayer: GameRuleModule["listLegalIntentsForPlayer"] = (
   return intents;
 };
 
+/** A call in the auction history as a bidding card reads: "3♠", "Pass". */
+function callLabel(call: string): Text {
+  const bid = call.match(/^(\d+)-(\w+)$/);
+  if (bid) {
+    const denomination = bid[2] as Denomination;
+    if (denomination === "misere") return phrase("{n} Misère", { n: bid[1] });
+    if (denomination === "grand") return phrase("{n} Grand", { n: bid[1] });
+    return `${bid[1]}${denominationLabel(denomination)}`;
+  }
+  if (call === "pass") return phrase("Pass");
+  if (call === "bolshevik") return phrase("Bolshevik");
+  return call.charAt(0).toUpperCase() + call.slice(1);
+}
+
+/**
+ * A Bolshevik set's result is kept with the seats spelled into its key,
+ * which saved games fix; the log shows it naming each seat.
+ */
+function namingSeats(text: Text): Text {
+  if (
+    !isPhrase(text) ||
+    text.key !== "Bolshevik set scored: N {n}, E {e}, S {s}, W {w}."
+  ) {
+    return text;
+  }
+  const params = text.params ?? {};
+  return phrase("Bolshevik set scored: {scores}.", {
+    scores: listOf(
+      SEATS.map((seat) =>
+        seatScore(seat, String(params[seat.toLowerCase()] ?? ""))
+      )
+    ),
+  });
+}
+
+/**
+ * The round with its unplayed tricks shared at the contract's par rate.
+ * Counted as it stands, a contract with few tricks played reads as many
+ * undertricks; shared at par, the deal reads as made until the tricks
+ * taken stray from it, and each trick moves the reading.
+ */
+function withParTricks(rs: SkruuviRulesState): SkruuviRulesState {
+  const contract = rs.contract;
+  if (!contract || contract.allPass) return rs;
+  const { tricksNS, tricksEW } = rs.round;
+  const remaining = Math.max(0, 13 - tricksNS - tricksEW);
+  const par =
+    (contract.denomination === "misere"
+      ? 7 - contract.level
+      : 6 + contract.level) / 13;
+  // A Bolshevik declarer's tricks are counted as NS.
+  const mainIsNS = rs.mode === "bolshevik" || contract.side === "NS";
+  const mainShare = mainIsNS ? par : 1 - par;
+  return {
+    ...rs,
+    round: {
+      ...rs.round,
+      tricksNS: tricksNS + remaining * mainShare,
+      tricksEW: tricksEW + remaining * (1 - mainShare),
+    },
+  };
+}
+
 export const skruuviRules: GameRuleModule = {
+  deriveDisplay(state: ValidationState) {
+    const rs = getRulesState(state.rulesState);
+    return {
+      actions: skruuviActions(state, rs, state.currentPlayer),
+      scoreboards: buildScoreboards(rs),
+    };
+  },
+
+  evaluateForSeat(state, seat) {
+    if (!isSeat(seat)) return 0.5;
+    const rs = getRulesState(state.rulesState);
+    const bolshevik = rs.mode === "bolshevik";
+    // The match score plus the deal as finishRound would score it; a
+    // Bolshevik set counts a third of its raw scores.
+    const deltas =
+      rs.phase === "play" ? computeSeatDeltas(withParTricks(rs)).deltas : null;
+    const worth = (s: Seat) => {
+      let total = (rs.scores[s] ?? 0) - (rs.penalties[s] ?? 0);
+      if (bolshevik) {
+        total += ((rs.bolshevik.rawScores[s] ?? 0) + (deltas?.[s] ?? 0)) / 3;
+      } else {
+        total += deltas?.[s] ?? 0;
+      }
+      return total;
+    };
+    // Partners score alike within a deal, so measure against the other
+    // side: the defenders stand together against a Bolshevik declarer.
+    const declarer = bolshevik ? rs.contract?.declarer : null;
+    const sideOf = (s: Seat): string =>
+      bolshevik
+        ? declarer
+          ? String(s === declarer)
+          : s
+        : sideOfForDeal(rs.dealNumber, s);
+    const best = Math.max(
+      ...SEATS.filter((s) => sideOf(s) !== sideOf(seat)).map(worth)
+    );
+    return standingFromLead(worth(seat) - best, 40);
+  },
+
+  formatGameLog(_initialState, _events, genericEntries): GameLogEntry[] {
+    return genericEntries.map((entry) => ({
+      ...entry,
+      message: namingSeats(entry.message),
+    }));
+  },
+
+  deriveSeatCallsForView(gameState) {
+    const { phase, auction } = getRulesState(gameState.rulesState);
+    if (phase === "setup" || phase === "play") return {};
+    const calls: Record<string, Text[]> = {};
+    for (const { player, call } of auction.history) {
+      (calls[player] ??= []).push(callLabel(call));
+    }
+    return calls;
+  },
+
+  deriveTurnPromptForView(gameState) {
+    const rs = getRulesState(gameState.rulesState);
+    if (rs.phase === "auction")
+      return rs.mode === "kitty" || rs.mode === "kotka"
+        ? phrase("place your bid ({mode} deal, dealer {dealer})", {
+            mode: formatDealMode(rs.mode),
+            dealer: rs.dealer,
+          })
+        : phrase("place your bid");
+    if (rs.phase === "extended-bidding") return phrase("place your bid");
+    if (rs.phase === "kitty-bidder-pass4")
+      return phrase("pass four cards to your partner");
+    if (rs.phase === "kitty-partner-distribute3")
+      return phrase("give one card to each other player");
+    const contract = formatContractSummary(rs) ?? "";
+    if (rs.phase === "ready-auction")
+      return phrase("{contract} Look over the bidding, then press Ready", {
+        contract,
+      });
+    if (rs.phase === "ready-kitty")
+      return phrase(
+        "{player} takes the kitty. Look it over, then press Ready",
+        {
+          player: rs.mainPlayers?.bidder ? seatRef(rs.mainPlayers?.bidder) : "",
+        }
+      );
+    if (rs.phase === "ready-bolshevik")
+      return phrase(
+        "{player} declares Bolshevik: {level} {denomination}. Then press Ready",
+        {
+          player: rs.contract?.declarer ? seatRef(rs.contract?.declarer) : "",
+          level: 7,
+          denomination: denominationLabel(
+            rs.contract?.denomination ?? "misere"
+          ),
+        }
+      );
+    if (rs.phase === "ready-contract")
+      return phrase(
+        "{contract} {player} leads. Look it over, then press Ready",
+        { contract, player: rs.readyLeader ? seatRef(rs.readyLeader) : "" }
+      );
+    return null;
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const { scores } = getRulesState(gameState.rulesState);
+    return seatNotes(
+      gameState.players.map((player) => player.id),
+      (seatId) => points(scores[seatId as Seat] ?? 0)
+    );
+  },
   validate,
   listLegalIntentsForPlayer,
 };
 
 export const skruuviPlugin: GamePlugin = {
   id: "skruuvi",
-  gameName: META.gameName,
   ruleModule: skruuviRules,
-  description: META.description,
   validationHints: {
     sharedPileIds: ["deck", "table"],
     isPileAlwaysVisibleToRules: (pileId) => pileId.endsWith("-hand"),

@@ -1,0 +1,288 @@
+import { test, expect, type Page } from "@playwright/test";
+import {
+  assertNoConsoleErrors,
+  seedLocalStorage,
+  trackConsoleMessages,
+} from "./helpers";
+
+// Tests: frontend/src/components/Home/HomeScreen.tsx
+
+const MINUTE = 60_000;
+
+const kept = (
+  gameId: string,
+  minutesAgo: number,
+  progress?: { turn: "you" | "them"; finished: boolean }
+) => ({
+  gameId,
+  rulesId: "briscola",
+  lastPlayerId: "P1",
+  lastJoinedAt: Date.now() - minutesAgo * MINUTE,
+  ...(progress
+    ? { progress: { ...progress, at: Date.now() - minutesAgo * MINUTE } }
+    : {}),
+});
+
+const onlineGame = (gameId: string, rest: Record<string, unknown>) => ({
+  gameId,
+  rulesId: "briscola",
+  numSeats: 2,
+  numOccupiedSeats: 2,
+  hasWinner: false,
+  status: "playing",
+  currentPlayer: "P1",
+  ...rest,
+});
+
+async function listedStates(page: Page): Promise<string[]> {
+  await page.getByTestId("all-my-games").click();
+  const sheet = page.getByRole("dialog", { name: "Your games" });
+  await expect(sheet).toBeVisible();
+  return sheet.locator('[data-testid^="my-game:"]').allInnerTexts();
+}
+
+test("with no games, Home starts at the games and has no family section offline", async ({
+  page,
+}) => {
+  const consoleMessages = trackConsoleMessages(page);
+  await page.goto("/?offline=1");
+  await expect(page.getByTestId("game-list")).toBeVisible();
+  await expect(page.getByTestId("home-continue")).toHaveCount(0);
+  await expect(page.getByTestId("all-my-games")).toHaveCount(0);
+  await expect(page.getByTestId("family-sign-in")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Around now" })).toHaveCount(
+    0
+  );
+  assertNoConsoleErrors(consoleMessages);
+});
+
+test("the catalogue is text only, its picture opens with the game, and the header carries a mark", async ({
+  page,
+}) => {
+  await page.goto("/?offline=1");
+  await expect(page.locator(".home .logo-mark")).toBeVisible();
+  const tile = page.getByTestId("game-tile:bridge");
+  await expect(tile).toBeVisible();
+  await expect(tile.locator(".game-preview")).toHaveCount(0);
+  await tile.click();
+  await expect(
+    page.getByTestId("game-sheet").locator(".game-preview-large")
+  ).toBeVisible();
+});
+
+test("stars mark favorites, and a filter shows only them, across a reload", async ({
+  page,
+}) => {
+  await page.goto("/?offline=1");
+  const tiles = page
+    .getByTestId("game-list")
+    .locator('[data-testid^="game-tile:"]');
+  const shown = page.getByTestId("games-shown");
+  const chip = page.getByTestId("filter-favorites");
+  await expect(tiles.first()).toBeVisible();
+  const total = await tiles.count();
+  await expect(chip).toHaveCount(0);
+
+  const star = page.getByTestId("favorite:briscola");
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await star.click();
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  // Starring never opens the game's sheet, or moves the game.
+  await expect(page.getByTestId("game-sheet")).toHaveCount(0);
+  await expect(tiles).toHaveCount(total);
+  await page.getByTestId("favorite:bridge").click();
+  await expect(chip).toContainText("2");
+
+  await page.reload();
+  await expect(chip).toContainText("2");
+  await chip.click();
+  await expect(tiles).toHaveCount(2);
+  await expect(shown).toContainText(`Showing 2 of ${total} games`);
+
+  // Taking the last star away turns the filter off.
+  await page.getByTestId("favorite:bridge").click();
+  await page.getByTestId("favorite:briscola").click();
+  await expect(chip).toHaveCount(0);
+  await expect(tiles).toHaveCount(total);
+});
+
+test("filters narrow the games and say how many are left out", async ({
+  page,
+}) => {
+  await page.goto("/?offline=1");
+  const list = page.getByTestId("game-list");
+  const tiles = list.locator('[data-testid^="game-tile:"]');
+  const shown = page.getByTestId("games-shown");
+  await expect(tiles.first()).toBeVisible();
+  const total = await tiles.count();
+  await expect(shown).toHaveText(`${total} games`);
+  await expect(page.getByTestId("filter-clear")).toHaveCount(0);
+
+  await page.getByTestId("filter-players:4").click();
+  await expect(page.getByTestId("filter-players:4")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(shown).toContainText("Showing");
+  const fours = await tiles.count();
+  expect(fours).toBeGreaterThan(0);
+  expect(fours).toBeLessThan(total);
+  await expect(shown).toContainText(`Showing ${fours} of ${total} games`);
+  for (const text of await tiles.allInnerTexts()) {
+    expect(text).toContain("4 players");
+  }
+
+  await page.getByTestId("filter-type:Trick-taking").click();
+  for (const text of await tiles.allInnerTexts()) {
+    expect(text).toContain("4 players · Trick-taking");
+  }
+  await expect(page.getByTestId("game-tile:bridge")).toBeVisible();
+
+  // Tapping a chip that is on takes it off again.
+  await page.getByTestId("filter-players:4").click();
+  await expect(page.getByTestId("game-tile:briscola")).toBeVisible();
+
+  await page.getByTestId("filter-clear").click();
+  await expect(tiles).toHaveCount(total);
+  await expect(shown).toHaveText(`${total} games`);
+});
+
+test("games on this device: Your games skips finished ones, the sheet lists all", async ({
+  page,
+}) => {
+  const consoleMessages = trackConsoleMessages(page);
+  await seedLocalStorage(page, {
+    "recent-games": [
+      kept("local-done", 1, { turn: "them", finished: true }),
+      kept("local-theirs", 5, { turn: "them", finished: false }),
+      kept("local-mine", 60, { turn: "you", finished: false }),
+      kept("online-1", 2),
+    ],
+  });
+  await page.goto("/?offline=1");
+
+  const cards = page
+    .getByTestId("home-continue")
+    .locator('[data-testid^="continue:"]');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toHaveAttribute(
+    "data-testid",
+    "continue:local-theirs"
+  );
+  await expect(page.getByTestId("continue-state:local-theirs")).toHaveText(
+    "Their turn"
+  );
+  await expect(page.getByTestId("continue:local-theirs")).toContainText(
+    "On this device · 5 minutes ago"
+  );
+  await expect(page.getByTestId("continue-state:local-mine")).toHaveText(
+    "Your turn"
+  );
+  await expect(page.getByTestId("all-my-games")).toHaveAccessibleName(
+    "All your games (4)"
+  );
+
+  const rows = await listedStates(page);
+  expect(rows.map((row) => row.replace(/\s+/g, " "))).toEqual([
+    "Briscola On this device · 1 minute ago Finished",
+    "Briscola Family table · 2 minutes ago Not available now",
+    "Briscola On this device · 5 minutes ago Their turn",
+    "Briscola On this device · 1 hour ago Your turn",
+  ]);
+  await expect(page.getByTestId("my-game:online-1")).toBeDisabled();
+
+  // Escape closes the sheet back to Home.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("my-games-sheet")).toHaveCount(0);
+  await expect(page.getByTestId("home-continue")).toBeVisible();
+  assertNoConsoleErrors(consoleMessages);
+});
+
+test("online games take whose turn it is and who is missing from the server", async ({
+  page,
+}) => {
+  const consoleMessages = trackConsoleMessages(page);
+  await page.route(/\/active-games$/, (route) =>
+    route.fulfill({
+      json: {
+        games: [
+          onlineGame("waiting", {
+            status: "waiting",
+            numSeats: 4,
+            numOccupiedSeats: 1,
+            currentPlayer: null,
+          }),
+          onlineGame("theirs", { currentPlayer: "P2" }),
+        ],
+      },
+    })
+  );
+  await seedLocalStorage(page, {
+    "recent-games": [kept("waiting", 1), kept("theirs", 3), kept("gone", 2)],
+  });
+  await page.goto("/");
+
+  await expect(page.getByTestId("continue-state:waiting")).toHaveText(
+    "Waiting for 3 players"
+  );
+  await expect(page.getByTestId("continue:waiting")).toContainText(
+    "Family table"
+  );
+  const rows = await listedStates(page);
+  expect(rows.map((row) => row.replace(/\s+/g, " "))).toEqual([
+    "Briscola Family table · 1 minute ago Waiting",
+    "Briscola Family table · 2 minutes ago Not available now",
+    "Briscola Family table · 3 minutes ago Their turn",
+  ]);
+  // Sign-in is off on the test server, so nothing offers it.
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("family-sign-in")).toHaveCount(0);
+  await expect(page.getByTestId("header-sign-in")).toHaveCount(0);
+  assertNoConsoleErrors(consoleMessages);
+});
+
+test("a game's sheet has one Play, saying the family can join, and its rules return to it", async ({
+  page,
+}) => {
+  const consoleMessages = trackConsoleMessages(page);
+  await page.goto("/");
+  await page.getByTestId("game-tile:bridge").click();
+  const sheet = page.getByRole("dialog", { name: "Bridge" });
+  await expect(sheet).toContainText("4 players · in partners");
+  await expect(sheet.getByTestId("play")).toHaveText("Play");
+  await expect(sheet).toContainText("Your family can join");
+  await expect(sheet.getByRole("radiogroup")).toHaveCount(0);
+
+  await sheet.getByTestId("how-to-play").click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Bridge" })
+      .filter({ has: page.getByText("How to play", { exact: true }) })
+  ).toBeVisible();
+  await expect(
+    page
+      .getByTestId("rules-sheet")
+      .getByRole("heading", { name: "Overview", level: 3 })
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId("rules-sheet")).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("how-to-play")).toBeFocused();
+
+  await page.goBack();
+  await expect(page.getByTestId("game-sheet")).toHaveCount(0);
+  await expect(page.getByTestId("game-tile:bridge")).toBeFocused();
+  assertNoConsoleErrors(consoleMessages);
+});
+
+test("offline, a game's sheet plays against bots, with no word of the family", async ({
+  page,
+}) => {
+  await page.goto("/?offline=1");
+  await page.getByTestId("game-tile:briscola").click();
+  const sheet = page.getByRole("dialog", { name: "Briscola" });
+  await expect(sheet.getByTestId("play")).toBeVisible();
+  await expect(sheet).not.toContainText("family");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("game-sheet")).toHaveCount(0);
+});

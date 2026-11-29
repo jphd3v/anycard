@@ -1,0 +1,312 @@
+{
+  "rulesId": "burraco",
+  "mobileCompactOpponentHands": true,
+  "rows": 5,
+  "cols": 5,
+  "zones": [
+    {
+      "id": "p2-hand-zone",
+      "label": "Player 2",
+      "cell": {
+        "row": 0,
+        "col": 0,
+        "colspan": 5
+      },
+      "piles": ["P2-hand"]
+    },
+    {
+      "id": "p2-melds-zone",
+      "label": "P2 Melds",
+      "cell": {
+        "row": 1,
+        "col": 0,
+        "colspan": 5
+      },
+      "piles": [
+        "P2-meld-1",
+        "P2-meld-2",
+        "P2-meld-3",
+        "P2-meld-4",
+        "P2-meld-5",
+        "P2-meld-6",
+        "P2-meld-7",
+        "P2-meld-8",
+        "P2-meld-9",
+        "P2-meld-10",
+        "P2-meld-11",
+        "P2-meld-12"
+      ]
+    },
+    {
+      "id": "center-zone",
+      "label": "Center",
+      "cell": {
+        "row": 2,
+        "col": 0,
+        "colspan": 5
+      },
+      "piles": ["deck", "discard", "pozzetto-1", "pozzetto-2"]
+    },
+    {
+      "id": "p1-melds-zone",
+      "label": "P1 Melds",
+      "cell": {
+        "row": 3,
+        "col": 0,
+        "colspan": 5
+      },
+      "piles": [
+        "P1-meld-1",
+        "P1-meld-2",
+        "P1-meld-3",
+        "P1-meld-4",
+        "P1-meld-5",
+        "P1-meld-6",
+        "P1-meld-7",
+        "P1-meld-8",
+        "P1-meld-9",
+        "P1-meld-10",
+        "P1-meld-11",
+        "P1-meld-12"
+      ]
+    },
+    {
+      "id": "p1-hand-zone",
+      "label": "Player 1",
+      "cell": {
+        "row": 4,
+        "col": 0,
+        "colspan": 5
+      },
+      "piles": ["P1-hand"]
+    }
+  ],
+  "pileStyles": {
+    "deck": {
+      "layout": "complete",
+      "label": "Deck",
+      "showDetails": true
+    },
+    "discard": {
+      "layout": "horizontal",
+      "label": "Discard",
+      "showDetails": true
+    },
+    "pozzetto-1": {
+      "layout": "complete",
+      "label": "Pozzetto 1",
+      "showDetails": true
+    },
+    "pozzetto-2": {
+      "layout": "complete",
+      "label": "Pozzetto 2",
+      "showDetails": true
+    },
+    "P1-hand": {
+      "layout": "horizontal",
+      "isHand": true,
+      "sort": {
+        "default": "rank-asc",
+        "options": [
+          {
+            "id": "native",
+            "label": "Native order",
+            "type": "bySuitRank"
+          },
+          {
+            "id": "rank-asc",
+            "label": "A-2..K, Joker",
+            "type": "byRank",
+            "rankOrder": [
+              "A",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "J",
+              "Q",
+              "K",
+              "JOKER"
+            ],
+            "suitOrder": [
+              "spades",
+              "hearts",
+              "diamonds",
+              "clubs",
+              "red",
+              "black"
+            ]
+          }
+        ]
+      }
+    },
+    "P2-hand": {
+      "layout": "horizontal",
+      "isHand": true,
+      "sort": {
+        "default": "rank-asc",
+        "options": [
+          {
+            "id": "native",
+            "label": "Native order",
+            "type": "bySuitRank"
+          },
+          {
+            "id": "rank-asc",
+            "label": "A-2..K, Joker",
+            "type": "byRank",
+            "rankOrder": [
+              "A",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "J",
+              "Q",
+              "K",
+              "JOKER"
+            ],
+            "suitOrder": [
+              "spades",
+              "hearts",
+              "diamonds",
+              "clubs",
+              "red",
+              "black"
+            ]
+          }
+        ]
+      }
+    },
+    "P1-meld-1": {
+      "layout": "vertical",
+      "label": "Meld 1",
+      "allowReorder": true
+    },
+    "P2-meld-1": {
+      "layout": "vertical",
+      "label": "Meld 1",
+      "allowReorder": true
+    },
+    "P1-meld-2": {
+      "layout": "vertical",
+      "label": "Meld 2",
+      "allowReorder": true
+    },
+    "P2-meld-2": {
+      "layout": "vertical",
+      "label": "Meld 2",
+      "allowReorder": true
+    },
+    "P1-meld-3": {
+      "layout": "vertical",
+      "label": "Meld 3",
+      "allowReorder": true
+    },
+    "P2-meld-3": {
+      "layout": "vertical",
+      "label": "Meld 3",
+      "allowReorder": true
+    },
+    "P1-meld-4": {
+      "layout": "vertical",
+      "label": "Meld 4",
+      "allowReorder": true
+    },
+    "P2-meld-4": {
+      "layout": "vertical",
+      "label": "Meld 4",
+      "allowReorder": true
+    },
+    "P1-meld-5": {
+      "layout": "vertical",
+      "label": "Meld 5",
+      "allowReorder": true
+    },
+    "P2-meld-5": {
+      "layout": "vertical",
+      "label": "Meld 5",
+      "allowReorder": true
+    },
+    "P1-meld-6": {
+      "layout": "vertical",
+      "label": "Meld 6",
+      "allowReorder": true
+    },
+    "P2-meld-6": {
+      "layout": "vertical",
+      "label": "Meld 6",
+      "allowReorder": true
+    },
+    "P1-meld-7": {
+      "layout": "vertical",
+      "label": "Meld 7",
+      "allowReorder": true
+    },
+    "P2-meld-7": {
+      "layout": "vertical",
+      "label": "Meld 7",
+      "allowReorder": true
+    },
+    "P1-meld-8": {
+      "layout": "vertical",
+      "label": "Meld 8",
+      "allowReorder": true
+    },
+    "P2-meld-8": {
+      "layout": "vertical",
+      "label": "Meld 8",
+      "allowReorder": true
+    },
+    "P1-meld-9": {
+      "layout": "vertical",
+      "label": "Meld 9",
+      "allowReorder": true
+    },
+    "P2-meld-9": {
+      "layout": "vertical",
+      "label": "Meld 9",
+      "allowReorder": true
+    },
+    "P1-meld-10": {
+      "layout": "vertical",
+      "label": "Meld 10",
+      "allowReorder": true
+    },
+    "P2-meld-10": {
+      "layout": "vertical",
+      "label": "Meld 10",
+      "allowReorder": true
+    },
+    "P1-meld-11": {
+      "layout": "vertical",
+      "label": "Meld 11",
+      "allowReorder": true
+    },
+    "P2-meld-11": {
+      "layout": "vertical",
+      "label": "Meld 11",
+      "allowReorder": true
+    },
+    "P1-meld-12": {
+      "layout": "vertical",
+      "label": "Meld 12",
+      "allowReorder": true
+    },
+    "P2-meld-12": {
+      "layout": "vertical",
+      "label": "Meld 12",
+      "allowReorder": true
+    }
+  }
+}

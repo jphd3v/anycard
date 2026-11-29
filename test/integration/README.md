@@ -10,8 +10,9 @@
 
 - Default to short, scenario-based tests that target the most important rules.
 - Use the smallest number of moves that proves the rule or transition.
-- Full-game playthroughs are optional and should be reserved for completeness checks.
-- Completeness checks should use auto mode (first legal move) with a move cap.
+- Every registered game requires an auto scenario reaching a winner or a subsequent deal.
+- Use a fixed seed, explicit move cap and either `first-legal` or `seeded` policy.
+- Add scripted assertions for scoring and edge cases; auto playthroughs do not prove all rules.
 - If a rule accumulates engine events and then resets/deals, project piles from the accumulated events before building reset `move-cards` (see Bridge fix).
 
 ## TDD loop (high-level)
@@ -50,9 +51,12 @@ These tests should:
 The runner drives the rules engine directly (no browser) by:
 
 - loading initial state with a fixed seed,
-- applying intents via `validateMove`,
-- applying emitted engine events via `applyEvent`,
+- running each intent through the engine's intent step (`backend/src/intent-step.ts`),
+  the same pre-validation, rule validation, event checks and fold a live game uses,
 - checking optional expectations.
+
+An engine event the live engine would skip (it does not fit the state) or fail
+to apply fails the scenario.
 
 Run all scenarios recursively:
 
@@ -115,7 +119,7 @@ Useful env vars:
 - `LIVENESS_RULES` comma-separated rules IDs (e.g. `crazy-eights,cribbage`)
 - `LIVENESS_VARIANTS` number of seeds per game (default `12`)
 - `LIVENESS_VARIANT_START` seed offset (default `0`)
-- `LIVENESS_MAX_MOVES` move budget per seed (default `2200`)
+- `LIVENESS_MAX_MOVES` move budget per seed (default `2200`; gin-rummy `5000`, since its matches run many blocked hands before a knock under this policy)
 - `LIVENESS_REPEAT_LIMIT` repeated-fingerprint limit before loop fail
 - `LIVENESS_FAIL_FAST=1` stop on first failing seed
 
@@ -158,7 +162,7 @@ Optional fields:
 - `tags` (string[]) - for coverage gating (e.g. `["basic"]`, `["round-reset"]`)
 - `seed` (string)
 - `gameId` (string)
-- `players` (array of `{ id, name?, isAi? }`)
+- `players` (array of `{ id, name?, bot? }`)
 - `initialRulesState` (object) - shallow-merged into the loaded game
   `rulesState` before the first intent; useful for targeted regression setups
 - `expect` (object with `winner`, `currentPlayer`, `actions`, `scoreboards`, `rulesState`, and optional pile/pileProperties/cardVisuals checks)
@@ -207,7 +211,10 @@ Provide an explicit `intents` list.
 ### Auto mode (completeness tests)
 
 Let the runner pick the first legal intent each step.
-Use `stopWhen` to end the run once a milestone is reached (useful for long games).
+Use `stopWhen` to end the run once a milestone is reached (useful for long games):
+`dealNumberAtLeast` stops once that deal starts, `awaitingNextDeal: true` stops
+when a finished hand waits for start-game. Without one, an auto run must reach
+a winner; running out of legal intents is a failure.
 
 ```json
 {
@@ -236,8 +243,6 @@ For newly added games, tag scenario files and cover these required tags:
 - `round-reset`
 - `auto-playthrough`
 
-````
-
 ## Helper: list legal intents
 
 Use the inspect helper to print legal intents step-by-step (and advance with the
@@ -245,7 +250,7 @@ first legal intent). This is useful for building scripted scenarios.
 
 ```bash
 npm run test:integration:inspect -- bridge BRIDGE-INTEGRATION-1 20
-````
+```
 
 ## Deriving card IDs from a seed
 
@@ -256,8 +261,23 @@ A quick way is to run a small `tsx` snippet and print the piles after
 Example (Kasino):
 
 ```bash
-npm --prefix backend exec -- tsx -e "import { loadAndValidateGameConfig } from './backend/src/game-config.ts'; import { validateMove } from './backend/src/rule-engine.ts'; import { applyEvent } from './backend/src/state.ts'; const seed='KASINO-INTEGRATION-1'; const base=loadAndValidateGameConfig('kasino', seed); const gameId='kasino-integration'; const state={...base, gameId}; const intent={type:'action', gameId, playerId:'P1', action:'start-game'}; const run=async()=>{ const result=await validateMove(state, [], intent); let next=state; for (const e of result.engineEvents) next=applyEvent(next, e); console.log('P1', next.piles['P1-hand'].cardIds); console.log('P2', next.piles['P2-hand'].cardIds); console.log('table', next.piles['table'].cardIds); }; run();"
+npm --prefix backend exec -- tsx -e "import { loadAndValidateGameConfig } from './backend/src/game-config.ts'; import { runIntentStep } from './backend/src/intent-step.ts'; const seed='KASINO-INTEGRATION-1'; const state={...loadAndValidateGameConfig('kasino', seed), gameId: 'kasino-integration'}; const intent={type:'action', gameId: state.gameId, playerId:'P1', action:'start-game'}; runIntentStep(state, [], intent).then((result)=>{ if (!result.ok) throw new Error(JSON.stringify(result)); const next=result.applied.at(-1).stateAfter; console.log('P1', next.piles['P1-hand'].cardIds); console.log('P2', next.piles['P2-hand'].cardIds); console.log('table', next.piles['table'].cardIds); });"
+
 ```
+
+## Scenario validation
+
+`runner/scenario-schema.ts` validates every selected file before executing moves.
+Unknown keys, missing seeds, numeric `auto` settings and empty unasserted scenarios
+fail. `expectedError` keeps deliberately illegal moves expressible. Empty `intents`
+are allowed only with explicit initial-state expectations. Missing paths and empty
+selections exit nonzero.
+
+Auto mode supports `policy: "seeded"` to select legal intents with the scenario
+seed. Use `players` with `bot: true` when testing AI-specific candidate generation.
+A move cap without a winner or the requested milestone fails. Each scenario's final
+state must equal a replay of its JSON-serialized event log. Every validated move
+must leave its inputs unchanged; rejected moves must emit no events.
 
 ## Built-in runner invariants
 
@@ -268,10 +288,10 @@ Before scenarios are executed, the integration runner performs global checks:
   - deterministic initial `start-game` deal across all registered rulesets
 - Legal-intent isolation checks across all registered games:
   - `listLegalIntentsForPlayer` must be idempotent for the same snapshot.
-  - every listed legal intent must validate successfully.
+  - every listed legal intent in the opening six sampled states must validate successfully against the same snapshot.
   - Legal-intent probing must not mutate live `GameState`.
   - Legal-intent probing must not mutate its `ValidationState` snapshot.
-  - `validateMove` must be deterministic/idempotent for the same pre-move inputs.
+  - the intent step must be deterministic/idempotent for the same pre-move inputs.
 - Engine event contract checks:
   - every emitted engine event must match `GameEventPayloadSchema`.
 - State integrity checks during scenario execution:

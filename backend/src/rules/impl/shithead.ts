@@ -6,12 +6,22 @@ import type {
   ValidationResult,
 } from "../../../../shared/validation.js";
 import type { ProjectedPiles } from "../util/piles.js";
-import type { AiView, AiContext } from "../../../../shared/src/ai/types.js";
-import { loadGameMeta } from "../meta.js";
 import { projectPilesAfterEvents } from "../util/piles.js";
+import {
+  isPhrase,
+  phrase,
+  seatText,
+  type Phrase,
+  type Text,
+} from "../../../../shared/phrase.js";
+import { pressReady } from "../util/ready.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
 import { createRandom, stringToSeed } from "../../util/random.js";
-
-const META = loadGameMeta("shithead");
+import {
+  activeSeatOrder,
+  nextInSeatOrder,
+  seatOrderStartingAfter,
+} from "../util/turn-order.js";
 
 type Phase = "deal" | "setup" | "play" | "game-over";
 
@@ -23,7 +33,7 @@ interface ShitheadRulesState {
   dealerIndex: number;
   firstPlayerId: string | null;
   ready: Record<string, boolean>;
-  recap: string[];
+  recap: Text[];
   turnRankPlayed: string | null; // Rank played this turn (null if no move made yet)
 }
 
@@ -58,6 +68,8 @@ const RANK_VALUE: Record<string, number> = {
   A: 14,
   "2": 15,
 };
+
+const CLOCKWISE_SEAT_ORDER = ["P1", "P3", "P2"] as const;
 
 function getPlayers(state: ValidationState): string[] {
   if (state.players && state.players.length > 0) {
@@ -123,7 +135,9 @@ function getRulesState(obj: unknown, players: string[]): ShitheadRulesState {
         : base.firstPlayerId,
     ready: normalizeReady(o.ready, resolvedPlayers, base.ready),
     recap: Array.isArray(o.recap)
-      ? o.recap.filter((line): line is string => typeof line === "string")
+      ? o.recap.filter(
+          (line): line is Text => typeof line === "string" || isPhrase(line)
+        )
       : base.recap,
     turnRankPlayed:
       typeof o.turnRankPlayed === "string" || o.turnRankPlayed === null
@@ -132,34 +146,22 @@ function getRulesState(obj: unknown, players: string[]): ShitheadRulesState {
   };
 }
 
-function rotatePlayers(players: string[], startIndex: number): string[] {
+function getClockwiseOrderAfterDealer(
+  players: string[],
+  dealerIndex: number
+): string[] {
   if (players.length === 0) return [];
-  const idx = ((startIndex % players.length) + players.length) % players.length;
-  return [...players.slice(idx), ...players.slice(0, idx)];
+  const dealerId =
+    players[((dealerIndex % players.length) + players.length) % players.length];
+  const seatOrder = activeSeatOrder(CLOCKWISE_SEAT_ORDER, players);
+  return seatOrderStartingAfter(seatOrder, dealerId);
 }
 
 function getSetupOrder(
   rulesState: ShitheadRulesState,
   players: string[]
 ): string[] {
-  return rotatePlayers(players, rulesState.dealerIndex + 1);
-}
-
-function getNextUnreadyPlayer(
-  order: string[],
-  ready: Record<string, boolean>,
-  current: string
-): string | null {
-  if (order.length === 0) return null;
-  const index = order.indexOf(current);
-  if (index === -1) {
-    return order.find((p) => !ready[p]) ?? null;
-  }
-  for (let i = 1; i <= order.length; i++) {
-    const candidate = order[(index + i) % order.length];
-    if (!ready[candidate]) return candidate;
-  }
-  return null;
+  return getClockwiseOrderAfterDealer(players, rulesState.dealerIndex);
 }
 
 function getPileSize(piles: ProjectedPiles, pileId: string): number {
@@ -179,10 +181,10 @@ function getNextActivePlayer(
   players: string[],
   piles: ProjectedPiles
 ): string {
-  const index = players.indexOf(current);
-  if (index === -1) return players[0];
-  for (let i = 1; i <= players.length; i++) {
-    const candidate = players[(index + i) % players.length];
+  const seatOrder = activeSeatOrder(CLOCKWISE_SEAT_ORDER, players);
+  let candidate = current;
+  for (let i = 0; i < seatOrder.length; i++) {
+    candidate = nextInSeatOrder(seatOrder, candidate);
     if (totalPlayerCards(piles, candidate) > 0) return candidate;
   }
   return current;
@@ -216,14 +218,15 @@ function ensureCardsInPile(
   state: ValidationState,
   pileId: string,
   cardIds: number[]
-): string | null {
+): Phrase | null {
   const pile = state.piles[pileId];
   const pileCards = pile?.cards ?? [];
-  if (!pile || pileCards.length === 0) return "Pile is empty or not visible.";
+  if (!pile || pileCards.length === 0)
+    return phrase("Pile is empty or not visible.");
   const available = new Set(pileCards.map((c) => c.id));
   for (const cardId of cardIds) {
     if (!available.has(cardId)) {
-      return "Selected card is not in that pile.";
+      return phrase("Selected card is not in that pile.");
     }
   }
   return null;
@@ -266,7 +269,9 @@ function deriveActions(
     return {
       rows: 1,
       cols: 1,
-      cells: [{ id: "ready", label: "Ready", row: 0, col: 0, enabled: true }],
+      cells: [
+        { id: "ready", label: phrase("Ready"), row: 0, col: 0, enabled: true },
+      ],
     };
   }
 
@@ -285,7 +290,7 @@ function deriveActions(
       cells: [
         {
           id: "end-turn",
-          label: "End turn",
+          label: phrase("End turn"),
           row: 0,
           col: 0,
           enabled: true,
@@ -301,7 +306,7 @@ function deriveActions(
       cells: [
         {
           id: "pick-up",
-          label: "Pick up pile",
+          label: phrase("Pick up pile"),
           row: 0,
           col: 0,
           enabled: discardSize > 0,
@@ -317,7 +322,7 @@ function deriveActions(
       cells: [
         {
           id: "flip-down",
-          label: "Flip facedown",
+          label: phrase("Flip facedown"),
           row: 0,
           col: 0,
           enabled: true,
@@ -335,9 +340,9 @@ function buildScoreboards(
 ): Scoreboard[] {
   const rows = players.length + 2;
   const cells: Scoreboard["cells"] = [
-    { row: 0, col: 0, text: "Player", role: "header" },
-    { row: 0, col: 1, text: "Cards", role: "header" },
-    { row: 0, col: 2, text: "Stage", role: "header" },
+    { row: 0, col: 0, text: phrase("Player"), role: "header" },
+    { row: 0, col: 1, text: phrase("Cards"), role: "header" },
+    { row: 0, col: 2, text: phrase("Stage"), role: "header" },
   ];
 
   players.forEach((playerId, idx) => {
@@ -347,15 +352,15 @@ function buildScoreboards(
     const total = handSize + upSize + downSize;
     const stage =
       total === 0
-        ? "Out"
+        ? phrase("Out")
         : handSize > 0
-          ? "Hand"
+          ? phrase("Hand")
           : upSize > 0
-            ? "Face Up"
-            : "Face Down";
+            ? phrase("Face up")
+            : phrase("Face down");
 
     cells.push(
-      { row: idx + 1, col: 0, text: playerId, role: "body" },
+      { row: idx + 1, col: 0, text: seatText(playerId), role: "body" },
       { row: idx + 1, col: 1, text: String(total), role: "body" },
       { row: idx + 1, col: 2, text: stage, role: "body" }
     );
@@ -363,7 +368,7 @@ function buildScoreboards(
 
   const stockSize = getPileSize(projected, "deck");
   cells.push(
-    { row: rows - 1, col: 0, text: "Stock", role: "body" },
+    { row: rows - 1, col: 0, text: phrase("Stock"), role: "body" },
     { row: rows - 1, col: 1, text: String(stockSize), role: "body" },
     { row: rows - 1, col: 2, text: "", role: "body" }
   );
@@ -371,7 +376,7 @@ function buildScoreboards(
   return [
     {
       id: "shithead-status",
-      title: "Status",
+      title: phrase("Status"),
       rows,
       cols: 3,
       cells,
@@ -430,14 +435,23 @@ function resolveAfterPlay(
   const shouldClear = shouldClearDiscard(discardCards, playedRank);
 
   // Build recap message for this play
-  let recapMsg = `${playerId}: played ${formatCardRank(playedRank, cardCount)}`;
+  let recapMsg: Phrase = phrase("{player}: played {cards}", {
+    player: playerId,
+    cards: formatCardRank(playedRank, cardCount),
+  });
 
   if (shouldClear && projected["discard"]?.cardIds?.length) {
-    if (playedRank === "10") {
-      recapMsg += " (10 clears pile)";
-    } else {
-      recapMsg += " (4-of-a-kind clears pile)";
-    }
+    const params = {
+      player: playerId,
+      cards: formatCardRank(playedRank, cardCount),
+    };
+    recapMsg =
+      playedRank === "10"
+        ? phrase("{player}: played {cards} (10 clears the pile)", params)
+        : phrase(
+            "{player}: played {cards} (four of a kind clears the pile)",
+            params
+          );
     engineEvents.push({
       type: "move-cards",
       fromPileId: "discard",
@@ -458,23 +472,21 @@ function resolveAfterPlay(
 
   if (activePlayers.length <= 1) {
     const loser = activePlayers[0] ?? null;
-    if (loser) {
-      engineEvents.push({ type: "set-winner", winner: loser });
-    }
+    engineEvents.push(
+      loser
+        ? {
+            type: "set-winner",
+            winner: loser,
+            outcome: { kind: "lost", losers: [loser] },
+          }
+        : { type: "set-winner", winner: null, outcome: { kind: "tie" } }
+    );
     const nextRulesState = { ...rulesState, phase: "game-over" };
     engineEvents.push({
       type: "set-rules-state",
       rulesState: nextRulesState,
     });
     engineEvents.push({ type: "set-current-player", player: null });
-    engineEvents.push({
-      type: "set-actions",
-      actions: { rows: 0, cols: 0, cells: [] },
-    });
-    engineEvents.push({
-      type: "set-scoreboards",
-      scoreboards: buildScoreboards(projectedForChecks, players),
-    });
     return { valid: true, engineEvents };
   }
 
@@ -522,14 +534,6 @@ function resolveAfterPlay(
 
   engineEvents.push({ type: "set-rules-state", rulesState });
   engineEvents.push({ type: "set-current-player", player: nextPlayer });
-  engineEvents.push({
-    type: "set-actions",
-    actions: deriveActions(rulesState, nextPlayer, projectedForChecks),
-  });
-  engineEvents.push({
-    type: "set-scoreboards",
-    scoreboards: buildScoreboards(projectedForChecks, players),
-  });
 
   return { valid: true, engineEvents };
 }
@@ -564,6 +568,39 @@ function findFirstPlayerFromDeal(
 }
 
 export const shitheadRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    // Only the last seat holding cards loses, so the seat is measured
+    // against the opponent with most still to get rid of. Twos and tens
+    // still in hand or face up are worth a little, as they get out of a
+    // tight pile later.
+    const worth = (pid: string) => {
+      const reachable = [
+        ...cardsOf(state, `${pid}-hand`),
+        ...cardsOf(state, `${pid}-up`),
+      ];
+      const power = reachable.filter(
+        (card) => card.rank === "2" || card.rank === "10"
+      ).length;
+      const down = state.piles[`${pid}-down`]?.cardIds.length ?? 0;
+      return 0.25 * power - reachable.length - down;
+    };
+    const others = state.players
+      .map((player) => player.id)
+      .filter((pid) => pid !== seat);
+    const worst = Math.min(...others.map(worth));
+    return standingFromLead(worth(seat) - worst, 4);
+  },
+
+  deriveDisplay(state: ValidationState) {
+    const players = getPlayers(state);
+    const rulesState = getRulesState(state.rulesState, players);
+    const projected = projectPilesAfterEvents(state, []);
+    return {
+      actions: deriveActions(rulesState, state.currentPlayer, projected),
+      scoreboards: buildScoreboards(projected, players),
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const players = getPlayers(state);
     const rulesState = getRulesState(state.rulesState, players);
@@ -579,7 +616,7 @@ export const shitheadRules: GameRuleModule = {
     if (state.winner || rulesState.phase === "game-over") {
       return {
         valid: false,
-        reason: "Game is already over.",
+        reason: phrase("Game is already over."),
         engineEvents: [],
       };
     }
@@ -588,7 +625,7 @@ export const shitheadRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason: "Game has not started. Use the Start Game action.",
+          reason: phrase("Game has not started. Use the Start Game action."),
           engineEvents: [],
         };
       }
@@ -604,7 +641,7 @@ export const shitheadRules: GameRuleModule = {
 
       const nextDealNumber = rulesState.dealNumber + 1;
       const dealerIndex = pickDealerIndex(state, nextDealNumber);
-      const dealOrder = rotatePlayers(players, dealerIndex + 1);
+      const dealOrder = getClockwiseOrderAfterDealer(players, dealerIndex);
 
       const deckIds = deckCards.map((c) => c.id);
       const takeTop = () => deckIds.pop();
@@ -678,7 +715,7 @@ export const shitheadRules: GameRuleModule = {
         upDealCards,
         handDealCards
       );
-      const setupOrder = rotatePlayers(players, dealerIndex + 1);
+      const setupOrder = getClockwiseOrderAfterDealer(players, dealerIndex);
       const setupStarter = setupOrder[0] ?? players[0];
 
       const nextRulesState: ShitheadRulesState = {
@@ -699,20 +736,6 @@ export const shitheadRules: GameRuleModule = {
         type: "set-current-player",
         player: setupStarter,
       });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(
-          nextRulesState,
-          setupStarter,
-          projectPilesAfterEvents(state, engineEvents)
-        ),
-      });
-
-      const projected = projectPilesAfterEvents(state, engineEvents);
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(projected, players),
-      });
 
       return { valid: true, engineEvents };
     }
@@ -728,20 +751,18 @@ export const shitheadRules: GameRuleModule = {
           };
         }
 
-        if (!state.currentPlayer || state.currentPlayer !== playerId) {
-          return {
-            valid: false,
-            reason: "It is not your turn to confirm.",
-            engineEvents: [],
-          };
-        }
-
-        if (rulesState.ready[playerId]) {
-          return {
-            valid: false,
-            reason: "You are already ready.",
-            engineEvents: [],
-          };
+        const setupOrder = getSetupOrder(rulesState, players);
+        const press = pressReady({
+          order: setupOrder,
+          ready: rulesState.ready,
+          seat: playerId,
+          turn: state.currentPlayer,
+          strictTurn: true,
+          notYourTurn: phrase("It is not your turn to confirm."),
+          alreadyReady: phrase("You are already ready."),
+        });
+        if (!press.ok) {
+          return { valid: false, reason: press.reason, engineEvents: [] };
         }
 
         const projected = projectPilesAfterEvents(state, []);
@@ -750,22 +771,22 @@ export const shitheadRules: GameRuleModule = {
         if (handSize !== 3 || upSize !== 3) {
           return {
             valid: false,
-            reason: "You must have exactly 3 hand cards and 3 face-up cards.",
+            reason: phrase(
+              "You must have exactly 3 hand cards and 3 face-up cards."
+            ),
             engineEvents: [],
           };
         }
 
-        const nextReady = { ...rulesState.ready, [playerId]: true };
-        const allReady = players.every((p) => nextReady[p]);
+        const allReady = press.waitingFor === null;
         const nextRulesState: ShitheadRulesState = {
           ...rulesState,
-          ready: nextReady,
+          ready: press.ready,
           phase: allReady ? "play" : "setup",
         };
-        const setupOrder = getSetupOrder(nextRulesState, players);
         const nextPlayer = allReady
           ? (nextRulesState.firstPlayerId ?? setupOrder[0] ?? players[0])
-          : getNextUnreadyPlayer(setupOrder, nextReady, playerId);
+          : press.waitingFor;
 
         const engineEvents: EngineEvent[] = [
           { type: "set-rules-state", rulesState: nextRulesState },
@@ -779,16 +800,6 @@ export const shitheadRules: GameRuleModule = {
         }
         engineEvents.push({ type: "set-current-player", player: nextPlayer });
 
-        const projectedAfter = projectPilesAfterEvents(state, engineEvents);
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(nextRulesState, nextPlayer, projectedAfter),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: buildScoreboards(projectedAfter, players),
-        });
-
         return { valid: true, engineEvents };
       }
 
@@ -797,14 +808,14 @@ export const shitheadRules: GameRuleModule = {
         if (!state.currentPlayer || state.currentPlayer !== playerId) {
           return {
             valid: false,
-            reason: "It is not your turn to swap.",
+            reason: phrase("It is not your turn to swap."),
             engineEvents: [],
           };
         }
         if (rulesState.ready[playerId]) {
           return {
             valid: false,
-            reason: "You are already ready.",
+            reason: phrase("You are already ready."),
             engineEvents: [],
           };
         }
@@ -820,7 +831,7 @@ export const shitheadRules: GameRuleModule = {
         if (!isSwap) {
           return {
             valid: false,
-            reason: "Only hand/face-up swaps are allowed during setup.",
+            reason: phrase("Only hand/face-up swaps are allowed during setup."),
             engineEvents: [],
           };
         }
@@ -840,22 +851,12 @@ export const shitheadRules: GameRuleModule = {
           },
         ];
 
-        const projected = projectPilesAfterEvents(state, engineEvents);
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(rulesState, state.currentPlayer, projected),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: buildScoreboards(projected, players),
-        });
-
         return { valid: true, engineEvents };
       }
 
       return {
         valid: false,
-        reason: "Only swaps or Ready actions are allowed during setup.",
+        reason: phrase("Only swaps or Ready actions are allowed during setup."),
         engineEvents: [],
       };
     }
@@ -863,7 +864,7 @@ export const shitheadRules: GameRuleModule = {
     if (rulesState.phase !== "play") {
       return {
         valid: false,
-        reason: "Game is not in play phase.",
+        reason: phrase("The game is not in the play phase."),
         engineEvents: [],
       };
     }
@@ -879,7 +880,7 @@ export const shitheadRules: GameRuleModule = {
     if (intent.playerId !== state.currentPlayer) {
       return {
         valid: false,
-        reason: "It is not your turn.",
+        reason: phrase("It is not your turn."),
         engineEvents: [],
       };
     }
@@ -894,7 +895,9 @@ export const shitheadRules: GameRuleModule = {
         if (rulesState.turnRankPlayed) {
           return {
             valid: false,
-            reason: "You cannot pick up after playing a card this turn.",
+            reason: phrase(
+              "You cannot pick up after playing a card this turn."
+            ),
             engineEvents: [],
           };
         }
@@ -903,7 +906,9 @@ export const shitheadRules: GameRuleModule = {
         if (handSize === 0) {
           return {
             valid: false,
-            reason: "You can only pick up while playing from your hand.",
+            reason: phrase(
+              "You can only pick up while playing from your hand."
+            ),
             engineEvents: [],
           };
         }
@@ -912,7 +917,7 @@ export const shitheadRules: GameRuleModule = {
         if (discardCards.length === 0) {
           return {
             valid: false,
-            reason: "Discard pile is empty.",
+            reason: phrase("The discard pile is empty."),
             engineEvents: [],
           };
         }
@@ -931,20 +936,15 @@ export const shitheadRules: GameRuleModule = {
 
         // Add recap message and clear turn state
         rulesState.recap.push(
-          `${playerId}: picked up pile (${discardCards.length} cards)`
+          phrase("{player}: picked up the pile ({count} cards)", {
+            player: playerId,
+            count: discardCards.length,
+          })
         );
         rulesState.turnRankPlayed = null;
         engineEvents.push({ type: "set-rules-state", rulesState });
 
         engineEvents.push({ type: "set-current-player", player: nextPlayer });
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(rulesState, nextPlayer, projected),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: buildScoreboards(projected, players),
-        });
 
         return { valid: true, engineEvents };
       }
@@ -955,7 +955,9 @@ export const shitheadRules: GameRuleModule = {
         if (handSize > 0 || upSize > 0) {
           return {
             valid: false,
-            reason: "You must finish your hand and face-up cards first.",
+            reason: phrase(
+              "You must finish your hand and face-up cards first."
+            ),
             engineEvents: [],
           };
         }
@@ -964,7 +966,7 @@ export const shitheadRules: GameRuleModule = {
         if (downCards.length === 0) {
           return {
             valid: false,
-            reason: "No facedown cards remaining.",
+            reason: phrase("No face-down cards remain."),
             engineEvents: [],
           };
         }
@@ -1003,20 +1005,15 @@ export const shitheadRules: GameRuleModule = {
 
           // Add recap message and clear turn state
           rulesState.recap.push(
-            `${playerId}: flipped ${playedRank}, can't play, picks up pile (${discardIds.length} cards)`
+            phrase(
+              "{player}: flipped {rank}, can't play it, picks up the pile ({count} cards)",
+              { player: playerId, rank: playedRank, count: discardIds.length }
+            )
           );
           rulesState.turnRankPlayed = null;
           engineEvents.push({ type: "set-rules-state", rulesState });
 
           engineEvents.push({ type: "set-current-player", player: nextPlayer });
-          engineEvents.push({
-            type: "set-actions",
-            actions: deriveActions(rulesState, nextPlayer, projected),
-          });
-          engineEvents.push({
-            type: "set-scoreboards",
-            scoreboards: buildScoreboards(projected, players),
-          });
 
           return { valid: true, engineEvents };
         }
@@ -1037,17 +1034,13 @@ export const shitheadRules: GameRuleModule = {
         if (!rulesState.turnRankPlayed) {
           return {
             valid: false,
-            reason: "Cannot end turn before making a move.",
+            reason: phrase("Make a move before ending your turn."),
             engineEvents: [],
           };
         }
 
         const projectedBefore = projectPilesAfterEvents(state, []);
         const drawEvents = drawUpToThree(playerId, projectedBefore);
-        const projectedAfter =
-          drawEvents.length > 0
-            ? projectPilesAfterEvents(state, drawEvents)
-            : projectedBefore;
 
         // Clear turn state and advance to next player
         rulesState.turnRankPlayed = null;
@@ -1061,14 +1054,6 @@ export const shitheadRules: GameRuleModule = {
           ...drawEvents,
           { type: "set-rules-state", rulesState },
           { type: "set-current-player", player: nextPlayer },
-          {
-            type: "set-actions",
-            actions: deriveActions(rulesState, nextPlayer, projectedAfter),
-          },
-          {
-            type: "set-scoreboards",
-            scoreboards: buildScoreboards(projectedAfter, players),
-          },
         ];
 
         return { valid: true, engineEvents };
@@ -1076,7 +1061,7 @@ export const shitheadRules: GameRuleModule = {
 
       return {
         valid: false,
-        reason: "Unknown action.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -1084,7 +1069,7 @@ export const shitheadRules: GameRuleModule = {
     if (intent.type !== "move") {
       return {
         valid: false,
-        reason: "Only moves or actions are allowed.",
+        reason: phrase("Only moves or actions are allowed."),
         engineEvents: [],
       };
     }
@@ -1096,7 +1081,7 @@ export const shitheadRules: GameRuleModule = {
     if (to !== "discard") {
       return {
         valid: false,
-        reason: "Cards can only be played to the discard pile.",
+        reason: phrase("Cards can only be played to the discard pile."),
         engineEvents: [],
       };
     }
@@ -1104,7 +1089,7 @@ export const shitheadRules: GameRuleModule = {
     if (from !== handPile && from !== upPile) {
       return {
         valid: false,
-        reason: "You can only play from your hand or face-up cards.",
+        reason: phrase("You can only play from your hand or face-up cards."),
         engineEvents: [],
       };
     }
@@ -1118,7 +1103,7 @@ export const shitheadRules: GameRuleModule = {
     if (!playedRank) {
       return {
         valid: false,
-        reason: "All played cards must be the same rank.",
+        reason: phrase("All played cards must be the same rank."),
         engineEvents: [],
       };
     }
@@ -1131,7 +1116,9 @@ export const shitheadRules: GameRuleModule = {
       if (handSize > 0) {
         return {
           valid: false,
-          reason: "You must play from your hand while you have hand cards.",
+          reason: phrase(
+            "You must play from your hand while you have hand cards."
+          ),
           engineEvents: [],
         };
       }
@@ -1140,7 +1127,7 @@ export const shitheadRules: GameRuleModule = {
         if (cardIds.length !== 1) {
           return {
             valid: false,
-            reason: "Choose a single face-up card to pick up the pile.",
+            reason: phrase("Choose a single face-up card to pick up the pile."),
             engineEvents: [],
           };
         }
@@ -1170,19 +1157,14 @@ export const shitheadRules: GameRuleModule = {
 
         // Add recap message
         rulesState.recap.push(
-          `${playerId}: played ${playedRank} from face-up, can't beat, picks up pile (${discardIds.length} cards)`
+          phrase(
+            "{player}: played {rank} from face-up, can't beat the pile, picks it up ({count} cards)",
+            { player: playerId, rank: playedRank, count: discardIds.length }
+          )
         );
         engineEvents.push({ type: "set-rules-state", rulesState });
 
         engineEvents.push({ type: "set-current-player", player: nextPlayer });
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(rulesState, nextPlayer, projected),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: buildScoreboards(projected, players),
-        });
 
         return { valid: true, engineEvents };
       }
@@ -1191,7 +1173,7 @@ export const shitheadRules: GameRuleModule = {
     if (from === handPile && !canPlay) {
       return {
         valid: false,
-        reason: "You must beat the pile or pick it up.",
+        reason: phrase("You must beat the pile or pick it up."),
         engineEvents: [],
       };
     }
@@ -1406,56 +1388,8 @@ export const shitheadRules: GameRuleModule = {
 
 export const shitheadPlugin: GamePlugin = {
   id: "shithead",
-  gameName: META.gameName,
   ruleModule: shitheadRules,
-  description: META.description,
   validationHints: {
     sharedPileIds: ["deck", "P1-down", "P2-down", "P3-down"],
-  },
-  aiSupport: {
-    buildContext: (view: AiView): AiContext => {
-      const publicView = view.public as { rulesState?: unknown };
-      const rulesState = getRulesState(publicView.rulesState, [
-        "P1",
-        "P2",
-        "P3",
-      ]);
-
-      // Basic facts from game state (no strategy, just state reflection)
-      const facts: Record<string, unknown> = {
-        phase: rulesState.phase,
-        currentStage:
-          rulesState.phase === "setup"
-            ? "Setting up (swapping hand/face-up cards)"
-            : rulesState.phase === "play"
-              ? "Playing"
-              : rulesState.phase === "game-over"
-                ? "Game over"
-                : "Dealing",
-      };
-
-      // Get discard pile top card if available (what players can see)
-      const piles = (
-        view.public as {
-          piles?: Array<{
-            id: string;
-            cards?: Array<{ rank?: string; suit?: string }>;
-          }>;
-        }
-      ).piles;
-      const discardPile = piles?.find((p) => p.id === "discard");
-      const discardCards = discardPile?.cards ?? [];
-      if (discardCards.length > 0) {
-        const topCard = discardCards[discardCards.length - 1];
-        if (topCard.rank) {
-          facts.topDiscardCard = topCard.rank;
-        }
-      }
-
-      return {
-        recap: rulesState.recap.length > 0 ? rulesState.recap : undefined,
-        facts,
-      };
-    },
   },
 };

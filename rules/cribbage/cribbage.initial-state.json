@@ -85,6 +85,7 @@
       "id": "crib",
       "ownerId": null,
       "visibility": "hidden",
+      "role": "aside",
       "cardIds": []
     },
     "starter": {
@@ -103,12 +104,16 @@
       "id": "P1-show",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["P1"],
       "cardIds": []
     },
     "P2-show": {
       "id": "P2-show",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["P2"],
       "cardIds": []
     }
   },

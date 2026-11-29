@@ -1,17 +1,18 @@
+import { isOver } from "../../../shared/outcome.js";
+import { english } from "../../../shared/phrase.js";
 import type {
   ClientIntent,
   GameEvent,
   GameState,
 } from "../../../shared/schemas.js";
 import { loadAndValidateGameConfig } from "../../../backend/src/game-config.js";
-import { validateMove } from "../../../backend/src/rule-engine.js";
+import { legalIntentsForPlayer, stepIntent } from "./validate.js";
 import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
-import { applyEvent } from "../../../backend/src/state.js";
-import { buildValidationState } from "../../../backend/src/validation-state.js";
 import {
   assertCardConservation,
   assertEngineEventPayloads,
 } from "./invariants.js";
+import "../../../backend/src/game-data-fs.js";
 
 type LivenessFailure = {
   kind:
@@ -20,7 +21,8 @@ type LivenessFailure = {
     | "loop-detected"
     | "no-valid-legal-intent"
     | "apply-events-failed"
-    | "invariant-failed";
+    | "invariant-failed"
+    | "move-budget-exhausted";
   step: number;
   message: string;
 };
@@ -35,40 +37,19 @@ type LivenessRunResult = {
   failure?: LivenessFailure;
 };
 
+/**
+ * Games whose matches outlast the default budget while still progressing.
+ * Gin rummy under this policy plays many blocked hands before anyone knocks
+ * (the slowest of 12 seeds wins after about 3900 moves).
+ */
+const MAX_MOVES_BY_RULES: Record<string, number> = { "gin-rummy": 5000 };
+
 function parseIntegerEnv(name: string, fallback: number): number {
   const raw = process.env[name];
   if (!raw) return fallback;
   const value = Number(raw);
   if (!Number.isFinite(value)) return fallback;
   return Math.trunc(value);
-}
-
-function listLegalIntentsForPlayerLocal(
-  state: GameState,
-  events: GameEvent[],
-  playerId: string
-): ClientIntent[] {
-  const plugin = GAME_PLUGINS[state.rulesId];
-  if (!plugin || !plugin.ruleModule.listLegalIntentsForPlayer) return [];
-
-  const dummyIntent: ClientIntent = {
-    type: "action",
-    gameId: state.gameId,
-    playerId,
-    action: "dummy",
-  };
-  const validationState = buildValidationState(state, events, dummyIntent);
-  return (
-    plugin.ruleModule.listLegalIntentsForPlayer(validationState, playerId) ?? []
-  );
-}
-
-function applyEvents(state: GameState, events: GameEvent[]): GameState {
-  let nextState = state;
-  for (const event of events) {
-    nextState = applyEvent(nextState, event);
-  }
-  return nextState;
 }
 
 function stateFingerprint(state: GameState): string {
@@ -123,7 +104,7 @@ function withAiProfile(state: GameState, variant: number): GameState {
   if (profile === 0) {
     return {
       ...state,
-      players: state.players.map((player) => ({ ...player, isAi: false })),
+      players: state.players.map((player) => ({ ...player, bot: false })),
     };
   }
   if (profile === 1) {
@@ -131,13 +112,13 @@ function withAiProfile(state: GameState, variant: number): GameState {
       ...state,
       players: state.players.map((player, index) => ({
         ...player,
-        isAi: index !== 0,
+        bot: index !== 0,
       })),
     };
   }
   return {
     ...state,
-    players: state.players.map((player) => ({ ...player, isAi: true })),
+    players: state.players.map((player) => ({ ...player, bot: true })),
   };
 }
 
@@ -147,7 +128,7 @@ function collectAllCandidates(
 ): ClientIntent[] {
   const all: ClientIntent[] = [];
   for (const player of state.players) {
-    all.push(...listLegalIntentsForPlayerLocal(state, events, player.id));
+    all.push(...legalIntentsForPlayer(state, events, player.id));
   }
   return all;
 }
@@ -162,7 +143,7 @@ function collectCandidates(
 } {
   const currentPlayer = state.currentPlayer;
   if (currentPlayer) {
-    const currentPlayerCandidates = listLegalIntentsForPlayerLocal(
+    const currentPlayerCandidates = legalIntentsForPlayer(
       state,
       events,
       currentPlayer
@@ -223,7 +204,7 @@ async function runSingleVariant(
   }
 
   for (let step = 0; step < maxMoves; step += 1) {
-    if (state.winner) {
+    if (isOver(state)) {
       return {
         rulesId,
         seed,
@@ -303,20 +284,6 @@ async function runSingleVariant(
     }
 
     if (candidates.length === 0) {
-      const rulesState =
-        state.rulesState && typeof state.rulesState === "object"
-          ? (state.rulesState as Record<string, unknown>)
-          : {};
-      if (rulesState.phase === "ended") {
-        return {
-          rulesId,
-          seed,
-          variant,
-          ok: true,
-          winner: state.winner,
-          steps: step,
-        };
-      }
       return {
         rulesId,
         seed,
@@ -349,25 +316,7 @@ async function runSingleVariant(
 
       let result;
       try {
-        result = await validateMove(state, events, intent);
-      } catch (err) {
-        invalidReasons.push(`throw:${String(err)}`);
-        continue;
-      }
-      if (!result.valid) {
-        invalidReasons.push(result.reason ?? "invalid");
-        continue;
-      }
-
-      assertEngineEventPayloads(
-        result.engineEvents,
-        `liveness ${rulesId}/${seed}: step ${step}`
-      );
-
-      events.push(...result.engineEvents);
-      let nextState: GameState;
-      try {
-        nextState = applyEvents(state, result.engineEvents);
+        result = await stepIntent(state, events, intent);
       } catch (err) {
         return {
           rulesId,
@@ -379,11 +328,22 @@ async function runSingleVariant(
           failure: {
             kind: "apply-events-failed",
             step,
-            message: `apply events failed: ${String(err)} intent=${JSON.stringify(intent)} state=${summarizeState(state)}`,
+            message: `intent step failed: ${String(err)} intent=${JSON.stringify(intent)} state=${summarizeState(state)}`,
           },
         };
       }
+      if (!result.valid) {
+        invalidReasons.push(english(result.reason));
+        continue;
+      }
 
+      assertEngineEventPayloads(
+        result.engineEvents,
+        `liveness ${rulesId}/${seed}: step ${step}`
+      );
+
+      events.push(...result.engineEvents);
+      const nextState = result.state;
       state = nextState;
 
       try {
@@ -432,9 +392,14 @@ async function runSingleVariant(
     rulesId,
     seed,
     variant,
-    ok: true,
+    ok: false,
     winner: state.winner,
     steps: maxMoves,
+    failure: {
+      kind: "move-budget-exhausted",
+      step: maxMoves,
+      message: `No terminal state reached within ${maxMoves} moves. ${summarizeState(state)}`,
+    },
   };
 }
 
@@ -461,7 +426,9 @@ async function main() {
     parseIntegerEnv("LIVENESS_VARIANT_START", 0)
   );
   const variants = Math.max(1, parseIntegerEnv("LIVENESS_VARIANTS", 12));
-  const maxMoves = Math.max(50, parseIntegerEnv("LIVENESS_MAX_MOVES", 2200));
+  const explicitMaxMoves = process.env.LIVENESS_MAX_MOVES
+    ? Math.max(50, parseIntegerEnv("LIVENESS_MAX_MOVES", 2200))
+    : null;
   const repeatLimit = Math.max(2, parseIntegerEnv("LIVENESS_REPEAT_LIMIT", 12));
   const logEvery = Math.max(0, parseIntegerEnv("LIVENESS_LOG_EVERY", 0));
   const failFast = process.env.LIVENESS_FAIL_FAST === "1";
@@ -486,7 +453,7 @@ async function main() {
       const result = await runSingleVariant(
         rulesId,
         variant,
-        maxMoves,
+        explicitMaxMoves ?? MAX_MOVES_BY_RULES[rulesId] ?? 2200,
         repeatLimit,
         logEvery
       );

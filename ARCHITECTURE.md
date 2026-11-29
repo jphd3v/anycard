@@ -2,12 +2,43 @@
 
 This repository implements a **universal, event-sourced card game engine**.
 
+[Table design guidance](docs/table-design.md) defines the agreed presentation
+direction and visual review criteria. Its proposed layout capabilities are not
+implemented contracts; the frontend section below describes current behaviour.
+
+Durable product decisions and deferred work are listed in
+[CONTEXT.md](CONTEXT.md).
+
+The [save versioning decision](docs/adr/0005-versioned-saves-without-migration.md)
+governs save formats: saves carry a version and are not migrated.
+
 - `AGENTS.md` – short, “just do this” instructions for agents.
 - `ADDING_NEW_GAME.md` – strict, step-by-step instructions for adding a new game.
 - `ARCHITECTURE.md` (this file) – how the engine works internally.
 
 If you’re changing the engine, debugging tricky behaviour, or designing new
 features, read this end-to-end.
+
+---
+
+## Table of Contents
+
+- [0. What lives where (big picture)](#0-what-lives-where-big-picture)
+- [1. Stateless rule contract (pre-move model)](#1-stateless-rule-contract-pre-move-model)
+- [2. Life of a move](#2-life-of-a-move-request--rules--events--view)
+- [3. ValidationState: what rules can see](#3-validationstate-what-rules-can-see)
+- [4. Engine events: the only way to change state](#4-engine-events-the-only-way-to-change-state)
+- [5. The UI trinity: rulesState, actions, scoreboards](#5-the-ui-trinity-rulesstate-actions-scoreboards)
+- [6. Game configuration and per-game files](#6-game-configuration-and-per-game-files)
+- [7. Bot seats](#7-bot-seats)
+- [8. AI players and legal intent enumeration](#8-ai-players-and-legal-intent-enumeration)
+- [9. Recap: history in `rulesState`](#9-recap-history-in-rulesstate)
+- [10. AI Contract and Types](#10-ai-contract-and-types)
+- [11. Multi-Round Games and Deterministic Shuffling](#11-multi-round-games-and-deterministic-shuffling)
+- [12. Common pitfalls](#12-common-pitfalls)
+- [13. Development and debugging tools](#13-development-and-debugging-tools)
+- [14. Design Philosophy: Explicit Intent over Automation](#14-design-philosophy-explicit-intent-over-automation)
+- [Appendix A: Supported card game profile](#appendix-a-supported-card-game-profile-constraints)
 
 ---
 
@@ -18,13 +49,322 @@ features, read this end-to-end.
 - Renders a `GameView` plus a layout JSON.
 - Sends `ClientIntent`s when the player drags cards or clicks buttons.
 - Has **no game-specific logic**; it doesn’t know what “Durak” or “Bridge” is.
+- `frontend/src/session/gameSession.ts` owns which game the client is in:
+  entering it from the URL, the back button or Home, opening a table for the
+  family (`openFamilyTable`), sitting down at an open one (`joinTable`),
+  starting a game against bots, filling open seats with bots, going back to
+  Home with the seat kept, and getting the seat back after a reconnect. A
+  game's own address (`/<rulesId>`) goes Home. Callers use its verbs and read its state; it reaches the
+  browser through ports (the server connection, a history port and the lobby
+  fetches), so tests drive it with `memoryConnection`. It handles the game
+  events itself (`game:seats`, `game:start:success`) and reacts to
+  `game:error` by its `code` (`game-not-found`, `not-joined`, `join-rejected`,
+  `family-required`, `save-unreadable`, see `GameErrorCodeSchema`), never by
+  message text. A missing game is forgotten; a table that needs the family or
+  a device save that can't be read is left with a message and kept. `useGameSession.ts`
+  binds it to the browser and mirrors the game into atoms.
+- A game against bots ("Play now") is one `game:start` with `bots`: the
+  Table host seats the player in the first seat and gives every other seat
+  to a bot, and `game:start:success` names the player's seat. The client
+  deals when the table first shows, so the player sees the cards fly:
+  `session/botDeal.ts` decides from the view that the viewer holds a seat
+  and every other seat is a bot. A game against bots left before its first
+  deal deals the same way when it is opened again.
+- `frontend/src/session/gameScreen.ts` decides, from the game session's state
+  and the current view, which game screen shows (sitting down in the first
+  free seat for someone who opened a game's address without a seat, loading until the game's seats or view arrive, the table,
+  or returning to it) and summarizes the game (seed, save details) for the
+  in-game menu. A seated player is at the table also while it waits for
+  people: the turn bar says how many (`table/waiting.ts`) and offers Fill
+  empty seats with bots, and an open seat's pod moves the viewer there
+  before the deal (`table/seatChoice.ts`).
+- Small screens (phones in either orientation) arrange the table by pile
+  role instead of the grid layout (`components/RoleTable.tsx`):
+  `table/roleArrangement.ts` puts each other player at the edge of the table
+  (top, left or right) where the game's layout places that seat's zone
+  (`table/seatEdges.ts`, which also seats the game sheet's preview),
+  turned a quarter at a time so the viewer's zone is at the bottom, as the
+  grid layout is turned on larger screens. Seats the layout does not place,
+  and every seat when the layout puts all seats in one row, sit across the
+  top in playing order. Stock, discard and cards in play go in the middle,
+  between the side seats, and the viewer's own cards and hand at the bottom;
+  won cards become a count on their seat. A seat at the side shows only its
+  name there: its face-up hand and laid-down cards go in the band at the top,
+  under its name, on its side of the band. Another seat's face-up hand is
+  drawn at the viewer's hand card size, fanned sideways. A hand the viewer cannot see is drawn
+  small and clipped out of sight at its seat, so a card played from it or
+  drawn into it travels to or from the seat instead of fading. On every screen, empty laid-down and
+  tableau places show only where the viewer can play now
+  (`table/emptyPlaces.ts`), as a real table has no empty slots laid out. On
+  a small screen the viewer's empty hand is not drawn either; their pod
+  stands at the bottom instead. `table/roleTablePlan.ts` decides from the
+  arrangement and the table's shape how the middle's piles are laid out
+  (rows, and a capture or trump place standing aside), whether a seat's
+  piles keep the layout's grid, and which piles are kept out of sight;
+  `RoleTable` only draws it. `table/roleTableSizes.ts` sizes each area, the
+  hand largest; its middle gaps reach `index.css` as the variables
+  `--middle-row-gap` and `--middle-column-gap`, so they are set once. Larger screens use the game's grid layout, with the
+  viewer's hand sized to its own zone; `table/compactRails.ts` decides its
+  track sizes (a folded opponent hand shrinks to a rail, the viewer's own row
+  grows) and `GameRoot` only draws them. `table/turnPrompt.ts` writes the line
+  under the table that says whose turn it is and what the viewer can do;
+  notices (a refused move, a failed save) pile up just above that line,
+  newest nearest it, until each closes or is tapped. On a small screen the
+  open actions panel (a bidding box) sits in the middle's room, between the
+  side seats and above the hand, which `RoleTable` shares as
+  `--table-middle-*` variables (both ways of drawing a table publish them through
+  `hooks/useMiddleRoom.ts`), and scrolls there when taller; on a phone
+  on its side its grid lays two rows side by side (`ActionsGrid` `fold`), as
+  on any screen wider than tall. On a larger screen's grid the open panel
+  centres on the zones that hold no hand, which `GameRoot` shares through the
+  same variables, so it keeps off the seats' cards. Other seats' card moves get no callout, since
+  the card is seen moving; their choices (bids, passes) do.
+- `frontend/src/table/useTableLayout.ts` resolves the table layout once: it
+  fetches the layout file for the rules and orientation, rotates it for the
+  viewer's seat (`utils/layoutRotation.ts`) and says which widgets are docked
+  on the table. The board, the view presenter and the header panels read
+  that one result. `table/widgetAttention.ts` is the pure policy for the
+  header panels (open the scoreboard at a round's end, highlight docked
+  actions when only actions are legal, highlight the docked copy instead);
+  `useWidgetAttention.ts` steps it on each change, counting actions the turn
+  bar shows (`table/barActions.ts`) as docked, since they are on screen.
+  When more actions are legal than the bar holds, or the grid is flagged
+  `keypad` (Bridge and Skruuvi bids), the actions panel (a bidding box) is
+  open. A keypad stays open from the first bid to the last, whoever's turn
+  it is, with the bids that are not available dimmed (the grid keeps every
+  cell; `filterActionsByLegalIntents` only disables them) and the viewer's
+  hand stepped back; it closes when the auction ends. On the viewer's turn
+  it waits for the deal to finish, and it waits for a passing announcement
+  to fade; it has no button or timer of its own (`actionsNeedPanel`).
+  The table has one menu button over the cloth, with no header bar or side
+  rail. The menu opens Rules, Scores and Game log, and offers sorting for the
+  viewer's own hands. Game ID and seed sit under Advanced options.
+  Card designs (friendly names, with artists and licences in About),
+  sounds and click/drag are in Settings, the same sheet as from Home.
+- The menus are sheets layered over what opened them, kept in the address's
+  hash by `components/Home/useMenuRoute.ts`: a base screen and the layers
+  over it (`#games/<id>/rules`, `#settings/about`, `#menu/settings` at a
+  table). Each layer is one history entry, so Back, the close button, Escape
+  and the scrim all close the top layer, and focus returns to its opener.
+  `useTableMenuHistory.ts` keeps the table's menu and its `#menu` entry in
+  step; the game session ignores Back and Forward within the same table.
+  `table/tableChrome.ts` carries the policy's commands out and owns the
+  panels around the board (game menu, scoreboard, game log): it opens and
+  closes them, routes the menu's Scores choice to the docked copy when there
+  is one, and owns every pending close, so leaving or switching games cancels
+  them all. It reaches the browser through a clock and a panel
+  port, so tests drive it with a fake clock.
+- `frontend/src/table/resolvePile.ts` decides how a pile is drawn for this
+  viewer: its fan (a layout the rules set during play beats the layout file,
+  which beats a plain stack), whether it is a hand (only the layout file's
+  `isHand` says so, never the pile id), the sort in effect and the sorted
+  cards, and whether it may be reordered; a caller that draws a pile in
+  another fan (the role table's stacks) passes it as an override, so the
+  sort sees the fan the pile is drawn in. Only the viewer's own hands use
+  their selected sort; opponents keep the layout's default. The board, card
+  sizing, the view presenter and pile transitions all read it.
+- `frontend/src/table/tableIntents.ts` is how a viewer acts on the table:
+  dropping or clicking a card onto a pile, reordering a hand, pressing an
+  action (on the table or in a header panel), starting a deal and
+  restarting. Components turn DOM and drag events into its calls; it applies one policy to all of them (nothing for a seat
+  the AI runs, card moves wait for the seat's turn, intents matched against
+  the server's `legalIntents`, card moves shown optimistically while the
+  server evaluates them, a restart deals the first hand when this viewer may
+  start). It reaches out through the server connection and the view
+  presenter, so tests drive it with `memoryConnection`; components get it
+  from `TableIntentsContext`.
+- `frontend/src/table/moveGesture.ts` is the gesture around a card move:
+  which card is moving (the tapped one in tap mode, else the dragged one),
+  where it may go, and playing a tapped card to a pile, which clears the
+  choice. Piles, zones and the middle of a small table ask it, so they agree
+  on targets; cards use only its tap choice.
+- `frontend/src/session/gameLog.ts` owns the game log panel's data: the
+  server's game log, fetched when the panel opens, refreshed after moves
+  while it is open, and cleared when a game ends, a new game deals its first
+  hand or the viewer leaves. State sits behind a store port (atoms in
+  `useGameLog.ts`, a plain object in tests). `session/readableLog.ts` turns
+  the entries into the lines players read (a deal in one line, moves named
+  with the table's pile names, engine bookkeeping left out);
+  `session/gameLogText.ts` is the plain-text copy with every entry and its
+  time, shared by the log sheet and the error screen.
+- `frontend/src/session/identitySession.ts` owns who this browser plays as
+  (guest or signed-in account): sending the emailed sign-in code, checking
+  it, signing out and the sign-in form's message, behind an `IdentityPort`
+  (Supabase in the browser, a fake in tests). `session/incomingLinks.ts`
+  handles links that open the app from outside (Android App Links to a game,
+  `/<rulesId>/<gameId>`): it hands their path to the game session.
+- `frontend/src/connection/serverConnection.ts` is the port to the server:
+  `send` a command, `request` an acknowledged one, `subscribe` to connection
+  changes and server events. Incoming payloads are checked against
+  `shared/schemas.ts` at the seam (state payloads only by their envelope);
+  malformed ones are dropped, except a malformed `game:error`, which arrives
+  as a generic error. Adapters: socket.io (`socketConnection.ts`, the default
+  `serverConnection`), the engine worker for play on the device
+  (`localConnection.ts`, messages in `localProtocol.ts`) and in memory for
+  tests (`memoryConnection.ts`).
+- `frontend/src/worker/` is the only frontend code that may import
+  `backend/src` (`scripts/eslint-boundaries.js`). `engine.worker.ts` bundles
+  every game's `rules/` files as the game data source and runs the server's
+  Table host (`backend/src/session/table-host.ts`) behind a transport of
+  its own (`localTable.ts`): the device is the one connection, holding its
+  seat under a device identity, so Seating, Table actions and the Intent
+  pipeline answer it exactly as they answer a socket. Seats don't name their
+  holder there, and one game is in memory at a time; the one the device
+  moves away from stays in its save. `test/table-host-parity.test.ts` sends
+  the same commands through the socket and to the worker and requires the
+  same answers.
+  `test/server-worker-parity.test.ts` plays every registered
+  game on the server and replays it on the local table, and requires every
+  seat's view and legal intents to match after each move, and the server and
+  the device to refuse the same seat changes with the same message.
+- `frontend/src/connection/connection.ts` chooses the connection once at
+  startup and is the only place the app gets `serverConnection` from: the
+  local connection when the page opens with `?offline=1` or in an Android
+  app with no server URL; otherwise a routed connection
+  (`routedConnection.ts`) with the socket and the local engine behind it.
+  Someone not in the family plays against bots on the device: Play starts
+  the game with `onDevice`, and from then on its `local-…` id sends every
+  command for it to the worker, while sign-in, the family and online games
+  stay on the socket. The game list and each game's definition come from
+  the worker too, so Home never waits for the server; a definition the app
+  does not have is asked from the server. While a game on the device is
+  open, the socket coming and going does not reach the app.
+- The session holds one connection state, `connecting`, `online` or
+  `offline` (`connectionAtom`): connecting until the socket first answers,
+  offline when it drops, fails to connect or is cut off before it opens.
+  Socket.io keeps retrying; the lobby's REST calls retry with a growing
+  delay. The app shows a state only once it has lasted 1.5 s
+  (`hooks/useShownConnection.ts`). What the server says about
+  games (the active ones, whether one exists, its settings) comes through
+  `connection/onlineGames.ts`, which answers "none" offline and for games on
+  the device, so callers never check which case they are in. A game's place
+  is its id: `connection/gamePlace.ts` makes device ids and tells them apart. `?offline=1` lasts for
+  the browser tab's session (`sessionStorage`).
+- The local table keeps every game in IndexedDB (`worker/saveStore.ts`),
+  through the same Kept games module as the server
+  (`backend/src/session/kept-games.ts`), and restores a game when someone
+  opens it. A save is never discarded
+  ([ADR 0006](docs/adr/0006-games-are-kept-and-replayed.md)).
+  `session/gameEvents.ts` routes game events to the session and owns the
+  rollback policy: every game error and every rejected intent rolls back the
+  optimistic move. Game data comes through the port too: `games:list` (the
+  catalog) and `game:definition` (one game's meta, landscape and portrait
+  layouts, rules markdown, and its seats (each with the piles it owns,
+  hand first) and partners from the initial state, cached per page load in `connection/gameDefinitions.ts`), answered by `backend/src/game-definitions.ts`
+  from `rules/`. REST covers only the online games and server config
+  (`/active-games`, `/config`), in `connection/restClient.ts`.
+- The backend serves the built frontend (`frontend/dist`), so the web page,
+  REST calls and socket share one origin; in development Vite proxies the API
+  routes and the socket to the backend. Only the Android app, loaded from the
+  WebView's own origin, uses a separate server URL (`VITE_SERVER_URL` at build
+  time or the server address under Settings, Advanced options, both in `connection/serverUrl.ts`), and the
+  backend's CORS allowance covers just those WebView origins.
 
 ### Backend core
 
-- Manages socket.io connections.
-- Keeps an **event log** (`GameEvent[]`) per `gameId`.
-- Rebuilds the current `GameState` by folding events (`projectState`).
+- Keeps one record per `gameId` in `state.ts`: initial state, **event log**
+  (`GameEvent[]`), seat control (who runs each seat: a person or a bot),
+  executed-intent journal and view salt (`getGameHistory`).
+- Rebuilds the current `GameState` by folding events (`projectState`) and
+  laying seat control over the players. Applying and folding events is pure
+  engine code in `event-application.ts`, which checks card conservation after
+  every event. The store itself is platform-free: the host passes its limits
+  and logger to `configureGameStore`. The fold is cached until the log or
+  initial state changes; a seat control change reuses it. The result is shared
+  by all callers, so it is frozen; the human turn number is derived from the
+  same log, so a live game and its restored save agree.
+- Saves keep backend-AI seats.
+- Closing or trimming a game drops the record and fires `onGameClosed` once;
+  modules with their own per-game caches subscribe to it.
 - Dispatches to **game plugins** but is otherwise game-agnostic.
+- `backend/src/session/` holds the game-session modules:
+  - `intent-pipeline.ts` – the only path that changes a game's event log.
+    Human sockets and backend AI turns both call
+    `submitIntent`; it serializes work per game, maps view card ids to engine
+    ids, runs the intent step (`backend/src/intent-step.ts`: pre-validation,
+    the rule module, event checks and the fold), appends the events in one
+    change, logs the move and schedules the next AI turn. Resets and fatal
+    errors go through the same per-game queue.
+  - `notifier.ts` – the `SessionNotifier` port: every message the session and
+    AI modules send to clients (state changes, toasts, global status) goes
+    through it. The Table host implements it; tests
+    install an in-memory recorder (`test/session.test.ts`,
+    `test/ai-decision.test.ts`).
+  - `viewer-projection.ts` – the server's side of the Viewer projection:
+    supplies the game's log, view salt and metadata, plus who sits in each
+    seat and whether they are at the table (`SeatView.presence`: here, away,
+    or open; nothing for bots), to the platform-free
+    `backend/src/view-projection.ts`. That module turns state plus the events
+    just applied into one viewer's payload (`projectChange`), or a seat's AI
+    view and legal intents (`projectSeat`): per-viewer card ids through one
+    translator, hidden cards, rulesState card ids, redacted animation events
+    and move labels, and actions limited to legal intents.
+  - `presence.ts` – live connections: who sits in which seat of which game,
+    and watchers who see a game's free seats before sitting down (the join
+    sheet). There are no spectators: every table has at least one person in
+    a seat, and `setBot` refuses to hand the last such seat to a bot.
+    The core projection builds a seatless public view (`SPECTATOR_VIEW_ID`)
+    for public move labels.
+  - `seat-holders.ts` – who holds each seat: the person who sat down there
+    keeps it for the life of the game, through reloads, lost connections and
+    restarts. A signed-in member is known by user id, a browser by its guest
+    id when sign-in is off. Members are saved with the game in
+    `anycard.game_players` (`persistence/online-saves.ts`) and get their
+    seats back when the server restores it. There is no expiry and no host.
+  - `open-tables.ts` – tables with people that still have a free seat,
+    which the family sees on Home (`family:tables`, sent to members, or to
+    everyone with sign-in off, whenever the list changes). A table with
+    people deals by itself once its last seat is filled: when the second
+    or later person sits down, or when someone presses Fill empty seats with
+    bots (`game:fill-with-bots`). A game against bots is dealt by its
+    player. `game:start` with `seatId` seats the creator at once; with
+    `bots` it seats them (in the first seat unless `seatId` says otherwise)
+    and gives every other seat to a bot.
+  - `seating.ts` – who controls each seat: taking, leaving, giving up and
+    disconnecting from seats, handing seats to bots, and
+    signing out. It keeps seat holders, Presence and the bot flag consistent,
+    queues runtime changes through `runSeatControlChange`, and returns
+    outcomes for the Table host to send.
+  - `tables.ts` – persistence metadata, creating and hydrating games, the
+    members-only game summaries, and the per-game cleanup that runs on
+    `onGameClosed` whenever a game leaves memory (closed, trimmed, or failed
+    to hydrate).
+  - `table-actions.ts` – who may act in a game beyond seating: the intent
+    authorizer (a player for their own seat) and restarting (anyone
+    seated). A restart notifies viewers through the notifier's `gameRestarted`, the
+    same way for every caller.
+  - `kept-games.ts` – Kept games: writes every change of every game in
+    memory to a store, one write per game at a time, and restores a stored
+    record by replaying it (`saved-games.ts`). It owns ADR 0006's policy for
+    every store: a record this version can't read is left alone, one that
+    replays only in part is copied aside before anything shorter is written,
+    and nothing is written while a replay runs. The stores are adapters:
+    IndexedDB on the device (`frontend/src/worker/saveStore.ts`), Supabase on
+    the server (`persistence/online-saves.ts`), memory in tests.
+  - `table-rules.ts` – the table's decisions apart from who is connected:
+    creating a game under the Table host's id, who may act for a seat
+    (`authorizeSeatIntent`), who may sit in a seat, when a seat may go to a
+    bot or back to people, and the seat picture (`seatStatusOf`). Seating
+    and Table actions call them after checking that the requester is at the
+    table.
+  - `table-host.ts` – the Table host: what every table command
+    (`game:start`, `game:join`, `game:intent`, …) and request
+    (`game:get-log`, `games:list`, `game:definition`) does, for any
+    transport. It parses each message, runs Seating, Table actions and the
+    Intent pipeline, and sends the outcome through a `TableTransport` port
+    (one connection, a game's room, everyone). It installs the session
+    notifier. Two adapters: socket.io on the server, the worker on the
+    device. The messages' names are declared once in `shared/schemas.ts`
+    (`TABLE_COMMANDS`, `TABLE_REQUESTS`, `TABLE_EVENTS`); the host's
+    handlers, the socket adapter and the client's `ServerCommands` and event
+    table are typed against them, so a message one side misses fails the
+    type check.
+- `socket.ts` is the socket.io adapter: who each connection is (sign-in and
+  the family), the family's own messages, and the Table host's transport,
+  where a connection is a socket and a game a room. It enforces the family
+  gate and the rate limits; what they are is `session/table-policy.ts`
+  (`needsFamily`, `createTablePolicy`), tested in `test/table-policy.test.ts`
+  without sockets. The device's worker applies neither.
 
 ### Rule modules (per game)
 
@@ -47,29 +387,51 @@ features, read this end-to-end.
 
 The core engine works without Supabase, but two optional integrations exist.
 
-#### Supabase autosave
+#### Online saves
 
-Backend autosave to Supabase is disabled by default and activates only when
-explicit backend environment variables are enabled and valid credentials are
-present.
+Saving online games to Supabase (`anycard.games`) is off by default and
+activates only when `SUPABASE_AUTOSAVE_ENABLED` is on and credentials are
+present. Each change writes the game's minimal save; startup replays the
+unfinished ones; nothing is deleted.
 
-Setup guide: `supabase/SUPABASE_AUTOSAVE_SETUP.md`
+Setup guide: [supabase/README.md](supabase/README.md)
 
-#### Supabase identity (magic link + guest)
+#### Supabase identity (email code)
 
-When enabled, the app supports two identity modes:
+With sign-in on, players sign in through Supabase with a 6-digit code sent
+by email and typed into the app (no passwords and no sign-in links). The
+project's email template must include `{{ .Token }}` so the email carries
+the code. With sign-in off, each browser plays under a stable local
+`guest-id`; that mode is for local development and tests.
 
-- Guest mode with a stable local `guest-id` stored in browser local storage.
-- Email magic-link sign-in via Supabase (no password handling in app code).
+With sign-in on, online play is for the family: signed-in accounts that
+joined once with the deployment's family code (`FAMILY_CODE` in server
+configuration; the server refuses to start without it). Members live in the
+`anycard.players` table, which only the server reaches, with its secret key
+(`backend/src/identity/family.ts`). On connecting, a socket gets
+`family:status` (`required`, `member`); until it is a member, every `game:*`
+command except `game:definition` is refused with the `family-required` error,
+and `family:join` (code and name) is the one way in. After five wrong codes
+in ten minutes an account gets `too-many-tries` until the oldest guess is ten
+minutes old. The REST game lookups
+(`GET /active-games`, `GET /active-games/:id`) likewise need a member's
+sign-in token (`Authorization: Bearer`): 401 without one, 403 for a
+non-member, which the app shows as no games. Member connections share
+a `family` room and receive `family:people` (every member, whether online, and
+when last seen, from `anycard.players.last_seen_at`) whenever someone joins,
+comes or goes. With sign-in off, as in
+local development and tests, nothing is gated. Offline play needs neither.
 
 Rules still use game seat IDs (`north`, `south`, etc.). Identity is used only
-for seat ownership and player-facing labels.
+for seat holders and player-facing labels.
 
 Privacy baseline in identity mode:
 
-- persisted server-side: pseudonymous user ID, seat ownership, host ownership
-  mapping
+- persisted server-side: pseudonymous user ID, the family name, and which
+  seat a member holds in each online game
 - local storage/session: rejoin hints and Supabase browser session data
+- shown to other players: the name chosen when joining the family ("Family
+  member" until it is known), never the account's e-mail
 
 ---
 
@@ -165,8 +527,11 @@ Rules must obey:
   - `valid` must be `true`,
   - `engineEvents` must fully describe the consequences:
 
-Minimal guardrails are allowed. Even in multi-step turns, rule modules may block clearly illegal starts when a rule requires a prerequisite (e.g., Canasta's initial meld minimum). Keep these checks small and rule-driven: the goal is to prevent obvious misplays and AI blunders without over-automating the full turn. - the actual card move(s) (`move-cards`), - phase/score/turn changes (`set-rules-state`, `set-current-player`,
-`set-scoreboards`, `set-actions`, `set-winner`).
+Minimal guardrails are allowed. Even in multi-step turns, rule modules may block clearly illegal starts when a rule requires a prerequisite (e.g., Canasta's initial meld minimum). Keep these checks small and rule-driven: the goal is to prevent obvious misplays and AI blunders without over-automating the full turn.
+
+    - the actual card move(s) (`move-cards`),
+    - phase/score/turn changes (`set-rules-state`, `set-current-player`,
+      `set-scoreboards`, `set-actions`, `set-winner`).
 
 ---
 
@@ -183,23 +548,30 @@ Build ClientIntent
   ↓
 Socket.io: "game:intent"
   ↓
-Backend socket handler
-  - zod-validate payload
+Backend socket adapter (socket.ts): family and rate limits (session/table-policy.ts)
+  ↓
+Table host (session/table-host.ts)
+  - zod-validate payload, check the connection may act for the seat
+  ↓
+Intent pipeline (session/intent-pipeline.ts), queued per game
   - lookup GameState via projectState(gameId)         // PRE-MOVE
-  - fetch full GameEvent[] for context
-  - run preValidateIntentLocally (basic checks)       // ENGINE-LEVEL VALIDATIONS
-  - build ValidationState
+  - map view card ids to engine card ids
+  ↓
+Intent step (intent-step.ts), pure: state + log + intent in, no store touched
+  - run preValidateIntent (basic checks)              // ENGINE-LEVEL VALIDATIONS
+  - build ValidationState from the full GameEvent[]
   - call plugin.ruleModule.validate(ValidationState, intent)
+  - parse and attribute each engine event, skip ones that fail checkEventFits
+  - fold each into the working state via applyEvent
   ↓
-ValidationResult { valid, reason?, engineEvents }
+Rejection, or applied events with the state after each
   ↓
-Backend applies result
+Intent pipeline commits the result
   - if invalid: emit validation + "game:invalid"
   - if valid:
-      • check engineEvents with canApplyGameEvent
-      • append to event log
-      • apply to GameState via applyEvent
-      • rebuild GameState via projectState
+      • append the whole batch to the event log in one change
+      • turn-deadlock self-check (records a fatal-error if no seat can act)
+      • notify viewers with the events and their per-event states
   ↓
 Derive GameView
   - enforce visibility
@@ -214,13 +586,24 @@ Frontend re-renders everything (piles, scoreboards, actions)
 Key point: **No automatic events happen before rules run.** Rules are responsible
 for _all_ consequences of a valid move.
 
+The integration runners (`test/integration/runner/`) call the same intent step,
+so a scenario passes only if the live engine would accept every intent and
+apply every event it emits.
+
+The same per-game queue also runs resets, fatal errors and seat control
+changes (`runSeatControlChange`: a person or a bot). Seat
+control is not an event, but rules and authorizers read it, so a change waits
+for in-flight intents and runs the same deadlock self-check. Broadcasting
+state is pure delivery and never writes to the log.
+
 ### 2.1 Engine-level pre-validations
 
-Before the rule module's `validate()` function is called, the engine performs several basic checks in `preValidateIntentLocally()` (see `backend/src/intent-handler.ts`):
+Before the rule module's `validate()` function is called, the engine performs several basic checks in `preValidateIntent()` (see `backend/src/intent-step.ts`). Human and AI intents, and every integration scenario, get exactly the same checks:
 
 **For all intents:**
 
-- ✅ Game is not already finished (no winner set)
+- ✅ Game is not already finished (`isOver`: the game has an outcome, which a tie is too)
+- ✅ It is the acting seat's turn when a current player is set (`start-game` is exempt)
 
 **For `move` intents specifically:**
 
@@ -267,7 +650,8 @@ export interface ValidationState {
   gameId: string;
   rulesId: string;
   currentPlayer: string | null;
-  winner: string | null;
+  winner: string | null; // what the table names; ask `isOver`/`outcomeOf`, not this, whether the game ended
+  outcome: GameOutcome | null;
 
   piles: Record<string, ValidationPileSummary>;
   rulesState: unknown;
@@ -340,17 +724,17 @@ Rule modules never mutate state directly; they emit **engine events**.
 
 Common types:
 
-| Event type            | Purpose                                |
-| --------------------- | -------------------------------------- |
-| `move-cards`          | Move card ids between piles            |
-| `set-current-player`  | Change whose turn it is                |
-| `set-winner`          | Mark winner / finish game              |
-| `set-rules-state`     | Replace the `rulesState` object        |
-| `set-scoreboards`     | Replace scoreboards array              |
-| `set-actions`         | Replace action grid                    |
-| `set-pile-visibility` | Change a pile’s visibility             |
-| `announce`            | Broadcast a transient UI announcement  |
-| `fatal-error`         | Catastrophic failure (engine/AI/rules) |
+| Event type            | Purpose                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `move-cards`          | Move card ids between piles                                                                     |
+| `set-current-player`  | Change whose turn it is                                                                         |
+| `set-winner`          | Finish the game: names the result (`winner`) and, from now on, its `outcome` (won, lost or tie) |
+| `set-rules-state`     | Replace the `rulesState` object                                                                 |
+| `set-scoreboards`     | Replace scoreboards array                                                                       |
+| `set-actions`         | Replace action grid                                                                             |
+| `set-pile-visibility` | Change a pile’s visibility                                                                      |
+| `announce`            | Broadcast a transient UI announcement                                                           |
+| `fatal-error`         | Catastrophic failure (engine/AI/rules)                                                          |
 
 Event envelope metadata (written by the engine when persisting events):
 
@@ -385,10 +769,79 @@ The rules control three main levers for the UI:
 
 The frontend:
 
-- Renders actions as buttons in the `widget: "actions"` zone(s).
+- Renders actions as buttons in the bar under the table; a bidding keypad (`keypad: true`) may also be docked in a `widget: "actions"` zone.
 - Renders scoreboards as tables in the `widget: "scoreboards"` zone(s).
 - Sends `ClientIntent { type: "action", actionId }` when a button is clicked.
 - Does not understand game semantics.
+
+Each seat's pod shows the seat's name and its cards in hand. A rule module may
+add one short note per seat after the card count with the optional view hook
+`deriveSeatStatusForView(state, viewerId)`, returning `{ [seatId]: text }`
+(e.g. `"2 tricks"`, `"34 points"`). The view projection puts the text on
+`GameView.seats[].status`; the frontend shows it as given. Helpers in
+`backend/src/rules/util/seat-status.ts` word counts and leave out zeros. The
+same privacy rule as scoreboards applies.
+
+A seat's part in the current deal, such as Bridge's dummy, is one word after
+its name, from the optional hook `deriveSeatRoleForView(state, viewerId)`,
+also returning `{ [seatId]: word }`. The projection puts it on
+`GameView.seats[].role`; the pod shows "East · dummy", and so does the
+caption over a side seat's cards on a phone.
+
+When a player controls another seat's cards, the optional public hook
+`deriveTurnSeatForView(state)` identifies the seat whose cards are being
+played. The projection puts it in `GameView.currentSeatId` for every viewer;
+`currentPlayer` remains the player authorized to act. The turn indicator and
+other players' status line use the playing seat. Without the hook, the seat
+is the current player.
+
+During an auction the optional hook `deriveSeatCallsForView(state,
+viewerId)` gives each seat's calls so far (`GameView.seats[].calls`, "1♠",
+"Pass"); the pod shows the last few as small bidding cards, the newest
+brightest, so what each seat said stays in view. Bridge and Skruuvi use it.
+
+The turn line words the viewer's turn from their legal moves ("take a card
+from the stock"). For a step those cannot explain, the optional hook
+`deriveTurnPromptForView(state, viewerId)` gives the words after "Your
+turn: " ("remember your two face-up cards, then press Ready"); the
+projection puts them on `GameView.prompt` for the seat whose turn it is.
+
+A move that scores in parts (Cribbage's show: each hand, then the crib)
+announces each part with `announceKind: "score"` and an anchor at its
+cards. Two or more such announcements in one move become a count: the
+table shows one part at a time above its cards, playing on by itself, and
+the bar's buttons go back, watch or pause, go on, and skip to the end
+("The count · 2 of 3"). Between rounds the scores do not open by
+themselves: the bar offers them with "Scores" beside "Next round". They
+open on their own only when the game is won, after any count.
+
+A step everyone must see before the game goes on is a Ready step: the game
+stops, the seat whose turn it is has one quiet "Ready" action (`ready`), and
+each seat in turn presses it (bot seats play it as their only legal move);
+the last press moves the game on. It is what a player at a real table says
+before play goes on, and it is how the table gets to notice what has just
+happened (an auction's contract, the hands before Cribbage's show) instead of watching it fly
+past as a pop-up. Golf's peek and Shithead's setup are Ready steps too. The
+rule module keeps who is ready in its own `rulesState` (`Record<seat, boolean>`),
+does what is its own (checks, hiding cards, the next phase), and words what
+to look at with `deriveTurnPromptForView`. `backend/src/rules/util/ready.ts`
+has the shared parts: the action id and button, who is next, and `readyInBar`,
+which puts the button under a table that stays open, such as the bidding
+table, with its cells disabled. Bridge's `contract` phase follows the auction
+this way (the calls stay on the seats, the prompt names the contract).
+
+Use Ready sparingly: only where play would otherwise run on past something
+the table must see or do. The end of a hand or round is usually not such a
+place: the "Next round" step already waits for the player, shows the scores and
+starts the next deal, so a Ready step before it only asks twice. Kasino is the
+exception: its last cards are swept to the last capturer and the hand is
+scored in one move, so its `review` phase stops on "hand N ended, press Ready
+to go on" before "Next round". The prompt names the game's own step, as
+Bridge's "Press Ready to start the play" does.
+
+Another player's action shows as a bubble at their seat with its button's
+label. A button marked `quiet` shows none: a step that tells the others
+nothing, such as Golf's Ready.
 
 Guideline:
 
@@ -407,6 +860,11 @@ Guideline:
 Each game is wired up using a set of configuration and rule files. For
 step-by-step instructions, see `ADDING_NEW_GAME.md`. This section explains
 what each file _means_.
+
+The loaders (`game-config.ts`, `game-meta.ts`, `game-definitions.ts`) are
+platform-free: they read these files through a game data source
+(`game-data.ts`). The server, tests and tools import `game-data-fs.ts`, which
+reads `rules/` from disk; the offline worker supplies the files bundled.
 
 ### 6.1 Initial state: `rules/<rulesId>/<rulesId>.initial-state.json`
 
@@ -431,7 +889,36 @@ Constraints:
 - Every card id appears in exactly one pile.
 - The union of pile card ids matches the `cards` object.
 - Piles marked `"shuffle": true` are randomized by `applyShuffleToState` using
-  the game seed.
+  the game seed. The shuffle requires a seed; the server picks one when a new
+  game has none.
+
+#### Pile roles
+
+Each pile may say what it is at a real table, so a client can arrange any game
+on a small screen by role instead of by the grid layout:
+
+| `role`    | The pile                                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `hand`    | a player's hand                                                                                            |
+| `stock`   | the stock players draw from                                                                                |
+| `discard` | the discard pile                                                                                           |
+| `play`    | cards in play in the middle: the cards just played, the cards on the table, a card turned up for the round |
+| `laid`    | cards a seat or team has laid down face up                                                                 |
+| `tableau` | a seat's own face-up or face-down cards in front of them                                                   |
+| `won`     | cards a seat or team has won                                                                               |
+| `aside`   | cards out of play for now: a burned pile, a crib                                                           |
+
+A pile without a `role` gets the usual one (`backend/src/pile-role.ts`): an
+owned pile only its owner sees is a `hand`, other owned piles are `laid` when
+public and a `tableau` when hidden; an unowned pile is `play` when public and
+the `stock` when hidden. Name the role only where that default is wrong.
+
+A pile no single seat owns but a team shares (team melds, a team's won cards)
+keeps `ownerId: null` and lists the team's seats in `team`, for example
+`"team": ["N", "S"]`. Every pile view carries its `role` and `team`. A game
+whose partners keep separate piles (each seat its own won tricks, so a trick
+goes to the seat that won it) lists its partnerships in the initial state's
+`teams`, for example `"teams": [["N", "S"], ["E", "W"]]`.
 
 #### Hidden piles and draw decks
 
@@ -456,6 +943,22 @@ Rule modules can update the mapping with the engine event:
 - `set-card-visuals` `{ visuals: Record<number, { rotationDeg?: number }> }`
 
 Like `set-actions`, this replaces the full mapping when applied.
+
+Rule modules can also override how piles are presented with
+`set-pile-properties` `{ properties: Record<pileId, { layout?, label?, caption?, isHand?, allowReorder? }> }`,
+which likewise replaces the full mapping. `caption` is a short note the view
+carries as `PileView.caption` and the table shows under the pile's cards, for
+example which seats played the cards in a trick, in order; it is public, so
+it must not reveal hidden information. It is not the pile's name: prompts and
+empty places keep using the label.
+
+A pile's `label` in the view is present only when the rules set one this
+way; the view never fills it with the pile id. The frontend names a pile in
+one place, `table/pileName.ts`, for the table, the turn prompt and the menu:
+the rules' label, then the layout's `pileStyles.<id>.label`, then a name from
+the pile's role and owner ("the stock", "the discard pile", "the table",
+"Anna's hand", "your team's cards"). No player reads a pile id;
+`test/turn-prompt-games.test.ts` plays every game and checks its prompts.
 
 Preferred intent pattern:
 
@@ -578,6 +1081,78 @@ at once) break View Transitions and cause fallback fades. The client defensively
 dedupes during animation, but rule modules should treat `move-cards.cardIds` as a
 set and avoid emitting duplicate cards in piles.
 
+#### Frontend view presenter
+
+The pacing and animation flow above lives in one plain TypeScript module,
+`frontend/src/presenter/viewPresenter.ts`. It has no React or DOM imports; the
+clock, the transition runner (`document.startViewTransition` in the browser),
+sounds and the `--transition-duration` CSS variable are injected through
+`frontend/src/presenter/ports.ts`.
+
+The presenter owns the payload queue, the frame and the highlights, and
+composes smaller modules beside it, each with its own state and timers and
+reporting changes through `onChange`:
+
+- `announcementQueue.ts` – announcements, one at a time.
+- `floating.ts` – action bubbles and the list of floating decorations.
+- `scoreCount.ts` – a score given in parts, shown as a count.
+- `startGameProgress.ts` – a requested start, a deal animating, and a start
+  sent after a restart; it derives the start overlay.
+- `skipWait.ts` – the skip: waits and transitions it cuts short.
+
+- **Inputs:** authoritative state payloads (`receive`), local intents
+  (`applyOptimisticMove`, `applyOptimisticReorder`, `rollback` on
+  `invalid-move`, `requestSkip`, `markStartGamePending`, `startAfterRestart`,
+  `highlightWidget`) and `reset` when the shown game is cleared.
+- **Output:** a frame with the view to render, the card ids and header cards
+  taking part in the current transition, the fatal error, action, scoreboard
+  and widget highlights, the start overlay (`first`, `next` or `hidden`, and
+  whether a deal is pending or animating), and floating decorations (action
+  bubbles and `announce` events).
+- Starting a deal: a start request keeps the overlay busy until the
+  `start-game` payload arrives or a timeout passes, and the overlay stays up
+  until that deal finishes animating. `startAfterRestart` sends `start-game`
+  shortly after a restart so the server has applied the restart first.
+- Payloads are queued and processed one at a time. Every move
+  takes the same duration (`getDynamicDuration`); only a backlog of three or
+  more halves it, and nothing snaps because it is the player's turn. Skip finishes the payload being
+  animated and keeps only the newest queued payload.
+- A drag is shown optimistically. When the server's `move-cards` confirms it,
+  replay starts from the dragged position, so the card does not snap back.
+  `invalid-move` restores the last authoritative view.
+- Only the newest state offers `legalIntents`, from the moment its last move
+  starts travelling (the DOM is already final under a view transition), so the
+  player need not wait for the animation. A frame shown while older payloads
+  are queued or animating, or while an optimistic move waits
+  for the server, carries none, so a card can't be picked from a frame older
+  than the server's state; such a click is ignored.
+- `reset` starts a new generation: queued payloads are dropped and a payload
+  still animating stops rendering.
+- Announcements show one at a time. A newer announcement for the same anchor
+  replaces the queued one, or the visible one once it has shown for
+  `ANNOUNCEMENT_MIN_VISIBLE_MS`. Announcements arriving within a short
+  burst stay on screen longer.
+
+The order in which states are shown (one at a time, oldest first; a reset starts a new generation that outdates a state still showing; a skip keeps only the newest) is `presenter/payloadQueue.ts`, which knows nothing of what showing means; `test/payload-queue.test.ts` covers it.
+
+`frontend/src/hooks/useViewPresenter.ts` adapts the presenter to React and
+owns the rules around it. It writes view, transition and highlight fields to
+atoms (one `MIRRORS` list; the atoms live in `presenter/presented.ts` and
+components read them only through `usePresentedView` and `useCardMotion`) and returns the rest as props (`Presentation`,
+including the `dealView` a deal in progress deals from). What the drawn table tells the presenter goes the other way through one
+channel, the table link (`presenter/tableLink.ts`): the hook creates it, App
+provides it, and `RoleTable` reports which piles it draws off the layout and
+keeps out of sight with `useReportTableFacts`; the presenter reads the latest
+report in `getContext`. So the presenter's atoms are written only by its owner,
+and the table writes only through the link. A menu opening over
+travelling cards skips them, and a game change or exit clears the previous
+game's start overlay, highlights and floating cues, all inside the hook. It and
+Table chrome start View Transitions through one runner,
+`frontend/src/utils/viewTransition.ts`. `useGameSocketHandlers` forwards state payloads and rollbacks from
+`session/gameEvents.ts` to the presenter. `test/view-presenter.test.ts` drives the presenter
+with a fake clock and transition runner; `test/presenter-parts.test.ts` tests
+the modules it composes.
+
 ### 6.2 Layout: `rules/<rulesId>/<rulesId>.layout*.json`
 
 Defines table layout.
@@ -591,13 +1166,15 @@ Defines table layout.
   layouts (for example: 3-player games, Golf hand structure, Shithead hand/up/down
   zones), not routine two-pile or simple hand/table setups.
 
-Actions and scoreboards are always available in the top header UI. Usually,
-in-table widgets should be avoided in the layout zones. Exception: if a game has
-only a single action or a very small action set and the layout has room, include
-a small `widget: "actions"` zone on the table for clarity (so players do not
-need to toggle the actions panel). For action-heavy games, keep actions in the
-header by default. Scoreboards can still be placed on the table when space
-allows and they are central to gameplay.
+Actions show in the bar under the table on every screen size: up to four
+enabled actions as buttons, more (a bidding keypad) behind one button that
+opens the actions panel. The bar's status line points at the buttons ("use the
+button") and never repeats their labels. Scoreboards are always available from the menu. Usually, in-table
+widgets should be avoided in the layout zones. Exception: an action-heavy
+game whose actions are central (a bidding keypad) may dock a `widget:
+"actions"` zone on the table when the layout has room. Games without a keypad
+get no actions zone: the frontend ignores it. Scoreboards can be placed on the table when space allows
+and they are central to gameplay.
 
 If you place `actions` or `scoreboards` widgets in the layout, reserve a
 dedicated empty cell for them. Do not overlap widgets with piles in the same
@@ -638,7 +1215,7 @@ Contain the game’s logic, including:
 
 - `validate(state, intent)` – main rule function.
 - Derived `rulesState`, `actions`, `scoreboards`, `currentPlayer`, `winner`.
-- `listLegalIntentsForPlayer` for AI move enumeration (strongly recommended for AI-ready games; optional if you explicitly do not support AI yet).
+- `listLegalIntentsForPlayer` for AI move enumeration (required: AI seats choose only from it).
 - `listLegalIntentsForView` for human-facing legal-intent enumeration (optional; defaults to `listLegalIntentsForPlayer` when not provided).
 
 Keep rule modules:
@@ -666,13 +1243,16 @@ Optional, user-facing rules:
 
 ### 6.6 Metadata: `rules/<rulesId>/meta.json`
 
-Per-game metadata (core fields are loaded by the backend; optional fields are
-read by the frontend from `meta.json`):
+Per-game metadata, loaded by `game-meta.ts` (not by rule modules). The
+frontend gets the fields it uses through the `game:definition` request:
 
 - `rulesId` (required)
 - `gameName` (required)
 - `description` (optional)
-- `players` (required)
+- `tagline` (required: one short line for Home's game list, true to the
+  description)
+- `players` (required; equals the seats in the initial state, and groups
+  the game list on Home)
 - `category` (optional)
 - `supportsActions` (optional; helps the UI show the Actions header button even
   before actions are emitted)
@@ -713,37 +1293,107 @@ logic deliberately.
 
 ---
 
-## 7. LLM configuration (AI policy only)
+### 6.9 Text for players and languages
 
-Move validation is **pure TypeScript**; the LLM is used only for AI policy:
-choosing among legal moves.
+The app is in English, Finnish, Spanish and Italian. The frontend's own text
+goes through `t("…")` (`frontend/src/i18n/`): the English text is the key,
+and `fi.ts`, `es.ts`, `it.ts` map it to each language. The language is the
+device's until the player picks one on the welcome screen or in Settings.
 
-Config (via `.env`, read by `backend/src/config.ts`):
+Text from the engine and the rules travels as `Text` (`shared/phrase.ts`):
+a plain string is shown as it is (a name, a number, a card such as "Q♦"),
+and a `Phrase` (`phrase("Choose {suit}", { suit: suitName("hearts") })`) is
+translated on each viewer's device, so one view serves every language. A
+param that is itself a phrase is translated too. A player is named with
+`seatRef(seatId)` as a param ("{player} takes the trick"), or `seatText(seatId)`
+where the text is only the name (a scoreboard's player column), never with
+the seat id or the seat's English name as a plain string: each device shows
+the seat the way the table names it, the person who holds it, else the
+seat's name in the viewer's language (`seatName` in `i18n/gameText.ts`, which
+the turn line uses too). Every text field a rule
+module fills is `Text`: action labels, scoreboard cells and titles, pile
+labels and captions, announcements, rejection reasons, seat notes, roles,
+calls and the turn prompt; so are the game log's lines and the engine's own
+refusals. `english(text)` renders a text in English for logs and tests.
 
-- `BACKEND_LLM_ENABLED` – opt-in flag for server-side AI turns (`1` to enable, default `0`).
-- `LLM_BASE_URL` – OpenAI-compatible endpoint (LM Studio, Gemini proxy, etc.).
-- `LLM_API_KEY` – provider key (or dummy for local).
-- `LLM_MODEL` – model name for policy decisions.
-- `LLM_TEMPERATURE` – default `0`.
-- `LLM_TURN_TIMEOUT_MS` – max wall-clock time per AI move (ms).
-- `LLM_POLICY_MODE` – `"llm"` (default) or `"firstCandidate"` for deterministic
-  test runs.
-- `LLM_SHOW_EXCEPTIONS_IN_FRONTEND` – when `true`, include LLM failure details
-  in AI logs and fatal error overlays (default `false`).
-  - `0` or negative disables timeout.
-  - default `10000`.
+Keys must be string literals in `phrase(…)`, never templates, and a sentence
+is one key with placeholders, never glued from translated parts: other
+languages order and inflect words differently. A count gets one key per
+form ("{n} point" / "{n} points").
 
-- `LLM_MIN_THINK_TIME_MS` – minimum visible think time for AI (ms).
-  - default `300`,
-  - `0` or negative disables.
+Each game's own text in other languages is in
+`rules/<rulesId>/<rulesId>.<lang>.json`: its rule module's phrase keys, its
+name, tagline, description and category from `meta.json`, and the word
+labels of its layout and initial state, minus keys the app's tables already
+translate (engine refusals, `suitName`, `points`/`tricks` from
+`rules/util/`). Its rules page is `<rulesId>.rules.<lang>.md`.
+`game:definition` carries both; `games:list` carries the catalog's words.
+The frontend looks a phrase up in the open game's table, then the app's,
+then falls back to the English key (`i18n/gameText.ts`).
+`test/i18n.test.ts` and `test/game-i18n.test.ts` fail on a missing, extra
+or broken key.
 
-To **disable backend AI** (default), keep `BACKEND_LLM_ENABLED` unset or `0`.
-When set to `1`, backend AI also requires `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL`; if
-either is missing, backend AI stays off and only frontend-sponsored AI (if
-enabled) will run.
+Translations are natural and friendly, and short where space is short
+(buttons, pods, the turn line): a phone has little room.
 
-Legacy validation env vars (`RULE_ENGINE_MODE`, `LLM_VALIDATION_MODEL`, etc.)
-are ignored; engine always runs in deterministic code mode.
+## 7. Bot seats
+
+Move validation is **pure TypeScript**, and so are the bots. A seat handed to
+AI is a bot seat: the engine plays it (the server online, the device's worker
+offline), with no configuration and no external service.
+
+The bot simulates (`chooseBySimulation` in `backend/src/ai/ai-policy.ts`,
+search in `backend/src/ai/simulation-bot.ts`). For each candidate it samples
+worlds: the cards of every pile its seat can't see are dealt again at random
+into those piles, keeping their sizes. It applies the candidate through the
+real intent step and plays each world forward for every seat, with random
+legal moves or, where the rule module gives one, its
+`playoutIntent(state, seat, intents, random)`: a plausible move such as
+following a trick with the lowest card that wins (Bridge). The search is
+seeded from the game seed, the turn and the seat; its only other input is a
+fixed work budget (at most 16 samples and playouts of at most 200 moves,
+within 300 moves in all), never the clock, so the same table always gets
+the same move.
+
+The 300 moves are shared equally by the candidates (`planSearch`):
+playouts go as deep as each candidate's share allows with at least 4
+samples, and with many candidates they shrink to nothing, so each candidate
+is judged right after it is played. A playout that stops before anyone
+wins is scored by the rule module's `evaluateForSeat(state, seat)` (0 to 1,
+0.5 when level): what the score will count, as if the deal ended now, so a
+single trick, capture or meld moves it. Every game in this repo has one;
+without it an unfinished playout is a draw (0.5). A finished playout scores
+1 when the seat stands ahead by that evaluation, 0 when behind, since a
+game's winner need not be a seat (a Bridge partnership, Shithead's loser);
+a game without one reads the outcome: a seat among the winners wins, the one named as loser loses, a tie is a draw (`seatResult`). The bot
+plays the candidate with the best average.
+
+Where playouts can't judge a choice at all, such as a Bridge auction whose
+worth shows only once 52 cards are played, the rule module's
+`botIntent(world, seat, intents)` chooses instead (Bridge bids with a
+modest natural system, documented at `botCall` in its module). It is given
+a world sampled as above, so it knows only what the seat knows.
+
+A bot never undoes its own move: a move sending a card straight back to the
+pile the seat's own move took it from this turn (taking back a card just
+laid on a meld) is left out of its choice and of every seat's random
+playout moves, unless it is all there is (`backend/src/ai/undo.ts`). In a
+long match the playouts cannot tell such moves apart, and a bot that lays a
+card down and takes it back would do so forever.
+
+`chooseAiIntent` remains the fallback:
+
+- with no legal intent it reports a fatal AI error,
+- with exactly one it plays it, after `AiSupport.announceOnlyMove` decides
+  whether the table is told about it,
+- otherwise, when simulation can't tell the candidates apart (for example,
+  playouts in a long match never finish), it plays the first candidate that
+  is not a `pass` action, in the deterministic candidate order (see 10.1).
+
+`runAiTurn` takes the policy as an argument, so tests can script it without
+touching the turn machinery. Each bot move takes at least 300 ms, so people
+at the table can follow it. A Ready step (section 5) is no special case for a
+bot: `ready` is its one legal intent, so it plays it as an only move.
 
 ---
 
@@ -751,15 +1401,13 @@ are ignored; engine always runs in deterministic code mode.
 
 ### 8.1 Seats and views
 
-- Seats may be human or AI (`seat.isAi = true`).
+- Seats may be human or a bot (`seat.bot = true`). One flag, wherever the
+  bot runs: the server online, the device's worker offline.
 - AI receives the same `GameView` a human at that seat would see:
   - per-player view,
   - hidden cards remain hidden.
-- Frontend AI seats can be toggled on/off like server AI seats. Because the AI
-  runs in a browser, it can see hidden information for its seat and therefore
-  can be abused by the sponsoring user. The lobby shows a warning banner when
-  any frontend AI seats are present so other players are informed. Use backend
-  AI when you need stronger trust boundaries.
+- Bots run where the engine runs: on the server for online games, in the
+  local table's worker offline. A browser tab never runs another seat's bot.
 
 ### 8.2 Rules decide what is legal
 
@@ -784,15 +1432,20 @@ Requirements:
 `listLegalIntentsForPlayer` enumerates **atomic legal moves**. This is enough
 for many games.
 
-For complex games, implement **AiSupport** to provide richer AI context:
+A game may also export `aiSupport` with one hook (`backend/src/rules/ai-support.ts`):
 
-- `buildContext(view)`: returns game-specific recap and facts derived from
-  a seat-safe `AiView`. The recap provides game history summaries, while
-  facts provide structured state information.
+- `announceOnlyMove(rulesState, intent)`: when the bot plays its only legal
+  intent, the game may return a notice for the table (e.g. a forced
+  follow-up move), or null to stay silent. Canasta and Pinnacola use it.
 
-The engine builds candidates from `listLegalIntentsForPlayer` and remaps them
-to opaque `c0`, `c1`, ... ids for the LLM. The `buildContext` method enriches
-the AI's decision-making with game-specific context.
+The rule module itself may give the bot three optional hooks
+(`backend/src/rules/interface.ts`, section 7): `evaluateForSeat` (how a
+seat stands in an unfinished game), `playoutIntent` (a plausible move in a
+playout) and `botIntent` (the move in a phase playouts can't judge). Each
+reads a world the bot sampled, never the real hidden cards.
+
+The engine builds candidates from `listLegalIntentsForPlayer` and gives them
+opaque `c0`, `c1`, ... ids.
 
 ### 8.4 Fireproof Legal Intents (Candidate + Filter Pattern)
 
@@ -806,213 +1459,49 @@ This architecture treats `validate` as the **single source of truth** for game r
 
 ### 8.5 Policy flow
 
+`backend/src/ai/ai-policy.ts` is the AI decision module: for a seat's view and
+candidates, it picks one intent. `ai/ai-turn.ts` runs one bot turn (fatal
+errors, submitting through the intent pipeline) and `ai/ai-scheduler.ts`
+decides when turns run.
+
 When it's an AI seat's turn:
 
-1. The engine calls `listLegalIntentsForPlayer` to get legal moves.
-2. If `AiSupport.buildContext` is implemented, it enriches context with
-   game-specific recap and facts.
-3. The engine assigns opaque `cX` ids and builds a minimal prompt
-   (current state, context, available moves, and rules markdown).
-4. The LLM returns a single `cX`.
-5. The engine maps the chosen `cX` back to the original intent.
-6. The intent goes through normal validation. Any rejection is a fatal AI error.
+1. The engine projects the seat's own view and legal intents, as a human in
+   the seat would get them (`projectSeat`).
+2. It sorts the intents and assigns opaque `cX` ids; `start-game` is never a
+   candidate.
+3. The policy picks one candidate (section 7).
+4. The intent goes through normal validation. Any rejection is a fatal AI
+   error.
 
-The policy prompt structure is minimal and factual:
+`listLegalIntentsForPlayer` is required by the `GameRuleModule` interface. AI seats
+choose only from it; there is no view-based fallback.
 
-- **No boilerplate**: no `rulesId`, `version`, or irrelevant metadata.
-- **Three core sections**:
-  - `now`: current game snapshot (compact view of piles, scoreboards, rulesState).
-- `candidates`: list of legal moves with opaque ids and summaries.
-  - `context`: deterministic facts and optional recap.
-    - `context.facts`: legality constraints, phase info, visible state (e.g., `mustFollowSuit`, `ledSuit`, `currentWinning`).
-    - `context.recap`: optional brief text recap of recent events (from `rulesState.recap`).
-- **Design principle**: Engine provides **facts**, LLM provides **choices**.
-  - Facts: "mustFollowSuit", "ledSuit", "currentWinning card" (deterministic, rules-based).
-  - NOT facts: "prefer low cards", "avoid risky moves" (strategy heuristics).
-- **No strategy advice**: The engine does not tell the model what to prefer or avoid. That's the LLM's job.
-- **Rules markdown**: Rules text (if present) is included in the system prompt
-  with strategy sections stripped.
+### 8.6 Fatal AI failures
 
-Games that do NOT implement `listLegalIntentsForPlayer` are considered **missing AI support**.
-The engine may still allow enabling AI for development/testing via best-effort heuristics
-(actions + simple drag-style moves), but behaviour is not guaranteed to respect phases or
-special constraints. In this repo, all shipped games must implement `listLegalIntentsForPlayer`;
-missing implementations are treated as bugs.
-
-### 8.6 Fatal AI failures and retry
-
-If an AI move fails catastrophically (invalid intent, timeout, etc.):
-
-- Backend emits a `fatal-error` event with `source: "ai"`.
-- Frontend shows a full-screen overlay with:
-  - “Retry AI move” – re-run one AI turn for the current player,
-  - “View AI log” – inspect policy reasoning,
-  - “Return to lobby”.
-
-The overlay is for debugging and recovery; normal invalid human moves use
-standard validation errors instead.
-
-### 8.7 AI Context and Recap System
-
-The AI receives two types of information:
-
-1. **Candidates** from `listLegalIntentsForPlayer` → what moves are legal (required)
-2. **Context** from `aiSupport.buildContext` → game history and state (strongly encouraged)
-
-Without context, the AI only sees the current board and legal moves—no memory of
-what happened. For good AI play, games SHOULD implement both.
-
-**Why Recap Matters**:
-
-Card games involve tracking information over time: what cards were played, who
-won which tricks, what was discarded. Without this history, the AI plays "blind"
-and makes poor decisions.
-
-**The Pattern**:
-
-1. Store `recap: string[]` in `rulesState` (persists across turns)
-2. Update it during `validate()` as meaningful events occur
-3. Expose it via `aiSupport.buildContext()`
-
-**Recap Best Practices**:
-
-- Keep entries concise (1 line each)
-- Track meaningful events, not every atomic action
-- Collapse details to summaries at natural boundaries (hand end, round end)
-- Bound the array (e.g., last 50-80 entries) to prevent unbounded growth
-- Never leak hidden information from other seats
-
-**Example patterns by game type**:
-
-- **Trick-taking (Bridge, Katko)**: Per-trick summaries → collapse to hand summary
-- **Rummy-style (Canasta, Gin)**: Per-turn summaries → collapse at hand end
-
-**Reference**: See `bridge.ts` for a complete implementation.
-
-**AiSupport Interface**:
-
-```ts
-interface AiSupport {
-  buildContext?(view: AiView): AiContext;
-}
-
-interface AiContext {
-  recap?: string[]; // Game history
-  facts?: Record<string, unknown>; // Structured state
-}
-```
-
-- **recap**: Array of strings summarizing game history
-- **facts**: Structured data like `{ trumpSuit: "♠️", mustFollowSuit: true }`
-
-**Key Principles**:
-
-- Facts should be **objective state**, not strategy hints
-- Good: `mustFollowSuit: true`, `leadSuit: "hearts"`
-- Bad: `preferLowCards: true` ❌, `avoidRiskyMoves: true` ❌
-- **Fairness**: Facts must only expose information that human players can see
-  on screen. If the UI shows only the top card of a discard pile, facts should
-  include `topDiscardCard` rather than exposing the full pile contents. This
-  ensures AI doesn't have an unfair information advantage over human players.
-
-**Note**: While `aiSupport` is technically optional, games without it have
-significantly weaker AI. All games in this repository should implement
-`buildContext` with at least a basic recap.
-
-### 8.8 Candidate IDs and output format
-
-The LLM is given a **finite list of candidates** with opaque ids (`c0`, `c1`, …)
-and must pick exactly one. Candidate ids never encode game data.
-
-The model must reply with:
-
-```text
-<answer>{"id": "cX"}</answer>
-```
-
-The engine validates that the id exists in the candidate list.
+If an AI move fails (no legal intent, an intent the rules reject, or an error
+in the policy), the backend appends a `fatal-error` event with
+`source: "ai"` through the intent pipeline's `reportFatalError`, so it is
+ordered with other moves, and the frontend shows a full-screen error overlay.
+Normal invalid human moves use standard validation errors instead.
 
 ---
 
-### 8.9 Current AI Contract (Simplified, Recap-based, Seat-Safe)
+## 9. Recap: history in `rulesState`
 
-This is the **current** AI contract used by the engine:
+The board alone does not show what happened: which cards were played, who
+won which tricks, what was discarded. A game keeps that history as
+`rulesState.recap`, an array of one-line entries it updates in `validate()`.
+The engine turns each new entry into a line of the game log players see
+(`backend/src/game-log.ts`).
 
-1. **Single recap[]**: `rulesState.recap: string[]` returned via `buildContext()`
-2. **Seat-hardened views**: AI sees only `AiView` (public + private for its seat)
-3. **Simple candidate IDs**: Candidates have only `id` and optional `summary`
-4. **Strict output validation**: LLM returns `{id: "<candidate id>"}`
-5. **Multi-move AI candidates**: Candidates can map to intent sequences
+- Keep entries short and track meaningful events, not every atomic action.
+- Collapse details into summaries at natural boundaries (hand end, round end)
+  and bound the array (e.g. the last 50-80 entries).
+- `rulesState` reaches every seat, so never put another seat's hidden cards
+  in it.
 
-#### 8.9.1 AI Types
-
-```ts
-// Seat-hardened view (no information leakage)
-interface AiView {
-  seat: string; // The seat ID this view is for
-  public: unknown; // Safe for everyone
-  private: unknown; // Safe for this seat only
-}
-
-// Context (deterministic, bounded, seat-safe)
-interface AiContext {
-  recap?: string[]; // Single array: oldest → newest (turn/round summaries)
-  facts?: Record<string, unknown>; // Optional deterministic facts (no strategy)
-}
-
-// Candidate (minimal, ID-only)
-interface AiCandidate {
-  id: string; // ONLY id the LLM may return
-  summary?: string; // Optional label (MUST NOT leak hidden info)
-}
-
-// Input to LLM
-interface AiTurnInput {
-  view: AiView;
-  context?: AiContext;
-  candidates: AiCandidate[];
-}
-
-// Output from LLM (strict)
-interface AiTurnOutput {
-  id: string; // Must match one of candidates[].id exactly
-}
-```
-
-#### 8.9.2 Plugin Interface (AiSupport)
-
-Game plugins can optionally implement `AiSupport` interface for richer AI context:
-
-```ts
-interface AiSupport {
-  // Build context (recap + facts) from seat-hardened view
-  buildContext?(view: AiView): AiContext;
-}
-```
-
-The engine always uses `listLegalIntentsForPlayer` for candidate generation.
-`AiSupport.buildContext` only enriches the AI's decision context.
-
-#### 8.9.3 Canonical AI Turn Flow
-
-1. **Build seat-hardened view**: `view = buildAiView(state, seatId)`
-2. **List candidates**: `candidates = listLegalIntentsForPlayer(state, seatId)`
-3. **Build context**: `context = plugin.aiSupport?.buildContext?.(view)` (if implemented)
-4. **Sort & validate**: Ensure unique IDs, deterministic order
-5. **Call LLM**: `output = llm(AiTurnInput{view, context, candidates})`
-6. **Strict parse**: Validate `output.id` exists in `candidates[].id`
-7. **Execute**: Process chosen intent through normal rule validation
-
-#### 8.9.4 Recap Management
-
-**Each game implements its own recap via `aiSupport.buildContext()`**:
-
-- Stored in `rulesState.recap: string[]` (persists across turns)
-- Returned via `buildContext()` to AI
-- Collapsed at natural boundaries (hand end, round end) to keep history bounded
-- Seat-safe: must not leak hidden information from other seats
-
-Example recap (Gin Rummy):
+Example (Gin Rummy):
 
 ```ts
 [
@@ -1023,7 +1512,40 @@ Example recap (Gin Rummy):
 ];
 ```
 
-#### 8.9.5 Multi-Card Move Intents and AI Candidate Constraints
+---
+
+## 10. AI Contract and Types
+
+### 10.1 Candidate IDs
+
+A bot chooses from a **finite list of candidates** with opaque ids (`c0`,
+`c1`, …) and returns one of them. Candidate ids never encode game data, so
+nothing can construct a valid id from the view. Intents are sorted before ids
+are assigned, so the same position always gives the same ids.
+
+### 10.2 AI Contract (Seat-Safe)
+
+1. **Seat-hardened views**: the bot knows only what its seat sees.
+   The simulation policy reads the engine's table but deals every pile hidden
+   from its seat again before using it, so where those cards lie never changes
+   its choice (`test/simulation-bot.test.ts` checks this for every game).
+   The game's bot hooks (`evaluateForSeat`, `playoutIntent`, `botIntent`)
+   see only such sampled worlds.
+   `rulesState` reaches every seat already.
+2. **One choice**: a policy returns exactly one candidate's intent.
+3. **Multi-move AI candidates**: candidates can map to multi-card intents.
+4. **Deterministic**: a decision depends on the table, the seed and a fixed
+   work budget counted in moves, never on time or machine speed. Bot hooks
+   are deterministic too, and use the random source they are given.
+
+#### 10.2.1 Canonical AI Turn Flow
+
+1. **Project the seat**: its view and legal intents (`projectSeat`)
+2. **List candidates**: sort the intents and assign `cX` ids
+3. **Choose**: the policy returns one candidate's intent
+4. **Execute**: the intent goes through normal rule validation
+
+#### 10.2.2 Multi-Card Move Intents and AI Candidate Constraints
 
 For games requiring multi-card operations (forming groups, sets, builds of minimum size), use multi-card move intents in `listLegalIntentsForPlayer`:
 
@@ -1041,7 +1563,7 @@ For games requiring multi-card operations (forming groups, sets, builds of minim
 
 This reduces AI decision space by presenting complete groups as single choices rather than requiring the AI to plan sequences of individual moves.
 
-#### 8.9.5.1 Human-facing legal intents vs AI candidates
+#### 10.2.2.1 Human-facing legal intents vs AI candidates
 
 Human players and AI players can use **different** legal-intent lists without changing the core rules:
 
@@ -1171,49 +1693,16 @@ if (remainingCards.length > 0 && remainingCards.length < MIN_SIZE) {
 
 The pattern applies broadly, but these rummy implementations demonstrate it:
 
-- Gin Rummy (3-card melds): `backend/src/rules/impl/gin-rummy.ts` (lines 1237-1315, 1888-1916)
-- Canasta (3-card melds + natural card requirements): `backend/src/rules/impl/canasta.ts` (lines 1219-1299)
-
-#### 8.9.6 Example Contract Snapshot
-
-**Engine → LLM:**
-
-```json
-{
-  "view": {
-    "seat": "P2",
-    "public": { "currentPlayer": "P2", "trumpSuit": "♣", "trickCards": [...] },
-    "private": { "hand": [{"rank": "A", "suit": "♣"}, ...] }
-  },
-  "context": {
-    "recap": [
-      "Round 2 ended: P1 led clubs.",
-      "Trick 3 started: P1 played K♣."
-    ],
-    "facts": { "mustFollowSuit": true, "ledSuit": "♣" }
-  },
-  "candidates": [
-    { "id": "c0", "summary": "Play A♣" },
-    { "id": "c1", "summary": "Play 7♣" }
-  ]
-}
-```
-
-**LLM → Engine:**
-
-```json
-{
-  "id": "c0"
-}
-```
+- Gin Rummy (3-card melds): `backend/src/rules/impl/gin-rummy.ts`
+- Canasta (3-card melds + natural card requirements): `backend/src/rules/impl/canasta.ts`
 
 ---
 
-## 12. Multi-Round Games and Deterministic Shuffling
+## 11. Multi-Round Games and Deterministic Shuffling
 
 Many card games (Bridge, Kasino, Scopa, etc.) are played over multiple hands or "deals". The engine provides a standard pattern to handle these transitions robustly and ensure fair randomization.
 
-### 12.1 The "Next Round" Overlay Pattern
+### 11.1 The "Next Round" Overlay Pattern
 
 To provide a natural break between rounds where players can review scores, use the following pattern in `rulesState`:
 
@@ -1231,7 +1720,26 @@ To provide a natural break between rounds where players can review scores, use t
    - **Deal**: Emit `move-cards` events to distribute the _shuffled_ cards.
    - Set `hasDealt: true`.
 
-### 12.2 Deterministic Shuffling
+Shared code reads these fields in one place, `describeLifecycle` in
+`shared/lifecycle.ts`, used by the backend and the frontend alike. It takes
+the rules state rather than a server-sent flag because clients replay
+`set-rules-state` events locally while animating:
+
+- `hasDealt` – `rulesState.hasDealt === true`.
+- `awaitingStart` – `rulesState.hasDealt === false`; backend AI turns wait for
+  `"start-game"` while this holds.
+- `isContinuation` – a later deal, round or hand: `dealNumber > 0`,
+  `roundNumber > 1`, `handNumber > 1`, or a non-zero entry in `scores`,
+  `gameScore` or `lastHandScore`. The frontend shows "next round" instead of
+  "start game" when this holds, and clears the game log when a deal
+  starts from a table where it does not (a new game's first deal), never
+  between rounds.
+
+The frontend, lobby summaries and AI scheduler use these flags, never
+`rulesState` directly. Use the field names above so a game gets the overlay
+behaviour without frontend changes.
+
+### 11.2 Deterministic Shuffling
 
 Because the engine's default shuffling only happens once at game creation, rule modules are responsible for reshuffling between rounds. To ensure consistency across clients and AI, this shuffle **must be deterministic** based on the game seed.
 
@@ -1284,7 +1792,7 @@ Utilities are optional. Use them when they match the game's actual dealing
 mechanics, and keep custom dealing when the game requires block dealing or
 preserves the remaining deck order.
 
-### 12.3 Dealing Patterns
+### 11.3 Dealing Patterns
 
 There are two primary patterns for dealing cards from the deck in a rule module:
 
@@ -1306,15 +1814,15 @@ In this pattern, you first emit a single `move-cards` event from the `deck` back
 
 ---
 
-## 13. Common pitfalls
+## 12. Common pitfalls
 
-### 9.1 Pre-move confusion
+### 12.1 Pre-move confusion
 
 **Symptom:** You check the destination pile for the card and can’t find it.
 **Cause:** Rules run in a pre-move model; the card is still in the source pile.
 **Fix:** Validate against `state.piles[fromPileId]` and emit `move-cards` yourself.
 
-### 9.2 Forgetting to update actions/scoreboards
+### 12.2 Forgetting to update actions/scoreboards
 
 **Symptom:** Turn or phase changes but UI buttons/scores don’t.
 **Cause:** `set-actions` / `set-scoreboards` not emitted.
@@ -1323,24 +1831,25 @@ In this pattern, you first emit a single `move-cards` event from the `deck` back
 Also:
 
 - **Symptom:** You emit `set-scoreboards` / `set-actions`, but nothing shows up.
-- **Cause:** Layout has no `widget: "scoreboards"` or `widget: "actions"` zone,
-  so nothing is rendered inside the table grid (the header still shows them).
+- **Cause:** Layout has no `widget: "scoreboards"` zone (or, for a keypad, no
+  `widget: "actions"` zone), so nothing is rendered inside the table grid (the
+  header still shows them). Other actions always show in the bar.
 - **Fix:** Add widget zones only if you want in-table widgets; otherwise this is
   expected.
 
-### 9.3 Missing memory
+### 12.3 Missing memory
 
 **Symptom:** Scores reset, bidding history disappears.
 **Cause:** You changed a local variable but never wrote it back into `rulesState`.
 **Fix:** Persist long-lived facts in `rulesState` via `set-rules-state`.
 
-### 9.4 Overusing hidden info
+### 12.4 Overusing hidden info
 
 **Symptom:** Rules rely on seeing all hands all the time.
 **Cause:** Abusing visibility or stuffing too much into `rulesState`.
 **Fix:** Keep games honest; use only information the engine is supposed to know.
 
-### 9.5 Over-engineering the rule module
+### 12.5 Over-engineering the rule module
 
 **Symptom:** Massive state machines, nested mutations, hard-to-follow logic.
 **Cause:** Treating rules as a big OO service instead of pure mapping.
@@ -1352,51 +1861,47 @@ Also:
 
 ---
 
-## 10. Development and debugging tools
+## 13. Development and debugging tools
 
-- **Deterministic game log:** The current-turn pill opens the game log modal:
-  - default stream is generated from authoritative event history (`initialState + event log`),
-  - available for active games and imported saves,
-  - grouped by turn for readable post-hoc replay.
+`npm run verify` enforces static plugin boundaries, deterministic-rule API
+restrictions, typed linting, anti-slop rules, game contracts and browser checks.
+Integration tests validate scenario schemas, check candidate soundness and input
+immutability, and compare final state with serialized event replay. Each game must
+have an automated winner or subsequent-deal scenario. See
+[Verification](docs/agents/verification.md) for limits and reproduction commands.
 
-- **AI telemetry overlay:** The game log modal includes a `Show AI events` toggle:
-  - AI events are session telemetry and may be unavailable for imported history,
-  - new AI events still appear live while play continues,
-  - useful for debugging `listLegalIntentsForPlayer` and AI policy choices.
+- **Deterministic game log:** Game log in the table menu:
+  - generated from authoritative event history (`initialState + event log`),
+    with `rulesState.recap` entries as lines (section 9),
+  - available for live games and games restored from a save,
+  - read as a record of who did what; a move entry carries its piles, count
+    and (when the viewer saw them) its cards in `move`, so the frontend names
+    piles as the table does. A game's own notation comes from its rule
+    module's `formatGameLog`.
 
-- **Fatal error overlay:** Triggered by `fatal-error` engine events, used for
-  catastrophic problems (AI, rules, engine). Offers retry/inspect/exit options.
+- **Fatal error overlay:** A bot's `fatal-error` shows a message at the table;
+  any other `fatal-error` (a turn deadlock) goes to the error boundary.
 
-- **Manual save/load JSON (copy/paste):**
-  - Save export is requested via socket `game:save-export` for the active room.
-  - The backend returns a strict snapshot:
-    - `origin` (backend build provenance: commit hash + commit unix timestamp when available),
-    - `format` (automatic schema fingerprint hashes for envelope + event payload + rules contract),
-    - `initialState` (the original `GameState`),
-    - `events` (the full event log without transport-only fields like `gameId`,
-      including attribution metadata like `initiatedByPlayerId` and `executorRole` when available).
-    - `executedIntents` (optional non-authoritative journal of accepted `move`/`action` intents for human-readable history).
-  - Save import is requested via socket `game:save-import` from lobby context.
-  - The backend first attempts strict `GameSaveSnapshotSchema` parsing; if that
-    fails, it runs a best-effort lax parser (recovering what it safely can),
-    then creates a fresh `gameId`, replays the recovered event log onto that
-    new game, and only then exposes the room.
-  - Imported rooms are created as private rooms and keep deterministic behaviour
-    because the replayed event log is authoritative.
+- **Saves:** There is no manual save export/import. Every game is kept in
+  the minimal form of `SavedGameSchema` (rules, seed, bots and moves;
+  `docs/adr/0006`) and restored by replaying its moves through the current
+  rules (`backend/src/session/kept-games.ts`): offline in the worker's
+  IndexedDB store, online in Supabase's `anycard.games`
+  (`backend/src/persistence/online-saves.ts`).
 
 ---
 
-## 11. Design Philosophy: Explicit Intent over Automation
+## 14. Design Philosophy: Explicit Intent over Automation
 
 When implementing game rules, prefer **Explicit Intent** over **Implicit Automation**.
 
-### 11.1 The Principle
+### 14.1 The Principle
 
 A move should never have a "hidden" meaning that the engine has to guess. If a player's action could result in multiple distinct logical outcomes (e.g., trailing vs. capturing, or building vs. pairing), the rule module should require the player to express that intent explicitly.
 
 This is achieved by using, preferably, the **destination of a move**, or a **specific action button** if moving is not enough to carry the meaning, to encode the goal of the play. Avoid "sweep" logic where a player performs a generic action (like playing to the table) and the engine automatically triggers secondary consequences based on the state.
 
-### 11.2 Example: Fishing Games (Scopa, Kasino)
+### 14.2 Example: Fishing Games (Scopa, Kasino)
 
 In "Fishing" games, a player plays a card from their hand.
 
@@ -1407,14 +1912,14 @@ In "Fishing" games, a player plays a card from their hand.
   - If no capture is possible, it returns a move to `table`.
   - `validate` enforces that if a capture _can_ be made, the player _must_ move to the `won` pile.
 
-### 11.3 Why?
+### 14.3 Why?
 
 1. **UI Feedback:** Moving a card directly to its logical destination (like a "Won" pile or a "Build") provides immediate satisfying feedback.
-2. **AI Reasoning:** It forces the AI policy to explicitly "choose" its goal, making AI logs much more readable.
+2. **Bot choices:** Each candidate carries its goal, so the bot weighs a capture and a trail as different moves.
 3. **Ambiguity Resolution:** It prevents bugs where the engine incorrectly guesses a player's intent in complex situations.
 4. **Consistency:** It ensures that all games in a similar category feel and behave the same way.
 
-### 11.4 Advanced Case: Building (Casino)
+### 14.4 Advanced Case: Building (Casino)
 
 In variants of Casino that allow **Building**, a single card (e.g., a 4) might have three legal uses:
 
@@ -1437,7 +1942,7 @@ The mental model for everything here:
 Once that’s internalized, any new feature or game is a controlled mutation of
 those steps.
 
-## Supported card game profile (constraints)
+## Appendix A: Supported card game profile (constraints)
 
 This engine is intentionally limited to a specific family of card games.
 This section defines what we currently support **without changing the engine
@@ -1448,7 +1953,7 @@ If a new game violates these constraints, it either needs:
 - a simplified variant that fits, or
 - explicit engine/UI work (not just “add a new game”).
 
-### 1. Deck model
+### A.1 Deck model
 
 Supported:
 
@@ -1473,7 +1978,7 @@ Not supported (without engine/UI changes):
 You can still encode “special cards” logically in `rulesState`, but their
 visual representation is limited to the existing suit/rank/joker assets.
 
-### 2. UI / interaction model
+### A.2 UI / interaction model
 
 Supported:
 
@@ -1511,7 +2016,7 @@ Not supported (without engine/UI changes):
 If the physical game needs a special UI, we either need to approximate it with
 piles/buttons/scoreboards, or do engine/UI work.
 
-### 3. Turn and phase model
+### A.3 Turn and phase model
 
 Supported:
 
@@ -1535,7 +2040,7 @@ Not supported (without engine/UI changes):
   baked into the engine. (You can track round/turn deadlines in `rulesState`,
   but the engine won’t enforce clocks for you.)
 
-### 4. Information model
+### A.4 Information model
 
 Supported:
 
@@ -1591,7 +2096,7 @@ per viewer, it blindly forwards `scoreboards` and `rulesState` to all clients.
   sent to clients. Store it only if it is public knowledge, or compute it
   dynamically per-view.
 
-### 5. Choices, bids, and numeric input
+### A.5 Choices, bids, and numeric input
 
 Supported:
 
@@ -1611,7 +2116,7 @@ Not supported (without engine/UI changes):
 Anything the player can choose must be representable as a finite action ID or a
 card move, not an arbitrary string/number entered on the client.
 
-### 6. Tokens, boards, and non-card objects
+### A.6 Tokens, boards, and non-card objects
 
 Supported (with modeling tricks):
 
@@ -1629,7 +2134,7 @@ Not supported (without engine/UI changes):
 You can fake simple things as “cards in piles”, but beyond that we’re outside
 this engine’s scope.
 
-### 7. Betting, stakes, and gambling-style games
+### A.7 Betting, stakes, and gambling-style games
 
 Important policy constraint:
 
@@ -1657,7 +2162,7 @@ We can still support:
 If a design requires real, persistent betting tokens or money-like flow, that
 is outside the current scope of the engine.
 
-### 8. Special table layouts and geometric formations
+### A.8 Special table layouts and geometric formations
 
 Supported:
 
@@ -1683,3 +2188,37 @@ visually forming a rough circle), but there is no engine-level concept of
 
 If the exact geometry is critical to the rules and not just to aesthetics,
 we treat that as an engine/UI change rather than a simple new game.
+
+## Game outcome
+
+A finished game has an `outcome` (`shared/outcome.ts`): `won` with the seats or teams that won, `lost` with those left holding the loss (Shithead), or `tie`. Everything that asks whether a game is over, who won or how a seat fared reads it through that module (`isOver`, `outcomeOf`, `outcomeNames`, `seatResult`): the intent step, session, AI scheduling, the bot's playouts, the game log and the end sheet. `winner` stays on the state and view only as the name the game gave its result (a seat, "NS", "Tie at 12"); it is null for a tie as well as while the game runs, so nothing may test it for "over".
+
+A rule module ends a game with `set-winner`; its optional `outcome` says how. Without it the event reads as it always meant (`outcomeOfWinnerName`: null, "DRAW" and "Tie at N" are ties, any other name a winner), so games kept before outcomes existed replay unchanged (ADR 0006). The reducer sets `winner`, `outcome` and clears `currentPlayer` from the event. `test/game-outcome.test.ts` holds every game's recorded play to it.
+
+## Rummy games' shared meld basics
+
+Canasta, Burraco, Pinnacola and Gin Rummy read cards through `backend/src/rules/util/melds.ts`: the `SimpleCard` shape, the ace-low rank order (`RANK_TO_NUM`, `rankNumber`) and which cards stand for others (`wildCardRule("all" | "black" | "none")`, jokers always). Which melds are legal, how they score and what may be added stay in each game: Canasta melds by rank only, Burraco reads a run in any of its wild interpretations, Pinnacola restricts its black twos, Gin has no wild cards. A meld that would leave a seat nothing it may discard is refused in each game's own terms (Canasta: two cards until the team has a canasta; Burraco and Gin Rummy: see their `validate`; Pinnacola: one card, locked by `test/pinnacola-dead-end.test.ts`).
+
+## Platform module
+
+`frontend/src/platform/` is the one place that tells the installed Android app from a browser ([ADR 0007](docs/adr/0007-native-code-only-behind-a-platform-module.md)). Its `Platform` interface says what the app asks of the device (`isNative`, `holdOrientation`, `onOpenedByLink`); the web adapter does nothing, the Android adapter calls the Capacitor plugins. Components, hooks and connection code import `platform`, never `@capacitor/*` (`test/platform-module.test.ts`). A native addition adds a method to the interface, a no-op to the web adapter and a call to the Android one.
+
+## Table entry
+
+Arriving at a table is one lifecycle, `createTableEntry` in `frontend/src/session/tableEntry.ts` (React glue: `useTableEntry.ts`). App hands it the inputs on every render (connection, family, open tables, the game shown, whether its layout is drawn, the game a link opened) and its ports (the game session's operations and two reports), and renders `waiting()` as the "Opening the table" screen. The entry carries out Play (waits, then bots on the device or a family table in the game's first seat; `cancel` drops it), a link to a game (acted on once per table) and the first deal (once the layout is drawn); `test/table-entry.test.ts` drives it with fake ports. Its rules are these functions: `createFirstDealWatch` (a game against bots deals once its table is drawn, so the cards fly, and each game is looked at once), `playRoute` (Play waits while connecting, then goes to a family table or to bots on the device) and `linkedTable`/`linkedEntry` (a link to a game without a seat sits down in the first free seat, or says the table is full).
+
+## Table display derived once per move
+
+A rule module may implement `deriveDisplay(state)` (`backend/src/rules/interface.ts`): the action buttons and scoreboards the table shows, read from the state the move leaves. After every accepted move that changed something the intent step (`backend/src/intent-step.ts`) appends the `set-actions` and `set-scoreboards` events for it, so every path of the module shows the same display and none can forget it. A module with the hook never emits those two events itself; `test/derive-display.test.ts` plays every such game and holds it to that and to the table showing what the hook says after each move. Every game has moved over except three whose display is deliberately a snapshot taken at chosen moments, not a function of the state: Joker (the Won column and titles change only at bidding and hand end), Scopa (the hand-end scoreboard counts piles before they are gathered) and Pinnacola (the score is shown only at a hand's end). They still emit the two events by hand; deriving them would change what the table shows mid-hand. A derived display always reads the state after the move, so it can differ from a hand-written one that was built from the piles before the move.
+
+## The Ready step
+
+`backend/src/rules/util/ready.ts` holds the shared "everyone presses Ready" step. `pressReady` checks one seat's press (the turn, whether it has pressed) and returns either a refusal worded by the game, or the seats ready now and `waitingFor`: the seat to press next, `null` once everyone has. Bridge, Joker, Kasino, Cribbage, Golf and Shithead use it; each keeps its own refusal messages and carries on from the result (the next phase, whose turn it is, which cards to hide). A game whose step also checks something of its own (Shithead's three hand and three face-up cards) does so after the press is accepted. `test/ready-step.test.ts` holds the step.
+
+## Account
+
+Who this player is and how they sign in is one `Account` (`frontend/src/session/AccountContext.ts`): the sign-in form's state, the actions, whether the family must still be joined and the profile name. `useAccountValue` builds it once in App from the identity session, the family status and the lobby's sign-in settings; Home, Settings and the sign-in sheet read it with `useAccount()` instead of being handed fifteen props. The chosen card set is kept like the other settings (`cardSetAtom`, stored as its plain id by `utils/cardSetStorage.ts`, which `test/card-set-storage.test.ts` holds).
+
+## Trick games' shared helpers
+
+`backend/src/rules/util/tricks.ts` holds what trick-taking games under the plain rule share: `plainTrickWinner` (the highest trump if one was played, else the highest card of the suit led; the game supplies its rank order) and `collectTrick` (the trick's cards go to a pile and the caption under the trick is cleared). Bridge, Briscola, Marjapussi and Katko use them; Joker and Skruuvi have their own winner rules and use only the caption helpers. The caption helpers (`trickCaption`, `clearTrickCaption`) build `set-pile-properties` events, which replace the whole map, so it carries every other pile's properties along from the state the move starts in (`ValidationState.pileProperties`) and clears only the trick's caption. `test/tricks.test.ts` holds both.

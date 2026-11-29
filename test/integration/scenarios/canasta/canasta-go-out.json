@@ -119,7 +119,10 @@
       },
       "gameScore": { "A": -215, "B": 645 },
       "lastHandScore": { "A": -215, "B": 645 },
-      "result": "Hand 1 Result: W went out. Team A: -215, Team B: 645."
+      "result": {
+        "key": "Hand {n}: {player} went out. Team A: {a}, Team B: {b}.",
+        "params": { "a": -215, "b": 645, "n": 1, "player": "W" }
+      }
     }
   }
 }

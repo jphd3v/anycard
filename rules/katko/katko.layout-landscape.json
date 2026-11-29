@@ -96,7 +96,7 @@
         ]
       }
     },
-    "trick": { "layout": "horizontal" },
-    "discard": { "layout": "complete" }
+    "trick": { "label": "Trick", "layout": "horizontal" },
+    "discard": { "label": "Discard", "layout": "complete" }
   }
 }

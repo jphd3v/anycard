@@ -1,4 +1,10 @@
-import type { GameRuleModule, GamePlugin } from "../interface.js";
+import {
+  RANK_TO_NUM,
+  isBlackSuit,
+  wildCardRule,
+  type SimpleCard,
+} from "../util/melds.js";
+import type { GameRuleModule, GamePlugin, AiSupport } from "../interface.js";
 import type { ValidationState } from "../../validation-state.js";
 import type {
   ClientIntent,
@@ -8,25 +14,27 @@ import {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { formatCard } from "../../util/card-notation.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  phrase,
+  seatRef,
+  type Phrase,
+  type Text,
+} from "../../../../shared/phrase.js";
 import {
   gatherAllCards,
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
 
-const META = loadGameMeta("pinnacola");
-
 // Team structure following Canasta pattern
 type Team = "A" | "B";
 type PinnacolaPhase = "dealing" | "playing" | "ended";
 type TurnPhase =
-  | "must-draw"
-  | "play-or-discard"
-  | "must-meld-deepest"
-  | "must-reuse-joker";
+  "must-draw" | "play-or-discard" | "must-meld-deepest" | "must-reuse-joker";
 
 const PLAYERS = ["S", "N", "W", "E"] as const;
 
@@ -34,21 +42,38 @@ function teamFor(playerId: string): Team {
   return playerId === "S" || playerId === "N" ? "A" : "B";
 }
 
+function teamLabel(team: Team): Text {
+  const [a, b] = PLAYERS.filter((p) => teamFor(p) === team);
+  return phrase("Team {team} ({a} + {b})", {
+    team,
+    a: seatRef(a),
+    b: seatRef(b),
+  });
+}
+
 function getOtherPlayer(current: string): string {
   const idx = PLAYERS.indexOf(current as (typeof PLAYERS)[number]);
   return PLAYERS[(idx + 1) % PLAYERS.length];
 }
 
-function getTurnPhaseGuidance(turnPhase: TurnPhase): string {
+function getTurnPhaseGuidance(turnPhase: TurnPhase): Phrase {
   switch (turnPhase) {
     case "must-draw":
-      return "You must draw a card from the deck or take from the discard pile.";
+      return phrase(
+        "You must draw a card from the deck or take from the discard pile."
+      );
     case "play-or-discard":
-      return "You may play cards to your team's melds. When ready, discard a card to end your turn.";
+      return phrase(
+        "You may play cards to your team's melds. When ready, discard a card to end your turn."
+      );
     case "must-meld-deepest":
-      return "You took from the discard—now you must meld the deepest card you took.";
+      return phrase(
+        "You took from the discard—now you must meld the deepest card you took."
+      );
     case "must-reuse-joker":
-      return "You replaced a joker—now you must use that joker in another meld immediately.";
+      return phrase(
+        "You replaced a joker—now you must use that joker in another meld immediately."
+      );
   }
 }
 
@@ -65,8 +90,6 @@ interface PinnacolaRulesState {
   result: string | null;
   aiPlayerIds: string[];
 }
-
-type SimpleCard = { id: number; rank: string; suit: string };
 
 // Card values per the new rules
 const CARD_VALUES: Record<string, number> = {
@@ -88,35 +111,15 @@ const CARD_VALUES: Record<string, number> = {
 
 const BLACK_TWO_WILD_VALUE = 20; // Black two as wild is 20 pts
 
-function isWild(card: SimpleCard): boolean {
-  return card.rank === "JOKER" || isBlackTwo(card);
-}
-
-function isBlackTwo(card: SimpleCard): boolean {
-  return card.rank === "2" && (card.suit === "♠" || card.suit === "♣");
-}
+const isWild = wildCardRule("black");
+const isBlackTwo = (card: SimpleCard): boolean =>
+  card.rank === "2" && isBlackSuit(card.suit);
 
 function getCardPoints(card: SimpleCard): number {
   if (card.rank === "JOKER") return CARD_VALUES.JOKER;
   if (isBlackTwo(card)) return BLACK_TWO_WILD_VALUE;
   return CARD_VALUES[card.rank] ?? 0;
 }
-
-const RANK_TO_NUM: Record<string, number> = {
-  A: 1,
-  "2": 2,
-  "3": 3,
-  "4": 4,
-  "5": 5,
-  "6": 6,
-  "7": 7,
-  "8": 8,
-  "9": 9,
-  "10": 10,
-  J: 11,
-  Q: 12,
-  K: 13,
-};
 
 const MELD_SLOT_COUNT = 12;
 
@@ -351,23 +354,24 @@ function validateMeldOrder(cards: SimpleCard[]): boolean {
   return hasAce ? checkOrder(false) || checkOrder(true) : checkOrder(false);
 }
 
-function formatMeldLabel(pileId: string): string {
+function formatMeldLabel(pileId: string): Text {
   const match = pileId.match(/^(A|B)-meld-(\d+)$/);
   if (!match) return pileId;
   const index = Number(match[2]);
-  return `Meld ${match[1]}${index + 1}`;
+  return phrase("Meld {id}", { id: `${match[1]}${index + 1}` });
 }
 
 function describeMeldIssue(
   cards: SimpleCard[],
   options?: { skipOrderCheck?: boolean }
-): string | null {
-  if (cards.length < 3) return "Meld must have at least 3 cards.";
+): Phrase | null {
+  if (cards.length < 3) return phrase("A meld must have at least 3 cards.");
 
   const validation = validateMeld(cards);
   if (!validation.valid) {
     const naturals = cards.filter((c) => !isWild(c));
-    if (naturals.length === 0) return "Meld cannot be all wild cards.";
+    if (naturals.length === 0)
+      return phrase("A meld cannot be made of wild cards only.");
 
     const ranks = new Set(naturals.map((c) => c.rank));
     const suits = new Set(naturals.map((c) => c.suit));
@@ -375,20 +379,26 @@ function describeMeldIssue(
     const sameSuit = suits.size === 1;
 
     if (sameRank) {
-      if (suits.size !== naturals.length) return "Set has duplicate suits.";
-      return "Set is invalid.";
+      if (suits.size !== naturals.length)
+        return phrase("A set cannot have two cards of the same suit.");
+      return phrase("That isn't a valid set.");
     }
     if (sameSuit) {
-      if (ranks.size !== naturals.length) return "Run has duplicate ranks.";
-      return "Run is invalid.";
+      if (ranks.size !== naturals.length)
+        return phrase("A run cannot have two cards of the same rank.");
+      return phrase("That isn't a valid run.");
     }
 
-    return "Meld must be all same rank (set) or same suit in sequence (run).";
+    return phrase(
+      "A meld must be all the same rank (a set) or the same suit in sequence (a run)."
+    );
   }
 
   // Skip order check when requested (e.g., for AI validation where order is handled automatically)
   if (!options?.skipOrderCheck && !validateMeldOrder(cards)) {
-    return "Run is out of order. Arrange cards in ascending order with wilds filling the gaps.";
+    return phrase(
+      "The run is out of order. Arrange the cards in ascending order, with wild cards filling the gaps."
+    );
   }
 
   return null;
@@ -724,6 +734,42 @@ function recomputeDerived(
 }
 
 export const pinnacolaRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const { phase, hasDealt, teamScores } = getPinnacolaRulesState(
+      state.rulesState,
+      Array.from(PLAYERS)
+    );
+    const worth: Record<Team, number> = { ...teamScores };
+    // Between deals the last hand is already in teamScores.
+    if (phase === "playing" && hasDealt) {
+      // The hand as calculateScores would count it if it ended now.
+      const projected: ProjectedPiles = {};
+      for (const team of ["A", "B"] as const) {
+        for (const pileId of meldPileIdsForTeam(team)) {
+          const cards = cardsOf(state, pileId);
+          projected[pileId] = { size: cards.length, cards };
+        }
+      }
+      for (const pid of PLAYERS) {
+        const cards = cardsOf(state, `${pid}-hand`);
+        projected[`${pid}-hand`] = { size: cards.length, cards };
+      }
+      const { scores } = calculateScores(projected);
+      worth.A += scores.A;
+      worth.B += scores.B;
+    }
+    const mine = teamFor(seat);
+    return standingFromLead(worth[mine] - worth[mine === "A" ? "B" : "A"], 300);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const { teamScores } = getPinnacolaRulesState(
+      gameState.rulesState,
+      Array.from(PLAYERS)
+    );
+    return seatNotes(PLAYERS, (seatId) => points(teamScores[teamFor(seatId)]));
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -938,8 +984,7 @@ export const pinnacolaRules: GameRuleModule = {
             // Can only unmeld cards played THIS turn
             if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
             // Can't unmeld black twos (they are fixed)
-            if (c.rank === "2" && (c.suit === "clubs" || c.suit === "spades"))
-              continue;
+            if (isBlackTwo(c)) continue;
             intents.push({
               type: "move",
               gameId: state.gameId,
@@ -1067,7 +1112,7 @@ export const pinnacolaRules: GameRuleModule = {
         nextRS.turnPhase = "must-draw";
         nextRS.playersWhoDiscarded = [];
         nextRS.aiPlayerIds = state.players
-          .filter((p) => p.isAi)
+          .filter((p) => p.bot)
           .map((p) => p.id);
 
         engineEvents.push({
@@ -1077,11 +1122,19 @@ export const pinnacolaRules: GameRuleModule = {
         recomputeDerived(state, nextRS, engineEvents);
         return { valid: true, engineEvents };
       }
-      return { valid: false, reason: "Start game first.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("The game hasn't started yet."),
+        engineEvents: [],
+      };
     }
 
     if (intent.playerId !== rs.turnPlayerId)
-      return { valid: false, reason: "Not your turn.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("It's not your turn yet."),
+        engineEvents: [],
+      };
 
     if (rs.turnPhase === "must-draw") {
       if (intent.type === "action" && intent.action === "end-hand-blocked") {
@@ -1089,14 +1142,16 @@ export const pinnacolaRules: GameRuleModule = {
         if (!deckEmpty) {
           return {
             valid: false,
-            reason: "Stock is not empty.",
+            reason: phrase("The stock is not empty."),
             engineEvents: [],
           };
         }
         if (canTakeAnyDiscardPickup(state, intent.playerId)) {
           return {
             valid: false,
-            reason: "You must take from discard if a legal pickup exists.",
+            reason: phrase(
+              "You must take from the discard pile if a legal pickup exists."
+            ),
             engineEvents: [],
           };
         }
@@ -1126,7 +1181,7 @@ export const pinnacolaRules: GameRuleModule = {
 
         engineEvents.push({
           type: "announce",
-          text: "Hand ended: stock empty and no legal discard pickup.",
+          text: phrase("Hand ended: stock empty and no legal discard pickup."),
           anchor: { type: "screen" },
         });
         engineEvents.push({ type: "set-current-player", player: null });
@@ -1135,20 +1190,30 @@ export const pinnacolaRules: GameRuleModule = {
           scoreboards: [
             {
               id: "pinnacola-score",
-              title: "Score",
+              title: phrase("Score"),
               rows: 3,
               cols: 2,
               cells: [
-                { row: 0, col: 0, text: "Team", role: "header" },
-                { row: 0, col: 1, text: "Score", role: "header" },
-                { row: 1, col: 0, text: "Team A (S+N)", role: "body" },
+                { row: 0, col: 0, text: phrase("Team"), role: "header" },
+                { row: 0, col: 1, text: phrase("Score"), role: "header" },
+                {
+                  row: 1,
+                  col: 0,
+                  text: teamLabel("A"),
+                  role: "body",
+                },
                 {
                   row: 1,
                   col: 1,
                   text: String(nextRS.teamScores.A),
                   role: "body",
                 },
-                { row: 2, col: 0, text: "Team B (W+E)", role: "body" },
+                {
+                  row: 2,
+                  col: 0,
+                  text: teamLabel("B"),
+                  role: "body",
+                },
                 {
                   row: 2,
                   col: 1,
@@ -1187,7 +1252,7 @@ export const pinnacolaRules: GameRuleModule = {
           if (deepestIndex === -1)
             return {
               valid: false,
-              reason: "Card not in discard.",
+              reason: phrase("That card is not in the discard pile."),
               engineEvents: [],
             };
 
@@ -1204,8 +1269,9 @@ export const pinnacolaRules: GameRuleModule = {
           ) {
             return {
               valid: false,
-              reason:
-                "You can only take from the discard if the deepest card can be melded immediately.",
+              reason: phrase(
+                "You can only take from the discard pile if the deepest card can be melded immediately."
+              ),
               engineEvents: [],
             };
           }
@@ -1223,7 +1289,7 @@ export const pinnacolaRules: GameRuleModule = {
         } else {
           return {
             valid: false,
-            reason: "Draw from deck or discard.",
+            reason: phrase("Draw from the deck or take from the discard pile."),
             engineEvents: [],
           };
         }
@@ -1252,7 +1318,7 @@ export const pinnacolaRules: GameRuleModule = {
           ) {
             return {
               valid: false,
-              reason: "Can only meld from your hand.",
+              reason: phrase("You can only meld cards from your hand."),
               engineEvents: [],
             };
           }
@@ -1263,15 +1329,18 @@ export const pinnacolaRules: GameRuleModule = {
             if (isBlackTwo(movingCard)) {
               return {
                 valid: false,
-                reason:
-                  "Black twos are fixed to their meld and cannot be moved to another meld.",
+                reason: phrase(
+                  "Black twos are fixed to their meld and cannot be moved to another meld."
+                ),
                 engineEvents: [],
               };
             }
             if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!)) {
               return {
                 valid: false,
-                reason: "Can only move cards added this turn between melds.",
+                reason: phrase(
+                  "You can only move cards you added this turn between melds."
+                ),
                 engineEvents: [],
               };
             }
@@ -1286,7 +1355,7 @@ export const pinnacolaRules: GameRuleModule = {
             if (typeof targetIndex !== "number") {
               return {
                 valid: false,
-                reason: "Reordering requires a target position.",
+                reason: phrase("Reordering needs a target position."),
                 engineEvents: [],
               };
             }
@@ -1309,8 +1378,9 @@ export const pinnacolaRules: GameRuleModule = {
             if (handSize - intentCardIds.length <= 0) {
               return {
                 valid: false,
-                reason:
-                  "Keep at least one card in hand so you can end turn by discarding.",
+                reason: phrase(
+                  "Keep at least one card in hand so you can end your turn by discarding."
+                ),
                 engineEvents: [],
               };
             }
@@ -1322,7 +1392,9 @@ export const pinnacolaRules: GameRuleModule = {
               const mc = state.allCards[rs.mandatoryMeldCardId];
               return {
                 valid: false,
-                reason: `You must meld ${formatCard(mc.rank, mc.suit)} first.`,
+                reason: phrase("You must meld {card} first.", {
+                  card: formatCard(mc.rank, mc.suit),
+                }),
                 engineEvents: [],
               };
             }
@@ -1338,7 +1410,7 @@ export const pinnacolaRules: GameRuleModule = {
           if (movingCards.length !== intentCardIds.length) {
             return {
               valid: false,
-              reason: "One or more cards not in source pile.",
+              reason: phrase("Some of those cards are not in that pile."),
               engineEvents: [],
             };
           }
@@ -1351,7 +1423,7 @@ export const pinnacolaRules: GameRuleModule = {
               });
               return {
                 valid: false,
-                reason: issue ?? "Invalid meld.",
+                reason: issue ?? phrase("That isn't a valid meld."),
                 engineEvents: [],
               };
             }
@@ -1415,8 +1487,9 @@ export const pinnacolaRules: GameRuleModule = {
           ) {
             return {
               valid: false,
-              reason:
-                "Black twos are fixed to their meld and cannot be moved to another meld.",
+              reason: phrase(
+                "Black twos are fixed to their meld and cannot be moved to another meld."
+              ),
               engineEvents: [],
             };
           }
@@ -1435,8 +1508,15 @@ export const pinnacolaRules: GameRuleModule = {
                 ? describeMeldIssue(newCards, { skipOrderCheck: true })
                 : null;
             const reason = issue
-              ? `${cardLabel} doesn't fit ${targetLabel}: ${issue}`
-              : `${cardLabel} doesn't fit ${targetLabel}.`;
+              ? phrase("{card} doesn't fit {meld}: {issue}", {
+                  card: cardLabel,
+                  meld: targetLabel,
+                  issue,
+                })
+              : phrase("{card} doesn't fit {meld}.", {
+                  card: cardLabel,
+                  meld: targetLabel,
+                });
             return { valid: false, reason, engineEvents: [] };
           }
 
@@ -1471,7 +1551,7 @@ export const pinnacolaRules: GameRuleModule = {
           if (rs.turnPhase !== "play-or-discard") {
             return {
               valid: false,
-              reason: "Complete mandatory meld first.",
+              reason: phrase("Complete the mandatory meld first."),
               engineEvents: [],
             };
           }
@@ -1484,7 +1564,10 @@ export const pinnacolaRules: GameRuleModule = {
             if (p?.size > 0 && p.size < 3) {
               return {
                 valid: false,
-                reason: `${formatMeldLabel(mid)} must have at least 3 cards before discarding.`,
+                reason: phrase(
+                  "{meld} must have at least 3 cards before discarding.",
+                  { meld: formatMeldLabel(mid) }
+                ),
                 engineEvents: [],
               };
             }
@@ -1496,7 +1579,10 @@ export const pinnacolaRules: GameRuleModule = {
               if (issue) {
                 return {
                   valid: false,
-                  reason: `${formatMeldLabel(mid)}: ${issue}`,
+                  reason: phrase("{meld}: {issue}", {
+                    meld: formatMeldLabel(mid),
+                    issue,
+                  }),
                   engineEvents: [],
                 };
               }
@@ -1529,7 +1615,9 @@ export const pinnacolaRules: GameRuleModule = {
           } else if (wentOut) {
             engineEvents.push({
               type: "announce",
-              text: `${intent.playerId} goes out!`,
+              text: phrase("{player} goes out!", {
+                player: seatRef(intent.playerId),
+              }),
               anchor: { type: "pile", pileId: "discard" },
             });
 
@@ -1573,11 +1661,21 @@ export const pinnacolaRules: GameRuleModule = {
 
           // Update scoreboard
           const cells: ScoreboardCell[] = [
-            { row: 0, col: 0, text: "Team", role: "header" },
-            { row: 0, col: 1, text: "Score", role: "header" },
-            { row: 1, col: 0, text: "Team A (S+N)", role: "body" },
+            { row: 0, col: 0, text: phrase("Team"), role: "header" },
+            { row: 0, col: 1, text: phrase("Score"), role: "header" },
+            {
+              row: 1,
+              col: 0,
+              text: teamLabel("A"),
+              role: "body",
+            },
             { row: 1, col: 1, text: String(nextRS.teamScores.A), role: "body" },
-            { row: 2, col: 0, text: "Team B (W+E)", role: "body" },
+            {
+              row: 2,
+              col: 0,
+              text: teamLabel("B"),
+              role: "body",
+            },
             { row: 2, col: 1, text: String(nextRS.teamScores.B), role: "body" },
           ];
           engineEvents.push({
@@ -1585,7 +1683,7 @@ export const pinnacolaRules: GameRuleModule = {
             scoreboards: [
               {
                 id: "pinnacola-score",
-                title: "Score",
+                title: phrase("Score"),
                 rows: 3,
                 cols: 2,
                 cells,
@@ -1605,15 +1703,16 @@ export const pinnacolaRules: GameRuleModule = {
           if (isBlackTwo(movingCard)) {
             return {
               valid: false,
-              reason:
-                "Black twos are fixed to their meld and cannot be removed.",
+              reason: phrase(
+                "Black twos are fixed to their meld and cannot be removed."
+              ),
               engineEvents: [],
             };
           }
           if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!))
             return {
               valid: false,
-              reason: "Can only unmeld cards added this turn.",
+              reason: phrase("You can only unmeld cards added this turn."),
               engineEvents: [],
             };
           engineEvents.push({
@@ -1640,11 +1739,24 @@ export const pinnacolaRules: GameRuleModule = {
   },
 };
 
+const pinnacolaAiSupport: AiSupport = {
+  /** Announces a hand-to-meld move the AI is left to make after melding. */
+  announceOnlyMove(viewRulesState, intent) {
+    const rulesState = viewRulesState as
+      { cardsPlayedToMeldsThisTurn?: unknown } | null | undefined;
+    const isFollowUpMove =
+      Array.isArray(rulesState?.cardsPlayedToMeldsThisTurn) &&
+      rulesState.cardsPlayedToMeldsThisTurn.length > 0 &&
+      intent.type === "move" &&
+      intent.fromPileId.endsWith("-hand") &&
+      intent.toPileId !== "discard";
+    return isFollowUpMove ? "Auto-applied follow-up move." : null;
+  },
+};
+
 export const pinnacolaPlugin: GamePlugin = {
   id: "pinnacola",
-  gameName: META.gameName,
   ruleModule: pinnacolaRules,
-  description: META.description,
   validationHints: {
     sharedPileIds: [
       "deck",
@@ -1655,4 +1767,5 @@ export const pinnacolaPlugin: GamePlugin = {
     // Rules must see all hands to safely gather/redeal and validate meld flows.
     isPileAlwaysVisibleToRules: (pileId) => pileId.endsWith("-hand"),
   },
+  aiSupport: pinnacolaAiSupport,
 };

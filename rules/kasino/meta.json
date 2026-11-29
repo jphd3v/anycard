@@ -2,6 +2,7 @@
   "rulesId": "kasino",
   "gameName": "Kasino",
   "description": "The beloved Finnish fishing game for two. Capture table cards by matching values or summing them up. Race to 16 points.",
+  "tagline": "Capture table cards by matching or adding up. First to 16.",
   "players": 2,
   "category": "Capture",
   "supportsActions": false

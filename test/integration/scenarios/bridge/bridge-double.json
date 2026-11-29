@@ -3,13 +3,61 @@
   "rulesId": "bridge",
   "seed": "BRIDGE-TEST-DOUBLE",
   "intents": [
-    { "type": "action", "playerId": "N", "action": "start-game" },
-    { "type": "action", "playerId": "N", "action": "1H" },
-    { "type": "action", "playerId": "E", "action": "double" },
-    { "type": "action", "playerId": "S", "action": "redouble" },
-    { "type": "action", "playerId": "W", "action": "pass" },
-    { "type": "action", "playerId": "N", "action": "pass" },
-    { "type": "action", "playerId": "E", "action": "pass" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "1H"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "double"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "redouble"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    },
     {
       "type": "move",
       "playerId": "E",
@@ -55,12 +103,30 @@
           "redoubled": true
         },
         "history": [
-          { "call": "1H", "player": "N" },
-          { "call": "double", "player": "E" },
-          { "call": "redouble", "player": "S" },
-          { "call": "pass", "player": "W" },
-          { "call": "pass", "player": "N" },
-          { "call": "pass", "player": "E" }
+          {
+            "call": "1H",
+            "player": "N"
+          },
+          {
+            "call": "double",
+            "player": "E"
+          },
+          {
+            "call": "redouble",
+            "player": "S"
+          },
+          {
+            "call": "pass",
+            "player": "W"
+          },
+          {
+            "call": "pass",
+            "player": "N"
+          },
+          {
+            "call": "pass",
+            "player": "E"
+          }
         ],
         "passesInRow": 3
       },
@@ -90,15 +156,40 @@
         "turnSeat": "E"
       },
       "recap": [
-        "Hand 1 started (dealer N).",
-        "Bidding ended: 1 hearts redoubled by N.",
-        "Trick 1: E A of clubs, S 6 of clubs, W 2 of clubs, N K of clubs; winner E."
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 1,
+            "player": "N"
+          }
+        },
+        {
+          "key": "Bidding ended: {contract} redoubled, declarer {player}.",
+          "params": {
+            "contract": "1♥️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 1,
+            "plays": "E A♣️, S 6♣️, W 2♣️, N K♣️",
+            "player": "E"
+          }
+        }
       ],
       "result": null,
       "rubberFinished": false,
       "trickLeader": "E",
       "tricksEW": 1,
-      "tricksNS": 0
+      "tricksNS": 0,
+      "ready": {
+        "E": true,
+        "S": true,
+        "W": true,
+        "N": true
+      }
     }
   }
 }

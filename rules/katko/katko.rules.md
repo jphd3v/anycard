@@ -1,5 +1,3 @@
-# Katko Rules
-
 ## Overview
 
 Katko (also known as "Last Trick") is a traditional Finnish trick-taking game for 2 players, based on [rules on Wikipedia](<https://fi.wikipedia.org/wiki/Katko_(korttipeli)>). The goal is to win the very last trick of each hand. The first player to reach 3 points wins the game.

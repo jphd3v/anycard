@@ -69,24 +69,28 @@
     "N-hand": {
       "id": "N-hand",
       "ownerId": "N",
+      "role": "hand",
       "visibility": "owner",
       "cardIds": []
     },
     "E-hand": {
       "id": "E-hand",
       "ownerId": "E",
+      "role": "hand",
       "visibility": "owner",
       "cardIds": []
     },
     "S-hand": {
       "id": "S-hand",
       "ownerId": "S",
+      "role": "hand",
       "visibility": "owner",
       "cardIds": []
     },
     "W-hand": {
       "id": "W-hand",
       "ownerId": "W",
+      "role": "hand",
       "visibility": "owner",
       "cardIds": []
     },
@@ -96,19 +100,39 @@
       "visibility": "public",
       "cardIds": []
     },
-    "NS-won": {
-      "id": "NS-won",
-      "ownerId": null,
+    "N-won": {
+      "id": "N-won",
+      "ownerId": "N",
       "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     },
-    "EW-won": {
-      "id": "EW-won",
-      "ownerId": null,
+    "E-won": {
+      "id": "E-won",
+      "ownerId": "E",
       "visibility": "hidden",
+      "role": "won",
+      "cardIds": []
+    },
+    "S-won": {
+      "id": "S-won",
+      "ownerId": "S",
+      "visibility": "hidden",
+      "role": "won",
+      "cardIds": []
+    },
+    "W-won": {
+      "id": "W-won",
+      "ownerId": "W",
+      "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     }
   },
+  "teams": [
+    ["N", "S"],
+    ["E", "W"]
+  ],
   "players": [
     { "id": "N", "name": "North" },
     { "id": "E", "name": "East" },

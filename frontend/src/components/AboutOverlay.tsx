@@ -1,316 +1,290 @@
-import { useEffect, useCallback } from "react";
+import {
+  Fragment,
+  useCallback,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { Overlay } from "./Overlay";
+import { useReturnFocus } from "./useReturnFocus";
+
+/** The four aces fanned over the splash, as on Home's welcome. */
+import { AceFan } from "./AceFan";
+import { SuitRule, Wordmark } from "./Wordmark";
 import { copyToClipboard } from "../utils/clipboard";
-import { ScrollShadowWrapper } from "./ScrollShadowWrapper";
-import type { BackendRuntimeInfo } from "../state";
+import { MenuIcons } from "./Home/menuIcons";
+import { useAtomValue } from "jotai";
+import { backendRuntimeAtom } from "../state";
+import { copiedVersionText, serverVersionLine } from "./aboutVersion";
+import { t } from "../i18n";
 
 interface Props {
   onClose: () => void;
-  showBackArrow?: boolean;
-  backendRuntime: BackendRuntimeInfo | null;
 }
 
-function formatUnixTs(unixTs: number | null): string {
-  if (unixTs == null) return "n/a";
-  try {
-    return new Date(unixTs * 1000).toISOString().slice(0, 16).replace("T", " ");
-  } catch {
-    return "n/a";
-  }
+/** Text with `{name}` slots filled by elements, such as links. */
+function withParts(text: string, parts: Record<string, ReactNode>) {
+  return text
+    .split(/\{(\w+)\}/)
+    .map((piece, i) =>
+      i % 2 ? <Fragment key={i}>{parts[piece]}</Fragment> : piece
+    );
 }
 
-export function AboutOverlay({
-  onClose,
-  showBackArrow = false,
-  backendRuntime,
-}: Props) {
+const link = "font-semibold text-primary underline-offset-2 hover:underline";
+
+function External({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={link}>
+      {children}
+    </a>
+  );
+}
+
+function Section({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="menu-label">{label}</h3>
+      {children}
+    </section>
+  );
+}
+
+export function AboutOverlay({ onClose }: Props) {
   const commitHash =
     typeof __COMMIT_HASH__ !== "undefined" ? __COMMIT_HASH__ : "dev";
   const commitDate =
     typeof __COMMIT_DATE__ !== "undefined" ? __COMMIT_DATE__ : "";
-  const backendCommitHash = backendRuntime?.commitHash ?? "unknown";
-  const backendCommitDate = formatUnixTs(backendRuntime?.commitUnixTs ?? null);
+  const serverLine = serverVersionLine(
+    commitHash,
+    useAtomValue(backendRuntimeAtom)
+  );
+  const [copied, setCopied] = useState(false);
+  useReturnFocus();
+
+  const versionText = commitDate
+    ? `${commitHash} · ${commitDate} UTC`
+    : commitHash;
 
   const handleCopyVersion = useCallback(async () => {
-    const text = `frontend #${commitHash} ${commitDate} UTC\nbackend #${backendCommitHash} ${backendCommitDate !== "n/a" ? backendCommitDate : ""} UTC`;
-    await copyToClipboard(text);
-  }, [backendCommitDate, backendCommitHash, commitDate, commitHash]);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+    if (!(await copyToClipboard(copiedVersionText(versionText, serverLine))))
+      return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  }, [versionText, serverLine]);
 
   return (
     <Overlay
-      translucent
-      blurred
-      className="items-stretch justify-stretch p-0 lg:items-center lg:justify-center lg:p-8 xl:p-12"
+      className="about-splash-layer"
+      aria-label={t("About AnyCard")}
       onClick={onClose}
+      data-testid="about-sheet"
     >
-      <div
-        className="about-modal relative w-full h-full bg-surface-1 rounded-none shadow-floating flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200 lg:rounded-2xl lg:h-auto lg:max-h-[820px] lg:max-w-[1280px]"
-        role="dialog"
-        aria-modal="true"
-        aria-label="About AnyCard"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-surface-2 flex items-center justify-between gap-4">
-          <div className="about-modal-title uppercase font-serif-display font-bold text-ink whitespace-nowrap">
-            About AnyCard
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-2 -mr-2 text-ink-muted hover:text-ink hover:bg-surface-2 rounded-full transition-colors flex-shrink-0"
-            aria-label={showBackArrow ? "Back to Menu" : "Close"}
-          >
-            {showBackArrow ? (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                />
-              </svg>
-            ) : (
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M6 18L18 6M6 6l12 12"
-                />
-              </svg>
-            )}
-          </button>
-        </div>
-
-        {/* Content */}
-        <ScrollShadowWrapper
-          className="flex-1 min-h-0"
-          innerClassName="about-modal-body p-6 scrollbar-hide space-y-6 text-sm text-ink"
+      <div className="about-splash">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t("Close")}
+          data-testid="sheet-close"
+          className="menu-sheet-close about-splash-close"
         >
-          <section>
-            <p className="leading-relaxed">
-              AnyCard is a card game engine designed for implementing and
-              playing almost any card game.
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            className="h-4 w-4"
+            aria-hidden
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <header className="about-splash-hero">
+          <AceFan className="about-fan" />
+          <h2 className="about-wordmark intro-rise">
+            <Wordmark sheen />
+          </h2>
+          <SuitRule className="intro-fade" />
+          <p
+            className="about-tagline intro-fade"
+            style={{ "--rise-delay": "1.55s" } as CSSProperties}
+          >
+            {t("Card games for the family table")}
+          </p>
+        </header>
+        <div className="about-splash-body flex flex-col gap-6 text-[0.9375rem] leading-relaxed text-ink">
+          <section className="flex flex-col gap-1">
+            <p>
+              {t(
+                "AnyCard is a card game engine designed for implementing and playing almost any card game."
+              )}
             </p>
-            <p className="mt-2 text-xs text-ink-muted">
+            <p className="text-[0.8125rem] text-ink-muted">
               Copyright &copy; 2025 JPH.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h3 className="font-bold uppercase tracking-wider text-xs text-ink-muted">
-              License
-            </h3>
-            <p className="leading-relaxed">
-              This software is licensed under the{" "}
-              <a
-                href="https://github.com/jphd3v/anycard/blob/main/LICENSE.txt"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline font-bold"
-              >
-                GNU Affero General Public License v3.0 (AGPL-3.0)
-              </a>
-              . The source code is available on{" "}
-              <a
-                href="https://github.com/jphd3v/anycard"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
-                GitHub
-              </a>
-              .
+          <Section label={t("Licence")}>
+            <p>
+              {withParts(
+                t(
+                  "AnyCard is licensed under the {licence}. The source code is on {github}."
+                ),
+                {
+                  licence: (
+                    <External href="https://github.com/jphd3v/anycard/blob/main/LICENSE.txt">
+                      GNU Affero General Public License v3.0
+                    </External>
+                  ),
+                  github: (
+                    <External href="https://github.com/jphd3v/anycard">
+                      GitHub
+                    </External>
+                  ),
+                }
+              )}
             </p>
-          </section>
-
-          <section className="space-y-2">
-            <h3 className="font-bold uppercase tracking-wider text-xs text-ink-muted">
-              No Warranty
-            </h3>
-            <p className="leading-relaxed text-2xs opacity-80 uppercase font-mono">
-              THERE IS NO WARRANTY FOR THE PROGRAM, SEE THE LICENSE FOR DETAILS.
+            <p className="text-[0.8125rem] text-ink-muted">
+              {t(
+                "There is no warranty for the program; see the licence for details."
+              )}
             </p>
-          </section>
+          </Section>
 
-          <section className="space-y-2">
-            <h3 className="font-bold uppercase tracking-wider text-xs text-ink-muted">
-              Playing Card Sets
-            </h3>
-
-            <ul className="space-y-1 list-disc list-inside opacity-90">
+          <Section label={t("Card artwork")}>
+            <ul className="flex list-disc flex-col gap-1.5 pl-5">
               <li>
-                <strong>atlasnye</strong>: CC0 1.0 Universal by Dmitry Fomin (
-                <a
-                  href="https://commons.wikimedia.org/wiki/Category:SVG_Atlasnye_playing_cards"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <strong>{t("Russian")} (atlasnye)</strong>: CC0 1.0 Universal by
+                Dmitry Fomin (
+                <External href="https://commons.wikimedia.org/wiki/Category:SVG_Atlasnye_playing_cards">
                   Wikimedia
-                </a>
+                </External>
                 )
               </li>
-
               <li>
-                <strong>brescia</strong>: CC BY-SA 4.0 by ZZandro (
-                <a
-                  href="https://commons.wikimedia.org/wiki/Category:Brescia_deck"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <strong>Bresciane (brescia)</strong>: CC BY-SA 4.0 by ZZandro (
+                <External href="https://commons.wikimedia.org/wiki/Category:Brescia_deck">
                   Wikimedia
-                </a>
+                </External>
                 )
               </li>
-
               <li>
-                <strong>digitaldesignlabs</strong>: LGPL 3.0 by Mike Hall,
-                Warren Lockhart, Chris Aguilar, Byron Knoll (
-                <a
-                  href="https://github.com/digitaldesignlabs/responsive-playing-cards"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <strong>
+                  {t("Classic, large")} / {t("Classic, compact")}{" "}
+                  (digitaldesignlabs)
+                </strong>
+                : LGPL 3.0 by Mike Hall, Warren Lockhart, Chris Aguilar, Byron
+                Knoll (
+                <External href="https://github.com/digitaldesignlabs/responsive-playing-cards">
                   GitHub
-                </a>
+                </External>
                 )
               </li>
-
               <li>
-                <strong>htdebeer</strong>: LGPL-2.1 by Huub de Beer (htdebeer) (
-                <a
-                  href="https://github.com/htdebeer/SVG-cards"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <strong>{t("Ornate")} (htdebeer)</strong>: LGPL-2.1 by Huub de
+                Beer (
+                <External href="https://github.com/htdebeer/SVG-cards">
                   GitHub
-                </a>
+                </External>
                 )
               </li>
-
               <li>
-                <strong>notpeter</strong>: Public Domain / WTFPL by Peter Tripp
-                (notpeter) and Byron Knoll (
-                <a
-                  href="https://github.com/notpeter/Vector-Playing-Cards"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <strong>{t("Traditional")} (notpeter)</strong>: Public Domain /
+                WTFPL by Peter Tripp (notpeter) and Byron Knoll (
+                <External href="https://github.com/notpeter/Vector-Playing-Cards">
                   GitHub
-                </a>
+                </External>
                 )
               </li>
-
               <li>
-                <strong>RevK</strong>: CC0 1.0 Universal by Adrian Kennard (
-                <a
-                  href="https://www.me.uk/cards/makeadeck.cgi"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <strong>
+                  {t("Classic")} / {t("Classic for phones")} (RevK)
+                </strong>
+                : CC0 1.0 Universal by Adrian Kennard (
+                <External href="https://www.me.uk/cards/makeadeck.cgi">
                   Make-a-deck
-                </a>
+                </External>
                 )
               </li>
-
+              <li>
+                <strong>Napoletane</strong>: CC0 1.0 Universal by linux1306 (
+                <External href="https://www.pling.com/p/1262691">
+                  Pling
+                </External>
+                ); jokers under CC BY by Roberto Tamburrino (
+                <External href="https://www.gnome-look.org/p/1112182">
+                  GNOME-Look
+                </External>
+                ).
+              </li>
               <li>
                 <strong>Card back and Jokers</strong> used in several sets: GNU
                 LGPL v3.0 by David Bellot (
-                <a
-                  href="https://commons.wikimedia.org/wiki/File:Card_back_01.svg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <External href="https://commons.wikimedia.org/wiki/File:Card_back_01.svg">
                   Card back
-                </a>
+                </External>
                 ,{" "}
-                <a
-                  href="https://commons.wikimedia.org/wiki/File:Joker_red_02.svg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <External href="https://commons.wikimedia.org/wiki/File:Joker_red_02.svg">
                   Red
-                </a>{" "}
+                </External>{" "}
                 and{" "}
-                <a
-                  href="https://commons.wikimedia.org/wiki/File:Joker_black_02.svg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
+                <External href="https://commons.wikimedia.org/wiki/File:Joker_black_02.svg">
                   Black
-                </a>{" "}
+                </External>{" "}
                 Jokers)
               </li>
             </ul>
-          </section>
+          </Section>
 
-          <section className="space-y-2">
-            <h3 className="font-bold uppercase tracking-wider text-xs text-ink-muted">
-              Rule Sources
-            </h3>
-            <p className="leading-relaxed">
-              Many game rules are based on the authoritative documentation at{" "}
-              <a
-                href="https://www.pagat.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
-                Pagat.com
-              </a>
-              , edited by John McLeod.
+          <Section label={t("Rule sources")}>
+            <p>
+              {withParts(
+                t(
+                  "Many game rules are based on the documentation at {pagat}, edited by John McLeod."
+                ),
+                {
+                  pagat: (
+                    <External href="https://www.pagat.com">Pagat.com</External>
+                  ),
+                }
+              )}
             </p>
-          </section>
-        </ScrollShadowWrapper>
+          </Section>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-surface-2 bg-surface-1/50 flex items-center justify-between">
-          <button
-            onClick={handleCopyVersion}
-            className="about-modal-version font-mono text-2xs text-ink-muted opacity-60 truncate px-2 hover:text-ink hover:opacity-100 transition-all cursor-pointer focus:outline-none active:scale-95"
-            title="Click to copy version info"
-          >
-            frontend #{commitHash} {commitDate} UTC
-            <br />
-            backend #{backendCommitHash}{" "}
-            {backendCommitDate !== "n/a" ? backendCommitDate : ""} UTC
-          </button>
-          <button
-            onClick={onClose}
-            className="about-modal-footer button-base button-secondary px-4 py-2 text-sm"
-          >
-            {showBackArrow ? "Back" : "Close"}
-          </button>
+          <footer className="flex flex-col items-center gap-1 pt-2 text-center text-ink-muted">
+            <span className="text-[0.75rem] font-semibold">AnyCard Engine</span>
+            <span className="text-[0.75rem]">
+              © {new Date().getFullYear()} JPH · AGPLv3
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleCopyVersion()}
+              data-testid="about-version"
+              data-done={copied || undefined}
+              aria-label={t("Copy version {version}", {
+                version: serverLine
+                  ? `${versionText}, ${serverLine}`
+                  : versionText,
+              })}
+              className="menu-pill-button mt-1 font-mono font-normal"
+            >
+              {copied ? MenuIcons.check : MenuIcons.copy}
+              {serverLine ? (
+                <span className="flex flex-col items-start py-1.5 text-left">
+                  <span>{versionText}</span>
+                  <span
+                    data-testid="about-server-version"
+                    className="text-[0.75rem] text-ink-muted"
+                  >
+                    {serverLine}
+                  </span>
+                </span>
+              ) : (
+                versionText
+              )}
+            </button>
+          </footer>
         </div>
       </div>
     </Overlay>

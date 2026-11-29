@@ -1,6 +1,8 @@
+import { wildCardRule, type SimpleCard } from "../util/melds.js";
 import type {
   GameRuleModule,
   GamePlugin,
+  AiSupport,
   ValidationHints,
 } from "../interface.js";
 import type {
@@ -12,33 +14,42 @@ import type {
   ClientIntent,
   Scoreboard,
 } from "../../../../shared/schemas.js";
-import type { AiView, AiContext } from "../../../../shared/src/ai/types.js";
 import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
-import { formatCard, getSuitSymbol } from "../../util/card-notation.js";
+import { formatCard } from "../../util/card-notation.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
   gatherAllCards,
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
-
-const META = loadGameMeta("canasta");
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  english,
+  isPhrase,
+  phrase,
+  seatRef,
+  type Text,
+} from "../../../../shared/phrase.js";
 
 type Team = "A" | "B";
 type Phase = "setup" | "playing" | "ended";
 type TurnPhase = "must-draw" | "meld-or-discard";
 
 /** Returns a user-friendly explanation of what moves are allowed in the current turn phase. */
-function getTurnPhaseGuidance(turnPhase: TurnPhase): string {
+function getTurnPhaseGuidance(turnPhase: TurnPhase): Text {
   switch (turnPhase) {
     case "must-draw":
-      return "During the draw phase, you must draw a card from the stock or take the discard pile.";
+      return phrase(
+        "Start your turn: draw from the stock or take the discard pile."
+      );
     case "meld-or-discard":
-      return "After drawing, you may meld cards to your team's meld piles. When ready, discard a card to end your turn.";
+      return phrase(
+        "Meld cards onto your team's melds if you like, then discard a card to end your turn."
+      );
   }
 }
 
@@ -56,8 +67,6 @@ const MELD_RANKS = [
   "K",
   "A",
 ] as const;
-
-type SimpleCard = { id: number; rank: string; suit: string };
 
 interface MeldHistoryEntry {
   hasMeldedEver: boolean;
@@ -78,8 +87,8 @@ interface CanastaRulesState {
   meldHistory: Record<string, MeldHistoryEntry>;
   gameScore: Record<Team, number>;
   lastHandScore: Record<Team, number>;
-  result: string | null;
-  recap: string[]; // AI context: turn-by-turn summaries
+  result: Text | null;
+  recap: Text[]; // Turn-by-turn summaries; the game log shows them
 }
 
 function teamFor(playerId: string): Team {
@@ -127,7 +136,7 @@ function getRulesState(raw: unknown): CanastaRulesState {
   const obj = raw as Partial<CanastaRulesState>;
 
   const meldHistory: Record<string, MeldHistoryEntry> = {};
-  const rawHistory = (obj as unknown as Record<string, unknown>)["meldHistory"];
+  const rawHistory = obj.meldHistory;
   if (rawHistory && typeof rawHistory === "object") {
     for (const [playerId, entry] of Object.entries(
       rawHistory as Record<string, unknown>
@@ -185,33 +194,54 @@ function getRulesState(raw: unknown): CanastaRulesState {
         )
       : [],
     recap: Array.isArray(obj.recap)
-      ? obj.recap.filter((s): s is string => typeof s === "string")
+      ? obj.recap.filter((s): s is Text => typeof s === "string" || isPhrase(s))
       : base.recap,
   };
 }
 
+/**
+ * The turn's line in the recap. A turn that goes out is not kept: the hand's
+ * summary replaces the recap then.
+ */
 function formatTurnDigest(
   playerId: string,
   rulesState: CanastaRulesState,
-  discarded: SimpleCard | null,
-  wentOut: boolean
-): string {
-  const parts: string[] = [];
-  const drawLabel = rulesState.tookDiscardThisTurn
-    ? "took discard pile"
-    : "drew from stock";
-  parts.push(drawLabel);
-  const meldCount = rulesState.cardsPlayedToMeldsThisTurn.length;
-  if (meldCount > 0) {
-    parts.push(`melded ${meldCount} card${meldCount === 1 ? "" : "s"}`);
+  discarded: SimpleCard
+): Text {
+  const params = {
+    player: playerId,
+    card: formatCard(discarded.rank, discarded.suit),
+    n: rulesState.cardsPlayedToMeldsThisTurn.length,
+  };
+  if (rulesState.tookDiscardThisTurn) {
+    if (params.n === 0) {
+      return phrase(
+        "{player} took the discard pile and discarded {card}.",
+        params
+      );
+    }
+    return params.n === 1
+      ? phrase(
+          "{player} took the discard pile, melded {n} card and discarded {card}.",
+          params
+        )
+      : phrase(
+          "{player} took the discard pile, melded {n} cards and discarded {card}.",
+          params
+        );
   }
-  if (discarded) {
-    parts.push(`discarded ${formatCard(discarded.rank, discarded.suit)}`);
+  if (params.n === 0) {
+    return phrase("{player} drew from the stock and discarded {card}.", params);
   }
-  if (wentOut) {
-    parts.push("went out");
-  }
-  return `${playerId}: ${parts.join(", ")}.`;
+  return params.n === 1
+    ? phrase(
+        "{player} drew from the stock, melded {n} card and discarded {card}.",
+        params
+      )
+    : phrase(
+        "{player} drew from the stock, melded {n} cards and discarded {card}.",
+        params
+      );
 }
 
 function pileCards(pile: ValidationPileSummary | null): SimpleCard[] {
@@ -236,9 +266,7 @@ function isBlackThree(card: SimpleCard): boolean {
   return card.rank === "3" && (card.suit === "clubs" || card.suit === "spades");
 }
 
-function isWild(card: SimpleCard): boolean {
-  return card.rank === "2" || card.rank === "JOKER";
-}
+const isWild = wildCardRule("all");
 
 function isNaturalMeldRank(rank: string): boolean {
   return (MELD_RANKS as readonly string[]).includes(rank);
@@ -258,6 +286,15 @@ function initialMeldMinForScore(score: number): number {
   if (score <= 1495) return 50;
   if (score <= 2995) return 90;
   return 120;
+}
+
+function initialMeldShort(
+  rulesState: CanastaRulesState,
+  playerId: string
+): Text {
+  return phrase("Your team's first meld must be worth at least {min} points.", {
+    min: initialMeldMinForScore(rulesState.gameScore[teamFor(playerId)] ?? 0),
+  });
 }
 
 function meldPileId(team: Team, rank: string): string {
@@ -322,7 +359,7 @@ function buildActions(
         row: 0,
         col: 1,
         id: "end-hand-empty-stock",
-        label: "End hand (no stock)",
+        label: phrase("End hand (no stock)"),
         enabled: !!current,
       });
       return { rows: 1, cols: 2, cells };
@@ -341,7 +378,7 @@ function buildActions(
     row: 0,
     col: 0,
     id: "go-out",
-    label: "Go out (no discard)",
+    label: phrase("Go out (no discard)"),
     enabled: canGoOut,
   });
 
@@ -366,14 +403,30 @@ function buildScoreboard(
 
   const rows = 7;
   const cols = 4;
+  const melded = (team: Team, yes: boolean): Text =>
+    yes
+      ? phrase("{team} melded: yes", { team })
+      : phrase("{team} melded: no", { team });
+  const canasta = (team: Team, yes: boolean): Text =>
+    yes
+      ? phrase("{team} canasta: yes", { team })
+      : phrase("{team} canasta: no", { team });
+  const partners = (a: string, b: string): Text =>
+    phrase("{a} & {b}", { a: seatRef(a), b: seatRef(b) });
   const cells: Scoreboard["cells"] = [
-    { row: 0, col: 0, text: "Team", role: "header", align: "left" },
-    { row: 0, col: 1, text: "Players", role: "header", align: "left" },
-    { row: 0, col: 2, text: "Hand", role: "header", align: "right" },
-    { row: 0, col: 3, text: "Total", role: "header", align: "right" },
+    { row: 0, col: 0, text: phrase("Team"), role: "header", align: "left" },
+    {
+      row: 0,
+      col: 1,
+      text: phrase("Players"),
+      role: "header",
+      align: "left",
+    },
+    { row: 0, col: 2, text: phrase("Hand"), role: "header", align: "right" },
+    { row: 0, col: 3, text: phrase("Total"), role: "header", align: "right" },
 
     { row: 1, col: 0, text: "A", role: "header", align: "left" },
-    { row: 1, col: 1, text: "S & N", align: "left" },
+    { row: 1, col: 1, text: partners("S", "N"), align: "left" },
     {
       row: 1,
       col: 2,
@@ -383,7 +436,7 @@ function buildScoreboard(
     { row: 1, col: 3, text: String(aScore), role: "total", align: "right" },
 
     { row: 2, col: 0, text: "B", role: "header", align: "left" },
-    { row: 2, col: 1, text: "W & E", align: "left" },
+    { row: 2, col: 1, text: partners("W", "E"), align: "left" },
     {
       row: 2,
       col: 2,
@@ -392,62 +445,98 @@ function buildScoreboard(
     },
     { row: 2, col: 3, text: String(bScore), role: "total", align: "right" },
 
-    { row: 3, col: 0, text: `Deal: ${rulesState.dealNumber}`, align: "left" },
+    {
+      row: 3,
+      col: 0,
+      text: phrase("Deal: {n}", { n: rulesState.dealNumber }),
+      align: "left",
+    },
     {
       row: 3,
       col: 1,
-      text: `Dealer: ${PLAYERS[rulesState.dealerIndex % 4]}`,
+      text: phrase("Dealer: {player}", {
+        player: seatRef(PLAYERS[rulesState.dealerIndex % 4]),
+      }),
       align: "left",
     },
     {
       row: 3,
       col: 2,
-      text: `Turn: ${state.currentPlayer ?? "-"}`,
+      text: phrase("Turn: {player}", {
+        player: state.currentPlayer ? seatRef(state.currentPlayer) : "-",
+      }),
       align: "left",
     },
-    { row: 3, col: 3, text: `Phase: ${rulesState.turnPhase}`, align: "left" },
+    {
+      row: 3,
+      col: 3,
+      text:
+        rulesState.turnPhase === "must-draw"
+          ? phrase("Phase: draw")
+          : phrase("Phase: meld"),
+      align: "left",
+    },
 
-    { row: 4, col: 0, text: `Stock: ${deckSize}`, align: "left" },
-    { row: 4, col: 1, text: `Discard: ${discardSize}`, align: "left" },
+    {
+      row: 4,
+      col: 0,
+      text: phrase("Stock: {n}", { n: deckSize }),
+      align: "left",
+    },
+    {
+      row: 4,
+      col: 1,
+      text: phrase("Discard: {n}", { n: discardSize }),
+      align: "left",
+    },
     {
       row: 4,
       col: 2,
-      text: `Top: ${discardTop ? formatCard(discardTop.rank, discardTop.suit) : "-"}`,
+      text: phrase("Top: {card}", {
+        card: discardTop ? formatCard(discardTop.rank, discardTop.suit) : "-",
+      }),
       align: "left",
     },
     {
       row: 4,
       col: 3,
-      text: `Frozen: ${isDiscardFrozen(state) ? "yes" : "no"}`,
+      text: isDiscardFrozen(state)
+        ? phrase("Frozen: yes")
+        : phrase("Frozen: no"),
       align: "left",
     },
 
     {
       row: 5,
       col: 0,
-      text: `A melded: ${teamAHasMeld ? "yes" : "no"}`,
+      text: melded("A", teamAHasMeld),
       align: "left",
     },
     {
       row: 5,
       col: 1,
-      text: `A canasta: ${teamAHasCanasta ? "yes" : "no"}`,
+      text: canasta("A", teamAHasCanasta),
       align: "left",
     },
     {
       row: 5,
       col: 2,
-      text: `B melded: ${teamBHasMeld ? "yes" : "no"}`,
+      text: melded("B", teamBHasMeld),
       align: "left",
     },
     {
       row: 5,
       col: 3,
-      text: `B canasta: ${teamBHasCanasta ? "yes" : "no"}`,
+      text: canasta("B", teamBHasCanasta),
       align: "left",
     },
 
-    { row: 6, col: 0, text: "Goal: 5000", align: "left" },
+    {
+      row: 6,
+      col: 0,
+      text: phrase("Goal: {n}", { n: 5000 }),
+      align: "left",
+    },
     { row: 6, col: 1, text: "", align: "left" },
     { row: 6, col: 2, text: "", align: "left" },
     { row: 6, col: 3, text: "", align: "left" },
@@ -455,7 +544,7 @@ function buildScoreboard(
 
   return {
     id: "canasta-main",
-    title: "Canasta",
+    title: phrase("Canasta"),
     rows,
     cols,
     cells,
@@ -524,13 +613,17 @@ function validateMeldPileContents(
   cards: SimpleCard[],
   rank: string,
   checkMinimums: boolean = true
-): string | null {
-  if (!isNaturalMeldRank(rank)) return "Invalid meld rank.";
+): Text | null {
+  if (!isNaturalMeldRank(rank))
+    return phrase("Melds are made of 4s up to aces.");
   for (const c of cards) {
-    if (c.rank === "3") return "Threes cannot be melded in rank melds.";
+    if (c.rank === "3") return phrase("Threes can't go in an ordinary meld.");
     if (isWild(c)) continue;
     if (c.rank !== rank)
-      return `Meld pile for ${rank}s contains wrong rank: ${formatCard(c.rank, c.suit)}.`;
+      return phrase("{card} doesn't belong in the meld of {rank}s.", {
+        card: formatCard(c.rank, c.suit),
+        rank,
+      });
   }
 
   const wildCount = cards.filter(isWild).length;
@@ -538,15 +631,20 @@ function validateMeldPileContents(
 
   if (checkMinimums) {
     if (cards.length > 0 && naturalCount < 2)
-      return `Each meld must contain at least two natural cards (current: ${naturalCount}).`;
+      return phrase("A meld needs at least two natural cards (it has {n}).", {
+        n: naturalCount,
+      });
     if (cards.length > 0 && naturalCount === 0)
-      return "Melds of only wild cards are not allowed.";
+      return phrase("A meld can't be made of wild cards only.");
   }
-  if (wildCount > 3) return "A meld cannot contain more than three wild cards.";
+  if (wildCount > 3) return phrase("A meld can hold at most three wild cards.");
 
   // Wild cards must be less than natural cards
   if (cards.length > 0 && wildCount >= naturalCount) {
-    return `Cannot have more wild cards than natural cards in a meld (wild: ${wildCount}, natural: ${naturalCount}).`;
+    return phrase(
+      "A meld needs more natural cards than wild cards ({natural} natural, {wild} wild).",
+      { natural: naturalCount, wild: wildCount }
+    );
   }
 
   return null;
@@ -557,7 +655,7 @@ function canStartOrExtendMeld(
   playerId: string,
   targetPileId: string,
   moving: SimpleCard
-): string | null {
+): Text | null {
   const meldIndex = targetPileId.indexOf("-meld-");
   const targetRank =
     meldIndex >= 0 ? targetPileId.slice(meldIndex + "-meld-".length) : "";
@@ -576,13 +674,19 @@ function canStartOrExtendMeld(
 
   if (targetPile.length === 0) {
     if (!movingIsNatural) {
-      return "A meld cannot start with a wild card. Place two natural cards first.";
+      return phrase(
+        "A meld can't start with a wild card. Lay two natural cards first."
+      );
     }
     if (totalNaturalsAvailable < 2) {
-      return `You need two natural ${targetRank}s to start a meld.`;
+      return phrase("You need two natural {rank}s to start a meld.", {
+        rank: targetRank,
+      });
     }
   } else if (!movingIsNatural && targetNaturals < 2) {
-    return "Wild cards can only be added after at least two natural cards are in the meld.";
+    return phrase(
+      "Wild cards can only be added after at least two natural cards are in the meld."
+    );
   }
 
   return null;
@@ -806,7 +910,7 @@ function checkBoardValidity(
   team: Team,
   rulesState: CanastaRulesState,
   currentPlayerId: string | null
-): string | null {
+): Text | null {
   // Validate meld pile invariants at end of turn.
   for (const rank of MELD_RANKS) {
     const pileId = meldPileId(team, rank);
@@ -817,17 +921,21 @@ function checkBoardValidity(
     if (err) return err;
 
     if (cards.length > 0 && cards.length < 3) {
-      return "All melds must have at least three cards by end of turn.";
+      return phrase(
+        "Every meld needs at least three cards before you discard."
+      );
     }
   }
 
   const black3Out = pileCards(state.piles[`${team}-black3-out`] ?? null);
   if (black3Out.length > 0) {
     if (!(black3Out.length === 3 || black3Out.length === 4)) {
-      return "Black threes can only be melded as 3 or 4 when going out.";
+      return phrase(
+        "Black threes are melded three or four together, and only when going out."
+      );
     }
     if (!black3Out.every(isBlackThree)) {
-      return "Black threes meld may not contain wild cards.";
+      return phrase("Black threes can't be melded with wild cards.");
     }
   }
 
@@ -852,7 +960,10 @@ function checkBoardValidity(
       );
       const value = sumMeldCardValues(state, team, exclude);
       if (value < min) {
-        return `Initial meld minimum is ${min} points (your current meld value: ${value}).`;
+        return phrase(
+          "Initial meld: your team needs {min} points, and has {value}.",
+          { min, value }
+        );
       }
     }
   }
@@ -915,9 +1026,11 @@ function computeCommitOutlook(
   const canGoOutIfCommitNow = hasCanasta && handSize === 0;
   const mustKeepCardsInHandMin = hasCanasta ? 0 : 1;
 
-  const boardError = team
+  const boardErrorText = team
     ? checkBoardValidity(state, team, rulesState, currentPlayerId)
     : "No team";
+  // Classified by its English words: "three", "Initial", "canasta".
+  const boardError = boardErrorText ? english(boardErrorText) : null;
   const rejectReasons: string[] = [];
   if (rulesState.turnPhase === "meld-or-discard") {
     if (boardError) {
@@ -974,21 +1087,6 @@ function recomputeDerived(
     })(),
   };
 
-  const current = state.currentPlayer;
-  computeCommitOutlook(projectedState, rulesState, current);
-
-  const updatedRulesState: CanastaRulesState = {
-    ...rulesState,
-  };
-
-  engineEvents.push({
-    type: "set-actions",
-    actions: buildActions(projectedState, updatedRulesState),
-  });
-  engineEvents.push({
-    type: "set-scoreboards",
-    scoreboards: [buildScoreboard(projectedState, updatedRulesState)],
-  });
   engineEvents.push({
     type: "set-card-visuals",
     visuals: computeCardVisuals(projectedState),
@@ -1049,7 +1147,7 @@ function recomputeDerived(
 
   engineEvents.push({
     type: "set-rules-state",
-    rulesState: updatedRulesState,
+    rulesState: { ...rulesState },
   });
 }
 
@@ -1148,6 +1246,44 @@ function generateMeldCandidates(
 }
 
 export const canastaRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const { gameScore } = getRulesState(state.rulesState);
+    // The match score so far and what the hand would add if it ended now,
+    // counted as computeHandScore does, less going out.
+    const worth = (team: Team) => {
+      let total = gameScore[team] ?? 0;
+      let hasMeld = false;
+      for (const rank of MELD_RANKS) {
+        const cards = cardsOf(state, meldPileId(team, rank));
+        if (cards.length > 0) hasMeld = true;
+        if (cards.length >= 7) total += cards.some(isWild) ? 300 : 500;
+        for (const card of cards) total += cardPointValue(card);
+      }
+      for (const card of cardsOf(state, `${team}-black3-out`)) {
+        total += cardPointValue(card);
+      }
+      const red3 = cardsOf(state, `${team}-red3`).length;
+      total += red3 * (hasMeld ? 100 : -100);
+      for (const pid of PLAYERS) {
+        if (teamFor(pid) !== team) continue;
+        for (const card of cardsOf(state, `${pid}-hand`)) {
+          total -= cardPointValue(card);
+        }
+      }
+      return total;
+    };
+    const mine = teamFor(seat);
+    return standingFromLead(worth(mine) - worth(mine === "A" ? "B" : "A"), 400);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const { gameScore } = getRulesState(gameState.rulesState);
+    return seatNotes(
+      gameState.players.map((player) => player.id),
+      (seatId) => points(gameScore[teamFor(seatId)] ?? 0)
+    );
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -1339,6 +1475,14 @@ export const canastaRules: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    const rulesState = getRulesState(state.rulesState);
+    return {
+      actions: buildActions(state, rulesState),
+      scoreboards: [buildScoreboard(state, rulesState)],
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const rulesState = getRulesState(state.rulesState);
     const engineEvents: EngineEvent[] = [];
@@ -1348,7 +1492,7 @@ export const canastaRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason: "Game has not started. Use Start game.",
+          reason: phrase("The game hasn't started yet."),
           engineEvents: [],
         };
       }
@@ -1415,7 +1559,10 @@ export const canastaRules: GameRuleModule = {
       const afterDealState = buildStateFromProjected(state, afterDealProjected);
 
       // Add hand start message to recap
-      const handStartMessage = `Hand ${nextDealNumber} started (dealer ${dealer}).`;
+      const handStartMessage = phrase("Hand {n} started (dealer {dealer}).", {
+        n: nextDealNumber,
+        dealer,
+      });
       nextRulesState = {
         ...nextRulesState,
         turnStartTeamHadMeld: {
@@ -1432,7 +1579,7 @@ export const canastaRules: GameRuleModule = {
     if (rulesState.phase !== "playing") {
       return {
         valid: false,
-        reason: "The game is not in play.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
@@ -1446,7 +1593,11 @@ export const canastaRules: GameRuleModule = {
       };
     }
     if (intent.playerId !== current) {
-      return { valid: false, reason: "It is not your turn.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("It's not your turn yet."),
+        engineEvents: [],
+      };
     }
 
     // Actions
@@ -1455,7 +1606,7 @@ export const canastaRules: GameRuleModule = {
         if (rulesState.turnPhase !== "meld-or-discard") {
           return {
             valid: false,
-            reason: "You cannot go out right now.",
+            reason: phrase("Draw first: you can go out after drawing."),
             engineEvents: [],
           };
         }
@@ -1463,7 +1614,9 @@ export const canastaRules: GameRuleModule = {
         if (hand.length !== 0) {
           return {
             valid: false,
-            reason: "You can only go out with an empty hand.",
+            reason: phrase(
+              "You can go out without a discard only when your hand is empty."
+            ),
             engineEvents: [],
           };
         }
@@ -1471,7 +1624,7 @@ export const canastaRules: GameRuleModule = {
         if (!teamHasCanasta(state, team)) {
           return {
             valid: false,
-            reason: "Your partnership must have a canasta to go out.",
+            reason: phrase("Your team needs a canasta before you can go out."),
             engineEvents: [],
           };
         }
@@ -1511,7 +1664,15 @@ export const canastaRules: GameRuleModule = {
           tookDiscardThisTurn: false,
           pickedUpFromDiscardCardIds: [],
           cardsPlayedToMeldsThisTurn: [],
-          result: `Hand ${rulesState.dealNumber} Result: ${current} went out. Team A: ${handScore.A}, Team B: ${handScore.B}.`,
+          result: phrase(
+            "Hand {n}: {player} went out. Team A: {a}, Team B: {b}.",
+            {
+              n: rulesState.dealNumber,
+              player: current,
+              a: handScore.A,
+              b: handScore.B,
+            }
+          ),
         };
 
         engineEvents.push({ type: "set-current-player", player: null });
@@ -1526,14 +1687,16 @@ export const canastaRules: GameRuleModule = {
         if (rulesState.turnPhase !== "must-draw") {
           return {
             valid: false,
-            reason: "You cannot end the hand right now.",
+            reason: phrase(
+              "The hand can end only at the start of a turn, when the stock is empty."
+            ),
             engineEvents: [],
           };
         }
         if ((state.piles["deck"]?.size ?? 0) !== 0) {
           return {
             valid: false,
-            reason: "Stock is not empty.",
+            reason: phrase("The stock isn't empty yet: draw a card."),
             engineEvents: [],
           };
         }
@@ -1571,7 +1734,10 @@ export const canastaRules: GameRuleModule = {
         if (canTake) {
           return {
             valid: false,
-            reason: `You must take the discard pile if you are able (top card: ${formatCard(discardTop!.rank, discardTop!.suit)}).`,
+            reason: phrase(
+              "The stock is empty, so you must take the discard pile ({card} on top).",
+              { card: formatCard(discardTop!.rank, discardTop!.suit) }
+            ),
             engineEvents: [],
           };
         }
@@ -1601,7 +1767,10 @@ export const canastaRules: GameRuleModule = {
           tookDiscardThisTurn: false,
           pickedUpFromDiscardCardIds: [],
           cardsPlayedToMeldsThisTurn: [],
-          result: `Hand ${rulesState.dealNumber} Result: Stock empty. Team A: ${handScore.A}, Team B: ${handScore.B}.`,
+          result: phrase(
+            "Hand {n}: the stock ran out. Team A: {a}, Team B: {b}.",
+            { n: rulesState.dealNumber, a: handScore.A, b: handScore.B }
+          ),
         };
 
         engineEvents.push({ type: "set-current-player", player: null });
@@ -1610,7 +1779,11 @@ export const canastaRules: GameRuleModule = {
         return { valid: true, engineEvents };
       }
 
-      return { valid: false, reason: "Unknown action.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("That isn't possible right now."),
+        engineEvents: [],
+      };
     }
 
     // Moves
@@ -1636,13 +1809,17 @@ export const canastaRules: GameRuleModule = {
         }
         const deck = pileCards(state.piles["deck"]);
         if (deck.length === 0) {
-          return { valid: false, reason: "Stock is empty.", engineEvents: [] };
+          return {
+            valid: false,
+            reason: phrase("The stock is empty."),
+            engineEvents: [],
+          };
         }
         const top = deck[deck.length - 1];
         if (intent.cardId! !== top.id) {
           return {
             valid: false,
-            reason: "You can only draw the top card of the stock.",
+            reason: phrase("Take the top card of the stock."),
             engineEvents: [],
           };
         }
@@ -1681,7 +1858,7 @@ export const canastaRules: GameRuleModule = {
         if (discard.length === 0) {
           return {
             valid: false,
-            reason: "Discard pile is empty.",
+            reason: phrase("The discard pile is empty."),
             engineEvents: [],
           };
         }
@@ -1689,22 +1866,23 @@ export const canastaRules: GameRuleModule = {
         if (intent.cardId! !== top.id) {
           return {
             valid: false,
-            reason: "You can only take the top discard.",
+            reason: phrase("Take the top card of the discard pile."),
             engineEvents: [],
           };
         }
         if (isWild(top) || isBlackThree(top)) {
           return {
             valid: false,
-            reason:
-              "You cannot take the discard pile on a wild card or black three.",
+            reason: phrase(
+              "You can't take the discard pile when a wild card or black three is on top."
+            ),
             engineEvents: [],
           };
         }
         if (!isNaturalMeldRank(top.rank)) {
           return {
             valid: false,
-            reason: "Top discard cannot be melded.",
+            reason: phrase("The top card of the discard pile can't be melded."),
             engineEvents: [],
           };
         }
@@ -1714,7 +1892,10 @@ export const canastaRules: GameRuleModule = {
         if (to !== expectedMeldPile) {
           return {
             valid: false,
-            reason: `Take discard by dragging ${formatCard(top.rank, top.suit)} to the ${top.rank}${getSuitSymbol(top.suit)} meld pile.`,
+            reason: phrase(
+              "To take the discard pile, drag {card} onto your team's meld of {rank}s.",
+              { card: formatCard(top.rank, top.suit), rank: top.rank }
+            ),
             engineEvents: [],
           };
         }
@@ -1733,8 +1914,7 @@ export const canastaRules: GameRuleModule = {
         if (!canMeetInitialMeldMinimum(state, rulesState, current, top)) {
           return {
             valid: false,
-            reason:
-              "You do not meet the initial meld minimum to start melding.",
+            reason: initialMeldShort(rulesState, current),
             engineEvents: [],
           };
         }
@@ -1744,7 +1924,10 @@ export const canastaRules: GameRuleModule = {
           if (naturals.length < 2) {
             return {
               valid: false,
-              reason: `Discard is frozen: you need two natural cards of rank ${top.rank} to take it.`,
+              reason: phrase(
+                "The discard pile is frozen: you need two natural {rank}s in your hand to take it.",
+                { rank: top.rank }
+              ),
               engineEvents: [],
             };
           }
@@ -1761,10 +1944,32 @@ export const canastaRules: GameRuleModule = {
           } else {
             return {
               valid: false,
-              reason: `You need two cards of rank ${top.rank} (or one + a wild) to meld the top discard and take the pile.`,
+              reason: phrase(
+                "To take the pile, you need two {rank}s, or one {rank} and a wild card, to meld with the top card.",
+                { rank: top.rank }
+              ),
               engineEvents: [],
             };
           }
+        }
+
+        // As with a meld: without a canasta, a take must leave two cards in
+        // hand, or the last one could be neither melded nor discarded.
+        const rest = discard.slice(0, discard.length - 1);
+        const handAfter =
+          myHand.length -
+          neededFromHand.length +
+          rest.filter((c) => !isRedThree(c)).length;
+        const makesCanasta =
+          meldPileBefore.length + neededFromHand.length + 1 >= 7;
+        if (handAfter < 2 && !makesCanasta && !teamHasCanasta(state, myTeam)) {
+          return {
+            valid: false,
+            reason: phrase(
+              "Keep two cards in hand until your team has a canasta: you can't go out yet."
+            ),
+            engineEvents: [],
+          };
         }
 
         // Move required hand cards first, then the top discard, then pick up the rest into hand.
@@ -1784,7 +1989,6 @@ export const canastaRules: GameRuleModule = {
           cardIds: [top.id],
         });
 
-        const rest = discard.slice(0, discard.length - 1);
         if (rest.length > 0) {
           engineEvents.push({
             type: "move-cards",
@@ -1852,7 +2056,9 @@ export const canastaRules: GameRuleModule = {
         if (!rulesState.cardsPlayedToMeldsThisTurn.includes(intent.cardId!)) {
           return {
             valid: false,
-            reason: "You can only take back cards you played this turn.",
+            reason: phrase(
+              "You can only take back cards you melded this turn."
+            ),
             engineEvents: [],
           };
         }
@@ -1898,7 +2104,7 @@ export const canastaRules: GameRuleModule = {
           if (!isBlackThree(moving)) {
             return {
               valid: false,
-              reason: "Only black threes can be melded to this pile.",
+              reason: phrase("Only black threes can be melded here."),
               engineEvents: [],
             };
           }
@@ -1908,15 +2114,18 @@ export const canastaRules: GameRuleModule = {
           if (nonBlackThrees.length > 1) {
             return {
               valid: false,
-              reason:
-                "Black threes can only be melded when going out (at most one other card to discard).",
+              reason: phrase(
+                "Black threes can only be melded when going out (at most one other card to discard)."
+              ),
               engineEvents: [],
             };
           }
           if (!teamHasCanasta(state, teamFor(current))) {
             return {
               valid: false,
-              reason: "You must have a canasta to go out.",
+              reason: phrase(
+                "Your team needs a canasta before you can go out."
+              ),
               engineEvents: [],
             };
           }
@@ -1948,7 +2157,9 @@ export const canastaRules: GameRuleModule = {
           if (hand.length === 1 && !teamHasCanasta(state, myTeam)) {
             return {
               valid: false,
-              reason: "You must have a canasta to go out.",
+              reason: phrase(
+                "Your team needs a canasta before you can go out."
+              ),
               engineEvents: [],
             };
           }
@@ -1980,12 +2191,7 @@ export const canastaRules: GameRuleModule = {
 
           const afterHand = projected[`${current}-hand`];
           const wentOut = (afterHand?.size ?? 0) === 0;
-          const turnDigest = formatTurnDigest(
-            current,
-            nextRulesState,
-            moving,
-            wentOut
-          );
+          const turnDigest = formatTurnDigest(current, nextRulesState, moving);
           nextRulesState.recap = [...nextRulesState.recap, turnDigest];
           // Black threes meld is only legal as part of going out.
           if (!wentOut) {
@@ -1993,7 +2199,9 @@ export const canastaRules: GameRuleModule = {
             if (black3Out.length > 0) {
               return {
                 valid: false,
-                reason: "Black threes can only be melded when going out.",
+                reason: phrase(
+                  "Black threes can only be melded when going out."
+                ),
                 engineEvents: [],
               };
             }
@@ -2008,7 +2216,9 @@ export const canastaRules: GameRuleModule = {
               if (!teamHasCanasta(handEndStateAfterDiscardCheck, myTeam)) {
                 return {
                   valid: false,
-                  reason: "You must have a canasta to go out.",
+                  reason: phrase(
+                    "Your team needs a canasta before you can go out."
+                  ),
                   engineEvents: [],
                 };
               }
@@ -2037,7 +2247,17 @@ export const canastaRules: GameRuleModule = {
                 : null;
 
             // Collapse recap to hand summary
-            const handSummary = `Hand ${rulesState.dealNumber}: ${current} went out. Scores: A=${handScore.A}, B=${handScore.B}. Total: A=${updatedGameScore.A}, B=${updatedGameScore.B}`;
+            const handSummary = phrase(
+              "Hand {n}: {player} went out. Hand: A {a}, B {b}. Total: A {totalA}, B {totalB}.",
+              {
+                n: rulesState.dealNumber,
+                player: current,
+                a: handScore.A,
+                b: handScore.B,
+                totalA: updatedGameScore.A,
+                totalB: updatedGameScore.B,
+              }
+            );
 
             nextRulesState = {
               ...nextRulesState,
@@ -2049,7 +2269,15 @@ export const canastaRules: GameRuleModule = {
               turnPhase: "must-draw",
               tookDiscardThisTurn: false,
               pickedUpFromDiscardCardIds: [],
-              result: `Hand ${rulesState.dealNumber} Result: ${current} went out. Team A: ${handScore.A}, Team B: ${handScore.B}.`,
+              result: phrase(
+                "Hand {n}: {player} went out. Team A: {a}, Team B: {b}.",
+                {
+                  n: rulesState.dealNumber,
+                  player: current,
+                  a: handScore.A,
+                  b: handScore.B,
+                }
+              ),
               recap: [handSummary], // Collapse to hand summary for new hand
             };
 
@@ -2089,7 +2317,7 @@ export const canastaRules: GameRuleModule = {
         if (!to.startsWith(allowedPrefix)) {
           return {
             valid: false,
-            reason: `You can only meld to your partnership's (Team ${myTeam}) meld piles.`,
+            reason: phrase("Meld only onto your own team's melds."),
             engineEvents: [],
           };
         }
@@ -2098,7 +2326,7 @@ export const canastaRules: GameRuleModule = {
         if (!isNaturalMeldRank(targetRank)) {
           return {
             valid: false,
-            reason: `Invalid meld pile rank: ${targetRank}.`,
+            reason: phrase("Melds are made of 4s up to aces."),
             engineEvents: [],
           };
         }
@@ -2117,7 +2345,7 @@ export const canastaRules: GameRuleModule = {
         if (movingCards.length !== currentCardIds.length) {
           return {
             valid: false,
-            reason: "One or more cards not in source pile.",
+            reason: phrase("Those cards aren't all in your hand."),
             engineEvents: [],
           };
         }
@@ -2127,14 +2355,20 @@ export const canastaRules: GameRuleModule = {
           if (isRedThree(moving)) {
             return {
               valid: false,
-              reason: `Red threes (${formatCard(moving.rank, moving.suit)}) are laid out automatically.`,
+              reason: phrase(
+                "Red threes ({card}) are laid out for you automatically.",
+                { card: formatCard(moving.rank, moving.suit) }
+              ),
               engineEvents: [],
             };
           }
           if (isBlackThree(moving)) {
             return {
               valid: false,
-              reason: `Black threes (${formatCard(moving.rank, moving.suit)}) can only be melded (sets of 3 or 4) when you are going out.`,
+              reason: phrase(
+                "Black threes ({card}) can be melded, three or four together, only when you go out.",
+                { card: formatCard(moving.rank, moving.suit) }
+              ),
               engineEvents: [],
             };
           }
@@ -2150,7 +2384,9 @@ export const canastaRules: GameRuleModule = {
             if (natural.rank !== targetRank) {
               return {
                 valid: false,
-                reason: `All natural cards must be ${targetRank}s for this meld pile.`,
+                reason: phrase("Only {rank}s and wild cards go in this meld.", {
+                  rank: targetRank,
+                }),
                 engineEvents: [],
               };
             }
@@ -2160,8 +2396,9 @@ export const canastaRules: GameRuleModule = {
           if (wilds.length >= naturals.length) {
             return {
               valid: false,
-              reason:
-                "Cannot have more wild cards than natural cards in a meld.",
+              reason: phrase(
+                "A meld needs more natural cards than wild cards."
+              ),
               engineEvents: [],
             };
           }
@@ -2174,7 +2411,9 @@ export const canastaRules: GameRuleModule = {
           if (existingPile.length === 0 && naturals.length < 2) {
             return {
               valid: false,
-              reason: `You need at least two natural ${targetRank}s to start a meld.`,
+              reason: phrase("You need two natural {rank}s to start a meld.", {
+                rank: targetRank,
+              }),
               engineEvents: [],
             };
           }
@@ -2183,8 +2422,9 @@ export const canastaRules: GameRuleModule = {
           if (wilds.length > 0 && existingNaturals + naturals.length < 2) {
             return {
               valid: false,
-              reason:
-                "Wild cards can only be added after at least two natural cards are in the meld.",
+              reason: phrase(
+                "Wild cards can only be added after at least two natural cards are in the meld."
+              ),
               engineEvents: [],
             };
           }
@@ -2196,8 +2436,7 @@ export const canastaRules: GameRuleModule = {
           ) {
             return {
               valid: false,
-              reason:
-                "You do not meet the initial meld minimum to start melding.",
+              reason: initialMeldShort(rulesState, current),
               engineEvents: [],
             };
           }
@@ -2207,8 +2446,7 @@ export const canastaRules: GameRuleModule = {
           if (!canMeetInitialMeldMinimum(state, rulesState, current, moving)) {
             return {
               valid: false,
-              reason:
-                "You do not meet the initial meld minimum to start melding.",
+              reason: initialMeldShort(rulesState, current),
               engineEvents: [],
             };
           }
@@ -2258,14 +2496,14 @@ export const canastaRules: GameRuleModule = {
         const projectedState = buildStateFromProjected(state, projected);
         const remainingHandSize =
           projectedState.piles[`${current}-hand`]?.size ?? 0;
-        if (
-          remainingHandSize === 0 &&
-          !teamHasCanasta(projectedState, myTeam)
-        ) {
+        // Without a canasta the last card can be neither melded nor discarded
+        // (either would go out), so a meld must leave two cards in hand.
+        if (remainingHandSize < 2 && !teamHasCanasta(projectedState, myTeam)) {
           return {
             valid: false,
-            reason:
-              "You must keep a card to discard unless your partnership has a canasta.",
+            reason: phrase(
+              "Keep two cards in hand until your team has a canasta: you can't go out yet."
+            ),
             engineEvents: [],
           };
         }
@@ -2275,10 +2513,19 @@ export const canastaRules: GameRuleModule = {
 
         if (before.length < 7 && targetPileCards.length >= 7) {
           const wildCount = targetPileCards.filter(isWild).length;
-          const kind = wildCount === 0 ? "Natural" : "Mixed";
+          const params = { team: myTeam, rank: targetRank };
           engineEvents.push({
             type: "announce",
-            text: `Team ${myTeam} completed a ${kind} canasta (${targetRank}s)`,
+            text:
+              wildCount === 0
+                ? phrase(
+                    "Team {team} made a natural canasta of {rank}s!",
+                    params
+                  )
+                : phrase(
+                    "Team {team} made a mixed canasta of {rank}s!",
+                    params
+                  ),
             anchor: { type: "pile", pileId: to },
           });
         }
@@ -2312,70 +2559,30 @@ export const canastaRules: GameRuleModule = {
 
     return {
       valid: false,
-      reason: `That action is not available right now. ${getTurnPhaseGuidance(rulesState.turnPhase)}`,
+      reason: phrase("That isn't possible right now. {hint}", {
+        hint: getTurnPhaseGuidance(rulesState.turnPhase),
+      }),
       engineEvents: [],
     };
   },
 };
 
-/**
- * AI Support for Canasta.
- * Provides context (recap + facts) for AI decision making.
- */
-const canastaAiSupport = {
-  buildContext(view: AiView): AiContext {
-    const publicData = view.public as {
-      piles?: Array<{
-        id: string;
-        totalCards?: number;
-        cards?: Array<{ rank?: string; suit?: string; rotationDeg?: number }>;
-      }>;
-      rulesState?: unknown;
-    };
-    const rulesState = getRulesState(publicData.rulesState);
-
-    // Get top card of discard pile (this is what human players see)
-    const discardPile = publicData.piles?.find((p) => p.id === "discard");
-    const discardCards = discardPile?.cards ?? [];
-    const topDiscardCard =
-      discardCards.length > 0 ? discardCards[discardCards.length - 1] : null;
-
-    // Check if pile is frozen (indicated by a rotated card - wild or red three)
-    const pileIsFrozen = discardCards.some(
-      (c) => c.rotationDeg && c.rotationDeg !== 0
-    );
-
-    // Build facts
-    const team = teamFor(view.seat);
-    const teamHasMeldNow =
-      publicData.piles?.some(
-        (pile) =>
-          pile.id.startsWith(`${team}-meld-`) && (pile.totalCards ?? 0) > 0
-      ) ?? false;
-    const facts: Record<string, unknown> = {
-      turnPhase: rulesState.turnPhase,
-      team,
-      teamHadMeldAtTurnStart: rulesState.turnStartTeamHadMeld?.[team] ?? false,
-      teamHasMeldNow,
-      // Show only the top discard card (what humans see on screen)
-      topDiscardCard: topDiscardCard
-        ? `${topDiscardCard.rank ?? "?"}${topDiscardCard.suit === "spades" ? "♠" : topDiscardCard.suit === "hearts" ? "♥" : topDiscardCard.suit === "diamonds" ? "♦" : topDiscardCard.suit === "clubs" ? "♣" : "?"}`
-        : null,
-      pileIsFrozen,
-    };
-
-    return {
-      recap: rulesState.recap.length > 0 ? rulesState.recap : undefined,
-      facts,
-    };
+const canastaAiSupport: AiSupport = {
+  /** Announces a hand-to-meld move the AI is left to make after melding. */
+  announceOnlyMove(viewRulesState, intent) {
+    const rulesState = getRulesState(viewRulesState);
+    const isFollowUpMove =
+      rulesState.cardsPlayedToMeldsThisTurn.length > 0 &&
+      intent.type === "move" &&
+      intent.fromPileId.endsWith("-hand") &&
+      intent.toPileId !== "discard";
+    return isFollowUpMove ? "Auto-applied follow-up move." : null;
   },
 };
 
 export const canastaPlugin: GamePlugin = {
   id: "canasta",
-  gameName: META.gameName,
   ruleModule: canastaRules,
-  description: META.description,
   validationHints: (() => {
     const hints: ValidationHints = {
       // Rules need to enumerate the deck for dealing/drawing and the public discard/meld piles.

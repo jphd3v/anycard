@@ -1,3 +1,5 @@
+import { outcomeOf } from "../../shared/outcome.js";
+import type { GameOutcome } from "../../shared/schemas.js";
 import type {
   ClientIntent,
   GameEvent,
@@ -42,6 +44,9 @@ export interface ValidationState {
   seed: string;
   currentPlayer: string | null;
   winner: string | null;
+  outcome: GameOutcome | null;
+  /** What the rules have set on piles during play, such as a trick's caption. */
+  pileProperties: GameState["pileProperties"];
   piles: Record<string, ValidationPileSummary>;
   rulesState: unknown;
   moveIndex: number;
@@ -49,7 +54,7 @@ export interface ValidationState {
   /** Full card registry for rule validation. */
   allCards: Record<number, { id: number; rank: string; suit: string }>;
   /** List of players joined in the game. */
-  players: Array<{ id: string; name: string; isAi?: boolean }>;
+  players: Array<{ id: string; name: string; bot: boolean }>;
 }
 
 function cloneRulesState<T>(value: T): T {
@@ -189,6 +194,8 @@ export function buildValidationState(
     seed: gameState.seed ?? "",
     currentPlayer: gameState.currentPlayer,
     winner: gameState.winner,
+    outcome: outcomeOf(gameState),
+    pileProperties: gameState.pileProperties,
     piles,
     rulesState: rulesState ?? null,
     moveIndex: events.length,
@@ -197,7 +204,7 @@ export function buildValidationState(
     players: gameState.players.map((p) => ({
       id: p.id,
       name: p.name ?? p.id,
-      isAi: p.isAi,
+      bot: p.bot,
     })),
   };
 }

@@ -2,6 +2,7 @@
   "rulesId": "gin-rummy",
   "gameName": "Gin Rummy",
   "description": "Classic two-player Rummy. Draw and discard to form melds and minimize unmatched cards. Reach 100 points to win the match.",
+  "tagline": "Draw and discard to meld your hand. First to 100.",
   "players": 2,
   "category": "Rummy",
   "supportsActions": true

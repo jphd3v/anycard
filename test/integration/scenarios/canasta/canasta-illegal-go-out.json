@@ -86,15 +86,23 @@
       "playerId": "W",
       "fromPileId": "W-hand",
       "toPileId": "B-meld-K",
-      "cardId": 28
+      "cardId": 28,
+      "expectedError": "Keep two cards in hand until your team has a canasta"
     },
     {
       "type": "move",
       "playerId": "W",
       "fromPileId": "W-hand",
       "toPileId": "discard",
-      "cardId": 77,
-      "expectedError": "You must have a canasta to go out."
+      "cardId": 77
     }
-  ]
+  ],
+  "expect": {
+    "currentPlayer": "N",
+    "piles": {
+      "W-hand": {
+        "cardIds": [28]
+      }
+    }
+  }
 }

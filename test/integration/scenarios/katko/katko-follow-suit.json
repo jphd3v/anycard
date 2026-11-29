@@ -17,7 +17,7 @@
       "fromPileId": "P1-hand",
       "toPileId": "trick",
       "cardId": 27,
-      "expectedError": "Must follow suit"
+      "expectedError": "Follow suit: you have ♠️, so play one of them."
     },
     {
       "type": "move",

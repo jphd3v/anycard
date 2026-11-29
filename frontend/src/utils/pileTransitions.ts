@@ -1,53 +1,20 @@
-import type { GameLayout, GameView, PileLayout } from "../../../shared/schemas";
-import { choosePileSorter, sortCardsForDisplay } from "./pileSort";
+import type { GameLayout, GameView } from "../../../shared/schemas";
+import { isHandPile, pileLayoutOf, resolvePile } from "../table/resolvePile";
 
-type PileTransitionConfig = {
-  layoutsByPileId: Record<string, string | undefined>;
-  isHandByPileId: Record<string, boolean>;
-  hasSortByPileId: Record<string, boolean>;
-};
-
-export function normalizePileLayout(val?: string): PileLayout | undefined {
-  return val === "horizontal" ||
-    val === "vertical" ||
-    val === "complete" ||
-    val === "spread"
-    ? (val as PileLayout)
-    : undefined;
-}
-
-export function buildPileTransitionConfig(
-  layout: GameLayout | null
-): PileTransitionConfig {
-  const layoutsByPileId: Record<string, string | undefined> = {};
-  const isHandByPileId: Record<string, boolean> = {};
-  const hasSortByPileId: Record<string, boolean> = {};
-
-  const pileStyles = layout?.pileStyles ?? {};
-  for (const [pileId, style] of Object.entries(pileStyles)) {
-    layoutsByPileId[pileId] = style.layout;
-    isHandByPileId[pileId] = !!style.isHand;
-    hasSortByPileId[pileId] = !!style.sort;
-  }
-
-  return { layoutsByPileId, isHandByPileId, hasSortByPileId };
-}
-
+/** Fanned hands and sortable fans reflow visibly; stacks don't. */
 export function shouldAnimatePileReflow(
   pileId: string,
   view: GameView,
-  config: PileTransitionConfig
+  layout: GameLayout | null
 ): boolean {
-  const basePile = view.piles.find((pile) => pile.id === pileId);
-  const baseLayout = normalizePileLayout(basePile?.layout);
-  const overrideLayout = normalizePileLayout(config.layoutsByPileId[pileId]);
-  const layout = baseLayout ?? overrideLayout ?? "complete";
-
-  if (layout === "spread") {
-    return true;
-  }
-  if (layout === "horizontal" || layout === "vertical") {
-    return config.isHandByPileId[pileId] || config.hasSortByPileId[pileId];
+  const style = layout?.pileStyles?.[pileId];
+  const pileLayout = pileLayoutOf(
+    view.piles.find((pile) => pile.id === pileId),
+    style
+  );
+  if (pileLayout === "spread") return true;
+  if (pileLayout === "horizontal" || pileLayout === "vertical") {
+    return isHandPile(layout, pileId) || !!style?.sort;
   }
   return false;
 }
@@ -76,39 +43,25 @@ export function didPileOrderChange(
 export function sortViewPiles(
   view: GameView,
   layout: GameLayout | null,
-  selections: Record<string, string>
+  selections: Record<string, string>,
+  viewerSeatId: string | null
 ): GameView {
-  if (!layout || !layout.pileStyles) return view;
-
-  const nextPiles = view.piles.map((pile) => {
-    const style = layout.pileStyles?.[pile.id];
-    if (!style || !style.sort) return pile;
-
-    const sortConfig = style.sort;
-    const optionIds = sortConfig.options?.map((o) => o.id) ?? [];
-    const fallbackSortId =
-      sortConfig.default && optionIds.includes(sortConfig.default)
-        ? sortConfig.default
-        : optionIds[0];
-
-    const selectedSortId =
-      selections[pile.id] && optionIds.includes(selections[pile.id])
-        ? selections[pile.id]
-        : fallbackSortId;
-
-    const { sorter } = choosePileSorter(sortConfig, selectedSortId);
-    const sortedCards = sortCardsForDisplay(
-      pile.cards,
-      sorter,
-      normalizePileLayout(pile.layout) ??
-        normalizePileLayout(style.layout) ??
-        "complete"
-    );
-
-    return { ...pile, cards: sortedCards };
-  });
-
-  return { ...view, piles: nextPiles };
+  if (!layout?.pileStyles) return view;
+  return {
+    ...view,
+    piles: view.piles.map((pile) =>
+      layout.pileStyles?.[pile.id]?.sort
+        ? {
+            ...pile,
+            cards: resolvePile(
+              pile,
+              layout,
+              selections,
+              viewerSeatId,
+              view.seats
+            ).cards,
+          }
+        : pile
+    ),
+  };
 }
-
-export type { PileTransitionConfig };

@@ -1,6 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, loadEnv } from "vite";
+import { parseEnv } from "node:util";
+import { createLogger, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -9,22 +13,32 @@ const workspaceRoot = path.resolve(
   ".."
 );
 
+function readGit(args: string[]): string | null {
+  try {
+    return execFileSync("git", args, {
+      cwd: workspaceRoot,
+      encoding: "utf8",
+    }).trim();
+  } catch {
+    return null;
+  }
+}
+
 const envCommitSha =
-  process.env.VERCEL_GIT_COMMIT_SHA ??
+  process.env.RENDER_GIT_COMMIT ??
   process.env.GITHUB_SHA ??
   process.env.GIT_COMMIT_SHA ??
-  null;
+  readGit(["rev-parse", "HEAD"]);
 const envCommitDate =
-  process.env.VERCEL_GIT_COMMIT_TIMESTAMP ??
   process.env.GIT_COMMIT_DATE ??
   process.env.GIT_COMMIT_TIMESTAMP ??
-  null;
+  readGit(["log", "-1", "--format=%ct"]);
 const envCommitShort = envCommitSha ? envCommitSha.slice(0, 7) : null;
 const buildTimestamp = new Date().toISOString().slice(0, 16).replace("T", " ");
 
 if (!envCommitShort) {
   throw new Error(
-    "Missing commit SHA. Set VERCEL_GIT_COMMIT_SHA, GITHUB_SHA, or GIT_COMMIT_SHA."
+    "Missing commit SHA. Set RENDER_GIT_COMMIT, GITHUB_SHA, or GIT_COMMIT_SHA."
   );
 }
 const commitHash = envCommitShort;
@@ -61,8 +75,7 @@ function validateSupabaseEnvForProductionBuild(
     return;
   }
 
-  const loadedEnv = loadEnv(mode, process.cwd(), "");
-  const resolvedEnv = { ...loadedEnv, ...process.env };
+  const resolvedEnv = process.env;
 
   const supabaseUrl = resolvedEnv.VITE_SUPABASE_URL?.trim();
   const supabaseKey = resolvedEnv.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -110,10 +123,50 @@ function validateSupabaseEnvForProductionBuild(
   }
 }
 
+// Local settings live outside the repository, so no secret sits in a checkout.
+// Variables already set win, so a release or a test can blank one; Vite passes
+// the VITE_ ones to the app. The offline Android build reads none.
+function loadLocalSettings(mode: string): void {
+  if (mode === "offline-android") return;
+  const file = path.join(os.homedir(), ".config", "anycard", "frontend.env");
+  if (!existsSync(file)) return;
+  for (const [key, value] of Object.entries(
+    parseEnv(readFileSync(file, "utf8"))
+  )) {
+    process.env[key] ??= value;
+  }
+}
+
+// The dev and preview servers forward API routes and the socket to the
+// backend, so the page talks to its own origin as it does in production.
+const devBackendUrl = process.env.VITE_SERVER_URL ?? "http://localhost:3000";
+const devProxy = {
+  "^/(active-games|config|healthz)(/|$)": devBackendUrl,
+  "/socket.io": { target: devBackendUrl, ws: true },
+};
+
+// A page that closes while the socket proxy is writing (every browser test
+// does) makes Vite log a stack trace for the closed connection; that is noise,
+// any other proxy error still shows.
+const logger = createLogger();
+const logError = logger.error.bind(logger);
+logger.error = (message, options) => {
+  if (
+    /ws proxy (socket )?error/.test(message) &&
+    /EPIPE|ECONNRESET/.test(`${message} ${options?.error?.message ?? ""}`)
+  ) {
+    return;
+  }
+  logError(message, options);
+};
+
 export default defineConfig(({ command, mode }) => {
+  loadLocalSettings(mode);
   validateSupabaseEnvForProductionBuild(command, mode);
 
   return {
+    envDir: false,
+    customLogger: logger,
     plugins: [react(), tailwindcss()],
     define: {
       __COMMIT_HASH__: JSON.stringify(commitHash),
@@ -121,6 +174,7 @@ export default defineConfig(({ command, mode }) => {
     },
     server: {
       host: true,
+      proxy: devProxy,
       fs: {
         allow: [workspaceRoot],
       },

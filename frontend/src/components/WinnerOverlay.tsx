@@ -1,34 +1,46 @@
 import { useEffect, useState } from "react";
-import type { SeatStatus } from "../../../shared/schemas";
+import type { GameOutcome, SeatStatus } from "../../../shared/schemas";
 import { Overlay } from "./Overlay";
+import { t } from "../i18n";
+import { outcomeText } from "../table/winnerText";
 
 interface WinnerOverlayProps {
-  winnerId: string | null;
+  outcome: GameOutcome | null;
+  /** The name the game gave its result, when it gave one. */
+  winner: string | null;
   winnerLabel?: string;
   seats: SeatStatus[];
+  /** The viewer's seat, named "You" when it is the one announced. */
+  viewerSeatId?: string | null;
   onRestart: () => void;
   onExit: () => void;
   onMinimizedChange?: (isMinimized: boolean) => void;
 }
 
 export function WinnerOverlay({
-  winnerId,
+  outcome,
+  winner,
   winnerLabel: winnerLabelProp,
   seats,
+  viewerSeatId,
   onRestart,
   onExit,
   onMinimizedChange,
 }: WinnerOverlayProps) {
   const [isMinimized, setIsMinimized] = useState(false);
   useEffect(() => {
-    onMinimizedChange?.(Boolean(winnerId) && isMinimized);
-  }, [isMinimized, onMinimizedChange, winnerId]);
+    onMinimizedChange?.(Boolean(outcome) && isMinimized);
+  }, [isMinimized, onMinimizedChange, outcome]);
 
-  if (!winnerId) return null;
+  if (!outcome) return null;
 
-  const seat = seats.find((s) => s.playerId === winnerId);
-  const winnerName = seat?.name || winnerId;
-  const label = winnerLabelProp?.trim() ? winnerLabelProp.trim() : "Winner";
+  const { name: winnerName, label } = outcomeText(
+    outcome,
+    winner,
+    winnerLabelProp,
+    seats,
+    viewerSeatId
+  );
 
   return (
     <Overlay
@@ -67,13 +79,13 @@ export function WinnerOverlay({
       ) : (
         <div
           role="dialog"
-          aria-label="Game finished"
-          className="w-full max-w-3xl rounded-2xl border border-surface-3 bg-surface-2 shadow-floating px-4 py-3 sm:px-6 sm:py-4 pointer-events-auto relative"
+          aria-label={t("Game finished")}
+          className="felt-sheet w-full max-w-3xl rounded-2xl border border-surface-3 bg-surface-2 shadow-floating px-4 py-3 sm:px-6 sm:py-4 pointer-events-auto relative"
         >
           <button
             onClick={() => setIsMinimized(true)}
             className="absolute top-2 right-2 sm:top-4 sm:right-4 p-2 text-ink-muted hover:text-ink hover:bg-surface-3 rounded-full transition-colors z-30"
-            title="Minimize"
+            title={t("Minimize")}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -97,7 +109,7 @@ export function WinnerOverlay({
                 {label}: {winnerName}
               </div>
               <div className="text-xs text-ink-muted">
-                This hand is finished. What would you like to do next?
+                {t("This hand is finished. What would you like to do next?")}
               </div>
             </div>
 
@@ -108,14 +120,14 @@ export function WinnerOverlay({
                 onClick={onRestart}
                 className="button-base button-primary flex-1 px-5 py-2.5 text-sm"
               >
-                Restart
+                {t("Restart")}
               </button>
               <button
                 type="button"
                 onClick={onExit}
-                className="button-base button-secondary flex-1 px-5 py-2.5 text-sm text-ink"
+                className="button-base button-secondary flex-1 whitespace-nowrap px-5 py-2.5 text-sm text-ink"
               >
-                Back to Home
+                {t("Back to Home")}
               </button>
             </div>
           </div>

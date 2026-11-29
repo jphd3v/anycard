@@ -18,18 +18,12 @@
     {
       "id": "won",
       "cell": { "row": 1, "col": 1 },
-      "piles": ["TEAM-NS-WON", "TEAM-EW-WON"]
+      "piles": ["N-won", "S-won", "E-won", "W-won"]
     },
     {
       "id": "trick",
       "cell": { "row": 1, "col": 2 },
       "piles": ["trick"]
-    },
-    {
-      "id": "actions",
-      "cell": { "row": 1, "col": 3 },
-      "piles": [],
-      "widget": "actions"
     },
     {
       "id": "east",
@@ -130,8 +124,26 @@
         ]
       }
     },
-    "TEAM-NS-WON": { "layout": "complete", "showDetails": false },
-    "TEAM-EW-WON": { "layout": "complete", "showDetails": false },
-    "trick": { "layout": "horizontal" }
+    "N-won": {
+      "label": "North won",
+      "layout": "complete",
+      "showDetails": false
+    },
+    "S-won": {
+      "label": "South won",
+      "layout": "complete",
+      "showDetails": false
+    },
+    "E-won": {
+      "label": "East won",
+      "layout": "complete",
+      "showDetails": false
+    },
+    "W-won": {
+      "label": "West won",
+      "layout": "complete",
+      "showDetails": false
+    },
+    "trick": { "label": "Trick", "layout": "horizontal" }
   }
 }

@@ -1,48 +1,16 @@
-import type {
-  ClientIntent,
-  GameEvent,
-  GameState,
-} from "../../../shared/schemas.js";
+import { isOver } from "../../../shared/outcome.js";
+import { english } from "../../../shared/phrase.js";
+import type { GameEvent } from "../../../shared/schemas.js";
 import { loadAndValidateGameConfig } from "../../../backend/src/game-config.js";
-import { buildValidationState } from "../../../backend/src/validation-state.js";
-import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
-import { validateMove } from "../../../backend/src/rule-engine.js";
-import { applyEvent } from "../../../backend/src/state.js";
+import { legalIntentsForPlayer, stepIntent } from "./validate.js";
 import { formatCard } from "../../../backend/src/util/card-notation.js";
+import "../../../backend/src/game-data-fs.js";
 
 type InspectOptions = {
   rulesId: string;
   seed?: string;
   maxMoves: number;
 };
-
-function listLegalIntentsForPlayerLocal(
-  state: GameState,
-  events: GameEvent[],
-  playerId: string
-): ClientIntent[] {
-  const plugin = GAME_PLUGINS[state.rulesId];
-  if (!plugin || !plugin.ruleModule.listLegalIntentsForPlayer) return [];
-
-  const dummyIntent: ClientIntent = {
-    type: "action",
-    gameId: state.gameId,
-    playerId,
-    action: "dummy",
-  };
-
-  const validationState = buildValidationState(state, events, dummyIntent);
-  return (
-    plugin.ruleModule.listLegalIntentsForPlayer(validationState, playerId) ?? []
-  );
-}
-
-function applyEvents(state: GameState, events: GameEvent[]): GameState {
-  return events.reduce(
-    (nextState, event) => applyEvent(nextState, event),
-    state
-  );
-}
 
 function parseArgs(): InspectOptions {
   const args = process.argv.slice(2);
@@ -70,7 +38,7 @@ async function main() {
   const events: GameEvent[] = [];
 
   for (let index = 0; index < maxMoves; index += 1) {
-    if (state.winner) {
+    if (isOver(state)) {
       console.log(`[inspect] winner: ${state.winner}`);
       return;
     }
@@ -80,16 +48,13 @@ async function main() {
       throw new Error("No current player available");
     }
 
-    const legalIntents = listLegalIntentsForPlayerLocal(
-      state,
-      events,
-      currentPlayer
-    );
+    const legalIntents = legalIntentsForPlayer(state, events, currentPlayer);
 
     // Annotate legal intents with human-readable card labels
     const annotatedIntents = legalIntents.map((intent) => {
       if (intent.type === "move") {
-        const card = state.cards[intent.cardId];
+        const card =
+          intent.cardId === undefined ? undefined : state.cards[intent.cardId];
         return {
           ...intent,
           cardLabel: card ? formatCard(card.rank, card.suit) : "unknown",
@@ -129,15 +94,15 @@ async function main() {
     }
 
     const chosen = legalIntents[0];
-    const result = await validateMove(state, events, { ...chosen, gameId });
+    const result = await stepIntent(state, events, { ...chosen, gameId });
     if (!result.valid) {
-      throw new Error(`Auto intent invalid: ${result.reason ?? "unknown"}`);
+      throw new Error(`Auto intent invalid: ${english(result.reason)}`);
     }
 
     for (const event of result.engineEvents) {
       events.push(event);
     }
-    state = applyEvents(state, result.engineEvents);
+    state = result.state;
   }
 
   console.log(`[inspect] stopped after ${maxMoves} moves`);

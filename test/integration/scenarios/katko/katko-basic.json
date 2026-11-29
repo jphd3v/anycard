@@ -84,7 +84,10 @@
       "dealer": "P1",
       "leadSuit": null,
       "trickCount": 0,
-      "result": "Hand 1 Result: P1 won the point. Scores: P1=1, P2=0."
+      "result": {
+        "key": "Hand {n}: {player} took the last trick and wins the point. Score: P1 {p1}, P2 {p2}.",
+        "params": { "n": 1, "player": "P1", "p1": 1, "p2": 0 }
+      }
     }
   }
 }

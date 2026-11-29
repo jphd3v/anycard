@@ -1,11 +1,14 @@
 import type { GameRuleModule, GamePlugin } from "../interface.js";
 import type { ValidationState } from "../../validation-state.js";
-import type { ClientIntent, Scoreboard } from "../../../../shared/schemas.js";
+import type {
+  ClientIntent,
+  GameState,
+  Scoreboard,
+} from "../../../../shared/schemas.js";
 import type {
   ValidationResult,
   EngineEvent,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
@@ -13,8 +16,20 @@ import {
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
-
-const META = loadGameMeta("kasino");
+import { points, seatNotes } from "../util/seat-status.js";
+import {
+  phrase,
+  seatRef,
+  seatText,
+  type Text,
+} from "../../../../shared/phrase.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  READY_ACTION,
+  emptyReady,
+  readyGrid,
+  pressReady,
+} from "../util/ready.js";
 
 /**
  * Kasino (Finnish Casino) Rules Implementation.
@@ -35,7 +50,7 @@ const META = loadGameMeta("kasino");
 interface KasinoRulesState {
   hasDealt?: boolean;
   dealNumber: number;
-  phase: "dealing" | "playing" | "ended";
+  phase: "dealing" | "playing" | "review" | "ended";
   roundNumber: number;
   players: string[];
   lastCapturer: string | null;
@@ -43,7 +58,43 @@ interface KasinoRulesState {
   scores: Record<string, number>;
   handPoints: Record<string, number>;
   isLastDeal: boolean;
-  result: string | null;
+  result: Text | null;
+  // Seats that have looked over the hand's score (review phase).
+  ready?: Record<string, boolean>;
+}
+
+function finishHand(
+  rulesState: KasinoRulesState,
+  projected: ProjectedPiles,
+  engineEvents: EngineEvent[]
+) {
+  const seats = rulesState.players;
+  const { handStats } = calculateFullStats(projected, rulesState);
+  for (const p of seats) rulesState.scores[p] += handStats[p].points;
+  const [first, second] = seats;
+  // The result stays in rulesState for the game log, naming seats by id so
+  // that saved games replay to the same state.
+  rulesState.result = phrase(
+    "Hand {hand} result: {p1} {s1} (total {t1}), {p2} {s2} (total {t2}).",
+    {
+      hand: rulesState.dealNumber,
+      p1: first,
+      s1: pointsText(handStats[first].points),
+      t1: rulesState.scores[first],
+      p2: second,
+      s2: pointsText(handStats[second].points),
+      t2: rulesState.scores[second],
+    }
+  );
+  const finalWinner = checkVictory(rulesState.scores);
+  if (finalWinner) {
+    engineEvents.push({ type: "set-winner", winner: finalWinner });
+    rulesState.phase = "ended";
+  } else {
+    rulesState.hasDealt = false;
+    rulesState.dealNumber += 1;
+    rulesState.phase = "dealing";
+  }
 }
 
 const RANK_VALUE: Record<string, number> = {
@@ -61,6 +112,12 @@ const RANK_VALUE: Record<string, number> = {
   Q: 12,
   K: 13,
 };
+
+/**
+ * The shared place a card is played to when it captures. It holds the card
+ * and what it takes only while they pass through to the player's won pile.
+ */
+const CAPTURE_PILE = "capture";
 
 function getCardTableValue(rank: string): number {
   return RANK_VALUE[rank] || 0;
@@ -122,46 +179,86 @@ function calculateCaptures(
     id: c.id,
     value: getCardTableValue(c.rank),
   }));
-  const cardLookup = new Map<number, { rank: string; suit: string }>();
-  tableCards.forEach((c) =>
-    cardLookup.set(c.id, { rank: c.rank, suit: c.suit })
-  );
-
-  let best: number[] = [];
-
-  const captureWeight = (ids: number[]) => {
-    return ids.reduce((acc, id) => {
-      const info = cardLookup.get(id);
-      if (!info) return acc;
-      if (info.rank === "A") acc += 3;
-      if (info.rank === "10" && info.suit === "diamonds") acc += 2;
-      if (info.rank === "2" && info.suit === "spades") acc += 2;
-      if (info.suit === "spades") acc += 1;
-      return acc;
-    }, 0);
-  };
-
-  function search(available: typeof cards, captured: number[]) {
-    if (
-      captured.length > best.length ||
-      (captured.length === best.length &&
-        captureWeight(captured) > captureWeight(best))
-    ) {
-      best = [...captured];
-    }
-
-    if (captured.length + available.length <= best.length) return;
-
-    const groups = generateGroupsToTarget(available, target);
-    for (const group of groups) {
-      const groupSet = new Set(group);
-      const remaining = available.filter((c) => !groupSet.has(c.id));
-      search(remaining, [...captured, ...group]);
-    }
+  const captureWeight = (c: { rank: string; suit: string }) =>
+    (c.rank === "A" ? 3 : 0) +
+    (c.rank === "10" && c.suit === "diamonds" ? 2 : 0) +
+    (c.rank === "2" && c.suit === "spades" ? 2 : 0) +
+    (c.suit === "spades" ? 1 : 0);
+  const weight = tableCards.map(captureWeight);
+  const position = new Map(tableCards.map((c, i) => [c.id, i]));
+  const bit = (i: number) => 1n << BigInt(i);
+  const groups = generateGroupsToTarget(cards, target).map((ids) => {
+    const at = ids.map((id) => position.get(id)!);
+    return {
+      ids,
+      mask: at.reduce((mask, i) => mask | bit(i), 0n),
+      weight: at.reduce((sum, i) => sum + weight[i], 0),
+      lowest: Math.min(...at),
+    };
+  });
+  const byLowest = new Map<number, typeof groups>();
+  for (const group of groups) {
+    byLowest.set(group.lowest, [...(byLowest.get(group.lowest) ?? []), group]);
   }
 
-  search(cards, []);
-  return Array.from(new Set(best));
+  // A capture is better with more cards, then with more weight. The capture
+  // taken is the first one with the best key when groups are added in the
+  // order they are listed; the best key itself comes from a memoised search
+  // over the cards left, which any order of groups reaches. Trying every
+  // order of groups instead took minutes on a crowded table.
+  type Key = { count: number; weight: number };
+  const memo = new Map<bigint, Key>();
+  function bestFrom(free: bigint): Key {
+    if (free === 0n) return { count: 0, weight: 0 };
+    const known = memo.get(free);
+    if (known) return known;
+    let low = 0;
+    while (!(free & bit(low))) low += 1;
+    let best = bestFrom(free & ~bit(low));
+    for (const group of byLowest.get(low) ?? []) {
+      if ((group.mask & free) !== group.mask) continue;
+      const rest = bestFrom(free & ~group.mask);
+      const count = rest.count + group.ids.length;
+      const total = rest.weight + group.weight;
+      if (count > best.count || (count === best.count && total > best.weight))
+        best = { count, weight: total };
+    }
+    memo.set(free, best);
+    return best;
+  }
+
+  const all = bit(cards.length) - 1n;
+  const goal = bestFrom(all);
+  function firstReaching(
+    from: number,
+    free: bigint,
+    captured: number[],
+    count: number,
+    total: number
+  ): number[] | null {
+    if (count === goal.count && total === goal.weight) return captured;
+    const left = bestFrom(free);
+    if (
+      count + left.count < goal.count ||
+      (count + left.count === goal.count && total + left.weight < goal.weight)
+    )
+      return null;
+    for (let i = from; i < groups.length; i += 1) {
+      const group = groups[i];
+      if ((group.mask & free) !== group.mask) continue;
+      const found = firstReaching(
+        i + 1,
+        free & ~group.mask,
+        [...captured, ...group.ids],
+        count + group.ids.length,
+        total + group.weight
+      );
+      if (found) return found;
+    }
+    return null;
+  }
+
+  return firstReaching(0, all, [], 0, 0) ?? [];
 }
 
 function dealCards(
@@ -217,6 +314,18 @@ function dealCards(
   return events;
 }
 
+function projectGamePiles(gameState: GameState): ProjectedPiles {
+  return Object.fromEntries(
+    Object.entries(gameState.piles).map(([id, pile]) => [
+      id,
+      {
+        size: pile.cardIds.length,
+        cards: pile.cardIds.flatMap((cardId) => gameState.cards[cardId] ?? []),
+      },
+    ])
+  );
+}
+
 function buildScoreboard(
   projectedPiles: ProjectedPiles,
   rulesState: KasinoRulesState
@@ -227,8 +336,8 @@ function buildScoreboard(
   );
   const players = rulesState.players;
   const cells: Scoreboard["cells"] = [
-    { row: 0, col: 0, text: "Player", role: "header" },
-    { row: 0, col: 1, text: "Cards", role: "header", align: "right" },
+    { row: 0, col: 0, text: phrase("Player"), role: "header" },
+    { row: 0, col: 1, text: phrase("Cards"), role: "header", align: "right" },
     {
       row: 0,
       col: 2,
@@ -236,15 +345,27 @@ function buildScoreboard(
       role: "header",
       align: "right",
     },
-    { row: 0, col: 3, text: "Mökki", role: "header", align: "right" },
-    { row: 0, col: 4, text: "Deal Pts", role: "header", align: "right" },
-    { row: 0, col: 5, text: "TOTAL", role: "header", align: "right" },
+    { row: 0, col: 3, text: phrase("Mökki"), role: "header", align: "right" },
+    {
+      row: 0,
+      col: 4,
+      text: phrase("Hand pts"),
+      role: "header",
+      align: "right",
+    },
+    {
+      row: 0,
+      col: 5,
+      text: phrase("Total"),
+      role: "header",
+      align: "right",
+    },
   ];
 
   players.forEach((pid, idx) => {
     const stats = handStats[pid];
     cells.push(
-      { row: idx + 1, col: 0, text: pid },
+      { row: idx + 1, col: 0, text: seatText(pid) },
       { row: idx + 1, col: 1, text: String(stats.cards), align: "right" },
       { row: idx + 1, col: 2, text: String(stats.spades), align: "right" },
       {
@@ -266,7 +387,7 @@ function buildScoreboard(
 
   return {
     id: "kasino-score",
-    title: "Kasino Score",
+    title: phrase("Kasino score"),
     rows: players.length + 1,
     cols: 6,
     cells,
@@ -304,7 +425,8 @@ function calculateFullStats(
   });
 
   // 2. Add end-of-hand bonuses (Majority cards/spades and sweeps)
-  const isHandEnded = rulesState.phase === "ended";
+  const isHandEnded =
+    rulesState.phase === "ended" || rulesState.phase === "review";
   const totalPoints: Record<string, number> = {};
 
   // Mökki (Sweep) cancellation logic
@@ -340,6 +462,10 @@ function calculateFullStats(
   return { totalPoints, handStats };
 }
 
+function pointsText(n: number): Text {
+  return n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
+}
+
 function checkVictory(totalPoints: Record<string, number>): string | null {
   // Game ends when a player reaches 16 points.
   const TARGET = 16;
@@ -360,6 +486,59 @@ function checkVictory(totalPoints: Record<string, number>): string | null {
 }
 
 export const kasinoRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const rulesState = (state.rulesState ?? {}) as Partial<KasinoRulesState>;
+    // Points so far, and a share of the majority bonuses the hand's end
+    // gives for most cards (1) and most spades (2).
+    const worth = (pid: string) => {
+      const won = cardsOf(state, `${pid}-won`);
+      return (
+        (rulesState.scores?.[pid] ?? 0) +
+        (rulesState.handPoints?.[pid] ?? 0) +
+        (rulesState.sweeps?.[pid] ?? 0) +
+        won.length / 27 +
+        (2 * won.filter((card) => card.suit === "spades").length) / 7
+      );
+    };
+    const others = state.players
+      .map((player) => player.id)
+      .filter((pid) => pid !== seat);
+    const best = Math.max(...others.map(worth));
+    return standingFromLead(worth(seat) - best, 4);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const seatIds = gameState.players.map((player) => player.id);
+    const rulesState: KasinoRulesState = {
+      dealNumber: 0,
+      phase: "dealing",
+      roundNumber: 1,
+      players: seatIds,
+      lastCapturer: null,
+      sweeps: {},
+      scores: {},
+      handPoints: {},
+      isLastDeal: false,
+      result: null,
+      ...(gameState.rulesState as Partial<KasinoRulesState> | undefined),
+    };
+    const { totalPoints } = calculateFullStats(
+      projectGamePiles(gameState),
+      rulesState
+    );
+    return seatNotes(seatIds, (seatId) => points(totalPoints[seatId] ?? 0));
+  },
+
+  deriveTurnPromptForView(gameState) {
+    const rulesState = gameState.rulesState as
+      Partial<KasinoRulesState> | undefined;
+    return rulesState?.phase === "review"
+      ? phrase("hand {n} is over, press Ready to go on", {
+          n: rulesState.dealNumber ?? 1,
+        })
+      : null;
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -378,6 +557,7 @@ export const kasinoRules: GameRuleModule = {
       handPoints: { ...(rawRulesState.handPoints ?? {}) },
       isLastDeal: rawRulesState.isLastDeal ?? false,
       result: rawRulesState.result ?? null,
+      ...(rawRulesState.ready ? { ready: { ...rawRulesState.ready } } : {}),
     };
 
     const gameId = state.gameId;
@@ -397,6 +577,18 @@ export const kasinoRules: GameRuleModule = {
 
     if (rulesState.phase === "ended") return intents;
 
+    if (rulesState.phase === "review") {
+      if (state.currentPlayer === playerId) {
+        intents.push({
+          type: "action",
+          gameId,
+          playerId,
+          action: READY_ACTION,
+        });
+      }
+      return intents;
+    }
+
     const playerHandPileId = `${playerId}-hand`;
     const playerHand = state.piles[playerHandPileId];
 
@@ -415,7 +607,7 @@ export const kasinoRules: GameRuleModule = {
         gameId,
         playerId,
         fromPileId: playerHandPileId,
-        toPileId: `${playerId}-won`,
+        toPileId: CAPTURE_PILE,
         cardId: card.id,
       });
       candidates.push({
@@ -437,6 +629,19 @@ export const kasinoRules: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    const rulesState = state.rulesState as KasinoRulesState;
+    return {
+      actions:
+        rulesState.phase === "review"
+          ? readyGrid()
+          : { rows: 0, cols: 0, cells: [] },
+      scoreboards: [
+        buildScoreboard(projectPilesAfterEvents(state, []), rulesState),
+      ],
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const engineEvents: EngineEvent[] = [];
     const rawRulesState = (state.rulesState as Partial<KasinoRulesState>) ?? {};
@@ -453,13 +658,52 @@ export const kasinoRules: GameRuleModule = {
       handPoints: { ...(rawRulesState.handPoints ?? {}) },
       isLastDeal: rawRulesState.isLastDeal ?? false,
       result: rawRulesState.result ?? null,
+      ...(rawRulesState.ready ? { ready: { ...rawRulesState.ready } } : {}),
     };
+
+    if (rulesState.phase === "review") {
+      if (intent.type !== "action" || intent.action !== READY_ACTION) {
+        return {
+          valid: false,
+          reason: phrase("The hand is over. Press Ready to go on."),
+          engineEvents: [],
+        };
+      }
+      const seats = rulesState.players;
+      const refused = phrase("It's not your turn to press Ready.");
+      const press = pressReady({
+        order: seats,
+        ready: rulesState.ready,
+        seat: intent.playerId,
+        turn: state.currentPlayer,
+        strictTurn: true,
+        notYourTurn: refused,
+        alreadyReady: refused,
+      });
+      if (!press.ok) {
+        return { valid: false, reason: press.reason, engineEvents: [] };
+      }
+      rulesState.ready = press.ready;
+      const waiting = press.waitingFor;
+      if (waiting) {
+        engineEvents.push({ type: "set-rules-state", rulesState });
+        engineEvents.push({ type: "set-current-player", player: waiting });
+        return { valid: true, engineEvents };
+      }
+
+      const projected = projectPilesAfterEvents(state, []);
+      finishHand(rulesState, projected, engineEvents);
+      rulesState.ready = emptyReady(seats);
+      engineEvents.push({ type: "set-rules-state", rulesState });
+      engineEvents.push({ type: "set-current-player", player: null });
+      return { valid: true, engineEvents };
+    }
 
     if (intent.type === "action" && intent.action === "start-game") {
       if (rulesState.phase !== "dealing" && rulesState.phase !== "ended") {
         return {
           valid: false,
-          reason: "The game has already started.",
+          reason: phrase("The game has already started."),
           engineEvents: [],
         };
       }
@@ -523,12 +767,6 @@ export const kasinoRules: GameRuleModule = {
         player: rulesState.players[0],
       });
 
-      const sb = buildScoreboard(
-        projectPilesAfterEvents(state, engineEvents),
-        rulesState
-      );
-      engineEvents.push({ type: "set-scoreboards", scoreboards: [sb] });
-
       return { valid: true, engineEvents };
     }
 
@@ -538,29 +776,33 @@ export const kasinoRules: GameRuleModule = {
       if (state.currentPlayer !== playerId)
         return {
           valid: false,
-          reason: "It is not your turn.",
+          reason: phrase("It's not your turn yet."),
           engineEvents: [],
         };
       if (cardId === undefined)
         return {
           valid: false,
-          reason: "Move requires cardId.",
+          reason: phrase("Choose a card from your hand."),
           engineEvents: [],
         };
       if (fromPileId !== `${playerId}-hand`)
         return {
           valid: false,
-          reason: "You must play cards from your own hand.",
+          reason: phrase("Play a card from your own hand."),
           engineEvents: [],
         };
 
       const isTrail = toPileId === "table";
-      const isCaptureAttempt = toPileId === `${playerId}-won`;
+      // A card played to the capture place captures. Games saved before it
+      // existed captured by playing to the player's own won pile.
+      const isCaptureAttempt =
+        toPileId === CAPTURE_PILE || toPileId === `${playerId}-won`;
       if (!isTrail && !isCaptureAttempt) {
         return {
           valid: false,
-          reason:
-            "In Kasino, you must play cards to the table or your won pile.",
+          reason: phrase(
+            "Play your card to the table, or to Capture to take cards with it."
+          ),
           engineEvents: [],
         };
       }
@@ -581,22 +823,32 @@ export const kasinoRules: GameRuleModule = {
         if (capturedIds.length === 0) {
           return {
             valid: false,
-            reason: "No capture available with that card.",
+            reason: phrase(
+              "This card takes nothing on the table. Play it to the table."
+            ),
             engineEvents: [],
           };
         }
-        const wonPileId = `${playerId}-won`;
+        // Laid face up on the capture place, so everyone sees the card that
+        // captures, and the cards it takes join it there before all go to
+        // the player's won pile.
         engineEvents.push({
           type: "move-cards",
           fromPileId: fromPileId,
-          toPileId: wonPileId,
+          toPileId: CAPTURE_PILE,
           cardIds: [cardId],
         });
         engineEvents.push({
           type: "move-cards",
           fromPileId: "table",
-          toPileId: wonPileId,
+          toPileId: CAPTURE_PILE,
           cardIds: capturedIds as [number, ...number[]],
+        });
+        engineEvents.push({
+          type: "move-cards",
+          fromPileId: CAPTURE_PILE,
+          toPileId: `${playerId}-won`,
+          cardIds: [cardId, ...capturedIds],
         });
 
         rulesState.lastCapturer = playerId;
@@ -628,7 +880,7 @@ export const kasinoRules: GameRuleModule = {
           rulesState.sweeps[playerId] = (rulesState.sweeps[playerId] || 0) + 1;
           engineEvents.push({
             type: "announce",
-            text: `Sweep by ${playerId}!`,
+            text: phrase("Mökki for {player}!", { player: seatRef(playerId) }),
             anchor: { type: "pile", pileId: "table" },
           });
         }
@@ -709,45 +961,45 @@ export const kasinoRules: GameRuleModule = {
         engineEvents.push({ type: "set-winner", winner });
         engineEvents.push({ type: "set-current-player", player: null });
       } else if (rulesState.phase === "ended") {
-        const scoreLine = rulesState.players
-          .map((p) => {
-            const { handStats } = calculateFullStats(projected, rulesState);
-            const handPts = handStats[p].points;
-            rulesState.scores[p] += handPts;
-            return `${p}: ${handPts} pts (Total: ${rulesState.scores[p]})`;
-          })
-          .join(", ");
-        rulesState.result = `Hand ${rulesState.dealNumber} Result: ${scoreLine}.`;
-
-        const finalWinner = checkVictory(rulesState.scores);
-        if (finalWinner) {
-          engineEvents.push({ type: "set-winner", winner: finalWinner });
-        } else {
-          rulesState.hasDealt = false;
-          rulesState.dealNumber += 1;
-          rulesState.phase = "dealing";
+        const { handStats } = calculateFullStats(projected, rulesState);
+        for (const p of rulesState.players) {
+          const stats = handStats[p];
+          engineEvents.push({
+            type: "announce",
+            text: phrase(
+              "{player}: {points} · Cards {cards} · Spades {spades}",
+              {
+                player: seatRef(p),
+                points: pointsText(stats.points),
+                cards: stats.cards,
+                spades: stats.spades,
+              }
+            ),
+            announceKind: "score",
+            anchor: { type: "pile", pileId: `${p}-won` },
+          });
         }
+        finishHand(rulesState, projected, engineEvents);
+        engineEvents.push({ type: "set-current-player", player: null });
       }
 
       engineEvents.push({ type: "set-rules-state", rulesState });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: [buildScoreboard(projected, rulesState)],
-      });
 
       return { valid: true, engineEvents };
     }
 
-    return { valid: false, reason: "Unknown intent", engineEvents: [] };
+    return {
+      valid: false,
+      reason: phrase("That isn't possible right now."),
+      engineEvents: [],
+    };
   },
 };
 
 export const kasinoPlugin: GamePlugin = {
   id: "kasino",
-  gameName: META.gameName,
   ruleModule: kasinoRules,
-  description: META.description,
   validationHints: {
-    sharedPileIds: ["table", "deck"],
+    sharedPileIds: ["table", "deck", CAPTURE_PILE],
   },
 };

@@ -1,0 +1,24 @@
+{
+  "id": "burraco-illegal-before-draw",
+  "tags": ["illegal"],
+  "rulesId": "burraco",
+  "seed": "BURRACO-TEST-1",
+  "players": [
+    { "id": "P1", "name": "Player 1" },
+    { "id": "P2", "name": "Player 2" }
+  ],
+  "intents": [
+    { "type": "action", "playerId": "P1", "action": "start-game" },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "P2-meld-1",
+      "cardId": 1,
+      "expectedError": "Draw first"
+    }
+  ],
+  "expect": {
+    "currentPlayer": "P2"
+  }
+}

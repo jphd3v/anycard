@@ -86,6 +86,6 @@
     }
   },
   "expectLog": {
-    "contains": ["Last card (1 pt)"]
+    "contains": ["Last card (1 point)"]
   }
 }

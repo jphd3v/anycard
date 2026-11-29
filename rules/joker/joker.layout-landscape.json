@@ -27,12 +27,6 @@
       "piles": ["trick", "deck"]
     },
     {
-      "id": "actions-overlay",
-      "cell": { "row": 2, "col": 2 },
-      "piles": [],
-      "widget": "actions"
-    },
-    {
       "id": "east",
       "label": "East",
       "cell": { "row": 1, "col": 2 },
@@ -135,6 +129,7 @@
       }
     },
     "trick": {
+      "label": "Trick",
       "layout": "horizontal"
     },
     "deck": {

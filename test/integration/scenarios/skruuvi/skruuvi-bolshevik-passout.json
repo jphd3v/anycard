@@ -29,12 +29,7 @@
       "playerId": "W",
       "action": "pass",
       "expectEvents": {
-        "includeTypes": [
-          "announce",
-          "set-rules-state",
-          "set-current-player",
-          "set-actions"
-        ]
+        "includeTypes": ["set-rules-state", "set-current-player", "set-actions"]
       }
     }
   ],
@@ -54,7 +49,7 @@
       "cells": [
         {
           "id": "start-bolshevik-deal",
-          "label": "Start Bolshevik Deal",
+          "label": "Start Bolshevik deal",
           "enabled": true,
           "row": 0,
           "col": 0

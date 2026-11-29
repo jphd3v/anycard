@@ -2,7 +2,7 @@
   "rulesId": "pinnacola",
   "autoRotate": false,
   "mobileCompactOpponentHands": true,
-  "rows": 7,
+  "rows": 6,
   "cols": 10,
   "zones": [
     {
@@ -14,13 +14,13 @@
     {
       "id": "west",
       "label": "W",
-      "cell": { "row": 0, "col": 0, "rowspan": 7 },
+      "cell": { "row": 0, "col": 0, "rowspan": 6 },
       "piles": ["W-hand"]
     },
     {
       "id": "team-a-melds",
       "label": "S/N Melds",
-      "cell": { "row": 1, "col": 1, "rowspan": 2, "colspan": 8 },
+      "cell": { "row": 2, "col": 5, "rowspan": 3, "colspan": 4 },
       "piles": [
         "A-meld-0",
         "A-meld-1",
@@ -39,19 +39,19 @@
     {
       "id": "east",
       "label": "E",
-      "cell": { "row": 0, "col": 9, "rowspan": 7 },
+      "cell": { "row": 0, "col": 9, "rowspan": 6 },
       "piles": ["E-hand"]
     },
     {
       "id": "center",
       "label": "Stock/Discard",
-      "cell": { "row": 3, "col": 1, "colspan": 8 },
+      "cell": { "row": 1, "col": 1, "colspan": 8 },
       "piles": ["deck", "discard"]
     },
     {
       "id": "team-b-melds",
       "label": "W/E Melds",
-      "cell": { "row": 4, "col": 1, "rowspan": 2, "colspan": 8 },
+      "cell": { "row": 2, "col": 1, "rowspan": 3, "colspan": 4 },
       "piles": [
         "B-meld-0",
         "B-meld-1",
@@ -70,7 +70,7 @@
     {
       "id": "south",
       "label": "S",
-      "cell": { "row": 6, "col": 1, "colspan": 8 },
+      "cell": { "row": 5, "col": 1, "colspan": 8 },
       "piles": ["S-hand"]
     }
   ],

@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { GameEventPayloadSchema } from "./schemas.js";
+import { GameEventPayloadSchema, TextSchema } from "./schemas.js";
 
 export const ValidationResultSchema = z.object({
   valid: z.boolean(),
-  reason: z.string().nullable().optional(),
+  reason: TextSchema.nullable().optional(),
   engineEvents: z.array(GameEventPayloadSchema).default([]),
 });
 

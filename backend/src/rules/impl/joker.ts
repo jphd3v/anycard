@@ -20,8 +20,39 @@ import {
   shuffleAllCards,
 } from "../util/dealing.js";
 import { projectPilesAfterEvents } from "../util/piles.js";
+import {
+  READY_ACTION,
+  emptyReady,
+  readyGrid,
+  pressReady,
+} from "../util/ready.js";
+import { counted, seatNotes } from "../util/seat-status.js";
+import { standingFromLead } from "../util/standing.js";
+import { clearTrickCaption, trickCaption } from "../util/tricks.js";
+import { suitName } from "../util/suit-names.js";
+import {
+  english,
+  phrase,
+  seatRef,
+  seatText,
+  type PhraseParam,
+  type Text,
+} from "../../../../shared/phrase.js";
+
+/** "1 trick", "3 tricks"; null for zero. */
+const tricks = (count: number) =>
+  counted(count, phrase("{n} trick"), phrase("{n} tricks"));
 
 const SUITS = ["clubs", "diamonds", "hearts", "spades"] as const;
+
+const suitSymbol = (suit: string) =>
+  suit === "hearts"
+    ? "♥"
+    : suit === "diamonds"
+      ? "♦"
+      : suit === "clubs"
+        ? "♣"
+        : "♠";
 
 /**
  * Joker - A trick-taking game for 4 players
@@ -40,6 +71,7 @@ interface JokerRulesState {
     | "initial"
     | "dealing"
     | "bidding"
+    | "bids-review"
     | "playing"
     | "joker-selection"
     | "hand-ended"
@@ -55,6 +87,7 @@ interface JokerRulesState {
 
   // Bidding
   bids: Array<{ player: string; bid: number }>; // bids for current hand
+  ready?: Record<string, boolean>; // bids-review: who has pressed Ready
 
   // Joker selection
   pendingJokerCardId: number | null; // Card ID of Joker being played
@@ -79,8 +112,8 @@ interface JokerRulesState {
   gameScores: Record<string, number>; // player -> total game score
   setSuccesses: Record<string, number[]>; // player -> array of hand scores they succeeded on in current set
 
-  // AI context
-  recap: string[];
+  // Turn-by-turn summaries; the game log shows them
+  recap: Text[];
 }
 
 // Set structure: [set1, set2, set3, set4]
@@ -94,19 +127,28 @@ const SET_STRUCTURES = [
   [9, 9, 9, 9], // Set 4
 ];
 
-type ScoreboardPlayer = { id: string; name: string };
+type ScoreboardPlayer = { id: string };
+
+/** "North 2, East 0, ...": each bid with its seat named on the device. */
+function bidList(bids: JokerRulesState["bids"]): PhraseParam {
+  const items: PhraseParam[] = bids.map((b) =>
+    phrase("{player} {bid}", { player: seatRef(b.player), bid: b.bid })
+  );
+  if (items.length === 0) return "";
+  return items.reduce((list, item) => phrase("{a}, {b}", { a: list, b: item }));
+}
 
 function buildScoreboard(
   players: ScoreboardPlayer[],
   rs: JokerRulesState,
-  title?: string
+  title?: Text
 ): Scoreboard {
   const scoreboardCells: ScoreboardCell[] = [
-    { row: 0, col: 0, text: "Player", role: "header", align: "left" },
-    { row: 0, col: 1, text: "Bid", role: "header", align: "right" },
-    { row: 0, col: 2, text: "Won", role: "header", align: "right" },
-    { row: 0, col: 3, text: "Score", role: "header", align: "right" },
-    { row: 0, col: 4, text: "Total", role: "header", align: "right" },
+    { row: 0, col: 0, text: phrase("Player"), role: "header", align: "left" },
+    { row: 0, col: 1, text: phrase("Bid"), role: "header", align: "right" },
+    { row: 0, col: 2, text: phrase("Won"), role: "header", align: "right" },
+    { row: 0, col: 3, text: phrase("Score"), role: "header", align: "right" },
+    { row: 0, col: 4, text: phrase("Total"), role: "header", align: "right" },
   ];
 
   players.forEach((p, idx) => {
@@ -117,7 +159,7 @@ function buildScoreboard(
     const total = rs.gameScores[p.id] ?? 0;
 
     scoreboardCells.push(
-      { row, col: 0, text: p.name, role: "body", align: "left" },
+      { row, col: 0, text: seatText(p.id), role: "body", align: "left" },
       { row, col: 1, text: `${bid}`, align: "right" },
       { row, col: 2, text: `${won}`, align: "right" },
       { row, col: 3, text: `${score}`, align: "right" },
@@ -127,7 +169,7 @@ function buildScoreboard(
 
   return {
     id: "scores",
-    title: title ?? "Scores",
+    title: title ?? phrase("Scores"),
     rows: players.length + 1,
     cols: 5,
     cells: scoreboardCells,
@@ -155,7 +197,7 @@ function buildBidActions(
       isDealer && totalSoFar + bidValue === rs.cardsThisHand;
     cells.push({
       id: `bid-${bidValue}`,
-      label: bidValue === 0 ? "Pass (0)" : `${bidValue}`,
+      label: bidValue === 0 ? phrase("Pass (0)") : `${bidValue}`,
       enabled: !violatesDealerRestriction,
       row: 0,
       col: bidValue,
@@ -304,16 +346,8 @@ function buildDealEvents(
     if (trumpCard) {
       if (trumpCard.rank === "Joker") {
         trumpSuit = null; // No trump
-        events.push({
-          type: "announce",
-          text: "Trump card is Joker - No Trump this hand!",
-        });
       } else {
         trumpSuit = trumpCard.suit;
-        events.push({
-          type: "announce",
-          text: `Trump suit: ${trumpSuit} (${trumpCard.rank})`,
-        });
       }
     }
   }
@@ -333,7 +367,12 @@ function buildDealEvents(
     bids: [],
     recap: [
       ...rs.recap,
-      `Dealt ${cardsPerPlayer} cards. Trump: ${trumpSuit || "None"}`,
+      trumpSuit
+        ? phrase("Dealt {n} cards. Trump: {suit}", {
+            n: cardsPerPlayer,
+            suit: suitName(trumpSuit),
+          })
+        : phrase("Dealt {n} cards. No trump.", { n: cardsPerPlayer }),
     ],
   };
 
@@ -369,7 +408,7 @@ function isValidPlay(
   trumpSuit: string | null,
   leadCardIsHighJoker: boolean,
   highJokerSuit: string | null
-): { valid: boolean; reason?: string } {
+): { valid: boolean; reason?: Text } {
   const isJoker = card.rank === "Joker";
 
   // Jokers can always be played
@@ -396,7 +435,10 @@ function isValidPlay(
       if (card.id !== highest.id) {
         return {
           valid: false,
-          reason: `Must play highest ${highJokerSuit}: ${highest.rank}`,
+          reason: phrase("Play your highest {suit}: {rank}", {
+            suit: suitName(highJokerSuit),
+            rank: highest.rank,
+          }),
         };
       }
     }
@@ -410,7 +452,12 @@ function isValidPlay(
   );
   if (hasLeadSuit) {
     if (card.suit !== leadSuit) {
-      return { valid: false, reason: `Must follow suit: ${leadSuit}` };
+      return {
+        valid: false,
+        reason: phrase("You must follow suit: {suit}.", {
+          suit: suitName(leadSuit),
+        }),
+      };
     }
     return { valid: true };
   }
@@ -421,7 +468,12 @@ function isValidPlay(
       (c) => c.suit === trumpSuit && c.rank !== "Joker"
     );
     if (hasTrump && card.suit !== trumpSuit) {
-      return { valid: false, reason: `Must play trump: ${trumpSuit}` };
+      return {
+        valid: false,
+        reason: phrase("You must play a trump: {suit}.", {
+          suit: suitName(trumpSuit),
+        }),
+      };
     }
   }
 
@@ -441,8 +493,9 @@ const validate: GameRuleModule["validate"] = (
     if (intent.type !== "action" || intent.action !== "start-game") {
       return {
         valid: false,
-        reason:
-          "The game has not been started yet. Use the 'Start Game' action.",
+        reason: phrase(
+          "The game has not been started yet. Use the 'Start Game' action."
+        ),
         engineEvents: [],
       };
     }
@@ -473,7 +526,7 @@ const validate: GameRuleModule["validate"] = (
       setScores,
       gameScores,
       setSuccesses,
-      recap: ["Game started! Set 1, Hand 1: 1 card each"],
+      recap: [phrase("Game started! Set 1, Hand 1: 1 card each")],
     };
 
     events.push(...buildDealEvents(state, nextRulesState));
@@ -498,14 +551,18 @@ const validate: GameRuleModule["validate"] = (
       const bidValue = parseInt(intent.action.substring(4));
       const player = state.players.find((p) => p.id === intent.playerId);
       if (!player) {
-        return { valid: false, reason: "Player not found", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("Unknown player."),
+          engineEvents: [],
+        };
       }
 
       // Check if it's player's turn
       if (intent.playerId !== state.currentPlayer) {
         return {
           valid: false,
-          reason: "Not your turn to bid",
+          reason: phrase("It is not your turn to bid."),
           engineEvents: [],
         };
       }
@@ -517,7 +574,10 @@ const validate: GameRuleModule["validate"] = (
         if (totalSoFar + bidValue === rs.cardsThisHand) {
           return {
             valid: false,
-            reason: `Dealer cannot bid ${bidValue} (total would equal ${rs.cardsThisHand})`,
+            reason: phrase(
+              "The dealer cannot bid {bid}: the bids would add up to {cards}.",
+              { bid: bidValue, cards: rs.cardsThisHand }
+            ),
             engineEvents: [],
           };
         }
@@ -527,17 +587,29 @@ const validate: GameRuleModule["validate"] = (
 
       events.push({
         type: "announce",
-        text: `${player.name} bids ${bidValue === 0 ? "Pass (0)" : bidValue}`,
+        text:
+          bidValue === 0
+            ? phrase("{player} passes (0).", {
+                player: seatRef(intent.playerId),
+              })
+            : phrase("{player} bids {bid}.", {
+                player: seatRef(intent.playerId),
+                bid: bidValue,
+              }),
       });
 
       // Check if bidding is complete
       if (newBids.length === 4) {
-        const bidSummary = `Bids: ${newBids
-          .map(
-            (b) =>
-              `${state.players.find((p) => p.id === b.player)?.name}=${b.bid}`
-          )
-          .join(", ")}`;
+        // The recap keeps seat names as plain text so that saved games
+        // replay to the same rulesState.
+        const bidSummary = phrase("Bids: {bids}", {
+          bids: newBids
+            .map(
+              (b) =>
+                `${state.players.find((p) => p.id === b.player)?.name}=${b.bid}`
+            )
+            .join(", "),
+        });
 
         // Bidding complete, start playing
         const tricksWon: Record<string, number> = {};
@@ -547,15 +619,16 @@ const validate: GameRuleModule["validate"] = (
 
         events.push({
           type: "announce",
-          text: bidSummary,
+          text: phrase("Bids: {bids}", { bids: bidList(newBids) }),
         });
 
         events.push({
           type: "set-rules-state",
           rulesState: {
             ...rs,
-            phase: "playing",
+            phase: "bids-review",
             bids: newBids,
+            ready: emptyReady(state.players.map((p) => p.id)),
             currentTrick: [],
             leadSuit: null,
             tricksWon,
@@ -563,17 +636,12 @@ const validate: GameRuleModule["validate"] = (
           },
         });
 
-        // First player (left of dealer) leads
-        const firstPlayer = state.players[(rs.dealerSeat + 1) % 4];
         events.push({
           type: "set-current-player",
-          player: firstPlayer.id,
+          player: state.players[(rs.dealerSeat + 1) % 4].id,
         });
 
-        events.push({
-          type: "set-actions",
-          actions: { rows: 0, cols: 0, cells: [] },
-        });
+        events.push({ type: "set-actions", actions: readyGrid() });
 
         return { valid: true, engineEvents: events };
       } else {
@@ -611,18 +679,69 @@ const validate: GameRuleModule["validate"] = (
     }
   }
 
+  // ===== BIDS REVIEW =====
+  if (rs.phase === "bids-review") {
+    if (intent.type !== "action" || intent.action !== READY_ACTION) {
+      return {
+        valid: false,
+        reason: phrase("Look over the bids, then click Ready."),
+        engineEvents: [],
+      };
+    }
+    const order = state.players.map((p) => p.id);
+    const press = pressReady({
+      order,
+      ready: rs.ready,
+      seat: intent.playerId,
+      turn: state.currentPlayer,
+      strictTurn: false,
+      notYourTurn: phrase("It is not your turn to confirm."),
+      alreadyReady: phrase("You are already ready."),
+    });
+    if (!press.ok) {
+      return { valid: false, reason: press.reason, engineEvents: [] };
+    }
+    const nextReady = press.ready;
+    const everyoneReady = press.waitingFor === null;
+    const nextPlayer = everyoneReady
+      ? order[(rs.dealerSeat + 1) % 4]
+      : press.waitingFor;
+    events.push({
+      type: "set-rules-state",
+      rulesState: {
+        ...rs,
+        phase: everyoneReady ? "playing" : "bids-review",
+        ready: nextReady,
+      },
+    });
+    events.push({ type: "set-current-player", player: nextPlayer });
+    events.push({
+      type: "set-actions",
+      actions: everyoneReady ? { rows: 0, cols: 0, cells: [] } : readyGrid(),
+    });
+    return { valid: true, engineEvents: events };
+  }
+
   // ===== PLAYING =====
   if (rs.phase === "playing") {
     if (intent.type === "move") {
       if (intent.playerId !== state.currentPlayer) {
-        return { valid: false, reason: "Not your turn", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("It is not your turn."),
+          engineEvents: [],
+        };
       }
 
       const card = Object.values(state.allCards).find(
         (c) => c.id === intent.cardId
       );
       if (!card) {
-        return { valid: false, reason: "Card not found", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That isn't possible right now."),
+          engineEvents: [],
+        };
       }
 
       // Get player's hand
@@ -632,7 +751,11 @@ const validate: GameRuleModule["validate"] = (
         !handPile.cards ||
         !handPile.cards.some((c) => c.id === card.id)
       ) {
-        return { valid: false, reason: "Card not in hand", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That card is not in your hand."),
+          engineEvents: [],
+        };
       }
 
       const hand = handPile.cards as Card[];
@@ -652,7 +775,7 @@ const validate: GameRuleModule["validate"] = (
           for (const suit of SUITS) {
             actionCells.push({
               id: `joker-high-${suit}`,
-              label: `High ${suit === "hearts" ? "♥" : suit === "diamonds" ? "♦" : suit === "clubs" ? "♣" : "♠"}`,
+              label: phrase("High {suit}", { suit: suitSymbol(suit) }),
               enabled: true,
               row: 0,
               col: col++,
@@ -661,7 +784,7 @@ const validate: GameRuleModule["validate"] = (
           for (const suit of SUITS) {
             actionCells.push({
               id: `joker-low-${suit}`,
-              label: `Low ${suit === "hearts" ? "♥" : suit === "diamonds" ? "♦" : suit === "clubs" ? "♣" : "♠"}`,
+              label: phrase("Low {suit}", { suit: suitSymbol(suit) }),
               enabled: true,
               row: 0,
               col: col++,
@@ -671,7 +794,7 @@ const validate: GameRuleModule["validate"] = (
           // When following, high Joker doesn't need a suit
           actionCells.push({
             id: "joker-high",
-            label: "Play as High",
+            label: phrase("Play as High"),
             enabled: true,
             row: 0,
             col: col++,
@@ -680,7 +803,7 @@ const validate: GameRuleModule["validate"] = (
           // Low joker option always available
           actionCells.push({
             id: "joker-low",
-            label: "Play as Low",
+            label: phrase("Play as Low"),
             enabled: true,
             row: 0,
             col: col++,
@@ -703,11 +826,6 @@ const validate: GameRuleModule["validate"] = (
             cols: col,
             cells: actionCells,
           },
-        });
-
-        events.push({
-          type: "announce",
-          text: `Select how to play Joker`,
         });
 
         return { valid: true, engineEvents: events };
@@ -764,6 +882,14 @@ const validate: GameRuleModule["validate"] = (
           jokerSuit,
         },
       ];
+      events.push(
+        trickCaption(
+          state,
+          "trick",
+          newTrick.map((entry) => entry.player),
+          4
+        )
+      );
 
       // Set lead suit if this is the first card
       let newLeadSuit = rs.leadSuit;
@@ -777,14 +903,27 @@ const validate: GameRuleModule["validate"] = (
         }
       }
 
-      const player = state.players.find((p) => p.id === intent.playerId);
       const jokerDesc = isJoker
-        ? ` as ${jokerMode}${jokerMode === "high" && jokerSuit ? ` ${jokerSuit}` : ""}`
-        : "";
+        ? jokerMode === "high" && jokerSuit
+          ? phrase("{player} plays the Joker as high {suit}.", {
+              player: seatRef(intent.playerId),
+              suit: suitName(jokerSuit),
+            })
+          : jokerMode === "high"
+            ? phrase("{player} plays the Joker as high.", {
+                player: seatRef(intent.playerId),
+              })
+            : phrase("{player} plays the Joker as low.", {
+                player: seatRef(intent.playerId),
+              })
+        : phrase("{player} plays {card}.", {
+            player: seatRef(intent.playerId),
+            card: card.rank + " " + card.suit,
+          });
 
       events.push({
         type: "announce",
-        text: `${player?.name} plays ${card.rank + " " + card.suit}${jokerDesc}`,
+        text: jokerDesc,
       });
 
       // Check if trick is complete
@@ -799,7 +938,9 @@ const validate: GameRuleModule["validate"] = (
 
         events.push({
           type: "announce",
-          text: `${winnerName} wins the trick`,
+          text: phrase("{player} wins the trick.", {
+            player: seatRef(winner),
+          }),
         });
 
         // Move cards to winner's tricks pile
@@ -813,6 +954,7 @@ const validate: GameRuleModule["validate"] = (
           fromPileId: "trick",
           toPileId: `tricks-${winner}`,
         });
+        events.push(clearTrickCaption(state, "trick"));
 
         const newTricksWon = { ...rs.tricksWon };
         newTricksWon[winner] = (newTricksWon[winner] || 0) + 1;
@@ -888,7 +1030,10 @@ const validate: GameRuleModule["validate"] = (
             pendingJokerCardId: null,
             recap: [
               ...rs.recap,
-              `Hand ${rs.currentHandInSet} ended: ${scoreRecap}`,
+              phrase("Hand {n} ended: {scores}", {
+                n: rs.currentHandInSet,
+                scores: scoreRecap,
+              }),
             ],
           };
 
@@ -911,7 +1056,7 @@ const validate: GameRuleModule["validate"] = (
               buildScoreboard(
                 state.players,
                 handEndedState,
-                `Hand ${rs.currentHandInSet} Complete`
+                phrase("Hand {n} complete", { n: rs.currentHandInSet })
               ),
             ],
           });
@@ -924,7 +1069,7 @@ const validate: GameRuleModule["validate"] = (
               cells: [
                 {
                   id: "next-hand",
-                  label: "Next Hand",
+                  label: phrase("Next hand"),
                   enabled: true,
                   row: 0,
                   col: 0,
@@ -943,7 +1088,13 @@ const validate: GameRuleModule["validate"] = (
               currentTrick: [],
               leadSuit: null,
               tricksWon: newTricksWon,
-              recap: [...rs.recap, `Trick ${totalTricks}: ${winnerName} wins`],
+              recap: [
+                ...rs.recap,
+                phrase("Trick {n}: {player} wins", {
+                  n: totalTricks,
+                  player: winnerName ?? "",
+                }),
+              ],
             },
           });
 
@@ -983,14 +1134,22 @@ const validate: GameRuleModule["validate"] = (
   if (rs.phase === "joker-selection") {
     if (intent.type === "action" && intent.action.startsWith("joker-")) {
       if (!rs.pendingJokerCardId) {
-        return { valid: false, reason: "No pending Joker", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That isn't possible right now."),
+          engineEvents: [],
+        };
       }
 
       const card = Object.values(state.allCards).find(
         (c) => c.id === rs.pendingJokerCardId
       );
       if (!card || card.rank !== "Joker") {
-        return { valid: false, reason: "Invalid Joker card", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That isn't possible right now."),
+          engineEvents: [],
+        };
       }
 
       // Parse the joker action
@@ -1000,17 +1159,25 @@ const validate: GameRuleModule["validate"] = (
       const isLeading = rs.currentTrick.length === 0;
 
       if (jokerMode !== "high" && jokerMode !== "low") {
-        return { valid: false, reason: "Invalid Joker mode", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That isn't possible right now."),
+          engineEvents: [],
+        };
       }
 
       if (jokerSuit && !SUITS.includes(jokerSuit as (typeof SUITS)[number])) {
-        return { valid: false, reason: "Invalid Joker suit", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That isn't possible right now."),
+          engineEvents: [],
+        };
       }
 
       if (isLeading && !jokerSuit) {
         return {
           valid: false,
-          reason: "Must choose a suit when leading a Joker",
+          reason: phrase("Choose a suit when leading a Joker."),
           engineEvents: [],
         };
       }
@@ -1022,7 +1189,11 @@ const validate: GameRuleModule["validate"] = (
         !handPile.cards ||
         !handPile.cards.some((c) => c.id === card.id)
       ) {
-        return { valid: false, reason: "Card not in hand", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That card is not in your hand."),
+          engineEvents: [],
+        };
       }
 
       const hand = handPile.cards as Card[];
@@ -1074,6 +1245,14 @@ const validate: GameRuleModule["validate"] = (
           jokerSuit,
         },
       ];
+      events.push(
+        trickCaption(
+          state,
+          "trick",
+          newTrick.map((entry) => entry.player),
+          4
+        )
+      );
 
       // Set lead suit if this is the first card
       let newLeadSuit = rs.leadSuit;
@@ -1081,12 +1260,23 @@ const validate: GameRuleModule["validate"] = (
         newLeadSuit = jokerSuit || null;
       }
 
-      const player = state.players.find((p) => p.id === intent.playerId);
-      const jokerDesc = ` as ${jokerMode}${jokerSuit ? ` ${jokerSuit}` : ""}`;
+      const jokerDesc =
+        jokerMode === "high" && jokerSuit
+          ? phrase("{player} plays the Joker as high {suit}.", {
+              player: seatRef(intent.playerId),
+              suit: suitName(jokerSuit),
+            })
+          : jokerMode === "high"
+            ? phrase("{player} plays the Joker as high.", {
+                player: seatRef(intent.playerId),
+              })
+            : phrase("{player} plays the Joker as low.", {
+                player: seatRef(intent.playerId),
+              });
 
       events.push({
         type: "announce",
-        text: `${player?.name} plays Joker${jokerDesc}`,
+        text: jokerDesc,
       });
 
       // Check if trick is complete
@@ -1101,7 +1291,9 @@ const validate: GameRuleModule["validate"] = (
 
         events.push({
           type: "announce",
-          text: `${winnerName} wins the trick`,
+          text: phrase("{player} wins the trick.", {
+            player: seatRef(winner),
+          }),
         });
 
         // Move cards to winner's tricks pile
@@ -1115,6 +1307,7 @@ const validate: GameRuleModule["validate"] = (
           fromPileId: "trick",
           toPileId: `tricks-${winner}`,
         });
+        events.push(clearTrickCaption(state, "trick"));
 
         const newTricksWon = { ...rs.tricksWon };
         newTricksWon[winner] = (newTricksWon[winner] || 0) + 1;
@@ -1190,7 +1383,10 @@ const validate: GameRuleModule["validate"] = (
             pendingJokerCardId: null,
             recap: [
               ...rs.recap,
-              `Hand ${rs.currentHandInSet} ended: ${scoreRecap}`,
+              phrase("Hand {n} ended: {scores}", {
+                n: rs.currentHandInSet,
+                scores: scoreRecap,
+              }),
             ],
           };
 
@@ -1213,7 +1409,7 @@ const validate: GameRuleModule["validate"] = (
               buildScoreboard(
                 state.players,
                 handEndedState,
-                `Hand ${rs.currentHandInSet} Complete`
+                phrase("Hand {n} complete", { n: rs.currentHandInSet })
               ),
             ],
           });
@@ -1226,7 +1422,7 @@ const validate: GameRuleModule["validate"] = (
               cells: [
                 {
                   id: "next-hand",
-                  label: "Next Hand",
+                  label: phrase("Next hand"),
                   enabled: true,
                   row: 0,
                   col: 0,
@@ -1247,7 +1443,13 @@ const validate: GameRuleModule["validate"] = (
               leadSuit: null,
               tricksWon: newTricksWon,
               pendingJokerCardId: null,
-              recap: [...rs.recap, `Trick ${totalTricks}: ${winnerName} wins`],
+              recap: [
+                ...rs.recap,
+                phrase("Trick {n}: {player} wins", {
+                  n: totalTricks,
+                  player: winnerName ?? "",
+                }),
+              ],
             },
           });
 
@@ -1322,7 +1524,11 @@ const validate: GameRuleModule["validate"] = (
           handScores: {},
           recap: [
             ...rs.recap,
-            `Set ${rs.currentSet}, Hand ${nextHandInSet}: ${cardsThisHand} cards each`,
+            phrase("Set {set}, Hand {hand}: {cards} cards each", {
+              set: rs.currentSet,
+              hand: nextHandInSet,
+              cards: cardsThisHand,
+            }),
           ],
         };
 
@@ -1355,7 +1561,7 @@ const validate: GameRuleModule["validate"] = (
             cells: [
               {
                 id: "next-set",
-                label: "Next Set",
+                label: phrase("Next set"),
                 enabled: true,
                 row: 0,
                 col: 0,
@@ -1393,9 +1599,15 @@ const validate: GameRuleModule["validate"] = (
       const bonusRecap = state.players
         .map((p) => {
           const bonus = setBonuses[p.id];
-          return bonus > 0 ? `${p.name}: +${bonus} (set bonus)` : null;
+          return bonus > 0
+            ? phrase("{player}: +{bonus} (set bonus)", {
+                player: p.name,
+                bonus,
+              })
+            : null;
         })
         .filter(Boolean)
+        .map(english)
         .join(", ");
 
       if (rs.currentSet < 4) {
@@ -1413,7 +1625,13 @@ const validate: GameRuleModule["validate"] = (
         });
 
         const recapWithBonus = bonusRecap
-          ? [...rs.recap, `Set ${rs.currentSet} ended: ${bonusRecap}`]
+          ? [
+              ...rs.recap,
+              phrase("Set {n} ended: {bonuses}", {
+                n: rs.currentSet,
+                bonuses: bonusRecap,
+              }),
+            ]
           : rs.recap;
 
         const nextRulesState: JokerRulesState = {
@@ -1436,7 +1654,11 @@ const validate: GameRuleModule["validate"] = (
           setSuccesses: newSetSuccesses,
           recap: [
             ...recapWithBonus,
-            `Set ${nextSet}, Hand 1: ${cardsThisHand} cards each`,
+            phrase("Set {set}, Hand {hand}: {cards} cards each", {
+              set: nextSet,
+              hand: 1,
+              cards: cardsThisHand,
+            }),
           ],
         };
 
@@ -1446,8 +1668,15 @@ const validate: GameRuleModule["validate"] = (
       } else {
         // Game complete
         const recapWithBonus = bonusRecap
-          ? [...rs.recap, `Set 4 ended: ${bonusRecap}`, "Game complete!"]
-          : [...rs.recap, "Game complete!"];
+          ? [
+              ...rs.recap,
+              phrase("Set {n} ended: {bonuses}", {
+                n: 4,
+                bonuses: bonusRecap,
+              }),
+              phrase("Game complete!"),
+            ]
+          : [...rs.recap, phrase("Game complete!")];
 
         events.push({
           type: "set-rules-state",
@@ -1471,7 +1700,7 @@ const validate: GameRuleModule["validate"] = (
 
         // Show final scores
         const finalScores = state.players
-          .map((p) => ({ id: p.id, name: p.name, score: newGameScores[p.id] }))
+          .map((p) => ({ id: p.id, score: newGameScores[p.id] }))
           .sort((a, b) => b.score - a.score);
 
         const topScore = finalScores[0]?.score ?? 0;
@@ -1481,14 +1710,26 @@ const validate: GameRuleModule["validate"] = (
         events.push({ type: "set-winner", winner: winnerId });
 
         const finalScoreboardCells: ScoreboardCell[] = [
-          { row: 0, col: 0, text: "Player", role: "header", align: "left" },
-          { row: 0, col: 1, text: "Score", role: "header", align: "right" },
+          {
+            row: 0,
+            col: 0,
+            text: phrase("Player"),
+            role: "header",
+            align: "left",
+          },
+          {
+            row: 0,
+            col: 1,
+            text: phrase("Score"),
+            role: "header",
+            align: "right",
+          },
         ];
 
         finalScores.forEach((p, idx) => {
           const row = idx + 1;
           finalScoreboardCells.push(
-            { row, col: 0, text: p.name, role: "body", align: "left" },
+            { row, col: 0, text: seatText(p.id), role: "body", align: "left" },
             { row, col: 1, text: `${p.score}`, align: "right" }
           );
         });
@@ -1498,7 +1739,7 @@ const validate: GameRuleModule["validate"] = (
           scoreboards: [
             {
               id: "final-scores",
-              title: "Final Scores",
+              title: phrase("Final Scores"),
               rows: finalScores.length + 1,
               cols: 2,
               cells: finalScoreboardCells,
@@ -1506,15 +1747,13 @@ const validate: GameRuleModule["validate"] = (
           ],
         });
 
-        if (winnerId) {
+        // A single winner is named by the end-of-game sheet; a tie has no sheet.
+        if (!winnerId) {
           events.push({
             type: "announce",
-            text: `${finalScores[0].name} wins with ${finalScores[0].score} points!`,
-          });
-        } else {
-          events.push({
-            type: "announce",
-            text: `The game ends in a tie at ${topScore} points.`,
+            text: phrase("The game ends in a tie at {points} points.", {
+              points: topScore,
+            }),
           });
         }
 
@@ -1525,7 +1764,7 @@ const validate: GameRuleModule["validate"] = (
 
   return {
     valid: false,
-    reason: "Invalid action for current phase",
+    reason: phrase("That isn't possible right now."),
     engineEvents: [],
   };
 };
@@ -1589,6 +1828,17 @@ const listLegalIntentsForPlayer: GameRuleModule["listLegalIntentsForPlayer"] = (
         intents.push(candidate);
       }
     }
+    return intents;
+  }
+
+  if (rs.phase === "bids-review") {
+    const candidate: ClientIntent = {
+      type: "action",
+      gameId,
+      playerId,
+      action: READY_ACTION,
+    };
+    if (validate(state, candidate).valid) intents.push(candidate);
     return intents;
   }
 
@@ -1685,12 +1935,91 @@ const listLegalIntentsForPlayer: GameRuleModule["listLegalIntentsForPlayer"] = (
   return intents;
 };
 
+const deriveSeatStatusForView: GameRuleModule["deriveSeatStatusForView"] = (
+  gameState
+) => {
+  const rs = (gameState.rulesState ?? {}) as Partial<JokerRulesState>;
+  return seatNotes(
+    gameState.players.map((player) => player.id),
+    (seatId) => {
+      const won = rs.tricksWon?.[seatId] ?? 0;
+      const bid = rs.bids?.find((b) => b.player === seatId)?.bid;
+      return bid === undefined
+        ? tricks(won)
+        : won === 1
+          ? phrase("{won} trick, bid {bid}", { won, bid })
+          : phrase("{won} tricks, bid {bid}", { won, bid });
+    }
+  );
+};
+
+/**
+ * A seat's points for the hand in play, counted as the hand's end scores
+ * them. A bid still within reach is credited in proportion to the tricks
+ * taken towards it, so each trick taken or conceded moves the value.
+ */
+function handWorthSoFar(rs: JokerRulesState, seat: string): number {
+  const bid = rs.bids.find((b) => b.player === seat)?.bid ?? 0;
+  const won = rs.tricksWon[seat] ?? 0;
+  const played = Object.values(rs.tricksWon).reduce((a, b) => a + b, 0);
+  const left = rs.cardsThisHand - played;
+  const failed = 10 * won;
+  if (won > bid || bid - won > left) return failed;
+  const exact =
+    bid === 0 ? 50 : bid === rs.cardsThisHand ? 100 * bid : 50 * bid + 50;
+  if (won === bid) return exact;
+  return failed + ((exact - failed) * won) / bid;
+}
+
+const evaluateForSeat: GameRuleModule["evaluateForSeat"] = (state, seat) => {
+  const rs = (state.rulesState ?? {}) as Partial<JokerRulesState>;
+  const inPlay =
+    (rs.phase === "playing" || rs.phase === "joker-selection") &&
+    Array.isArray(rs.bids) &&
+    rs.tricksWon !== undefined &&
+    typeof rs.cardsThisHand === "number";
+  const worth = (pid: string) =>
+    (rs.gameScores?.[pid] ?? 0) +
+    (inPlay ? handWorthSoFar(rs as JokerRulesState, pid) : 0);
+  const others = state.players
+    .map((player) => player.id)
+    .filter((pid) => pid !== seat);
+  const best = Math.max(...others.map(worth));
+  return standingFromLead(worth(seat) - best, 150);
+};
+
 export const gamePlugin: GamePlugin = {
   id: "joker",
-  gameName: "Joker",
   ruleModule: {
     validate,
     listLegalIntentsForPlayer,
+    deriveSeatStatusForView,
+    evaluateForSeat,
+    deriveTurnPromptForView(gameState) {
+      const rs = (gameState.rulesState ?? {}) as Partial<JokerRulesState>;
+      if (rs.phase === "bidding") {
+        return rs.trumpSuit
+          ? phrase("place your bid. Trump: {suit}", {
+              suit: suitName(rs.trumpSuit),
+            })
+          : phrase("place your bid. No trump");
+      }
+      if (rs.phase === "joker-selection")
+        return phrase("choose how to play the Joker");
+      if (rs.phase !== "bids-review") return null;
+      const bids = bidList(rs.bids ?? []);
+      return rs.trumpSuit
+        ? phrase(
+            "Bids: {bids}. Trump: {suit}. Look them over, then press Ready",
+            {
+              bids,
+              suit: suitName(rs.trumpSuit),
+            }
+          )
+        : phrase("Bids: {bids}. No trump. Look them over, then press Ready", {
+            bids,
+          });
+    },
   },
   validationHints: {
     sharedPileIds: ["deck", "trick"],

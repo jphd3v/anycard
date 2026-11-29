@@ -54,7 +54,13 @@
       "rubberFinished": false,
       "trickLeader": "E",
       "tricksEW": 6,
-      "tricksNS": 7
+      "tricksNS": 7,
+      "ready": {
+        "E": true,
+        "S": true,
+        "W": true,
+        "N": true
+      }
     }
   }
 }

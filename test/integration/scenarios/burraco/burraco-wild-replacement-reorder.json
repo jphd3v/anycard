@@ -1,0 +1,67 @@
+{
+  "id": "burraco-wild-replacement-reorder",
+  "tags": ["wild"],
+  "rulesId": "burraco",
+  "seed": "BURRACO-WILD-3",
+  "players": [
+    { "id": "P1", "name": "Player 1" },
+    { "id": "P2", "name": "Player 2" }
+  ],
+  "intents": [
+    { "type": "action", "playerId": "P1", "action": "start-game" },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 97
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 84
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 15
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "P1-meld-1",
+      "cardIds": [101, 95, 49]
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "P1-meld-1",
+      "cardId": 48
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-meld-1",
+      "toPileId": "P1-meld-1",
+      "cardId": 95,
+      "targetIndex": 3,
+      "expectEvents": {
+        "includeTypes": ["move-cards"]
+      }
+    }
+  ],
+  "expect": {
+    "currentPlayer": "P1",
+    "piles": {
+      "P1-meld-1": {
+        "cardIds": [101, 48, 49, 95]
+      }
+    }
+  }
+}

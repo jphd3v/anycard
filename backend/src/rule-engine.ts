@@ -1,3 +1,4 @@
+import { isOver } from "../../shared/outcome.js";
 import type {
   ClientIntent,
   GameState,
@@ -6,29 +7,19 @@ import type {
 import type { ValidationResult } from "../../shared/validation.js";
 import { buildValidationState } from "./validation-state.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
-import { projectState, getEvents } from "./state.js";
-
-const envRuleEngineModeRaw = process.env.RULE_ENGINE_MODE;
-if (envRuleEngineModeRaw && envRuleEngineModeRaw !== "code") {
-  console.warn(
-    `[rule-engine] RULE_ENGINE_MODE="${envRuleEngineModeRaw}" is no longer supported; running in "code" mode only.`
-  );
-}
-
-export const RULE_ENGINE_MODE = "code" as const;
 
 function buildValidationStateForPlayer(
   gameState: GameState,
   events: GameEvent[],
   playerId: string
 ) {
-  const dummyIntent: ClientIntent = {
+  const probeIntent: ClientIntent = {
     type: "action",
     gameId: gameState.gameId,
     playerId,
-    action: "dummy",
+    action: "probe",
   };
-  return buildValidationState(gameState, events, dummyIntent);
+  return buildValidationState(gameState, events, probeIntent);
 }
 
 export async function validateMove(
@@ -52,7 +43,6 @@ export async function validateMove(
     return plugin.ruleModule.validate(validationState, intent);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error(`Rule execution failed for ${state.rulesId}: ${msg}`);
     return {
       valid: false,
       reason: `Internal Rule Error (${state.rulesId}): ${msg}`,
@@ -61,59 +51,46 @@ export async function validateMove(
   }
 }
 
-export function listLegalIntentsForPlayer(
-  gameId: string,
+/** Legal intents for `playerId` in `state`; none once the game has a winner. */
+export function legalIntentsForPlayer(
+  gameState: GameState,
+  events: GameEvent[],
   playerId: string
 ): ClientIntent[] {
-  const gameState = projectState(gameId);
-  if (!gameState) return [];
-  if (gameState.winner) return [];
-
-  const events = getEvents(gameId);
+  if (isOver(gameState)) return [];
   const plugin = GAME_PLUGINS[gameState.rulesId];
-  if (!plugin || !plugin.ruleModule.listLegalIntentsForPlayer) return [];
+  if (!plugin) return [];
 
   const validationState = buildValidationStateForPlayer(
     gameState,
     events,
     playerId
   );
-
   return (
-    plugin.ruleModule.listLegalIntentsForPlayer!(validationState, playerId) ??
-    []
+    plugin.ruleModule.listLegalIntentsForPlayer(validationState, playerId) ?? []
   );
 }
 
-export function hasListLegalIntentsForPlayer(gameId: string): boolean {
-  const gameState = projectState(gameId);
-  if (!gameState) return false;
-
-  const plugin = GAME_PLUGINS[gameState.rulesId];
-  return typeof plugin?.ruleModule.listLegalIntentsForPlayer === "function";
-}
-
-export function listLegalIntentsForView(
-  gameId: string,
+/**
+ * What `playerId`'s view offers a human (drop targets, buttons). Games
+ * without a view-specific list offer exactly the legal intents.
+ */
+export function legalIntentsForView(
+  gameState: GameState,
+  events: GameEvent[],
   playerId: string
 ): ClientIntent[] {
-  const gameState = projectState(gameId);
-  if (!gameState) return [];
-  if (gameState.winner) return [];
-
-  const events = getEvents(gameId);
+  if (isOver(gameState)) return [];
   const plugin = GAME_PLUGINS[gameState.rulesId];
+  if (!plugin) return [];
   const listForView =
-    plugin?.ruleModule.listLegalIntentsForView ??
-    plugin?.ruleModule.listLegalIntentsForPlayer;
-
-  if (!listForView) return [];
+    plugin.ruleModule.listLegalIntentsForView ??
+    plugin.ruleModule.listLegalIntentsForPlayer;
 
   const validationState = buildValidationStateForPlayer(
     gameState,
     events,
     playerId
   );
-
   return listForView.call(plugin.ruleModule, validationState, playerId) ?? [];
 }

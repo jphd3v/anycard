@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_CARD_BACK, DEFAULT_CARD_SET } from "../cardSets";
-import { fetchWithTimeout } from "../socket";
+import { fetchWithTimeout } from "../connection/restClient";
 
 const DEFAULT_ASPECT_RATIO = 5 / 7;
 const MIN_ASPECT_RATIO = 0.45;
@@ -81,7 +81,7 @@ export function useCardSetAspectRatio(
       }
     };
 
-    run();
+    void run();
     return () => {
       mounted = false;
     };

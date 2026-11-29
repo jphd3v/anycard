@@ -1,0 +1,153 @@
+{
+  "id": "bridge-contract-gate",
+  "rulesId": "bridge",
+  "seed": "BRIDGE-TEST-1",
+  "description": "After the auction every seat must press Continue, in turn, before the opening lead",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "1NT"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 16,
+      "expectedError": "Bidding has ended. Press Ready to start the play."
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready",
+      "expectedError": "It's not your turn yet."
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    }
+  ],
+  "expect": {
+    "currentPlayer": "E",
+    "rulesState": {
+      "aboveEW": 0,
+      "aboveNS": 0,
+      "belowEW": 0,
+      "belowNS": 0,
+      "bidding": {
+        "highestBid": {
+          "bidder": "N",
+          "denomination": "no-trump",
+          "level": 1
+        },
+        "history": [
+          {
+            "call": "1NT",
+            "player": "N"
+          },
+          {
+            "call": "pass",
+            "player": "E"
+          },
+          {
+            "call": "pass",
+            "player": "S"
+          },
+          {
+            "call": "pass",
+            "player": "W"
+          }
+        ],
+        "passesInRow": 3
+      },
+      "contract": {
+        "declarer": "N",
+        "declarerSide": "NS",
+        "doubled": false,
+        "level": 1,
+        "redoubled": false,
+        "targetTricks": 7,
+        "trumpSuit": "no-trump"
+      },
+      "currentTrick": {
+        "cards": [],
+        "leadSuit": null
+      },
+      "currentTrickNumber": 1,
+      "dealNumber": 1,
+      "dealerSeat": "N",
+      "gamesEW": 0,
+      "gamesNS": 0,
+      "hasDealt": true,
+      "phase": "play",
+      "play": {
+        "dummyRevealed": false,
+        "dummySeat": "S",
+        "turnSeat": "E"
+      },
+      "recap": [
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 1,
+            "player": "N"
+          }
+        },
+        {
+          "key": "Bidding ended: {contract}, declarer {player}.",
+          "params": {
+            "contract": "1NT",
+            "player": "N"
+          }
+        }
+      ],
+      "result": null,
+      "rubberFinished": false,
+      "tricksEW": 0,
+      "tricksNS": 0,
+      "ready": {
+        "E": true,
+        "S": true,
+        "W": true,
+        "N": true
+      }
+    }
+  }
+}

@@ -1,5 +1,3 @@
-# Scopa Rules
-
 ## Overview
 
 Scopa is a classic Italian fishing game for 2 players, based on [rules on Pagat.com](https://www.pagat.com/fishing/scopa.html). Players capture table cards by matching their rank or by combining them to sum to the value of the played card. Clearing the table earns a **Scopa**.
@@ -19,7 +17,7 @@ Each turn consists of playing exactly one card from the hand.
 
 ### 1. Card Play
 
-The player plays a card from their hand. They can choose to **Capture** or **Trail**.
+The player plays a card from their hand: to the **Capture** place beside the table to take cards with it, or to the table to **Trail**. A card that can capture must.
 
 ### 2. Capture (Mandatory if possible)
 
@@ -30,7 +28,7 @@ A played card can capture cards from the table based on these priority rules:
 
 **Capture Optimization**: If multiple combinations are possible, the game automatically selects the one that yields the **highest number of cards** (to help win the Cards point). If there is a tie, it chooses the combination with the highest total value.
 
-**Note**: In Scopa, you must play to your **Won Pile** to capture and to the **Table** to trail. If a capture is possible, you are not allowed to trail.
+**Note**: In Scopa, you must play to the **Capture** place to capture and to the **Table** to trail. If a capture is possible, you are not allowed to trail.
 
 ### 3. Trail
 

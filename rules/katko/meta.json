@@ -2,7 +2,8 @@
   "rulesId": "katko",
   "gameName": "Katko",
   "description": "The Finnish 'Last Trick' game for two. Strategic trick-taking where only the final trick of each hand matters for scoring.",
+  "tagline": "Only the last trick of each hand counts.",
   "players": 2,
-  "category": "Trick-Taking",
+  "category": "Trick-taking",
   "supportsActions": false
 }

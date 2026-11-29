@@ -330,12 +330,14 @@
       "id": "discard",
       "ownerId": null,
       "visibility": "public",
+      "role": "discard",
       "cardIds": []
     },
     "burned": {
       "id": "burned",
       "ownerId": null,
       "visibility": "hidden",
+      "role": "aside",
       "cardIds": []
     },
     "P1-hand": {
@@ -348,6 +350,7 @@
       "id": "P1-up",
       "ownerId": "P1",
       "visibility": "public",
+      "role": "tableau",
       "cardIds": []
     },
     "P1-down": {
@@ -366,6 +369,7 @@
       "id": "P2-up",
       "ownerId": "P2",
       "visibility": "public",
+      "role": "tableau",
       "cardIds": []
     },
     "P2-down": {
@@ -384,6 +388,7 @@
       "id": "P3-up",
       "ownerId": "P3",
       "visibility": "public",
+      "role": "tableau",
       "cardIds": []
     },
     "P3-down": {
@@ -456,7 +461,7 @@
         {
           "row": 1,
           "col": 0,
-          "text": "P1",
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P1" } } },
           "role": "body"
         },
         {
@@ -474,7 +479,7 @@
         {
           "row": 2,
           "col": 0,
-          "text": "P2",
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P2" } } },
           "role": "body"
         },
         {
@@ -492,7 +497,7 @@
         {
           "row": 3,
           "col": 0,
-          "text": "P3",
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P3" } } },
           "role": "body"
         },
         {

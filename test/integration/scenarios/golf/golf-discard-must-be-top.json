@@ -40,7 +40,7 @@
       "fromPileId": "discard",
       "toPileId": "P2-draw",
       "cardId": 37,
-      "expectedError": "You must take the top discard."
+      "expectedError": "Take the top card of the discard pile."
     }
   ]
 }

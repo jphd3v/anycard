@@ -50,7 +50,7 @@ If the call is missed, two cards are drawn as a penalty.
 
 ## End of Stock
 
-When the stock is exhausted, the discard pile (except the top card) is reshuffled to form a new stock.
+When the stock is exhausted, the discard pile (except the top card) is reshuffled to form a new stock. If no stock card remains to drag, the Draw action requests the existing empty-stock resolution.
 
 ## Scoring & Win
 

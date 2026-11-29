@@ -1,56 +1,33 @@
 import { test, expect } from "@playwright/test";
 import {
   assertNoConsoleErrors,
-  DEFAULT_RULES_ID,
   DEFAULT_SEED,
-  goToLobby,
-  openGameDetails,
-  readRoomIdFromLobby,
-  seedLocalStorage,
-  startPrivateGame,
+  fillWithBots,
+  joinTable,
+  openFamilyTable,
+  openGameMenu,
+  simulateOffline,
+  simulateOnline,
   trackConsoleMessages,
 } from "./helpers";
 
 test.describe("UI Smoke Tests - AI Games", () => {
-  test("All-AI game starts and runs automatically", async ({ page }) => {
+  test("Filling the empty seats with bots never takes the seat of the person at the table", async ({
+    page,
+  }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-
-    // Enable AI for both seats
-    await page.getByTestId("seat-ai-toggle:P1").click();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(
-      /AI Controlled/i
-    );
-
-    await page.getByTestId("seat-ai-toggle:P2").click();
-    await expect(page.getByTestId("seat-state:P2")).toContainText(
-      /AI Controlled/i
-    );
-
-    // Watch as spectator to start the game
-    await page.getByRole("button", { name: /Watch as Spectator/i }).click();
-
-    // Start game button should appear
-    await expect(page.getByTestId("start-game")).toBeVisible();
-    await page.getByTestId("start-game").click();
-
-    // Game should start
-    await expect(page.locator(".game-layout").first()).toBeVisible({
-      timeout: 15000,
-    });
-
-    // Give AI time to play a few moves — we just need to confirm no crash
-    await page.waitForTimeout(3000);
-
-    // Verify game is still running (no crash)
-    await expect(page.locator(".game-layout").first()).toBeVisible();
+    const mine = page
+      .locator('[data-testid="seat-pod"][data-seat-id="P1"]')
+      .first();
+    await expect(mine).toContainText("You");
+    await expect(mine).not.toHaveAttribute("aria-label", /bot/);
+    await expect(
+      page.locator('[data-testid="seat-pod"][data-seat-id="P2"]').first()
+    ).toHaveAttribute("aria-label", /bot/);
 
     assertNoConsoleErrors(consoleMessages);
   });
@@ -58,31 +35,18 @@ test.describe("UI Smoke Tests - AI Games", () => {
   test("AI move validation - AI makes moves", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-
-    // Enable AI for P2
-    await page.getByTestId("seat-join:P1").click();
-    await page.getByTestId("seat-ai-toggle:P2").click();
-    await page.getByTestId("start-game").click();
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
 
     await expect(page.locator(".game-layout").first()).toBeVisible({
       timeout: 15000,
     });
 
-    // Wait for AI to make at least one move before checking the log
-    await page.waitForTimeout(3000);
-
-    // Open the game log via the "Show game log" button (TurnStatusBadge)
-    await page.getByRole("button", { name: /Show game log/i }).click();
+    await openGameMenu(page);
+    await page.getByRole("button", { name: "Game log", exact: true }).click();
 
     // Verify the game log dialog opened and has content
-    const gameLogDialog = page.getByRole("dialog", { name: /Game Log/i });
+    const gameLogDialog = page.getByRole("dialog", { name: "Game log" });
     await expect(gameLogDialog).toBeVisible({ timeout: 5000 });
     const logText = await gameLogDialog.textContent();
     // Log should have some moves recorded
@@ -92,7 +56,7 @@ test.describe("UI Smoke Tests - AI Games", () => {
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Game log AI toggle does not duplicate executed action rows", async ({
+  test("Game log shows no raw executed action rows", async ({
     page,
     browser,
   }) => {
@@ -102,53 +66,28 @@ test.describe("UI Smoke Tests - AI Games", () => {
     const playerTwoConsoleMessages = trackConsoleMessages(playerTwoPage);
 
     try {
-      await goToLobby(page);
-      await openGameDetails(page);
-      await startPrivateGame(page, DEFAULT_SEED);
-
-      await page.getByTestId("seat-join:P1").click();
-      const roomId = await readRoomIdFromLobby(page);
-
-      await playerTwoPage.goto(`/${DEFAULT_RULES_ID}/${roomId}`);
-      await expect(
-        playerTwoPage.getByRole("heading", { name: /Room Lobby/i })
-      ).toBeVisible({ timeout: 15000 });
-      await playerTwoPage.getByTestId("seat-join:P2").click();
-
-      await expect(page.getByTestId("start-game")).toBeVisible({
-        timeout: 10000,
-      });
-      await page.getByTestId("start-game").click();
+      const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
+      // The second player fills the table, which deals by itself.
+      await joinTable(playerTwoPage, gameId, { seatId: "P2" });
+      await expect(page.getByTestId("fill-with-bots")).toHaveCount(0);
 
       await expect(page.locator(".game-layout").first()).toBeVisible({
         timeout: 15000,
       });
 
-      await page.getByRole("button", { name: /Show game log/i }).click();
+      await openGameMenu(page);
+      await page.getByRole("button", { name: "Game log", exact: true }).click();
 
-      const gameLogDialog = page.getByRole("dialog", { name: /Game Log/i });
+      const gameLogDialog = page.getByRole("dialog", { name: "Game log" });
       await expect(gameLogDialog).toBeVisible();
-      const aiToggle = gameLogDialog.getByRole("checkbox", {
-        name: /Show AI events/i,
-      });
-      await expect(aiToggle).not.toBeChecked();
+      // A record of the game, not the engine's ids or whose turn it was.
+      await expect(gameLogDialog.getByText(/start-game/)).toHaveCount(0);
+      await expect(gameLogDialog.getByText(/'s turn\./)).toHaveCount(0);
       await expect(
-        gameLogDialog.getByText(/Action:\s*start-game/i)
-      ).toBeHidden();
+        gameLogDialog.getByText(/Dealt \d+ cards to each player\./)
+      ).toBeVisible();
 
-      await aiToggle.check();
-      await expect(aiToggle).toBeChecked();
-      await expect(
-        gameLogDialog.getByText(/Action:\s*start-game/i)
-      ).toBeHidden();
-
-      await aiToggle.uncheck();
-      await expect(aiToggle).not.toBeChecked();
-      await expect(
-        gameLogDialog.getByText(/Action:\s*start-game/i)
-      ).toBeHidden();
-
-      assertNoConsoleErrors(consoleMessages);
+      assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
       assertNoConsoleErrors(playerTwoConsoleMessages);
     } finally {
       await playerTwoContext.close();
@@ -161,17 +100,8 @@ test.describe("UI Smoke Tests - AI Games", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-
-    await page.getByTestId("seat-join:P1").click();
-    await page.getByTestId("seat-ai-toggle:P2").click();
-    await page.getByTestId("start-game").click();
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
 
     await expect(page.locator(".game-layout").first()).toBeVisible({
       timeout: 15000,
@@ -183,7 +113,7 @@ test.describe("UI Smoke Tests - AI Games", () => {
     });
 
     // Simulate network disconnect while AI might be thinking
-    await context.setOffline(true);
+    await simulateOffline(page, context);
 
     // Should show reconnecting overlay
     await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
@@ -191,7 +121,7 @@ test.describe("UI Smoke Tests - AI Games", () => {
     });
 
     // Reconnect
-    await context.setOffline(false);
+    await simulateOnline(page, context);
 
     // Should reconnect and game should still be visible
     await expect(page.locator(".game-layout").first()).toBeVisible({

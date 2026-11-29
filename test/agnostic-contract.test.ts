@@ -1,150 +1,96 @@
-/**
- * Agnostic Contract Test Suite
- *
- * Ensures all game plugins comply with the agnostic boundary contract.
- * Tests run against ALL registered plugins to verify:
- * - Registry compliance
- * - View hardening doesn't leak seat information
- * - AI interface compliance (if present)
- * - Layout schema validation
- */
-
-import { describe, it } from "node:test";
-import assert from "node:assert";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { ALL_GAME_PLUGINS } from "../backend/src/rules/registry.js";
-import { runAgnosticCheck } from "../scripts/check-agnostic.js";
+import { loadAndValidateGameConfig } from "../backend/src/game-config.js";
+import { GameLayoutSchema } from "../shared/schemas.js";
+import { ScenarioSchema } from "./integration/runner/scenario-schema.js";
+import { assertCardConservation } from "./integration/runner/invariants.js";
+import "../backend/src/game-data-fs.js";
 
-describe("Agnostic Contract Tests", () => {
-  const plugins = ALL_GAME_PLUGINS;
-
-  describe("Registry Compliance", () => {
-    it("should have at least one plugin registered", () => {
-      assert.ok(plugins.length > 0, "No plugins registered");
-    });
-
-    for (const plugin of plugins) {
-      describe(`Plugin: ${plugin.id}`, () => {
-        it("should have required fields", () => {
-          assert.ok(plugin.id, "Missing id");
-          assert.ok(plugin.gameName, "Missing gameName");
-          assert.ok(plugin.ruleModule, "Missing ruleModule");
-          assert.ok(plugin.ruleModule.validate, "Missing validate method");
-        });
-
-        it("should have valid id format (lowercase, hyphens only)", () => {
-          assert.match(
-            plugin.id,
-            /^[a-z0-9-]+$/,
-            `Invalid id format: ${plugin.id}`
-          );
-        });
-      });
-    }
-  });
-
-  describe("AI Support Contract", () => {
-    for (const plugin of plugins) {
-      if (!plugin.aiSupport) continue;
-
-      describe(`Plugin: ${plugin.id} (AI Support)`, () => {
-        const aiSupport = plugin.aiSupport!; // Already checked by if condition
-
-        it("should implement listCandidates", () => {
-          assert.ok(
-            typeof aiSupport.listCandidates === "function",
-            "listCandidates must be a function"
-          );
-        });
-
-        it("should implement applyCandidateId", () => {
-          assert.ok(
-            typeof aiSupport.applyCandidateId === "function",
-            "applyCandidateId must be a function"
-          );
-        });
-
-        it("buildContext should be optional or a function", () => {
-          if (aiSupport.buildContext) {
-            assert.ok(
-              typeof aiSupport.buildContext === "function",
-              "buildContext must be a function if provided"
-            );
-          }
-        });
-
-        // Note: We can't easily test determinism or candidate validity without
-        // creating a full game state, which would be plugin-specific.
-        // These tests would be better as integration tests per game.
-      });
-    }
-  });
-
-  describe("Plugin Metadata Files", () => {
-    for (const plugin of plugins) {
-      describe(`Plugin: ${plugin.id}`, () => {
-        it("should have meta.json file", async () => {
-          const metaPath = `./rules/${plugin.id}/meta.json`;
-          try {
-            const fs = await import("fs/promises");
-            await fs.access(metaPath);
-            const content = await fs.readFile(metaPath, "utf-8");
-            const meta = JSON.parse(content);
-            assert.ok(meta.gameName, "meta.json missing gameName");
-          } catch (err: unknown) {
-            const error = err as Error;
-            assert.fail(
-              `Missing or invalid meta.json for ${plugin.id}: ${error.message}`
-            );
-          }
-        });
-
-        it("should have layout-landscape.json file", async () => {
-          const layoutPath = `./rules/${plugin.id}/${plugin.id}.layout-landscape.json`;
-          try {
-            const fs = await import("fs/promises");
-            await fs.access(layoutPath);
-            const content = await fs.readFile(layoutPath, "utf-8");
-            const layout = JSON.parse(content);
-            assert.ok(layout.piles, "layout-landscape.json missing piles");
-          } catch (err: unknown) {
-            const error = err as Error;
-            assert.fail(
-              `Missing or invalid layout-landscape.json for ${plugin.id}: ${error.message}`
-            );
-          }
-        });
-      });
-    }
-  });
-
-  describe("No Game-Specific Code in Engine", () => {
-    it("should pass agnostic boundary checks", async () => {
-      // This is a meta-test that ensures check-agnostic.js runs clean
-      const { violations } = runAgnosticCheck();
-
-      if (violations.length > 0) {
-        const details = violations
-          .map(
-            (violation: {
-              file: string;
-              line: number;
-              type: string;
-              token?: string;
-              context?: string;
-            }) => {
-              const summary =
-                violation.type === "forbidden-token"
-                  ? `Forbidden token "${violation.token ?? "unknown"}"`
-                  : "rulesId switching detected";
-              const context = violation.context
-                ? `\n  ${violation.context}`
-                : "";
-              return `${violation.file}:${violation.line} ${summary}${context}`;
-            }
-          )
-          .join("\n");
-        assert.fail(`Agnostic boundary violations detected:\n${details}`);
-      }
-    });
-  });
+const plugins = ALL_GAME_PLUGINS;
+test("registry matches every configured game", () => {
+  const configured = fs
+    .readdirSync("rules", { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && fs.existsSync(`rules/${entry.name}/meta.json`)
+    )
+    .map((entry) => entry.name)
+    .sort();
+  assert.ok(plugins.length > 0);
+  assert.deepEqual(plugins.map((plugin) => plugin.id).sort(), configured);
 });
+
+for (const plugin of plugins) {
+  test(`${plugin.id}: plugin, layouts and regression scenarios`, () => {
+    assert.match(plugin.id, /^[a-z0-9-]+$/);
+    const meta = JSON.parse(
+      fs.readFileSync(`rules/${plugin.id}/meta.json`, "utf8")
+    ) as { gameName?: unknown; players?: unknown; tagline?: unknown };
+    assert.equal(typeof meta.gameName, "string");
+    assert.equal(typeof meta.tagline, "string", "meta.json needs a tagline");
+    assert.equal(typeof plugin.ruleModule.validate, "function");
+    assert.equal(
+      typeof plugin.ruleModule.listLegalIntentsForPlayer,
+      "function"
+    );
+    const state = loadAndValidateGameConfig(plugin.id, "CONTRACT-1");
+    // Home groups the game list by meta.json's player count.
+    assert.equal(meta.players, state.players.length, "meta.json players");
+    assertCardConservation(state, `${plugin.id}: initial configuration`);
+    const directory = `rules/${plugin.id}`;
+    const files = fs
+      .readdirSync(directory)
+      .filter((file) => file.includes(".layout-") && file.endsWith(".json"));
+    assert.ok(files.includes(`${plugin.id}.layout-landscape.json`));
+    for (const file of files) {
+      const layout = GameLayoutSchema.parse(
+        JSON.parse(fs.readFileSync(path.join(directory, file), "utf8"))
+      );
+      assert.equal(layout.rulesId, plugin.id, file);
+      for (const zone of layout.zones) {
+        assert.ok(
+          zone.cell.row >= 0 &&
+            zone.cell.row + (zone.cell.rowspan ?? 1) <= layout.rows,
+          `${file}: row outside layout`
+        );
+        assert.ok(
+          zone.cell.col >= 0 &&
+            zone.cell.col + (zone.cell.colspan ?? 1) <= layout.cols,
+          `${file}: column outside layout`
+        );
+        for (const pile of zone.piles)
+          assert.ok(state.piles[pile], `${file}: unknown pile ${pile}`);
+      }
+    }
+    const scenarioDir = `test/integration/scenarios/${plugin.id}`;
+    const scenarios = fs
+      .readdirSync(scenarioDir)
+      .filter((file) => file.endsWith(".json") && !file.startsWith("_"))
+      .map((file) => {
+        const result = ScenarioSchema.safeParse(
+          JSON.parse(fs.readFileSync(path.join(scenarioDir, file), "utf8"))
+        );
+        assert.ok(result.success, `${file}: ${result.error?.message}`);
+        assert.equal(result.data.rulesId, plugin.id, file);
+        return result.data;
+      });
+    assert.ok(scenarios.length > 0, `${plugin.id}: missing scenarios`);
+    assert.equal(
+      new Set(scenarios.map((scenario) => scenario.id)).size,
+      scenarios.length,
+      "Duplicate scenario IDs"
+    );
+    assert.ok(
+      scenarios.some(
+        (scenario) =>
+          scenario.mode === "auto" &&
+          (!scenario.auto?.stopWhen ||
+            (scenario.auto.stopWhen.dealNumberAtLeast ?? 0) >= 2)
+      ),
+      `${plugin.id}: add an auto scenario reaching a winner or a subsequent deal`
+    );
+  });
+}

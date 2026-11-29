@@ -1,270 +1,156 @@
 #!/usr/bin/env node
 
 /**
- * Agnostic Boundary Enforcement Script
+ * Keeps generic engine, frontend and shared code free of game-specific logic.
  *
- * Scans generic engine/UI code to ensure no game-specific logic has leaked in.
+ * Scans every source file under the configured roots except the game modules
+ * themselves, and fails on:
+ * - a registered game id (`gin-rummy`, also the identifier `ginrummy`/`ginRummy`), read from `rules/`,
+ * - a game-specific domain term from `agnostic-config.json` (trick, meld, trump, ...),
+ * - a comparison or switch of `rulesId` against a literal game id.
  *
- * Forbidden:
- * - Game names (bridge, canasta, etc.)
- * - Game-specific domain terms (trick, meld, bid, etc.)
- * - rulesId switching (if/switch on rulesId in generic code)
- *
- * Usage:
- *   node scripts/check-agnostic.js
- *
- * Exit codes:
- *   0 - All checks passed
- *   1 - Violations found
+ * `cardTerms` lists ids that are also generic card vocabulary (the Joker card).
+ * There is no per-line exemption: move game logic into its rule module.
  */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import fs from "fs";
-import path from "path";
-import { fileURLToPath, pathToFileURL } from "url";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SOURCE = /\.(ts|tsx|js|jsx)$/;
+const SKIPPED_DIRECTORIES = new Set(["node_modules", "dist", ".git"]);
+const WORD = /[a-z0-9]+(?:-[a-z0-9]+)*/gi;
+const RULES_ID_LITERAL =
+  /\brulesId\s*[!=]==?\s*["'`]|["'`]\s*[!=]==?\s*[\w.]*rulesId\b|\bswitch\s*\([^)]*\brulesId\b/;
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT = path.resolve(__dirname, "..");
-
-// Load configuration
-const configPath = path.join(__dirname, "agnostic-config.json");
-const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
-
-const FORBIDDEN_TOKENS = config.forbiddenTokens;
-const ALLOWED_EXCEPTIONS = config.allowedExceptions || {};
-
-/**
- * Safely resolve a path and ensure it's within the ROOT directory.
- * Prevents path traversal attacks.
- */
-function safeResolve(basePath, ...segments) {
-  // This is the security validation itself - we resolve the path to detect traversal
-  const resolved = path.resolve(basePath, ...segments); // nosemgrep
-  const normalized = path.normalize(resolved);
-
-  // Ensure the resolved path is within the base path
-  if (
-    !normalized.startsWith(path.normalize(basePath) + path.sep) &&
-    normalized !== path.normalize(basePath)
-  ) {
-    throw new Error(
-      `Path traversal detected: "${segments.join("/")}" resolves outside base directory`
-    );
-  }
-
-  return normalized;
+/** Ids of the games configured under `rules/`. */
+export function gameIds(root) {
+  const rules = path.join(root, "rules");
+  return fs
+    .readdirSync(rules, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        fs.existsSync(path.join(rules, entry.name, "meta.json"))
+    )
+    .map((entry) => entry.name);
 }
 
-const SCAN_PATHS = config.scanPaths.map((p) => safeResolve(ROOT, p));
-
-// Regex patterns
-const RULES_ID_SWITCH_PATTERN =
-  /\b(if|switch)\s*\(\s*[^)]*rulesId\s*[=!]=|rulesId\s*===\s*["']/;
-const EXCEPTION_MARKER_PATTERN = /\/\/\s*agnostic-allow:\s*(.+)/;
-
-// Results
-let violations = [];
-let filesScanned = 0;
-
-/**
- * Check if a file path is allowed to have exceptions
- */
-function isExceptionAllowed(filePath, token) {
-  for (const [pattern, allowed] of Object.entries(ALLOWED_EXCEPTIONS)) {
-    if (filePath.includes(pattern)) {
-      if (allowed === "all" || allowed.includes(token)) {
-        return true;
-      }
-    }
-  }
-  return false;
+function forbiddenTokens(root, config) {
+  const cardTerms = new Set(config.cardTerms);
+  const fromGames = gameIds(root).flatMap((id) => [id, id.replaceAll("-", "")]);
+  return new Set(
+    [...config.forbiddenTokens, ...fromGames]
+      .map((token) => token.toLowerCase())
+      .filter((token) => !cardTerms.has(token))
+  );
 }
 
-/**
- * Scan a single file for violations
- */
-function scanFile(filePath) {
-  const content = fs.readFileSync(filePath, "utf-8");
-  const lines = content.split("\n");
-  const relPath = path.relative(ROOT, filePath);
+/** Words of a line, including each part of a hyphenated word. */
+function wordsOf(code) {
+  const words = [];
+  for (const [word] of code.matchAll(WORD)) {
+    const lower = word.toLowerCase();
+    words.push(lower);
+    if (lower.includes("-")) words.push(...lower.split("-"));
+  }
+  return words;
+}
 
-  lines.forEach((line, lineNum) => {
-    const lineNumber = lineNum + 1;
-    const trimmed = line.trim();
+export function runAgnosticCheck(root = ROOT) {
+  const config = JSON.parse(
+    fs.readFileSync(path.join(root, "scripts/agnostic-config.json"), "utf-8")
+  );
+  const tokens = forbiddenTokens(root, config);
+  const phrases = [...tokens].filter((token) => token.includes(" "));
+  const excluded = (relative) =>
+    config.excludePaths.some((p) => relative === p || relative.startsWith(p));
+  const violations = [];
+  let filesScanned = 0;
 
-    // Skip comment-only lines
-    if (
-      trimmed.startsWith("//") ||
-      trimmed.startsWith("*") ||
-      trimmed.startsWith("/*")
-    ) {
+  const scanFile = (relative) => {
+    filesScanned++;
+    const lines = fs
+      .readFileSync(path.join(root, relative), "utf-8")
+      .split("\n");
+    lines.forEach((line, index) => {
+      const trimmed = line.trim();
+      if (/^(\/\/|\*|\/\*)/.test(trimmed)) return;
+      const code = line.split("//")[0];
+      const words = wordsOf(code);
+      const spaced = ` ${words.join(" ")} `;
+      const found = new Set([
+        ...words.filter((word) => tokens.has(word)),
+        ...phrases.filter((phrase) => spaced.includes(` ${phrase} `)),
+      ]);
+      for (const token of found)
+        violations.push({
+          file: relative,
+          line: index + 1,
+          type: "forbidden-token",
+          token,
+          context: trimmed,
+        });
+      if (RULES_ID_LITERAL.test(code))
+        violations.push({
+          file: relative,
+          line: index + 1,
+          type: "rulesid-switch",
+          context: trimmed,
+        });
+    });
+  };
+
+  const scan = (relative) => {
+    if (excluded(relative)) return;
+    const stat = fs.statSync(path.join(root, relative));
+    if (stat.isFile()) {
+      if (SOURCE.test(relative)) scanFile(relative);
       return;
     }
-
-    // Remove inline comments before checking
-    const codeOnly = line.split("//")[0];
-
-    // Check for exception marker
-    const exceptionMatch = line.match(EXCEPTION_MARKER_PATTERN);
-    const allowedOnThisLine = exceptionMatch
-      ? exceptionMatch[1]
-          .trim()
-          .split(",")
-          .map((t) => t.trim())
-      : [];
-
-    // Check for forbidden tokens (case-insensitive, word boundaries)
-    for (const token of FORBIDDEN_TOKENS) {
-      if (allowedOnThisLine.includes(token)) continue;
-      if (isExceptionAllowed(relPath, token)) continue;
-
-      const regex = new RegExp(`\\b${token}\\b`, "i");
-      if (regex.test(codeOnly)) {
-        violations.push({
-          file: relPath,
-          line: lineNumber,
-          type: "forbidden-token",
-          token: token,
-          context: line.trim(),
-        });
-      }
+    for (const entry of fs.readdirSync(path.join(root, relative))) {
+      if (!SKIPPED_DIRECTORIES.has(entry))
+        scan(path.posix.join(relative, entry));
     }
-
-    // Check for rulesId switching
-    if (RULES_ID_SWITCH_PATTERN.test(codeOnly)) {
-      if (!isExceptionAllowed(relPath, "rulesId-switch")) {
-        violations.push({
-          file: relPath,
-          line: lineNumber,
-          type: "rulesid-switch",
-          context: line.trim(),
-        });
-      }
-    }
-  });
-
-  filesScanned++;
-}
-
-/**
- * Recursively scan directory
- */
-function scanDirectory(dirPath) {
-  if (!fs.existsSync(dirPath)) {
-    console.warn(`Warning: Path does not exist: ${dirPath}`);
-    return;
-  }
-
-  const stat = fs.statSync(dirPath);
-
-  if (stat.isFile()) {
-    if (
-      dirPath.endsWith(".ts") ||
-      dirPath.endsWith(".tsx") ||
-      dirPath.endsWith(".js") ||
-      dirPath.endsWith(".jsx")
-    ) {
-      scanFile(dirPath);
-    }
-    return;
-  }
-
-  if (!stat.isDirectory()) return;
-
-  const entries = fs.readdirSync(dirPath);
-
-  for (const entry of entries) {
-    // Prevent path traversal by validating the resolved path stays within ROOT
-    const fullPath = safeResolve(dirPath, entry);
-    const stat = fs.statSync(fullPath);
-
-    if (stat.isDirectory()) {
-      // Skip node_modules, dist, etc.
-      if (entry === "node_modules" || entry === "dist" || entry === ".git")
-        continue;
-      scanDirectory(fullPath);
-    } else if (stat.isFile()) {
-      if (
-        fullPath.endsWith(".ts") ||
-        fullPath.endsWith(".tsx") ||
-        fullPath.endsWith(".js") ||
-        fullPath.endsWith(".jsx")
-      ) {
-        scanFile(fullPath);
-      }
-    }
-  }
-}
-
-export function runAgnosticCheck() {
-  violations = [];
-  filesScanned = 0;
-
-  // Scan all configured paths
-  for (const scanPath of SCAN_PATHS) {
-    scanDirectory(scanPath);
-  }
-
-  return {
-    violations,
-    filesScanned,
-    scanPaths: SCAN_PATHS,
   };
+  for (const scanRoot of config.scanRoots) {
+    if (!fs.existsSync(path.join(root, scanRoot)))
+      throw new Error(
+        `agnostic-config.json scan root ${scanRoot} does not exist`
+      );
+    scan(scanRoot);
+  }
+
+  return { violations, filesScanned, scanRoots: config.scanRoots };
 }
 
-/**
- * Main execution
- */
 function main() {
-  const { violations, filesScanned, scanPaths } = runAgnosticCheck();
-  console.log("🔍 Checking engine agnostic boundary...\n");
-  console.log(`Scanning ${scanPaths.length} path(s):`);
-  scanPaths.forEach((p) => console.log(`  - ${path.relative(ROOT, p)}`));
-  console.log();
-
-  console.log(`✓ Scanned ${filesScanned} files\n`);
-
-  // Report violations
+  const { violations, filesScanned, scanRoots } = runAgnosticCheck();
+  console.log(
+    `🔍 Checked ${filesScanned} files under ${scanRoots.join(", ")} for game-specific code.`
+  );
   if (violations.length === 0) {
-    console.log("✅ No violations found. Engine boundary is clean!\n");
-    process.exit(0);
+    console.log("✅ No violations found.");
+    return;
   }
 
   console.error(`❌ Found ${violations.length} violation(s):\n`);
-
-  // Group by file
-  const byFile = {};
   for (const v of violations) {
-    if (!byFile[v.file]) byFile[v.file] = [];
-    byFile[v.file].push(v);
+    const what =
+      v.type === "forbidden-token"
+        ? `game-specific term "${v.token}"`
+        : "rulesId compared with a literal game id";
+    console.error(`${v.file}:${v.line}: ${what}\n   ${v.context}`);
   }
-
-  for (const [file, fileViolations] of Object.entries(byFile)) {
-    console.error(`📁 ${file}:`);
-    for (const v of fileViolations) {
-      if (v.type === "forbidden-token") {
-        console.error(`   Line ${v.line}: Forbidden token "${v.token}"`);
-        console.error(`      ${v.context}`);
-      } else if (v.type === "rulesid-switch") {
-        console.error(`   Line ${v.line}: rulesId switching detected`);
-        console.error(`      ${v.context}`);
-      }
-    }
-    console.error();
-  }
-
-  console.error("💡 To fix:");
-  console.error("   1. Move game-specific logic to rule modules");
-  console.error("   2. Use plugin hooks instead of switch/if on rulesId");
-  console.error("   3. Add // agnostic-allow: <token> if absolutely necessary");
-  console.error("");
-  console.error("📖 See docs/ENGINE_AGNOSTIC_BOUNDARY.md for details\n");
-
+  console.error(
+    "\nMove game-specific logic into the game's rule module and expose it through the plugin interface."
+  );
   process.exit(1);
 }
 
-const invokedAsScript =
-  process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url;
-if (invokedAsScript) {
+if (
+  process.argv[1] &&
+  pathToFileURL(process.argv[1]).href === import.meta.url
+) {
   main();
 }

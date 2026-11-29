@@ -1,10 +1,9 @@
 // backend/src/ai/ai-scheduler.ts
 
-import type { EngineEvent } from "../../../shared/validation.js";
-import type { LastAction } from "../../../shared/schemas.js";
+import { isOver } from "../../../shared/outcome.js";
 import { projectState } from "../state.js";
 import { runAiTurn } from "./ai-turn.js";
-import { isServerAiEnabled } from "../config.js";
+import { describeLifecycle } from "../../../shared/lifecycle.js";
 
 // Track which games currently have an AI move in progress to avoid double scheduling.
 const aiInFlight = new Set<string>(); // gameId
@@ -13,122 +12,57 @@ const aiInFlight = new Set<string>(); // gameId
 // re-attempt scheduling once the in-flight turn completes. This prevents AI→AI
 // handoffs from getting stuck when the next-turn scheduler fires during an async
 // wait inside the current AI turn.
-const pendingReschedule = new Map<
-  string,
-  {
-    broadcastStateCallback?: (
-      gameId: string,
-      lastEngineEvents?: EngineEvent[],
-      lastAction?: LastAction
-    ) => void;
-    requestedAtMs: number;
-  }
->(); // gameId -> pending scheduling request
-
-function requestRescheduleAfterInFlight(
-  gameId: string,
-  broadcastStateCallback?: (
-    gameId: string,
-    lastEngineEvents?: EngineEvent[],
-    lastAction?: LastAction
-  ) => void
-): void {
-  pendingReschedule.set(gameId, {
-    broadcastStateCallback,
-    requestedAtMs: Date.now(),
-  });
-}
+const pendingReschedule = new Set<string>(); // gameId
 
 function maybeRunPendingReschedule(gameId: string): void {
-  const pending = pendingReschedule.get(gameId);
-  if (!pending) return;
+  if (!pendingReschedule.has(gameId)) return;
 
   // Clear first to avoid loops if scheduling immediately re-requests.
   pendingReschedule.delete(gameId);
-  maybeScheduleAiTurn(gameId, pending.broadcastStateCallback);
+  maybeScheduleAiTurn(gameId);
 }
 
-export async function forceRunAiTurnOnce(
-  gameId: string,
-  playerId: string,
-  broadcastStateCallback?: (
-    gameId: string,
-    events?: EngineEvent[],
-    lastAction?: LastAction
-  ) => void
-) {
-  if (aiInFlight.has(gameId)) {
-    return;
-  }
-
-  aiInFlight.add(gameId);
-  try {
-    await runAiTurn(gameId, playerId, broadcastStateCallback);
-  } finally {
-    aiInFlight.delete(gameId);
-    maybeRunPendingReschedule(gameId);
-  }
-}
-
-export function maybeScheduleAiTurn(
-  gameId: string,
-  broadcastStateCallback?: (
-    gameId: string,
-    lastEngineEvents?: EngineEvent[],
-    lastAction?: LastAction
-  ) => void
-): void {
-  if (!isServerAiEnabled()) {
-    return;
-  }
-
+export function maybeScheduleAiTurn(gameId: string): void {
   const game = projectState(gameId);
 
   // Avoid duplicate scheduling
   if (aiInFlight.has(gameId)) {
-    requestRescheduleAfterInFlight(gameId, broadcastStateCallback);
+    pendingReschedule.add(gameId);
     return;
   }
   if (!game) {
     return;
   }
 
-  // For games that use the start-game / hasDealt pattern,
-  // do not schedule AI turns before the game has started.
-  const rulesState = game.rulesState ?? {};
-  const hasDealt = (rulesState as { hasDealt?: boolean }).hasDealt;
-  if (typeof hasDealt === "boolean" && hasDealt === false) {
+  // Games that wait for start-game don't get AI turns before the deal.
+  if (describeLifecycle(game).awaitingStart) {
     return;
   }
 
-  // Use whatever you already have to determine current player.
-  const currentPlayerId = game.currentPlayer; // adapt to your actual field
+  const currentPlayerId = game.currentPlayer;
   if (!currentPlayerId) {
     return;
   }
 
-  const seat = game.players.find(
-    (s: { id: string }) => s.id === currentPlayerId
-  );
-  if (!seat || seat.aiRuntime !== "backend") {
+  const seat = game.players.find((s) => s.id === currentPlayerId);
+  if (!seat || !seat.bot) {
     return;
   }
 
-  // Optional: check game is not finished
-  if (game.winner) {
+  if (isOver(game)) {
     return;
   }
 
   aiInFlight.add(gameId);
 
   // Use a 0ms timeout just to break call-stack recursion; human-ish delay is handled
-  // inside runAiTurn via LLM_MIN_THINK_TIME_MS.
-  setTimeout(async () => {
-    try {
-      await runAiTurn(gameId, currentPlayerId, broadcastStateCallback);
-    } finally {
-      aiInFlight.delete(gameId);
-      maybeRunPendingReschedule(gameId);
-    }
+  // inside runAiTurn.
+  setTimeout(() => {
+    runAiTurn(gameId, currentPlayerId)
+      .finally(() => {
+        aiInFlight.delete(gameId);
+        maybeRunPendingReschedule(gameId);
+      })
+      .catch((error: unknown) => console.error("AI turn failed", error));
   }, 0);
 }

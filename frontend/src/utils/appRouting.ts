@@ -3,10 +3,8 @@ export type ParsedRoute =
   | { kind: "default"; rulesId: string }
   | null;
 
-export function parseRouteFromLocation(
-  location: Location = window.location
-): ParsedRoute {
-  const path = location.pathname.replace(/^\/+/, "");
+export function parseRoute(pathname: string): ParsedRoute {
+  const path = pathname.replace(/^\/+/, "");
   if (!path) return null;
 
   const [rulesId, gameId] = path.split("/");

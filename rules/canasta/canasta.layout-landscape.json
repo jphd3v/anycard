@@ -13,7 +13,7 @@
     {
       "id": "team-b-melds",
       "label": "W/E Melds",
-      "cell": { "row": 1, "col": 1, "colspan": 8 },
+      "cell": { "row": 2, "col": 1, "rowspan": 2, "colspan": 4 },
       "piles": [
         "B-red3",
         "B-meld-4",
@@ -39,7 +39,7 @@
     {
       "id": "center",
       "label": "Stock/Discard",
-      "cell": { "row": 2, "col": 1, "colspan": 8 },
+      "cell": { "row": 1, "col": 1, "colspan": 8 },
       "piles": ["deck", "discard"]
     },
     {
@@ -51,7 +51,7 @@
     {
       "id": "team-a-melds",
       "label": "S/N Melds",
-      "cell": { "row": 3, "col": 1, "colspan": 8 },
+      "cell": { "row": 2, "col": 5, "rowspan": 2, "colspan": 4 },
       "piles": [
         "A-red3",
         "A-meld-4",
@@ -73,12 +73,6 @@
       "label": "S",
       "cell": { "row": 4, "col": 1, "colspan": 8 },
       "piles": ["S-hand"]
-    },
-    {
-      "id": "actions-zone",
-      "cell": { "row": 4, "col": 9 },
-      "piles": [],
-      "widget": "actions"
     }
   ],
   "pileStyles": {

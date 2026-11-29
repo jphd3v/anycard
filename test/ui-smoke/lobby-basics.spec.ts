@@ -2,126 +2,76 @@ import { test, expect } from "@playwright/test";
 import {
   assertNoConsoleErrors,
   DEFAULT_SEED,
-  goToLobby,
-  openGameDetails,
-  readRoomIdFromLobby,
-  rejoinAsPlayer,
+  fillWithBots,
+  joinTable,
+  openFamilyTable,
   seedLocalStorage,
-  startPrivateGame,
+  sitAt,
   trackConsoleMessages,
 } from "./helpers";
 
-test.describe("UI Smoke Tests - Lobby Basics", () => {
-  test("Home → game details sections", async ({ page }) => {
+/** The way into a table with people: the game's sheet, its address, bots. */
+test.describe("UI Smoke Tests - Family Table Basics", () => {
+  test("Play opens the table in the first seat; before the deal you move by tapping an open seat", async ({
+    page,
+  }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
+    await openFamilyTable(page, { rulesId: "bridge" });
+    const mine = (seatId: string) =>
+      page.locator(
+        `[data-testid="seat-pod"].is-mine[data-seat-id="${seatId}"]`
+      );
+    await expect(mine("N")).not.toHaveCount(0);
 
+    await sitAt(page, "E");
+    await expect(mine("N")).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { name: /Join by Room ID/i })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /Available Rooms/i })
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: /Advanced/i })).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Private Room/i })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /Public Room/i })
-    ).toBeVisible();
+      page.locator('[data-testid="seat-pod"].is-open[data-seat-id="N"]')
+    ).not.toHaveCount(0);
+    await expect(page.getByTestId("turn-bar")).toContainText(
+      "Waiting for 3 players"
+    );
 
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Join by room ID", async ({ page }) => {
+  test("Join a table by its address", async ({ page, browser }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    const roomId = await readRoomIdFromLobby(page);
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    await page.getByRole("button", { name: /Back to game selection/i }).click();
-    await expect(page.getByRole("button", { name: /Advanced/i })).toBeVisible();
+    const otherContext = await browser.newContext();
+    const otherPage = await otherContext.newPage();
+    await joinTable(otherPage, gameId);
 
-    const joinSection = page
-      .getByRole("heading", { name: /Join by Room ID/i })
-      .locator("..");
-    await joinSection.getByPlaceholder("Room ID").fill(roomId);
-    await joinSection.getByRole("button", { name: /^Join Room$/i }).click();
+    await expect(otherPage.getByTestId("game-table")).toBeVisible();
 
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible({
-      timeout: 15000,
-    });
-    await expect(page.getByText(/Room Found/i)).toBeVisible();
-
+    await otherContext.close();
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Room lobby AI toggle + spectator", async ({ page }) => {
+  test("Filling the empty seats with bots deals the table", async ({
+    page,
+  }) => {
     const consoleMessages = trackConsoleMessages(page);
 
     await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
       "toast-autoclose-enabled": false,
     });
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-
-    await expect(page.getByTestId("seat-card:P1")).toBeVisible();
-
-    const seatToggle = page.getByTestId("seat-ai-toggle:P1");
-    await expect(seatToggle).toBeEnabled();
-    await seatToggle.click();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(
-      /AI Controlled/i
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await expect(page.getByTestId("turn-bar")).toContainText(
+      "Waiting for 1 player"
     );
+
+    await fillWithBots(page);
+    await expect(
+      page.locator('[data-testid="seat-pod"][data-seat-id="P2"]').first()
+    ).toContainText("cards");
     await expect(
       page.getByText(/You are not joined to this game/i)
     ).toHaveCount(0);
-
-    await seatToggle.click();
-    await expect(page.getByTestId("seat-join:P1")).toBeVisible();
-    await expect(
-      page.getByText(/You are not joined to this game/i)
-    ).toHaveCount(0);
-
-    await page.getByRole("button", { name: /Watch as Spectator/i }).click();
-    await expect(
-      page.getByText(/You are watching as a spectator/i)
-    ).toBeVisible();
-
-    assertNoConsoleErrors(consoleMessages);
-  });
-
-  test("Room lobby minimize + restore", async ({ page }) => {
-    const consoleMessages = trackConsoleMessages(page);
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
-
-    const lobbyHeading = page.getByRole("heading", { name: /Room Lobby/i });
-    await expect(lobbyHeading).toBeVisible();
-
-    const minimizeButton = page.locator('button[title="Minimize"]');
-    await expect(minimizeButton).toBeVisible();
-    await minimizeButton.click();
-
-    await expect(lobbyHeading).toHaveCount(0);
-
-    const restoreButton = page.getByRole("button", { name: /Room Lobby/i });
-    await expect(restoreButton).toBeVisible();
-    await restoreButton.click();
-
-    await expect(lobbyHeading).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages);
   });

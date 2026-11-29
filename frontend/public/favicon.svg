@@ -1,15 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1024" height="1024" rx="200" fill="#2f3e55"/>
-  <path d="M512 180
-           C460 350 200 500 200 650
-           C200 800 380 850 480 780
-           L450 900 H574 L544 780
-           C644 850 824 800 824 650
-           C824 500 564 350 512 180Z" 
-        fill="#fefefe"/>
-  <path d="M512 420 
-           L440 640 H480 L495 580 H529 L544 640 H584 L512 420 Z 
-           M512 485 L522 540 H502 L512 485 Z" 
-        fill="#2f3e55"/>
+  <defs>
+    <radialGradient id="felt" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#22603f"/>
+      <stop offset="0.6" stop-color="#184d35"/>
+      <stop offset="1" stop-color="#0d2c1e"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4d27a"/>
+      <stop offset="0.55" stop-color="#e9bb4d"/>
+      <stop offset="1" stop-color="#c8952b"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="18"/>
+      <feOffset dy="14" result="blur"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.38"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#felt)"/>
+  <g filter="url(#shadow)">
+    <g transform="translate(512 512) rotate(-6)">
+      <rect x="-195" y="-265" width="390" height="530" rx="46" fill="#f2ecdc" stroke="url(#gold)" stroke-width="14"/>
+      <path transform="translate(-82 -100) scale(1.55)" fill="#1d2a22" d="M0,-40 C10,-22 38,-8 38,10 C38,24 26,32 14,30 C8,29 4,26 2,22 C3,32 8,40 14,44 H-14 C-8,40 -3,32 -2,22 C-4,26 -8,29 -14,30 C-26,32 -38,24 -38,10 C-38,-8 -10,-22 0,-40 Z"/>
+      <path transform="translate(82 -100) scale(1.55)" fill="#c23b32" d="M0,36 C-6,28 -38,8 -38,-12 C-38,-28 -22,-38 -10,-32 C-4,-29 -1,-24 0,-20 C1,-24 4,-29 10,-32 C22,-38 38,-28 38,-12 C38,8 6,28 0,36 Z"/>
+      <path transform="translate(-82 110) scale(1.55)" fill="#c23b32" d="M0,-40 L29,0 L0,40 L-29,0 Z"/>
+      <g transform="translate(82 106) scale(1.45)" fill="#1d2a22">
+        <circle cx="0" cy="-18" r="17"/>
+        <circle cx="-18" cy="8" r="17"/>
+        <circle cx="18" cy="8" r="17"/>
+        <path d="M-4,4 C-4,24 -9,34 -15,42 H15 C9,34 4,24 4,4 Z"/>
+      </g>
+    </g>
+  </g>
 </svg>

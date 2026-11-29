@@ -9,16 +9,22 @@ import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import {
   gatherAllCards,
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
 import { projectPilesAfterEvents } from "../util/piles.js";
+import { points, seatNotes } from "../util/seat-status.js";
 import { createRandom, fisherYates, stringToSeed } from "../../util/random.js";
-
-const META = loadGameMeta("crazy-eights");
+import {
+  phrase,
+  seatRef,
+  seatText,
+  type Text,
+} from "../../../../shared/phrase.js";
+import { suitName } from "../util/suit-names.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
 
 type Suit = "clubs" | "diamonds" | "hearts" | "spades";
 
@@ -40,21 +46,6 @@ interface CrazyEightsRulesState {
 const SUITS: Suit[] = ["clubs", "diamonds", "hearts", "spades"];
 
 const EMPTY_ACTIONS: ActionGrid = { rows: 0, cols: 0, cells: [] };
-
-function suitLabel(suit: Suit): string {
-  switch (suit) {
-    case "clubs":
-      return "Clubs";
-    case "diamonds":
-      return "Diamonds";
-    case "hearts":
-      return "Hearts";
-    case "spades":
-      return "Spades";
-    default:
-      return suit;
-  }
-}
 
 function getPlayers(state: ValidationState): string[] {
   return state.players.map((p) => p.id);
@@ -109,7 +100,7 @@ function buildSuitActions(): ActionGrid {
     cols: 2,
     cells: SUITS.map((suit, index) => ({
       id: `choose-suit:${suit}`,
-      label: `Choose ${suitLabel(suit)}`,
+      label: phrase("Choose {suit}", { suit: suitName(suit) }),
       enabled: true,
       row: Math.floor(index / 2),
       col: index % 2,
@@ -132,7 +123,7 @@ function addLastCardAction(actions: ActionGrid, enabled: boolean): ActionGrid {
       ...actions.cells,
       {
         id: "call-last-card",
-        label: "Last card",
+        label: phrase("Last card"),
         enabled,
         row,
         col: 0,
@@ -149,7 +140,13 @@ function deriveActions(
     return EMPTY_ACTIONS;
   }
 
-  let actions = EMPTY_ACTIONS;
+  let actions: ActionGrid = {
+    rows: 1,
+    cols: 1,
+    cells: [
+      { id: "draw", label: phrase("Draw"), enabled: true, row: 0, col: 0 },
+    ],
+  };
   if (rulesState.pendingSuitPlayer) {
     actions = buildSuitActions();
   }
@@ -182,8 +179,8 @@ function buildScoreboards(
   const rows = players.length + 2;
   const cols = 2;
   const cells: Scoreboard["cells"] = [
-    { row: 0, col: 0, text: "Player", role: "header" },
-    { row: 0, col: 1, text: "Points", role: "header" },
+    { row: 0, col: 0, text: phrase("Player"), role: "header" },
+    { row: 0, col: 1, text: phrase("Points"), role: "header" },
   ];
 
   players.forEach((playerId, index) => {
@@ -191,7 +188,7 @@ function buildScoreboards(
     cells.push({
       row: index + 1,
       col: 0,
-      text: playerId,
+      text: seatText(playerId),
       role: "body",
     });
     cells.push({
@@ -202,28 +199,39 @@ function buildScoreboards(
     });
   });
 
-  const suitText = rulesState.currentSuit
-    ? `Suit: ${suitLabel(rulesState.currentSuit)}`
-    : "Suit: ?";
   const currentPlayer = currentPlayerOverride ?? state.currentPlayer;
-  const turnText = currentPlayer ? `Turn: ${currentPlayer}` : "Turn: -";
-  const status = rulesState.phase === "game-over" ? "Game over" : "Playing";
-  const stockSize = projected["deck"]?.size ?? 0;
-  const drawText =
-    rulesState.drawPenalty > 0 ? ` • Draw: ${rulesState.drawPenalty}` : "";
+  const params = {
+    status:
+      rulesState.phase === "game-over"
+        ? phrase("Game over")
+        : phrase("Playing"),
+    turn: currentPlayer ? seatRef(currentPlayer) : "-",
+    suit: rulesState.currentSuit ? suitName(rulesState.currentSuit) : "?",
+    stock: projected["deck"]?.size ?? 0,
+    draw: rulesState.drawPenalty,
+  };
 
   cells.push({
     row: rows - 1,
     col: 0,
     colspan: 2,
-    text: `${status} • ${turnText} • ${suitText} • Stock: ${stockSize}${drawText}`,
+    text:
+      rulesState.drawPenalty > 0
+        ? phrase(
+            "{status} • Turn: {turn} • Suit: {suit} • Stock: {stock} • Draw: {draw}",
+            params
+          )
+        : phrase(
+            "{status} • Turn: {turn} • Suit: {suit} • Stock: {stock}",
+            params
+          ),
     role: "body",
   });
 
   return [
     {
       id: "crazy-eights-score",
-      title: "Crazy Eights",
+      title: phrase("Crazy Eights"),
       rows,
       cols,
       cells,
@@ -351,11 +359,6 @@ function resolveBlockedHand(
     ...(winner ? [{ type: "set-winner", winner } as const] : []),
     { type: "set-current-player", player: null },
     { type: "set-rules-state", rulesState: nextRulesState },
-    { type: "set-actions", actions: EMPTY_ACTIONS },
-    {
-      type: "set-scoreboards",
-      scoreboards: buildScoreboards(state, nextRulesState, projected, null),
-    },
   ];
 
   return {
@@ -377,7 +380,7 @@ function drawCards(
   events: EngineEvent[];
   nextRulesState: CrazyEightsRulesState;
   drawn: number;
-  reason?: string;
+  reason?: Text;
 } {
   const events: EngineEvent[] = [];
   let nextRulesState: CrazyEightsRulesState = { ...rulesState };
@@ -422,7 +425,7 @@ function drawCards(
         events: [],
         nextRulesState: rulesState,
         drawn: 0,
-        reason: "Stock is empty.",
+        reason: phrase("The stock is empty."),
       };
     }
 
@@ -483,6 +486,29 @@ function appendReshuffleIfNeeded(
 }
 
 export const crazyEightsRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    // The hand is won by shedding every card, so cards left count most; the
+    // penalty they would score is a light tie-break, kept small so the bot
+    // does not throw away its Eights just because they cost 50.
+    const worth = (pid: string) => {
+      const hand = cardsOf(state, `${pid}-hand`);
+      let penalty = 0;
+      for (const card of hand) penalty += scoreCard(card.rank);
+      return -(hand.length + penalty / 100);
+    };
+    const others = state.players
+      .map((player) => player.id)
+      .filter((pid) => pid !== seat);
+    const best = Math.max(...others.map(worth));
+    return standingFromLead(worth(seat) - best, 3);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const seatIds = gameState.players.map((player) => player.id);
+    const { scores } = getRulesState(gameState.rulesState, seatIds);
+    return seatNotes(seatIds, (seatId) => points(scores[seatId] ?? 0));
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -533,14 +559,18 @@ export const crazyEightsRules: GameRuleModule = {
 
     const deckCardIds = getPileCardIds(state, "deck");
     const topDeckId = deckCardIds[deckCardIds.length - 1] ?? null;
-    intents.push({
-      type: "move",
-      gameId,
-      playerId,
-      fromPileId: "deck",
-      toPileId: `${playerId}-hand`,
-      ...(topDeckId ? { cardId: topDeckId } : {}),
-    });
+    if (topDeckId === null) {
+      intents.push({ type: "action", gameId, playerId, action: "draw" });
+    } else {
+      intents.push({
+        type: "move",
+        gameId,
+        playerId,
+        fromPileId: "deck",
+        toPileId: `${playerId}-hand`,
+        cardId: topDeckId,
+      });
+    }
 
     const handPileId = `${playerId}-hand`;
     const hand = state.piles[handPileId];
@@ -559,6 +589,14 @@ export const crazyEightsRules: GameRuleModule = {
 
     return intents.filter((intent) => this.validate(state, intent).valid);
   },
+  deriveDisplay(state: ValidationState) {
+    const rulesState = getRulesState(state.rulesState, getPlayers(state));
+    return {
+      actions: deriveActions(rulesState, state.currentPlayer),
+      scoreboards: buildScoreboards(state, rulesState),
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const players = getPlayers(state);
     if (players.length !== 2) {
@@ -573,7 +611,7 @@ export const crazyEightsRules: GameRuleModule = {
     if (state.winner || rulesState.phase === "game-over") {
       return {
         valid: false,
-        reason: "Game is already over.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
@@ -588,7 +626,7 @@ export const crazyEightsRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason: "Game has not started. Use the Start Game action.",
+          reason: phrase("The game hasn't started yet."),
           engineEvents: [],
         };
       }
@@ -660,23 +698,6 @@ export const crazyEightsRules: GameRuleModule = {
         type: "set-rules-state",
         rulesState: nextRulesState,
       });
-      const projected = projectPilesAfterEvents(state, engineEvents);
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(
-          state,
-          nextRulesState,
-          projected,
-          isEight ? dealerId : isQueen ? dealerId : firstPlayer
-        ),
-      });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(
-          nextRulesState,
-          isEight ? dealerId : isQueen ? dealerId : firstPlayer
-        ),
-      });
 
       return { valid: true, engineEvents };
     }
@@ -686,7 +707,9 @@ export const crazyEightsRules: GameRuleModule = {
       if (rulesState.lastCardPending !== intent.playerId) {
         return {
           valid: false,
-          reason: "You can only call last card for your own hand.",
+          reason: phrase(
+            "Only the player with one card left can call Last card."
+          ),
           engineEvents: [],
         };
       }
@@ -695,20 +718,6 @@ export const crazyEightsRules: GameRuleModule = {
       engineEvents.push({
         type: "set-rules-state",
         rulesState: nextRulesState,
-      });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(nextRulesState, state.currentPlayer),
-      });
-      const projected = projectPilesAfterEvents(state, engineEvents);
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(
-          state,
-          nextRulesState,
-          projected,
-          state.currentPlayer
-        ),
       });
 
       return { valid: true, engineEvents };
@@ -740,7 +749,7 @@ export const crazyEightsRules: GameRuleModule = {
       if (intent.type !== "action") {
         return {
           valid: false,
-          reason: "You must choose a suit after playing an Eight.",
+          reason: phrase("You played an Eight: choose the next suit first."),
           engineEvents: [],
         };
       }
@@ -749,7 +758,7 @@ export const crazyEightsRules: GameRuleModule = {
       if (!action.startsWith("choose-suit:")) {
         return {
           valid: false,
-          reason: "Choose a suit to continue.",
+          reason: phrase("Choose the next suit to go on."),
           engineEvents: [],
         };
       }
@@ -757,7 +766,7 @@ export const crazyEightsRules: GameRuleModule = {
       if (intent.playerId !== nextRulesState.pendingSuitPlayer) {
         return {
           valid: false,
-          reason: "Only the player who played the Eight can choose the suit.",
+          reason: phrase("The player who played the Eight chooses the suit."),
           engineEvents: [],
         };
       }
@@ -766,7 +775,7 @@ export const crazyEightsRules: GameRuleModule = {
       if (!SUITS.includes(suit)) {
         return {
           valid: false,
-          reason: "Invalid suit choice.",
+          reason: phrase("Choose one of the four suits."),
           engineEvents: [],
         };
       }
@@ -786,7 +795,6 @@ export const crazyEightsRules: GameRuleModule = {
         engineEvents
       );
       nextRulesState = reshuffle.nextRulesState;
-      const projected = reshuffle.projected;
 
       engineEvents.push({
         type: "set-current-player",
@@ -796,19 +804,6 @@ export const crazyEightsRules: GameRuleModule = {
         type: "set-rules-state",
         rulesState: nextRulesState,
       });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(nextRulesState, nextPlayer),
-      });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(
-          state,
-          nextRulesState,
-          projected,
-          nextPlayer
-        ),
-      });
 
       return { valid: true, engineEvents };
     }
@@ -816,23 +811,26 @@ export const crazyEightsRules: GameRuleModule = {
     if (intent.playerId !== state.currentPlayer) {
       return {
         valid: false,
-        reason: "It is not your turn.",
+        reason: phrase("It's not your turn yet."),
         engineEvents: [],
       };
     }
 
     if (
-      intent.type === "move" &&
-      intent.fromPileId === "deck" &&
-      intent.toPileId === `${intent.playerId}-hand`
+      (intent.type === "move" &&
+        intent.fromPileId === "deck" &&
+        intent.toPileId === `${intent.playerId}-hand`) ||
+      (intent.type === "action" &&
+        intent.action === "draw" &&
+        state.piles.deck.size === 0)
     ) {
       const projected =
         projectedAfterPenalty ?? projectPilesAfterEvents(state, engineEvents);
       const deckCardIds = getPileCardIds(state, "deck", projected);
       const discardCardIds = getPileCardIds(state, "discard", projected);
       const topDeckId = deckCardIds[deckCardIds.length - 1] ?? null;
-      const canReshuffle = !topDeckId && discardCardIds.length > 1;
-      if (!topDeckId && !canReshuffle) {
+      const canReshuffle = topDeckId === null && discardCardIds.length > 1;
+      if (topDeckId === null && !canReshuffle) {
         const hasPlayable = hasPlayableDiscardMove(
           state,
           nextRulesState,
@@ -840,24 +838,40 @@ export const crazyEightsRules: GameRuleModule = {
           projected
         );
         if (hasPlayable) {
-          return { valid: false, reason: "Stock is empty.", engineEvents: [] };
+          return {
+            valid: false,
+            reason: phrase("The stock is empty."),
+            engineEvents: [],
+          };
         }
 
         return resolveBlockedHand(state, nextRulesState, projected);
       }
 
-      if (topDeckId && intent.cardId == null) {
+      if (
+        topDeckId !== null &&
+        (intent.type !== "move" || intent.cardId == null)
+      ) {
         return {
           valid: false,
-          reason: "You must draw the top card from the stock.",
+          reason: phrase("Take the top card of the stock."),
           engineEvents: [],
         };
       }
 
-      if (topDeckId && intent.cardId !== topDeckId) {
+      // A missed last-card penalty draws first, so the card the seat saw on
+      // top of the stock may now lie in the opponent's hand. Either names a
+      // draw; the seat gets whatever is on top after the penalty.
+      const seenDeck = getPileCardIds(state, "deck");
+      const seenTopId = seenDeck[seenDeck.length - 1] ?? null;
+      if (
+        topDeckId !== null &&
+        (intent.type !== "move" ||
+          (intent.cardId !== topDeckId && intent.cardId !== seenTopId))
+      ) {
         return {
           valid: false,
-          reason: "You must draw the top card from the stock.",
+          reason: phrase("Take the top card of the stock."),
           engineEvents: [],
         };
       }
@@ -927,7 +941,6 @@ export const crazyEightsRules: GameRuleModule = {
         engineEvents
       );
       nextRulesState = reshuffle.nextRulesState;
-      const projectedAfterDraw = reshuffle.projected;
 
       engineEvents.push({
         type: "set-current-player",
@@ -937,19 +950,6 @@ export const crazyEightsRules: GameRuleModule = {
         type: "set-rules-state",
         rulesState: nextRulesState,
       });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(
-          state,
-          nextRulesState,
-          projectedAfterDraw,
-          nextPlayer
-        ),
-      });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(nextRulesState, nextPlayer),
-      });
 
       return { valid: true, engineEvents };
     }
@@ -957,7 +957,7 @@ export const crazyEightsRules: GameRuleModule = {
     if (intent.type !== "move") {
       return {
         valid: false,
-        reason: "Invalid action.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -968,7 +968,7 @@ export const crazyEightsRules: GameRuleModule = {
     ) {
       return {
         valid: false,
-        reason: "You must play a card from your hand to the discard pile.",
+        reason: phrase("Play a card from your hand onto the discard pile."),
         engineEvents: [],
       };
     }
@@ -977,7 +977,7 @@ export const crazyEightsRules: GameRuleModule = {
     if (!handPile?.cards) {
       return {
         valid: false,
-        reason: "Your hand is not visible.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -986,7 +986,7 @@ export const crazyEightsRules: GameRuleModule = {
     if (!playedCard) {
       return {
         valid: false,
-        reason: "Card not found in hand.",
+        reason: phrase("That card isn't in your hand."),
         engineEvents: [],
       };
     }
@@ -1017,7 +1017,7 @@ export const crazyEightsRules: GameRuleModule = {
     if (rulesState.drawPenalty > 0 && !isTwo) {
       return {
         valid: false,
-        reason: "A Two must be played or the penalty must be drawn.",
+        reason: phrase("Play a Two of your own, or draw the penalty cards."),
         engineEvents: [],
       };
     }
@@ -1033,7 +1033,9 @@ export const crazyEightsRules: GameRuleModule = {
     if (!isLegal) {
       return {
         valid: false,
-        reason: "That card does not match the rank or suit.",
+        reason: phrase(
+          "Play a card of the same suit or rank as the top card, or an Eight."
+        ),
         engineEvents: [],
       };
     }
@@ -1075,19 +1077,6 @@ export const crazyEightsRules: GameRuleModule = {
       engineEvents.push({
         type: "set-rules-state",
         rulesState: nextRulesState,
-      });
-      engineEvents.push({
-        type: "set-actions",
-        actions: EMPTY_ACTIONS,
-      });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(
-          state,
-          nextRulesState,
-          projectedAfterPlay,
-          null
-        ),
       });
 
       return { valid: true, engineEvents };
@@ -1144,7 +1133,6 @@ export const crazyEightsRules: GameRuleModule = {
       projectedAfterPlay
     );
     nextRulesState = reshuffle.nextRulesState;
-    const projectedAfterReshuffle = reshuffle.projected;
 
     engineEvents.push({
       type: "set-current-player",
@@ -1154,19 +1142,6 @@ export const crazyEightsRules: GameRuleModule = {
       type: "set-rules-state",
       rulesState: nextRulesState,
     });
-    engineEvents.push({
-      type: "set-scoreboards",
-      scoreboards: buildScoreboards(
-        state,
-        nextRulesState,
-        projectedAfterReshuffle,
-        nextPlayer
-      ),
-    });
-    engineEvents.push({
-      type: "set-actions",
-      actions: deriveActions(nextRulesState, nextPlayer),
-    });
 
     return { valid: true, engineEvents };
   },
@@ -1174,9 +1149,7 @@ export const crazyEightsRules: GameRuleModule = {
 
 export const crazyEightsPlugin: GamePlugin = {
   id: "crazy-eights",
-  gameName: META.gameName,
   ruleModule: crazyEightsRules,
-  description: META.description,
   validationHints: {
     isPileAlwaysVisibleToRules: (pileId) =>
       pileId === "deck" || pileId === "discard" || pileId.endsWith("-hand"),

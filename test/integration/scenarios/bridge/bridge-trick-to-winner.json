@@ -1,0 +1,100 @@
+{
+  "id": "bridge-trick-to-winner",
+  "rulesId": "bridge",
+  "seed": "BRIDGE-TEST-1",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "1NT"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "3NT"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 16
+    },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 21
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 17
+    },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 14
+    }
+  ],
+  "expect": {
+    "piles": {
+      "trick": {
+        "size": 0
+      },
+      "S-won": {
+        "size": 4
+      }
+    }
+  }
+}

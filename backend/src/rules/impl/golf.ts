@@ -5,11 +5,12 @@ import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { gatherAllCards, shuffleAllCards } from "../util/dealing.js";
 import { projectPilesAfterEvents } from "../util/piles.js";
-
-const META = loadGameMeta("golf");
+import { points, seatNotes } from "../util/seat-status.js";
+import { emptyReady, pressReady, readyGrid } from "../util/ready.js";
+import { phrase, seatText } from "../../../../shared/phrase.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
 
 const MAX_DEALS = 9;
 const DEAL_POSITIONS = [
@@ -106,7 +107,7 @@ function getRulesState(obj: unknown, players: string[]): GolfRulesState {
     drawnFrom: null,
     knockedBy: null,
     finalTurnsRemaining: 0,
-    peekReady: Object.fromEntries(players.map((p) => [p, false])),
+    peekReady: emptyReady(players),
     scores: Object.fromEntries(players.map((p) => [p, 0])),
     lastHandScores: Object.fromEntries(players.map((p) => [p, 0])),
   };
@@ -187,14 +188,17 @@ function buildScoreboards(rulesState: GolfRulesState): Scoreboard[] {
   return [
     {
       id: "golf-score",
-      title: `Score (Deal ${dealLabel}/${MAX_DEALS})`,
+      title: phrase("Score (deal {deal} of {total})", {
+        deal: dealLabel,
+        total: MAX_DEALS,
+      }),
       rows: 3,
       cols: 3,
       cells: [
-        { row: 0, col: 0, text: "Player", role: "header" },
-        { row: 0, col: 1, text: "Total", role: "header" },
-        { row: 0, col: 2, text: "Last Hand", role: "header" },
-        { row: 1, col: 0, text: "P1", role: "body" },
+        { row: 0, col: 0, text: phrase("Player"), role: "header" },
+        { row: 0, col: 1, text: phrase("Total"), role: "header" },
+        { row: 0, col: 2, text: phrase("Last hand"), role: "header" },
+        { row: 1, col: 0, text: seatText("P1"), role: "body" },
         {
           row: 1,
           col: 1,
@@ -207,7 +211,7 @@ function buildScoreboards(rulesState: GolfRulesState): Scoreboard[] {
           text: String(rulesState.lastHandScores["P1"] ?? 0),
           role: "body",
         },
-        { row: 2, col: 0, text: "P2", role: "body" },
+        { row: 2, col: 0, text: seatText("P2"), role: "body" },
         {
           row: 2,
           col: 1,
@@ -233,21 +237,7 @@ function deriveActions(
   if (!rulesState.hasDealt) return { rows: 0, cols: 0, cells: [] };
   if (state.winner) return { rows: 0, cols: 0, cells: [] };
 
-  if (rulesState.phase === "peek") {
-    return {
-      rows: 1,
-      cols: 1,
-      cells: [
-        {
-          id: "ready",
-          label: "Ready",
-          enabled: true,
-          row: 0,
-          col: 0,
-        },
-      ],
-    };
-  }
+  if (rulesState.phase === "peek") return readyGrid();
 
   if (rulesState.phase !== "play") return { rows: 0, cols: 0, cells: [] };
   if (!currentPlayerId) return { rows: 0, cols: 0, cells: [] };
@@ -256,7 +246,7 @@ function deriveActions(
   const cells = [
     {
       id: "knock",
-      label: "Knock",
+      label: phrase("Knock"),
       row: 0,
       col: 0,
       enabled: rulesState.knockedBy === null,
@@ -308,6 +298,59 @@ function scoreLayout(
 }
 
 export const golfRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const { scores } = getRulesState(
+      state.rulesState,
+      state.players.map((player) => player.id)
+    );
+    // Lowest total wins: the match so far plus the layout as the deal's end
+    // would score it. The state is a sampled world, so face-down cards the
+    // seat has not seen are already drawn at random and need no averaging.
+    const total = (pid: string) => {
+      let sum = scores[pid] ?? 0;
+      for (const pileId of layoutPileIds(pid)) {
+        const card = cardsOf(state, pileId)[0];
+        if (card) sum += CARD_VALUES[card.rank] ?? 0;
+      }
+      return sum;
+    };
+    const others = state.players
+      .map((player) => player.id)
+      .filter((pid) => pid !== seat);
+    const best = Math.min(...others.map(total));
+    return standingFromLead(best - total(seat), 10);
+  },
+
+  deriveTurnPromptForView(gameState) {
+    const seatIds = gameState.players.map((player) => player.id);
+    const rulesState = getRulesState(gameState.rulesState, seatIds);
+    if (rulesState.phase === "peek") {
+      return phrase("remember your two face-up cards, then press Ready");
+    }
+    if (rulesState.phase !== "play") return null;
+    const last = !!rulesState.knockedBy;
+    if (rulesState.turnPhase === "drawn") {
+      if (rulesState.drawnFrom === "discard") {
+        return last
+          ? phrase("last turn: swap it into your four cards")
+          : phrase("swap it into your four cards");
+      }
+      return last
+        ? phrase("last turn: swap it into your four cards, or discard it")
+        : phrase("swap it into your four cards, or discard it");
+    }
+    // Short enough to sit in two lines beside the Knock button.
+    return last
+      ? phrase("last turn: take a card from the stock or discard pile")
+      : phrase("take a card from the stock or discard pile, or knock");
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const seatIds = gameState.players.map((player) => player.id);
+    const { scores } = getRulesState(gameState.rulesState, seatIds);
+    return seatNotes(seatIds, (seatId) => points(scores[seatId] ?? 0));
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -403,6 +446,15 @@ export const golfRules: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    const players = getPlayers(state);
+    const rulesState = { ...getRulesState(state.rulesState, players), players };
+    return {
+      actions: deriveActions(state, rulesState, state.currentPlayer),
+      scoreboards: buildScoreboards(rulesState),
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const players = getPlayers(state);
     const rulesState = getRulesState(state.rulesState, players);
@@ -412,7 +464,7 @@ export const golfRules: GameRuleModule = {
     if (state.winner) {
       return {
         valid: false,
-        reason: "The game is already finished.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
@@ -421,7 +473,7 @@ export const golfRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason: "Use the 'Start Game' action to deal.",
+          reason: phrase("The game hasn't started yet."),
           engineEvents: [],
         };
       }
@@ -429,7 +481,7 @@ export const golfRules: GameRuleModule = {
       if (rulesState.dealNumber >= MAX_DEALS) {
         return {
           valid: false,
-          reason: "The match is complete.",
+          reason: phrase("All nine deals have been played."),
           engineEvents: [],
         };
       }
@@ -550,7 +602,7 @@ export const golfRules: GameRuleModule = {
         drawnFrom: null,
         knockedBy: null,
         finalTurnsRemaining: 0,
-        peekReady: Object.fromEntries(players.map((p) => [p, false])),
+        peekReady: emptyReady(players),
       };
 
       engineEvents.push({ type: "set-current-player", player: firstPlayer });
@@ -559,14 +611,6 @@ export const golfRules: GameRuleModule = {
         rulesState: nextRulesState,
       });
 
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRulesState, firstPlayer),
-      });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(nextRulesState),
-      });
       return { valid: true, engineEvents };
     }
 
@@ -574,31 +618,24 @@ export const golfRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "ready") {
         return {
           valid: false,
-          reason: "Look at your two nearest cards, then click Ready.",
+          reason: phrase("Look at your two nearest cards, then press Ready."),
           engineEvents: [],
         };
       }
 
-      if (state.currentPlayer && state.currentPlayer !== intent.playerId) {
-        return {
-          valid: false,
-          reason: "It is not your turn to confirm.",
-          engineEvents: [],
-        };
+      const press = pressReady({
+        order: players,
+        ready: rulesState.peekReady,
+        seat: intent.playerId,
+        turn: state.currentPlayer,
+        strictTurn: false,
+        notYourTurn: phrase("Wait for your turn to press Ready."),
+        alreadyReady: phrase("You've already pressed Ready."),
+      });
+      if (!press.ok) {
+        return { valid: false, reason: press.reason, engineEvents: [] };
       }
-
-      if (rulesState.peekReady[intent.playerId ?? ""] === true) {
-        return {
-          valid: false,
-          reason: "You are already ready.",
-          engineEvents: [],
-        };
-      }
-
-      const nextReady = {
-        ...rulesState.peekReady,
-        [intent.playerId]: true,
-      };
+      const nextReady = press.ready;
 
       engineEvents.push(
         {
@@ -618,9 +655,8 @@ export const golfRules: GameRuleModule = {
         peekReady: nextReady,
       };
 
-      const allReady = players.every((playerId) => nextReady[playerId]);
       let nextCurrentPlayer: string | null = null;
-      if (allReady) {
+      if (press.waitingFor === null) {
         nextCurrentPlayer = nextRulesState.firstPlayer ?? players[0] ?? null;
         nextRulesState = {
           ...nextRulesState,
@@ -635,15 +671,7 @@ export const golfRules: GameRuleModule = {
           player: nextCurrentPlayer,
         });
       } else {
-        const startFrom = intent.playerId ?? players[0] ?? null;
-        if (startFrom) {
-          let candidate = getNextPlayer(startFrom, players);
-          for (let i = 0; i < players.length; i++) {
-            if (!nextReady[candidate]) break;
-            candidate = getNextPlayer(candidate, players);
-          }
-          nextCurrentPlayer = candidate;
-        }
+        nextCurrentPlayer = press.waitingFor;
         engineEvents.push({
           type: "set-current-player",
           player: nextCurrentPlayer,
@@ -655,21 +683,13 @@ export const golfRules: GameRuleModule = {
         rulesState: nextRulesState,
       });
 
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRulesState, nextCurrentPlayer),
-      });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(nextRulesState),
-      });
       return { valid: true, engineEvents };
     }
 
     if (rulesState.phase !== "play") {
       return {
         valid: false,
-        reason: "The hand has not started.",
+        reason: phrase("The hand hasn't started yet."),
         engineEvents: [],
       };
     }
@@ -677,7 +697,7 @@ export const golfRules: GameRuleModule = {
     if (!state.currentPlayer || state.currentPlayer !== intent.playerId) {
       return {
         valid: false,
-        reason: "It is not your turn.",
+        reason: phrase("It's not your turn yet."),
         engineEvents: [],
       };
     }
@@ -685,11 +705,10 @@ export const golfRules: GameRuleModule = {
     const currentPlayer = state.currentPlayer;
 
     if (intent.type === "action") {
-      let nextPlayerForActions: string | null = currentPlayer;
       if (rulesState.turnPhase !== "turn") {
         return {
           valid: false,
-          reason: "You must resolve your drawn card.",
+          reason: phrase("First use the card you took."),
           engineEvents: [],
         };
       }
@@ -698,12 +717,11 @@ export const golfRules: GameRuleModule = {
         if (rulesState.knockedBy !== null) {
           return {
             valid: false,
-            reason: "A player has already knocked.",
+            reason: phrase("Someone has already knocked."),
             engineEvents: [],
           };
         }
         const nextPlayer = getNextPlayer(currentPlayer, players);
-        nextPlayerForActions = nextPlayer;
         nextRulesState = {
           ...nextRulesState,
           knockedBy: currentPlayer,
@@ -715,7 +733,7 @@ export const golfRules: GameRuleModule = {
       } else {
         return {
           valid: false,
-          reason: "Unknown action.",
+          reason: phrase("That isn't possible right now."),
           engineEvents: [],
         };
       }
@@ -725,21 +743,13 @@ export const golfRules: GameRuleModule = {
         rulesState: nextRulesState,
       });
 
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRulesState, nextPlayerForActions),
-      });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboards(nextRulesState),
-      });
       return { valid: true, engineEvents };
     }
 
     if (intent.type !== "move") {
       return {
         valid: false,
-        reason: "Invalid intent.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -750,7 +760,7 @@ export const golfRules: GameRuleModule = {
       if (drawPileSize > 0) {
         return {
           valid: false,
-          reason: "You already have a drawn card.",
+          reason: phrase("You've already taken a card this turn."),
           engineEvents: [],
         };
       }
@@ -763,7 +773,7 @@ export const golfRules: GameRuleModule = {
         if (movedCardIds.length !== 1) {
           return {
             valid: false,
-            reason: "You can only draw one stock card.",
+            reason: phrase("Take one card at a time."),
             engineEvents: [],
           };
         }
@@ -772,7 +782,7 @@ export const golfRules: GameRuleModule = {
         if (!topDeckId) {
           return {
             valid: false,
-            reason: "The stock is empty.",
+            reason: phrase("The stock is empty."),
             engineEvents: [],
           };
         }
@@ -780,7 +790,7 @@ export const golfRules: GameRuleModule = {
         if (movedCardIds[0] !== topDeckId) {
           return {
             valid: false,
-            reason: "You must draw the top stock card.",
+            reason: phrase("Take the top card of the stock."),
             engineEvents: [],
           };
         }
@@ -802,14 +812,6 @@ export const golfRules: GameRuleModule = {
           rulesState: nextRulesState,
         });
 
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(state, nextRulesState, state.currentPlayer),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: buildScoreboards(nextRulesState),
-        });
         return { valid: true, engineEvents };
       }
 
@@ -821,7 +823,7 @@ export const golfRules: GameRuleModule = {
         if (movedCardIds.length !== 1) {
           return {
             valid: false,
-            reason: "You can only draw one discard card.",
+            reason: phrase("Take one card at a time."),
             engineEvents: [],
           };
         }
@@ -830,7 +832,7 @@ export const golfRules: GameRuleModule = {
         if (!topDiscardId || movedCardIds[0] !== topDiscardId) {
           return {
             valid: false,
-            reason: "You must take the top discard.",
+            reason: phrase("Take the top card of the discard pile."),
             engineEvents: [],
           };
         }
@@ -852,20 +854,12 @@ export const golfRules: GameRuleModule = {
           rulesState: nextRulesState,
         });
 
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(state, nextRulesState, state.currentPlayer),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: buildScoreboards(nextRulesState),
-        });
         return { valid: true, engineEvents };
       }
 
       return {
         valid: false,
-        reason: "You must draw from the stock or take the top discard.",
+        reason: phrase("Take the top card of the stock or the discard pile."),
         engineEvents: [],
       };
     }
@@ -873,7 +867,7 @@ export const golfRules: GameRuleModule = {
     if (rulesState.turnPhase !== "drawn") {
       return {
         valid: false,
-        reason: "You must draw before replacing or discarding.",
+        reason: phrase("First take a card from the stock or the discard pile."),
         engineEvents: [],
       };
     }
@@ -881,7 +875,7 @@ export const golfRules: GameRuleModule = {
     if (intent.fromPileId !== drawPile) {
       return {
         valid: false,
-        reason: "You must play the drawn card.",
+        reason: phrase("Use the card you took."),
         engineEvents: [],
       };
     }
@@ -891,7 +885,7 @@ export const golfRules: GameRuleModule = {
     if (movedCardIds.length !== 1) {
       return {
         valid: false,
-        reason: "You can only move one drawn card.",
+        reason: phrase("Move one card at a time."),
         engineEvents: [],
       };
     }
@@ -903,7 +897,9 @@ export const golfRules: GameRuleModule = {
       if (rulesState.drawnFrom !== "stock") {
         return {
           valid: false,
-          reason: "You must replace a layout card when taking the discard.",
+          reason: phrase(
+            "A card taken from the discard pile must be swapped into your four cards."
+          ),
           engineEvents: [],
         };
       }
@@ -918,7 +914,7 @@ export const golfRules: GameRuleModule = {
       if (!replaced) {
         return {
           valid: false,
-          reason: "No card to replace in that position.",
+          reason: phrase("There's no card there to swap."),
           engineEvents: [],
         };
       }
@@ -938,7 +934,7 @@ export const golfRules: GameRuleModule = {
     } else {
       return {
         valid: false,
-        reason: "Choose one of your layout positions.",
+        reason: phrase("Swap it with one of your own four cards."),
         engineEvents: [],
       };
     }
@@ -988,7 +984,7 @@ export const golfRules: GameRuleModule = {
         lastHandScores: handScores,
         knockedBy: null,
         finalTurnsRemaining: 0,
-        peekReady: Object.fromEntries(players.map((p) => [p, false])),
+        peekReady: emptyReady(players),
       };
 
       for (const playerId of players) {
@@ -1020,24 +1016,13 @@ export const golfRules: GameRuleModule = {
       rulesState: nextRulesState,
     });
 
-    engineEvents.push({
-      type: "set-actions",
-      actions: deriveActions(state, nextRulesState, nextPlayer),
-    });
-    engineEvents.push({
-      type: "set-scoreboards",
-      scoreboards: buildScoreboards(nextRulesState),
-    });
-
     return { valid: true, engineEvents };
   },
 };
 
 export const golfPlugin: GamePlugin = {
   id: "golf",
-  gameName: META.gameName,
   ruleModule: golfRules,
-  description: META.description,
   validationHints: {
     sharedPileIds: [
       "deck",

@@ -1,195 +1,290 @@
+import { outcomeOf } from "../../../shared/outcome";
+import { useCallback, useMemo } from "react";
 import type {
-  CardView,
+  GameLayout,
   GameView,
   SeatStatus,
   SeatView,
 } from "../../../shared/schemas";
 import { GameHUD } from "./GameHUD";
+import { TurnBar } from "./TurnBar";
+import { playersWaitedFor } from "../table/waiting";
+import { SeatChoiceContext } from "../table/seatChoice";
 import { GameHeader } from "./GameHeader";
 import { GameRoot } from "./GameRoot";
 import { FloatingWidget } from "./FloatingWidget";
+import { ScoreboardGrid } from "./ScoreboardGrid";
+import { Sheet } from "./Home/Sheet";
 import { FatalErrorOverlay } from "./FatalErrorOverlay";
 import { WinnerOverlay } from "./WinnerOverlay";
-import {
-  FloatingActionOverlay,
-  type FloatingActionItem,
-} from "./FloatingActionOverlay";
+import { FloatingActionOverlay } from "./FloatingActionOverlay";
+import { useAtomValue } from "jotai";
 import { sfx } from "../utils/audio";
+import { isMenuOpenAtom, isScoreboardOpenAtom } from "../state";
+import { actionsNeedPanel } from "../table/barActions";
+import { useTableIntents } from "../table/TableIntentsContext";
+import { useTableChrome } from "../table/TableChromeContext";
+import type { TableWidget } from "../table/widgetAttention";
+import type { ViewPresenter } from "../presenter/viewPresenter";
+import type { FloatingDecoration } from "../presenter/floating";
+import type { StartGameKind } from "../presenter/startGameProgress";
+import type { Presentation } from "../hooks/useViewPresenter";
+import { usePositionedFloatingItems } from "../hooks/usePositionedFloatingItems";
+import { t } from "../i18n";
+import { gameWords, say } from "../i18n/gameText";
+
+/** Enough height over a pile for a two-line count step and the screen's margin. */
+const ROOM_FOR_STEP_PX = 90;
+
+function resolveAnnouncementPosition(item: FloatingDecoration) {
+  if (item.kind === "announcement" && item.anchor?.type === "pile") {
+    const target = document.querySelector(
+      `[data-testid="pile:${item.anchor.pileId}"]`
+    );
+    if (target instanceof HTMLElement) {
+      const rect = target.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      if (!item.steady) return { x, y: rect.top + rect.height / 2 };
+      // A step of a count stays a while: by its cards, not over them; above
+      // them, unless they sit at the top of the screen.
+      return rect.top >= ROOM_FOR_STEP_PX
+        ? { x, y: rect.top, side: "above" as const }
+        : { x, y: rect.bottom, side: "below" as const };
+    }
+  }
+  return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+}
 
 type GameShellProps = {
-  gameId: string;
   view: GameView;
+  layout: GameLayout | null;
   playerId: string;
   seats: SeatStatus[];
   isConnected: boolean;
-  suppressStartOverlay: boolean;
-  holdStartOverlay: boolean;
-  isStartGameBusy: boolean;
-  onStartGame: (isNextRound: boolean) => void;
-  onSkipStartGameAnimations: () => void;
-  overrideStartOverlayIsNextRound: boolean | null;
-  highlightedWidget: "actions" | "scoreboards" | null;
+  onStartGame: (kind: StartGameKind) => void;
+  presenter: ViewPresenter;
+  presentation: Presentation;
   isAnyEndOverlayVisible: boolean;
-  headerTransitionCards: CardView[];
-  isMenuOpen: boolean;
-  onMenuClick: () => void;
   onRulesClick: () => void;
-  onTurnBadgeClick: () => void;
-  isActionsOpen: boolean;
-  isScoreboardOpen: boolean;
-  isActionsAttentionPulse: boolean;
-  onActionsClick: () => void;
-  onScoreboardClick: () => void;
-  onActionsToggle: SetState<boolean>;
-  onScoreboardToggle: SetState<boolean>;
-  announcementItems: FloatingActionItem[];
-  onAnnouncementComplete: (id: string) => void;
+  /** Which header widgets also sit on the table. */
+  docked: Record<TableWidget, boolean>;
   onExitToSelection: () => void;
   winnerLabel?: string;
-  onRestart: () => void;
-  onExit: () => void;
-  onExitSeat: () => void;
-  onAboutClick: () => void;
-  onActionIntent: (action: string) => void;
+  /** Restarts, with a new seed when given, and deals the first hand. */
+  onRestart: (seed?: string) => void;
+  onSettingsClick: () => void;
   onEndOverlayMinimizedChange: (isMinimized: boolean) => void;
   identityLabel: string;
+  /** Gives the table's open seats to bots. */
+  onFillWithBots: () => void;
+  /** Moves the viewer to another open seat before the deal. */
+  onSitAt: (seatId: string) => void;
 };
 
-type SetState<T> = (update: T | ((prev: T) => T)) => void;
-
 export function GameShell({
-  gameId,
   view,
+  layout,
   playerId,
   seats,
   isConnected,
-  suppressStartOverlay,
-  holdStartOverlay,
-  isStartGameBusy,
   onStartGame,
-  onSkipStartGameAnimations,
-  overrideStartOverlayIsNextRound,
-  highlightedWidget,
+  presenter,
+  presentation,
   isAnyEndOverlayVisible,
-  headerTransitionCards,
-  isMenuOpen,
-  onMenuClick,
   onRulesClick,
-  onTurnBadgeClick,
-  isActionsOpen,
-  isScoreboardOpen,
-  isActionsAttentionPulse,
-  onActionsClick,
-  onScoreboardClick,
-  onActionsToggle,
-  onScoreboardToggle,
-  announcementItems,
-  onAnnouncementComplete,
+  docked,
   onExitToSelection,
   winnerLabel,
   onRestart,
-  onExit,
-  onExitSeat,
-  onAboutClick,
-  onActionIntent,
+  onSettingsClick,
   onEndOverlayMinimizedChange,
   identityLabel,
+  onFillWithBots,
+  onSitAt,
 }: GameShellProps) {
-  const actionsDisabled = Boolean(
-    view.seats?.find((s: SeatView) => s.seatId === playerId)?.aiRuntime !==
-    "none"
+  const { gameId } = view;
+  const tableIntents = useTableIntents();
+  const chrome = useTableChrome();
+  const isMenuOpen = useAtomValue(isMenuOpenAtom);
+  const isScoreboardOpen = useAtomValue(isScoreboardOpenAtom);
+  const soleScoreboardTitle =
+    view.scoreboards.length === 1 ? view.scoreboards[0].title : undefined;
+  const mySeat = view.seats?.find((s: SeatView) => s.seatId === playerId);
+  const actionsDisabled = !mySeat || mySeat.bot;
+  const { floating } = presentation;
+  const announcements = useMemo(
+    () => floating.filter((item) => item.kind === "announcement"),
+    [floating]
+  );
+  // The box waits for a passing announcement to fade rather than open under it.
+  const isActionsOpen =
+    !docked.actions &&
+    !actionsDisabled &&
+    actionsNeedPanel(view) &&
+    !announcements.some((item) => !item.steady);
+  const actionBubbles = useMemo(
+    () => floating.filter((item) => item.kind === "action"),
+    [floating]
+  );
+  const announcementItems = usePositionedFloatingItems(
+    announcements,
+    resolveAnnouncementPosition
+  );
+  const completeFloating = useCallback(
+    (id: string) => presenter.completeFloating(id),
+    [presenter]
   );
 
+  const waitingFor = playersWaitedFor(view);
   return (
-    <div className="game-layout flex flex-col h-full w-full overflow-hidden">
-      <GameHeader
-        className={isAnyEndOverlayVisible ? "z-[1100]" : "z-50"}
-        isOverlayActive={isAnyEndOverlayVisible}
-        transitionCards={headerTransitionCards}
-        onMenuClick={onMenuClick}
-        isMenuOpen={isMenuOpen}
-        onRulesClick={onRulesClick}
-        onTurnBadgeClick={onTurnBadgeClick}
-        onActionsClick={onActionsClick}
-        onScoreboardClick={onScoreboardClick}
-        isActionsOpen={isActionsOpen}
-        isScoreboardOpen={isScoreboardOpen}
-        isActionsAttentionPulse={isActionsAttentionPulse}
-      />
-      <div className="flex-1 relative overflow-hidden">
-        <GameRoot
-          view={view}
-          playerId={playerId}
-          disabled={!isConnected}
-          suppressStartOverlay={suppressStartOverlay}
-          holdStartOverlay={holdStartOverlay}
-          isStartGameBusy={isStartGameBusy}
-          onStartGame={onStartGame}
-          onSkipStartGameAnimations={onSkipStartGameAnimations}
-          overrideStartOverlayIsNextRound={overrideStartOverlayIsNextRound}
-          onStartOverlayMinimizedChange={onEndOverlayMinimizedChange}
-          highlightedWidget={highlightedWidget}
+    <SeatChoiceContext.Provider value={waitingFor > 0 ? onSitAt : null}>
+      <div
+        className="game-layout flex flex-col h-full w-full overflow-hidden"
+        data-testid="game-table"
+        data-actions-open={isActionsOpen}
+        data-table-settled={presentation.settled ? "true" : "false"}
+        data-connected={isConnected ? "true" : "false"}
+      >
+        <GameHeader
+          className={isAnyEndOverlayVisible ? "z-[1100]" : "z-50"}
+          isOverlayActive={isAnyEndOverlayVisible}
+          transitionCards={presentation.headerTransitionCards}
+          onMenuClick={() => chrome.toggle("menu")}
+          isMenuOpen={isMenuOpen}
         />
-        <FloatingActionOverlay
-          actions={announcementItems}
-          onComplete={onAnnouncementComplete}
-          durationMs={2800}
-        />
-        <FatalErrorOverlay
-          gameId={gameId}
-          onExitToSelection={onExitToSelection}
-        />
-        <WinnerOverlay
-          winnerId={view.winner}
-          winnerLabel={winnerLabel}
-          seats={seats}
-          onRestart={onRestart}
-          onExit={onExit}
-          onMinimizedChange={onEndOverlayMinimizedChange}
-        />
-        <GameHUD
-          gameId={gameId}
-          onExit={onExitSeat}
-          onReset={onRestart}
-          onAboutClick={onAboutClick}
-          identityLabel={identityLabel}
-        />
-        <div
-          className={`header-floating-panel fixed top-16 right-2 sm:right-4 pointer-events-none flex flex-col items-end ${
-            isAnyEndOverlayVisible ? "z-[1110]" : "z-[70]"
-          }`}
-        >
-          <div className="header-panel-slot" data-open={isScoreboardOpen}>
-            <FloatingWidget
-              config={{ widget: "scoreboards", position: "top-right" }}
-              view={view}
-              onActionClick={() => {}}
-              isOpen={isScoreboardOpen}
-              onToggle={onScoreboardToggle}
-              showTrigger={false}
-              className="relative flex flex-col items-end"
-              panelClassName="header-protrude w-72 sm:w-80 max-h-[70vh] overflow-y-auto rounded-xl shadow-floating bg-surface-1/95 backdrop-blur-md border border-surface-3 animate-in fade-in zoom-in-95 duration-200"
-            />
-          </div>
-
-          <div className="header-panel-slot" data-open={isActionsOpen}>
-            <FloatingWidget
-              config={{ widget: "actions", position: "top-right" }}
-              view={view}
-              onActionClick={(action) => {
-                sfx.playClick();
-                onActionIntent(action);
-              }}
-              actionsDisabled={actionsDisabled}
-              isOpen={isActionsOpen}
-              onToggle={onActionsToggle}
-              showTrigger={false}
-              className="relative flex flex-col items-end"
-              panelClassName="header-protrude w-72 sm:w-80 max-h-[70vh] overflow-y-auto rounded-xl shadow-floating bg-surface-1/95 backdrop-blur-md border border-surface-3 animate-in fade-in zoom-in-95 duration-200"
-            />
+        <div className="flex-1 relative overflow-hidden">
+          <GameRoot
+            view={view}
+            dealView={presentation.dealView}
+            layout={layout}
+            playerId={playerId}
+            disabled={!isConnected}
+            highlightedWidget={presentation.highlightedWidget}
+            actionBubbles={actionBubbles}
+            onFloatingComplete={completeFloating}
+          />
+          {!isConnected && (
+            // Greys the cards and takes their taps while the connection is
+            // away; the menu stays usable over it.
+            <div className="table-offline-veil" aria-hidden="true" />
+          )}
+          <FloatingActionOverlay
+            actions={announcementItems}
+            onComplete={completeFloating}
+            durationMs={2800}
+          />
+          <FatalErrorOverlay
+            gameId={gameId}
+            onExitToSelection={onExitToSelection}
+          />
+          <WinnerOverlay
+            outcome={outcomeOf(view)}
+            winner={view.winner}
+            winnerLabel={winnerLabel}
+            seats={seats}
+            viewerSeatId={playerId}
+            onRestart={() => onRestart()}
+            onExit={onExitToSelection}
+            onMinimizedChange={onEndOverlayMinimizedChange}
+          />
+          <GameHUD
+            gameId={gameId}
+            layout={layout}
+            docked={docked}
+            onRulesClick={onRulesClick}
+            onExit={onExitToSelection}
+            onReset={() => onRestart()}
+            onResetWithSeed={onRestart}
+            onSettingsClick={onSettingsClick}
+            identityLabel={identityLabel}
+          />
+          {isScoreboardOpen && view.scoreboards.length > 0 && (
+            <Sheet
+              // A game's only scoreboard names the sheet, rather than saying
+              // "Scores" over its own title.
+              title={
+                (typeof soleScoreboardTitle === "string"
+                  ? gameWords(null, soleScoreboardTitle)
+                  : say(soleScoreboardTitle)) || t("Scores")
+              }
+              centered
+              onClose={() => chrome.apply([{ kind: "close-scoreboard" }])}
+              testId="scores-sheet"
+            >
+              {view.scoreboards.map((scoreboard) => (
+                <ScoreboardGrid
+                  key={scoreboard.id}
+                  scoreboard={scoreboard}
+                  hideTitle={!!soleScoreboardTitle}
+                />
+              ))}
+            </Sheet>
+          )}
+          <div
+            className={`header-floating-panel fixed top-16 right-2 sm:right-4 pointer-events-none flex flex-col items-end ${
+              isAnyEndOverlayVisible ? "z-[1110]" : "z-[70]"
+            }`}
+          >
+            <div
+              className="header-panel-slot action-panel-slot"
+              data-open={isActionsOpen}
+            >
+              <FloatingWidget
+                config={{ widget: "actions", position: "top-right" }}
+                view={view}
+                onActionClick={(action) => {
+                  if (
+                    tableIntents.pressAction({ view, seatId: playerId }, action)
+                  ) {
+                    sfx.playClick();
+                  }
+                }}
+                actionsDisabled={actionsDisabled}
+                isOpen={isActionsOpen}
+                showTrigger={false}
+                className="relative flex flex-col items-end"
+                panelClassName="header-protrude w-72 sm:w-80 max-h-[70vh] overflow-y-auto rounded-xl shadow-floating bg-surface-1/95 backdrop-blur-md border border-surface-3 animate-in fade-in zoom-in-95 duration-200"
+              />
+            </div>
           </div>
         </div>
+        <TurnBar
+          view={view}
+          latestView={presentation.latestView}
+          viewerSeatId={playerId}
+          layout={layout}
+          deal={presentation.startOverlay}
+          onSkipDeal={presenter.requestSkip}
+          count={presentation.count}
+          onCount={{
+            back: presenter.countBack,
+            toggle: presenter.countToggle,
+            next: presenter.countNext,
+            done: presenter.countDone,
+          }}
+          onScores={
+            view.scoreboards.length > 0
+              ? () => chrome.apply([{ kind: "open-scoreboard" }])
+              : undefined
+          }
+          onNextRound={() => {
+            tableIntents.startDeal({ view, seatId: playerId }, "next");
+            onStartGame("next");
+            chrome.closeAll({ delayMs: 500 });
+          }}
+          waiting={{ players: waitingFor, onFill: onFillWithBots }}
+          offline={!isConnected}
+          actionsDisabled={actionsDisabled}
+          attention={presentation.highlightedWidget === "actions"}
+          onAction={(actionId) => {
+            if (
+              tableIntents.pressAction({ view, seatId: playerId }, actionId)
+            ) {
+              sfx.playClick();
+            }
+          }}
+        />
       </div>
-    </div>
+    </SeatChoiceContext.Provider>
   );
 }

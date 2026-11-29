@@ -1,8 +1,0 @@
-{
-  "rulesId": "template",
-  "gameName": "Template Game",
-  "description": "A template for creating new games",
-  "players": 4,
-  "category": "Template",
-  "supportsActions": false
-}

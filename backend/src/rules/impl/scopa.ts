@@ -16,18 +16,33 @@ import type {
   ValidationHints,
 } from "../interface.js";
 import type { ValidationState } from "../../validation-state.js";
-import type { ClientIntent, Scoreboard } from "../../../../shared/schemas.js";
+import type {
+  ClientIntent,
+  GameState,
+  Scoreboard,
+} from "../../../../shared/schemas.js";
 import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
 import { createRandom, fisherYates, stringToSeed } from "../../util/random.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import { gatherAllCards, distributeRoundRobin } from "../util/dealing.js";
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  phrase,
+  seatRef,
+  seatText,
+  type Text,
+} from "../../../../shared/phrase.js";
 
-const META = loadGameMeta("scopa");
+/**
+ * The shared place a card is played to when it captures. It holds the card
+ * and what it takes only while they pass through to the player's won pile.
+ */
+const CAPTURE_PILE = "capture";
 
 type ScopaPhase = "dealing" | "playing" | "ended";
 
@@ -39,7 +54,7 @@ interface ScopaRulesState {
   players: string[];
   lastCapturer: string | null;
   scopas: Record<string, number>;
-  result: string | null;
+  result: Text | null;
 }
 
 type SimpleCard = { id: number; rank: string; suit: string };
@@ -365,6 +380,18 @@ function computeScores(
   return result;
 }
 
+function projectGamePiles(gameState: GameState): ProjectedPiles {
+  return Object.fromEntries(
+    Object.entries(gameState.piles).map(([id, pile]) => [
+      id,
+      {
+        size: pile.cardIds.length,
+        cards: pile.cardIds.flatMap((cardId) => gameState.cards[cardId] ?? []),
+      },
+    ])
+  );
+}
+
 function buildScoreboard(
   projected: ProjectedPiles,
   rulesState: ScopaRulesState
@@ -376,54 +403,52 @@ function buildScoreboard(
   const cols = players.length + 1;
   const cells: Scoreboard["cells"] = [];
 
-  cells.push({ row: 0, col: 0, text: "Category", role: "header" });
+  cells.push({ row: 0, col: 0, text: phrase("Category"), role: "header" });
   players.forEach((pid, idx) => {
     cells.push({
       row: 0,
       col: idx + 1,
-      text: pid,
+      text: seatText(pid),
       role: "header",
       align: "center",
     });
   });
 
-  const categories = [
-    "Cards",
-    `Coins (${getSuitSymbol("diamonds")})`,
-    `Settebello (7${getSuitSymbol("diamonds")})`,
-    "Primiera",
-    "Scopas",
-    "Total",
+  const diamond = getSuitSymbol("diamonds");
+  const categories: Array<{
+    label: Text;
+    value: (s: PerPlayerScore) => string;
+    total?: boolean;
+  }> = [
+    { label: phrase("Cards"), value: (s) => String(s.cards) },
+    {
+      label: phrase("Coins ({suit})", { suit: diamond }),
+      value: (s) => String(s.coins),
+    },
+    {
+      label: phrase("Settebello ({card})", { card: `7${diamond}` }),
+      value: (s) => (s.hasSettebello ? "✓" : ""),
+    },
+    { label: phrase("Primiera"), value: (s) => String(s.primiera) },
+    { label: phrase("Scopas"), value: (s) => String(s.scopas) },
+    {
+      label: phrase("Total"),
+      value: (s) => String(s.totalPoints),
+      total: true,
+    },
   ];
 
-  categories.forEach((label, rowIndex) => {
+  categories.forEach((category, rowIndex) => {
     const row = rowIndex + 1;
-    const role = label === "Total" ? "total" : "body";
+    const role = category.total ? "total" : "body";
 
-    cells.push({ row, col: 0, text: label, role });
+    cells.push({ row, col: 0, text: category.label, role });
 
     players.forEach((pid, idx) => {
-      const s = scores[pid];
-      let value: string;
-
-      if (label === "Cards") {
-        value = String(s.cards);
-      } else if (label === `Coins (${getSuitSymbol("diamonds")})`) {
-        value = String(s.coins);
-      } else if (label === `Settebello (7${getSuitSymbol("diamonds")})`) {
-        value = s.hasSettebello ? "✓" : "";
-      } else if (label === "Primiera") {
-        value = String(s.primiera);
-      } else if (label === "Scopas") {
-        value = String(s.scopas);
-      } else {
-        value = String(s.totalPoints);
-      }
-
       cells.push({
         row,
         col: idx + 1,
-        text: value,
+        text: category.value(scores[pid]),
         align: "center",
         role,
       });
@@ -432,11 +457,15 @@ function buildScoreboard(
 
   return {
     id: "scopa-main",
-    title: "Scopa score",
+    title: phrase("Scopa score"),
     rows,
     cols,
     cells,
   };
+}
+
+function pointsText(n: number): Text {
+  return n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
 }
 
 function determineWinner(
@@ -458,6 +487,40 @@ function determineWinner(
 }
 
 const scopaRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    // The cards go back to the deck as the game ends, so only the winner
+    // tells how a finished game stands.
+    if (state.winner) return state.winner === seat ? 1 : 0;
+    const players = state.players.map((player) => player.id);
+    const rulesState = getScopaRulesState(state.rulesState, players);
+    // Scopas and the settebello count whole; the majorities for cards (of
+    // 40), coins (of 10) and primiera (best 84) count a share, so each
+    // capture moves the standing before the hand decides them.
+    const worth = (pid: string) => {
+      const won = cardsOf(state, `${pid}-won`);
+      return (
+        (rulesState.scopas[pid] ?? 0) +
+        won.length / 21 +
+        won.filter((card) => card.suit === "diamonds").length / 6 +
+        (won.some((card) => card.suit === "diamonds" && card.rank === "7")
+          ? 1
+          : 0) +
+        computePrimiera(won) / 84
+      );
+    };
+    const best = Math.max(...players.filter((pid) => pid !== seat).map(worth));
+    return standingFromLead(worth(seat) - best, 2);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const seatIds = gameState.players.map((player) => player.id);
+    const rulesState = getScopaRulesState(gameState.rulesState, seatIds);
+    const scores = computeScores(projectGamePiles(gameState), rulesState);
+    return seatNotes(seatIds, (seatId) =>
+      points(scores[seatId]?.totalPoints ?? 0)
+    );
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -505,7 +568,7 @@ const scopaRules: GameRuleModule = {
           gameId,
           playerId,
           fromPileId: playerHandPileId,
-          toPileId: `${playerId}-won`,
+          toPileId: CAPTURE_PILE,
           cardId: card.id,
         },
         {
@@ -543,8 +606,9 @@ const scopaRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason:
-            "The game has not been dealt yet. Use the 'Start Game' action.",
+          reason: phrase(
+            "The cards haven't been dealt yet. Press Start game to begin."
+          ),
           engineEvents: [],
         };
       }
@@ -588,7 +652,7 @@ const scopaRules: GameRuleModule = {
     if (rulesState.phase === "ended") {
       return {
         valid: false,
-        reason: "Game has already ended.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
@@ -596,7 +660,7 @@ const scopaRules: GameRuleModule = {
     if (intent.type !== "move") {
       return {
         valid: false,
-        reason: "Scopa only supports playing cards as move intents.",
+        reason: phrase("In Scopa you only play cards from your hand."),
         engineEvents: [],
       };
     }
@@ -605,7 +669,7 @@ const scopaRules: GameRuleModule = {
     if (!playerId || !players.includes(playerId)) {
       return {
         valid: false,
-        reason: "Unknown or invalid player.",
+        reason: phrase("You aren't playing in this game."),
         engineEvents: [],
       };
     }
@@ -613,13 +677,16 @@ const scopaRules: GameRuleModule = {
     if (state.currentPlayer && state.currentPlayer !== playerId) {
       return {
         valid: false,
-        reason: "It is not your turn.",
+        reason: phrase("It's not your turn yet."),
         engineEvents: [],
       };
     }
 
     const isTrail = intent.toPileId === "table";
-    const isCaptureAttempt = intent.toPileId === `${playerId}-won`;
+    // A card played to the capture place captures. Games saved before it
+    // existed captured by playing to the player's own won pile.
+    const isCaptureAttempt =
+      intent.toPileId === CAPTURE_PILE || intent.toPileId === `${playerId}-won`;
 
     if (
       intent.fromPileId !== `${playerId}-hand` ||
@@ -627,8 +694,9 @@ const scopaRules: GameRuleModule = {
     ) {
       return {
         valid: false,
-        reason:
-          "In Scopa, you must play from your hand to the table (trail) or your won pile (capture).",
+        reason: phrase(
+          "Play a card from your hand to the table, or to Capture to take cards with it."
+        ),
         engineEvents: [],
       };
     }
@@ -639,7 +707,7 @@ const scopaRules: GameRuleModule = {
     if (!handPile || !handPile.cards || !tablePile || !tablePile.cards) {
       return {
         valid: false,
-        reason: "Pile not available.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -655,32 +723,43 @@ const scopaRules: GameRuleModule = {
     if (isCapture && isTrail) {
       return {
         valid: false,
-        reason: "Capture is mandatory if possible. Play to your won pile.",
+        reason: phrase(
+          "This card can take cards on the table, so it must: play it to Capture."
+        ),
         engineEvents: [],
       };
     }
     if (!isCapture && isCaptureAttempt) {
       return {
         valid: false,
-        reason:
-          "No capture possible with this card. Trail to the table instead.",
+        reason: phrase(
+          "This card takes nothing on the table. Play it to the table."
+        ),
         engineEvents: [],
       };
     }
 
     if (isCapture) {
+      // Laid face up on the capture place, so everyone sees the card that
+      // captures, and the cards it takes join it there before all go to
+      // the player's won pile.
       engineEvents.push({
         type: "move-cards",
         fromPileId: `${playerId}-hand`,
-        toPileId: `${playerId}-won`,
+        toPileId: CAPTURE_PILE,
         cardIds: [intent.cardId!],
       });
-
       engineEvents.push({
         type: "move-cards",
         fromPileId: "table",
-        toPileId: `${playerId}-won`,
+        toPileId: CAPTURE_PILE,
         cardIds: capturedTableIds as [number, ...number[]],
+      });
+      engineEvents.push({
+        type: "move-cards",
+        fromPileId: CAPTURE_PILE,
+        toPileId: `${playerId}-won`,
+        cardIds: [intent.cardId!, ...capturedTableIds],
       });
 
       nextRulesState = {
@@ -707,7 +786,9 @@ const scopaRules: GameRuleModule = {
 
           engineEvents.push({
             type: "announce",
-            text: `Scopa by ${playerId}!`,
+            text: phrase("Scopa by {player}!", {
+              player: seatRef(playerId),
+            }),
             anchor: { type: "pile", pileId: "table" },
           });
 
@@ -776,11 +857,17 @@ const scopaRules: GameRuleModule = {
 
         const finalProjected = projectPilesAfterEvents(state, engineEvents);
         const finalScores = computeScores(finalProjected, nextRulesState);
-        const scoreLine = players
-          .map((p) => `${p}: ${finalScores[p].totalPoints} pts`)
-          .join(", ");
-
-        nextRulesState.result = `Hand ${nextRulesState.dealNumber} Result: ${scoreLine}.`;
+        const [first, second] = players;
+        nextRulesState.result = phrase(
+          "Hand {hand} result: {p1} {s1}, {p2} {s2}.",
+          {
+            hand: nextRulesState.dealNumber,
+            p1: first,
+            s1: pointsText(finalScores[first].totalPoints),
+            p2: second,
+            s2: pointsText(finalScores[second].totalPoints),
+          }
+        );
         nextRulesState.phase = "ended";
         nextRulesState.hasDealt = false;
 
@@ -839,10 +926,8 @@ const scopaRules: GameRuleModule = {
 
 export const scopaPlugin: GamePlugin = {
   id: "scopa",
-  gameName: META.gameName,
   ruleModule: scopaRules,
-  description: META.description,
   validationHints: {
-    sharedPileIds: ["table", "deck"],
+    sharedPileIds: ["table", "deck", CAPTURE_PILE],
   } satisfies ValidationHints,
 };

@@ -1,0 +1,27 @@
+{
+  "id": "skruuvi-friendly-refusals",
+  "tags": ["illegal"],
+  "rulesId": "skruuvi",
+  "seed": "SKRUUVI-ILLEGAL-1",
+  "intents": [
+    { "type": "action", "playerId": "N", "action": "start-game" },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "table",
+      "cardId": 9,
+      "expectedError": "Cards are played after the bidding. Choose from the options first."
+    },
+    { "type": "action", "playerId": "N", "action": "bid:2:spades" },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "bid:1:hearts",
+      "expectedError": "Your bid must be higher than the last one."
+    }
+  ],
+  "expect": {
+    "currentPlayer": "E"
+  }
+}

@@ -1,4 +1,6 @@
-Extracted from `scripts/napoletane.svg` and `scripts/NewItaly.svg` using `scripts/extract_napoletane_cardset.py`.
+Extracted with `scripts/extract_napoletane_cardset.py`. The source SVGs are not in the
+repository: to extract again, download the card set as `scripts/napoletane.svg` and the
+Joker deck as `scripts/NewItaly.svg` from the sources below.
 
 Sources:
 

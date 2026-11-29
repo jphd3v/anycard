@@ -25,7 +25,7 @@
       "fromPileId": "W-hand",
       "toPileId": "B-meld-4",
       "cardId": 2,
-      "expectedError": "A meld cannot start with a wild card. Place two natural cards first."
+      "expectedError": "A meld can't start with a wild card. Lay two natural cards first."
     },
     {
       "type": "move",

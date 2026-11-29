@@ -78,6 +78,13 @@
       "visibility": "owner",
       "cardIds": []
     },
+    "capture": {
+      "id": "capture",
+      "ownerId": null,
+      "visibility": "public",
+      "role": "play",
+      "cardIds": []
+    },
     "table": {
       "id": "table",
       "ownerId": null,
@@ -88,12 +95,14 @@
       "id": "P1-won",
       "ownerId": "P1",
       "visibility": "public",
+      "role": "won",
       "cardIds": []
     },
     "P2-won": {
       "id": "P2-won",
       "ownerId": "P2",
       "visibility": "public",
+      "role": "won",
       "cardIds": []
     }
   },

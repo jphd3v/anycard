@@ -1,3 +1,9 @@
+"""Extract the Napoletane card set into one SVG per card.
+
+The source files are not in the repository. Download them first:
+- scripts/napoletane.svg: the Napoletane card set, https://www.pling.com/p/1262691
+- scripts/NewItaly.svg: the Jokers, https://www.gnome-look.org/p/1112182
+"""
 import os
 import xml.etree.ElementTree as ET
 import defusedxml.ElementTree as DET

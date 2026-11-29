@@ -1,0 +1,31 @@
+{
+  "id": "pinnacola-auto-playthrough",
+  "rulesId": "pinnacola",
+  "seed": "PINNACOLA-AUTO-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "first-legal",
+    "maxMoves": 2000,
+    "stopWhen": {
+      "dealNumberAtLeast": 2
+    }
+  },
+  "players": [
+    {
+      "id": "S",
+      "bot": true
+    },
+    {
+      "id": "W",
+      "bot": true
+    },
+    {
+      "id": "N",
+      "bot": true
+    },
+    {
+      "id": "E",
+      "bot": true
+    }
+  ]
+}

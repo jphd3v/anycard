@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameLayout, GameView, LayoutZone } from "../../../shared/schemas";
+import { isHandPile, pileLayoutOf } from "../table/resolvePile";
 
 type CardVars = {
   cardHeightPx: number;
@@ -16,18 +17,24 @@ const DEFAULT_CARD_VARS: CardVars = {
 const MIN_TOUCH_HEIGHT = 64; // keep a comfortable hit target on touch
 const MIN_FAN_RATIO_TOUCH = 0.3; // do not collapse fanning too far on touch
 
-const PILE_CHROME_Y = { coarse: 72, fine: 64 }; // label + counters + breathing room
+const PILE_CHROME_Y = { coarse: 88, fine: 80 }; // label + counters + breathing room
+const OWN_HAND_MAX_SCALE = 1.25; // the viewer's hand over the table's cards
 const HARD_MIN_HEIGHT = 32; // absolute floor to avoid complete collapse
+/** A smaller card size for one zone too crowded to share the table's. */
+export type ZoneCardSize = { height: number; fan: number };
+const EMPTY_ZONE_SIZES: Record<string, ZoneCardSize> = {};
 const EMPTY_COMPACT_PILES = new Set<string>();
 
 // Determine if a pile layout is horizontal or vertical; others don't fan.
 const layoutOrientation = (
-  zone: LayoutZone | undefined,
   pileId: string,
-  layout: GameLayout
+  layout: GameLayout,
+  view: GameView
 ) => {
-  const override = layout.pileStyles?.[pileId];
-  const pileLayout = override?.layout ?? "complete";
+  const pileLayout = pileLayoutOf(
+    view.piles.find((pile) => pile.id === pileId),
+    layout.pileStyles?.[pileId]
+  );
   if (pileLayout === "horizontal") return "horizontal";
   if (pileLayout === "vertical") return "vertical";
   return "other";
@@ -39,10 +46,14 @@ export function useCardSizing(
   cardAspectRatio: number,
   compactPileIds?: ReadonlySet<string>,
   columnWeights?: number[],
-  rowWeights?: number[]
+  rowWeights?: number[],
+  /** The zone holding the viewer's own hand, which gets its own card size. */
+  ownHandZoneId?: string
 ) {
   const boardRef = useRef<HTMLDivElement | null>(null);
   const [styleVars, setStyleVars] = useState<Record<string, string>>({});
+  const [zoneSizes, setZoneSizes] =
+    useState<Record<string, ZoneCardSize>>(EMPTY_ZONE_SIZES);
   const appliedKeysRef = useRef<string[]>([]);
   const cardAspect = useMemo(() => cardAspectRatio, [cardAspectRatio]);
 
@@ -97,6 +108,7 @@ export function useCardSizing(
       typeof window === "undefined"
     ) {
       setStyleVars({});
+      setZoneSizes(EMPTY_ZONE_SIZES);
       applyCssVars({});
       return;
     }
@@ -154,7 +166,7 @@ export function useCardSizing(
       // Cap based on viewport; keep touch devices smaller but avoid undersizing landscape.
       const maxCap = isCoarsePointer
         ? Math.min(185, rect.height * 0.22)
-        : Math.min(200, rect.height * 0.24);
+        : Math.min(240, rect.height * 0.3);
       const minHeight = isCoarsePointer ? MIN_TOUCH_HEIGHT : 48;
       const normalChrome = isCoarsePointer
         ? PILE_CHROME_Y.coarse
@@ -208,11 +220,16 @@ export function useCardSizing(
         for (const pileId of activePileIds) {
           const count = pileCountById.get(pileId) ?? 0;
           const style = layout.pileStyles?.[pileId];
-          const chrome = style?.hideTitle ? compactChrome : normalChrome;
+          const chrome = style?.hideTitle
+            ? compactChrome
+            : isHandPile(layout, pileId) &&
+                layoutOrientation(pileId, layout, view) === "vertical"
+              ? Math.max(normalChrome, 128)
+              : normalChrome;
           zoneMaxChrome = Math.max(zoneMaxChrome, chrome);
 
           if (count <= 1) continue;
-          const orientation = layoutOrientation(zone, pileId, layout);
+          const orientation = layoutOrientation(pileId, layout, view);
           if (orientation === "horizontal") {
             maxHorizFanFactor = Math.max(
               maxHorizFanFactor,
@@ -227,13 +244,24 @@ export function useCardSizing(
         }
 
         // Try all possible (cols, rows) combinations that can hold the piles.
-        for (let cols = 1; cols <= pileSlots; cols++) {
-          const rows = Math.ceil(pileSlots / cols);
-
-          const widthMinusGap = zoneWidth - pileGap * Math.max(cols - 1, 0);
-          // Account for label+counter chrome PER ROW in the zone.
-          const heightMinusGap =
-            zoneHeight - pileGap * Math.max(rows - 1, 0) - zoneMaxChrome * rows;
+        const seatGrid =
+          zone.handForPlayerId && zone.subgrid && zone.pileGrid
+            ? zone.subgrid
+            : null;
+        const maxCols = seatGrid ? seatGrid.cols : pileSlots;
+        for (let cols = 1; cols <= maxCols; cols++) {
+          if (seatGrid && cols !== seatGrid.cols) continue;
+          const rows = seatGrid ? seatGrid.rows : Math.ceil(pileSlots / cols);
+          const gap = seatGrid
+            ? parseFloat(seatGrid.gap ?? "") || pileGap
+            : pileGap;
+          const widthMinusGap = zoneWidth - gap * Math.max(cols - 1, 0);
+          const heightMinusGap = seatGrid
+            ? zoneHeight -
+              gap * Math.max(rows - 1, 0) -
+              20 * rows -
+              (zone.showLabel ? 56 : 0)
+            : zoneHeight - gap * Math.max(rows - 1, 0) - zoneMaxChrome * rows;
 
           const availableWidth = Math.max(widthMinusGap / cols, 0);
           const availableHeight = Math.max(heightMinusGap / rows, 0);
@@ -275,7 +303,7 @@ export function useCardSizing(
 
         for (const pileId of activePileIds) {
           const count = pileCountById.get(pileId) ?? 0;
-          const orientation = layoutOrientation(zone, pileId, layout);
+          const orientation = layoutOrientation(pileId, layout, view);
           if (count <= 1 || orientation === "other") continue;
 
           if (orientation === "horizontal") {
@@ -330,7 +358,7 @@ export function useCardSizing(
 
           for (const pileId of activePileIds) {
             const count = pileCountById.get(pileId) ?? 0;
-            const orientation = layoutOrientation(zone, pileId, layout);
+            const orientation = layoutOrientation(pileId, layout, view);
             if (count <= 1 || orientation === "other") continue;
 
             if (orientation === "horizontal") {
@@ -347,7 +375,58 @@ export function useCardSizing(
         }
       }
 
-      const combinedLimit = Math.min(limitingHeight, baseZoneBound);
+      // The card size each zone could have on its own, at the final fan.
+      const zoneBounds = new Map<string, number>();
+      for (const zone of layout.zones) {
+        const activePileIds = (zone.piles ?? []).filter(
+          (pileId) => !compactPileSet.has(pileId)
+        );
+        if (activePileIds.length === 0) continue;
+        const { availableWidth, availableHeight } = getPileSlotSize(
+          zone,
+          fanRatio,
+          activePileIds
+        );
+        let bound = Math.min(availableHeight, availableWidth / cardAspect);
+        for (const pileId of activePileIds) {
+          const count = pileCountById.get(pileId) ?? 0;
+          const orientation = layoutOrientation(pileId, layout, view);
+          if (count <= 1 || orientation === "other") continue;
+          bound = Math.min(
+            bound,
+            orientation === "horizontal"
+              ? availableWidth / (cardAspect * (1 + fanRatio * (count - 1)))
+              : availableHeight / (1 + fanRatio * (count - 1))
+          );
+        }
+        zoneBounds.set(zone.id, bound);
+      }
+
+      // A zone holding several piles beside no hand (the won piles, the
+      // melds) is often the tightest on the table; it takes a smaller card
+      // of its own rather than shrinking every card to fit it.
+      const isCrowded = (zone: LayoutZone) =>
+        zone.piles.length > 1 &&
+        zone.piles.every((id) => !isHandPile(layout, id)) &&
+        zone.id !== ownHandZoneId;
+      const isVerticalHand = (zone: LayoutZone) =>
+        zone.id !== ownHandZoneId &&
+        zone.piles.length === 1 &&
+        zone.piles.every(
+          (id) =>
+            isHandPile(layout, id) &&
+            layoutOrientation(id, layout, view) === "vertical"
+        );
+      const sharedBounds = layout.zones
+        .filter(
+          (zone) =>
+            zoneBounds.has(zone.id) && !isCrowded(zone) && !isVerticalHand(zone)
+        )
+        .map((zone) => zoneBounds.get(zone.id) as number);
+      const combinedLimit =
+        sharedBounds.length > 0
+          ? Math.min(...sharedBounds)
+          : Math.min(limitingHeight, baseZoneBound);
 
       if (!Number.isFinite(combinedLimit)) {
         const defaults = {
@@ -367,13 +446,58 @@ export function useCardSizing(
       );
       const finalWidth = finalHeight * cardAspect;
 
+      // The viewer's hand is sized to its own zone, up to 1.25 times the table's
+      // cards, rather than to the tightest pile anywhere on the table.
+      let ownHeight = finalHeight;
+      const ownZone = ownHandZoneId
+        ? layout.zones.find((zone) => zone.id === ownHandZoneId)
+        : undefined;
+      if (ownZone && ownZone.piles.length) {
+        const slot = getPileSlotSize(ownZone, fanRatio, ownZone.piles);
+        const n = Math.max(
+          ...ownZone.piles.map((id) => pileCountById.get(id) ?? 0),
+          1
+        );
+        ownHeight = Math.max(
+          finalHeight,
+          Math.min(
+            slot.availableWidth / (cardAspect * (1 + fanRatio * (n - 1))),
+            slot.availableHeight,
+            finalHeight * OWN_HAND_MAX_SCALE
+          )
+        );
+      }
+
       const vars = {
         "--card-height": `${finalHeight}px`,
         "--card-width": `${finalWidth}px`,
         "--fan-x": `${finalWidth * fanRatio}px`,
         "--fan-y": `${finalHeight * fanRatio}px`,
+        "--own-card-height": `${ownHeight}px`,
+        "--own-card-width": `${ownHeight * cardAspect}px`,
+        "--own-fan-x": `${ownHeight * cardAspect * fanRatio}px`,
+        "--own-fan-y": `${ownHeight * fanRatio}px`,
       };
 
+      const nextZoneSizes: Record<string, ZoneCardSize> = {};
+      for (const zone of layout.zones) {
+        const bound = zoneBounds.get(zone.id);
+        if (bound === undefined || (!isCrowded(zone) && !isVerticalHand(zone)))
+          continue;
+        if (zone.handForPlayerId && zone.subgrid && zone.pileGrid) {
+          nextZoneSizes[zone.id] = {
+            height: Math.min(maxCap, Math.max(bound, HARD_MIN_HEIGHT)),
+            fan: fanRatio,
+          };
+        } else if (bound < finalHeight) {
+          nextZoneSizes[zone.id] = {
+            height: Math.max(bound, HARD_MIN_HEIGHT),
+            fan: fanRatio,
+          };
+        }
+      }
+
+      setZoneSizes(nextZoneSizes);
       setStyleVars(vars);
       applyCssVars(vars);
     };
@@ -416,7 +540,8 @@ export function useCardSizing(
     compactPileIds,
     normalizedColumnWeights,
     normalizedRowWeights,
+    ownHandZoneId,
   ]);
 
-  return { boardRef, styleVars };
+  return { boardRef, styleVars, zoneSizes };
 }

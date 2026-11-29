@@ -23,7 +23,6 @@ import {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
@@ -31,12 +30,24 @@ import {
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
-
-const META = loadGameMeta("marjapussi");
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  english,
+  phrase,
+  seatRef,
+  type Text,
+} from "../../../../shared/phrase.js";
+import { trickCaption } from "../util/tricks.js";
+import { collectTrick, plainTrickWinner } from "../util/tricks.js";
 
 const PLAYERS = ["N", "E", "S", "W"] as const;
-const TEAM_NS_WON = "TEAM-NS-WON";
-const TEAM_EW_WON = "TEAM-EW-WON";
+/** Each seat keeps the tricks it wins; a side's are both its seats'. */
+const SIDE_SEATS: Record<Partnership, string[]> = {
+  NS: ["N", "S"],
+  EW: ["E", "W"],
+};
+const wonPileOf = (seat: string) => `${seat}-won`;
 const SUITS = ["clubs", "diamonds", "hearts", "spades"] as const;
 
 type Suit = (typeof SUITS)[number];
@@ -72,7 +83,7 @@ interface MarjapussiRulesState {
   inTheBag: Record<Partnership, boolean>; // Whether team is currently "pussissa"
   lastTrickWinner: string | null;
   canDeclare: boolean;
-  result: string | null;
+  result: Text | null;
 }
 
 const TRICK_RANK_VALUE: Record<string, number> = {
@@ -218,43 +229,6 @@ function pileCards(pile?: ValidationPileSummary | null): PlayedCard[] {
     .filter((c): c is PlayedCard => Boolean(c && c.rank && c.suit));
 }
 
-function canCardBeat(
-  card: PlayedCard,
-  currentWinner: PlayedCard,
-  leadSuit: Suit | null,
-  trumpSuit: Suit | null
-): boolean {
-  const isTrump = trumpSuit ? card.suit === trumpSuit : false;
-  const winnerIsTrump = trumpSuit ? currentWinner.suit === trumpSuit : false;
-
-  if (isTrump && !winnerIsTrump) return true;
-  if (!isTrump && winnerIsTrump) return false;
-
-  if (winnerIsTrump && isTrump) {
-    return rankValueForTrick(card.rank) > rankValueForTrick(currentWinner.rank);
-  }
-
-  const lead = leadSuit ?? currentWinner.suit;
-  if (lead && card.suit !== lead) return false;
-  return rankValueForTrick(card.rank) > rankValueForTrick(currentWinner.rank);
-}
-
-function winningCard(
-  trick: PlayedCard[],
-  leadSuit: Suit | null,
-  trumpSuit: Suit | null
-): PlayedCard | null {
-  if (trick.length === 0) return null;
-  const lead = leadSuit ?? trick[0]?.suit ?? null;
-  let winner = trick[0];
-  for (const card of trick.slice(1)) {
-    if (canCardBeat(card, winner, lead, trumpSuit)) {
-      winner = card;
-    }
-  }
-  return winner;
-}
-
 function allowedCardsForPlay(
   hand: PlayedCard[],
   trick: PlayedCard[],
@@ -281,20 +255,22 @@ function allowedCardsForPlay(
   return hand;
 }
 
+function sideWonSize(projected: ProjectedPiles, side: Partnership): number {
+  return SIDE_SEATS[side].reduce(
+    (sum, seat) => sum + (projected[wonPileOf(seat)]?.size ?? 0),
+    0
+  );
+}
+
 function calculateCardPoints(
   projected: ProjectedPiles,
   rankLookup: Record<number, { rank: string; suit: string }>
 ): Record<Partnership, number> {
   const totals: Record<Partnership, number> = { NS: 0, EW: 0 };
-  const teamToPile: Record<Partnership, string> = {
-    NS: TEAM_NS_WON,
-    EW: TEAM_EW_WON,
-  };
-
   for (const team of ["NS", "EW"] as Partnership[]) {
-    const pile = projected[teamToPile[team]];
-    if (!pile) continue;
-    const ids = pile.cardIds ?? [];
+    const ids = SIDE_SEATS[team].flatMap(
+      (seat) => projected[wonPileOf(seat)]?.cardIds ?? []
+    );
     for (const id of ids) {
       const info = rankLookup[id];
       if (!info) continue;
@@ -309,12 +285,12 @@ function winnerText(gamePoints: Record<Partnership, number>): string | null {
   const ns = gamePoints.NS ?? 0;
   const ew = gamePoints.EW ?? 0;
   if (ns >= 12 && ew >= 12) {
-    if (ns > ew) return "Team NS (North & South)";
-    if (ew > ns) return "Team EW (East & West)";
+    if (ns > ew) return english(phrase("Team NS (North & South)"));
+    if (ew > ns) return english(phrase("Team EW (East & West)"));
     return "Tie at " + ns;
   }
-  if (ns >= 12) return "Team NS (North & South)";
-  if (ew >= 12) return "Team EW (East & West)";
+  if (ns >= 12) return english(phrase("Team NS (North & South)"));
+  if (ew >= 12) return english(phrase("Team EW (East & West)"));
   return null;
 }
 
@@ -423,13 +399,17 @@ function deriveActions(
   let col = 0;
   for (const intent of intents) {
     if (intent.type !== "action") continue;
-    let label = intent.action;
+    let label: Text = intent.action;
     if (intent.action.startsWith("declare-marriage-self-")) {
       const suit = intent.action.replace("declare-marriage-self-", "");
-      label = `Declare marriage (${getSuitSymbol(suit)})`;
+      label = phrase("Declare marriage ({suit})", {
+        suit: getSuitSymbol(suit),
+      });
     } else if (intent.action.startsWith("declare-marriage-partner-")) {
       const suit = intent.action.replace("declare-marriage-partner-", "");
-      label = `Declare partner's marriage (${getSuitSymbol(suit)})`;
+      label = phrase("Declare partner's marriage ({suit})", {
+        suit: getSuitSymbol(suit),
+      });
     }
 
     cells.push({
@@ -465,8 +445,8 @@ function deriveScoreboards(
   const rankLookup = buildRankLookup(state);
   const cardPoints = calculateCardPoints(projected, rankLookup);
   const tricks: Record<Partnership, number> = {
-    NS: Math.floor((projected[TEAM_NS_WON]?.size ?? 0) / 4),
-    EW: Math.floor((projected[TEAM_EW_WON]?.size ?? 0) / 4),
+    NS: Math.floor(sideWonSize(projected, "NS") / 4),
+    EW: Math.floor(sideWonSize(projected, "EW") / 4),
   };
 
   const marriageSummary = (team: Partnership): string => {
@@ -477,19 +457,41 @@ function deriveScoreboards(
       .join(", ");
   };
 
-  const bagStatus = (team: Partnership): string => {
-    return rulesState.inTheBag[team] ? " (PUSSISSA)" : "";
+  const teamLabel = (team: Partnership): Text => {
+    const [a, b] = SIDE_SEATS[team];
+    const params = { team, a: seatRef(a), b: seatRef(b) };
+    return rulesState.inTheBag[team]
+      ? phrase("Team {team} ({a}, {b}), in the bag", params)
+      : phrase("Team {team} ({a}, {b})", params);
   };
 
   const cells: Scoreboard["cells"] = [
-    { row: 0, col: 0, text: "Team", role: "header", align: "left" },
-    { row: 0, col: 1, text: "Game pts", role: "header", align: "right" },
-    { row: 0, col: 2, text: "Hand pts", role: "header", align: "right" },
-    { row: 0, col: 3, text: "Marriages", role: "header", align: "left" },
+    { row: 0, col: 0, text: phrase("Team"), role: "header", align: "left" },
+    {
+      row: 0,
+      col: 1,
+      text: phrase("Game pts"),
+      role: "header",
+      align: "right",
+    },
+    {
+      row: 0,
+      col: 2,
+      text: phrase("Hand pts"),
+      role: "header",
+      align: "right",
+    },
+    {
+      row: 0,
+      col: 3,
+      text: phrase("Marriages"),
+      role: "header",
+      align: "left",
+    },
     {
       row: 1,
       col: 0,
-      text: `Team NS (N, S)${bagStatus("NS")}`,
+      text: teamLabel("NS"),
       role: "header",
       align: "left",
     },
@@ -509,7 +511,7 @@ function deriveScoreboards(
     {
       row: 2,
       col: 0,
-      text: `Team EW (E, W)${bagStatus("EW")}`,
+      text: teamLabel("EW"),
       role: "header",
       align: "left",
     },
@@ -529,22 +531,37 @@ function deriveScoreboards(
   ];
 
   const metaRow = 3;
-  const trumpLabel = rulesState.trumpSuit
+  const trumpLabel: Text = rulesState.trumpSuit
     ? getSuitSymbol(rulesState.trumpSuit)
-    : "None";
+    : phrase("None");
   const trickLabel =
     rulesState.phase === "setup" ? "-" : String(rulesState.trickNumber);
   const dealLabel =
     rulesState.dealNumber > 0 ? String(rulesState.dealNumber) : "-";
 
   cells.push(
-    { row: metaRow, col: 0, text: `Deal: ${dealLabel}`, align: "left" },
-    { row: metaRow, col: 1, text: `Trick: ${trickLabel}`, align: "left" },
-    { row: metaRow, col: 2, text: `Trumps: ${trumpLabel}`, align: "left" },
+    {
+      row: metaRow,
+      col: 0,
+      text: phrase("Deal: {deal}", { deal: dealLabel }),
+      align: "left",
+    },
+    {
+      row: metaRow,
+      col: 1,
+      text: phrase("Trick: {trick}", { trick: trickLabel }),
+      align: "left",
+    },
+    {
+      row: metaRow,
+      col: 2,
+      text: phrase("Trumps: {trump}", { trump: trumpLabel }),
+      align: "left",
+    },
     {
       row: metaRow,
       col: 3,
-      text: `Tricks NS/EW: ${tricks.NS}/${tricks.EW}`,
+      text: phrase("Tricks NS/EW: {ns}/{ew}", { ns: tricks.NS, ew: tricks.EW }),
       align: "right",
     }
   );
@@ -552,7 +569,7 @@ function deriveScoreboards(
   return [
     {
       id: "marjapussi-main",
-      title: "Marjapussi",
+      title: phrase("Marjapussi"),
       rows: metaRow + 1,
       cols: 4,
       cells,
@@ -605,6 +622,10 @@ function buildDeal(
   return { events, nextRulesState, nextPlayer: leader };
 }
 
+function pointsText(n: number): Text {
+  return n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
+}
+
 function finishHand(
   state: ValidationState,
   rulesState: MarjapussiRulesState,
@@ -624,8 +645,8 @@ function finishHand(
   cardPoints[lastTrickTeam] += 10;
 
   const tricksWon: Record<Partnership, number> = {
-    NS: Math.floor((projected[TEAM_NS_WON]?.size ?? 0) / 4),
-    EW: Math.floor((projected[TEAM_EW_WON]?.size ?? 0) / 4),
+    NS: Math.floor(sideWonSize(projected, "NS") / 4),
+    EW: Math.floor(sideWonSize(projected, "EW") / 4),
   };
 
   const totalPoints: Record<Partnership, number> = {
@@ -668,7 +689,11 @@ function finishHand(
     gamePoints: nextGamePoints,
     inTheBag: nextInTheBag,
     dealerIndex: (rulesState.dealerIndex + 1) % PLAYERS.length,
-    result: `Hand ${rulesState.dealNumber} Result: Team NS ${totalPoints.NS} pts, Team EW ${totalPoints.EW} pts.`,
+    result: phrase("Hand {hand} result: Team NS {ns}, Team EW {ew}.", {
+      hand: rulesState.dealNumber,
+      ns: pointsText(totalPoints.NS),
+      ew: pointsText(totalPoints.EW),
+    }),
   };
 
   const winnerStr = winnerText(nextGamePoints);
@@ -681,6 +706,37 @@ function finishHand(
 }
 
 const marjapussiRuleModule: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const rulesState = getRulesState(state.rulesState);
+    const inHand = rulesState.phase === "play" && rulesState.hasDealt;
+    // Game points, plus the hand's card and marriage points so far, where
+    // a lead of 60 is about the game point the hand would give. A side in
+    // the bag cannot score this hand, so its points count nothing.
+    const worth = (side: Partnership) => {
+      let handPoints = 0;
+      if (inHand && !rulesState.inTheBag[side]) {
+        handPoints = rulesState.marriagePoints[side] ?? 0;
+        for (const pid of SIDE_SEATS[side]) {
+          for (const card of cardsOf(state, wonPileOf(pid))) {
+            handPoints += cardPointValue(card.rank);
+          }
+        }
+      }
+      return (rulesState.gamePoints[side] ?? 0) + handPoints / 60;
+    };
+    const mine = partnershipFor(seat);
+    const lead = worth(mine) - worth(mine === "NS" ? "EW" : "NS");
+    return standingFromLead(lead, 1.5);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const { gamePoints } = getRulesState(gameState.rulesState);
+    return seatNotes(
+      gameState.players.map((player) => player.id),
+      (seatId) => points(gamePoints[partnershipFor(seatId)] ?? 0)
+    );
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -744,6 +800,14 @@ const marjapussiRuleModule: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    const rulesState = getRulesState(state.rulesState);
+    return {
+      actions: deriveActions(state, rulesState, state.currentPlayer),
+      scoreboards: deriveScoreboards(state, rulesState, []),
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const rulesState = getRulesState(state.rulesState);
     const engineEvents: EngineEvent[] = [];
@@ -751,7 +815,7 @@ const marjapussiRuleModule: GameRuleModule = {
     if (state.winner || rulesState.phase === "game-over") {
       return {
         valid: false,
-        reason: "Game is already finished.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
@@ -761,7 +825,7 @@ const marjapussiRuleModule: GameRuleModule = {
       if (rulesState.hasDealt && rulesState.phase === "play") {
         return {
           valid: false,
-          reason: "Current hand is still in progress.",
+          reason: phrase("This hand is still being played."),
           engineEvents: [],
         };
       }
@@ -786,27 +850,13 @@ const marjapussiRuleModule: GameRuleModule = {
         rulesState: nextRulesState,
       });
 
-      const actions = deriveActions(
-        state,
-        nextRulesState,
-        dealResult.nextPlayer
-      );
-      const scoreboards = deriveScoreboards(
-        state,
-        nextRulesState,
-        engineEvents
-      );
-
-      engineEvents.push({ type: "set-actions", actions });
-      engineEvents.push({ type: "set-scoreboards", scoreboards });
-
       return { valid: true, engineEvents };
     }
 
     if (!rulesState.hasDealt || rulesState.phase !== "play") {
       return {
         valid: false,
-        reason: "Start the deal first.",
+        reason: phrase("Deal the cards first."),
         engineEvents: [],
       };
     }
@@ -817,7 +867,7 @@ const marjapussiRuleModule: GameRuleModule = {
     ) {
       return {
         valid: false,
-        reason: `Player ${intent.playerId ?? "unknown"} is not recognized in Marjapussi.`,
+        reason: phrase("You aren't playing in this game."),
         engineEvents: [],
       };
     }
@@ -830,8 +880,9 @@ const marjapussiRuleModule: GameRuleModule = {
       ) {
         return {
           valid: false,
-          reason:
-            "Declarations are only allowed at the start of your turn to lead.",
+          reason: phrase(
+            "You can declare a marriage only when you lead, before you play your card."
+          ),
           engineEvents: [],
         };
       }
@@ -839,7 +890,9 @@ const marjapussiRuleModule: GameRuleModule = {
       if (state.currentPlayer !== intent.playerId) {
         return {
           valid: false,
-          reason: `It is currently ${state.currentPlayer}'s turn to lead and declare.`,
+          reason: phrase("It's {player}'s turn to lead.", {
+            player: state.currentPlayer ? seatRef(state.currentPlayer) : "-",
+          }),
           engineEvents: [],
         };
       }
@@ -849,8 +902,9 @@ const marjapussiRuleModule: GameRuleModule = {
       if (rulesState.inTheBag[team]) {
         return {
           valid: false,
-          reason:
-            "Your team is 'in the bag' (pussissa) and cannot declare marriages until you win a trick.",
+          reason: phrase(
+            "Your team is in the bag this hand, so it can't declare marriages."
+          ),
           engineEvents: [],
         };
       }
@@ -864,7 +918,7 @@ const marjapussiRuleModule: GameRuleModule = {
         if (!SUITS.includes(suitStr as Suit)) {
           return {
             valid: false,
-            reason: `Unknown suit: ${suitStr}.`,
+            reason: phrase("Choose one of the four suits."),
             engineEvents: [],
           };
         }
@@ -872,7 +926,9 @@ const marjapussiRuleModule: GameRuleModule = {
         if (declared.has(suit)) {
           return {
             valid: false,
-            reason: `The marriage in ${getSuitSymbol(suit)} has already been declared.`,
+            reason: phrase("The {suit} marriage has already been declared.", {
+              suit: getSuitSymbol(suit),
+            }),
             engineEvents: [],
           };
         }
@@ -880,7 +936,10 @@ const marjapussiRuleModule: GameRuleModule = {
         if (!hasFullMarriage(hand, suit)) {
           return {
             valid: false,
-            reason: `You do not have both the King and Queen of ${getSuitSymbol(suit)}.`,
+            reason: phrase(
+              "You need both the King and the Queen of {suit} to declare it.",
+              { suit: getSuitSymbol(suit) }
+            ),
             engineEvents: [],
           };
         }
@@ -892,7 +951,7 @@ const marjapussiRuleModule: GameRuleModule = {
         if (!SUITS.includes(suitStr as Suit)) {
           return {
             valid: false,
-            reason: `Unknown suit: ${suitStr}.`,
+            reason: phrase("Choose one of the four suits."),
             engineEvents: [],
           };
         }
@@ -900,7 +959,9 @@ const marjapussiRuleModule: GameRuleModule = {
         if (declared.has(suit)) {
           return {
             valid: false,
-            reason: `The marriage in ${getSuitSymbol(suit)} has already been declared.`,
+            reason: phrase("The {suit} marriage has already been declared.", {
+              suit: getSuitSymbol(suit),
+            }),
             engineEvents: [],
           };
         }
@@ -909,7 +970,10 @@ const marjapussiRuleModule: GameRuleModule = {
         if (!hasFullMarriage(partnerHand, suit)) {
           return {
             valid: false,
-            reason: `Your partner does not have both the King and Queen of ${getSuitSymbol(suit)}.`,
+            reason: phrase(
+              "Your partner doesn't hold both the King and the Queen of {suit}.",
+              { suit: getSuitSymbol(suit) }
+            ),
             engineEvents: [],
           };
         }
@@ -919,7 +983,7 @@ const marjapussiRuleModule: GameRuleModule = {
       } else {
         return {
           valid: false,
-          reason: `Unknown action: ${intent.action}.`,
+          reason: phrase("That isn't possible right now."),
           engineEvents: [],
         };
       }
@@ -932,7 +996,10 @@ const marjapussiRuleModule: GameRuleModule = {
       if (declaredMarriageSuit) {
         engineEvents.push({
           type: "announce",
-          text: `${playerId} declared marriage in ${getSuitSymbol(declaredMarriageSuit)}`,
+          text: phrase("{player} declares the {suit} marriage", {
+            player: seatRef(playerId),
+            suit: getSuitSymbol(declaredMarriageSuit),
+          }),
           anchor: { type: "screen" },
         });
       }
@@ -941,14 +1008,6 @@ const marjapussiRuleModule: GameRuleModule = {
         type: "set-rules-state",
         rulesState: nextRulesState,
       });
-      const actions = deriveActions(state, nextRulesState, state.currentPlayer);
-      const scoreboards = deriveScoreboards(
-        state,
-        nextRulesState,
-        engineEvents
-      );
-      engineEvents.push({ type: "set-actions", actions });
-      engineEvents.push({ type: "set-scoreboards", scoreboards });
 
       if (winner) {
         engineEvents.push({ type: "set-winner", winner });
@@ -961,7 +1020,7 @@ const marjapussiRuleModule: GameRuleModule = {
     if (intent.type !== "move") {
       return {
         valid: false,
-        reason: "Marjapussi does not support drawing cards.",
+        reason: phrase("Play a card from your hand to the trick."),
         engineEvents: [],
       };
     }
@@ -970,7 +1029,9 @@ const marjapussiRuleModule: GameRuleModule = {
     if (state.currentPlayer !== playerId) {
       return {
         valid: false,
-        reason: `It is currently ${state.currentPlayer}'s turn.`,
+        reason: phrase("It's {player}'s turn.", {
+          player: state.currentPlayer ? seatRef(state.currentPlayer) : "-",
+        }),
         engineEvents: [],
       };
     }
@@ -979,7 +1040,7 @@ const marjapussiRuleModule: GameRuleModule = {
     if (intent.fromPileId !== fromPileId || intent.toPileId !== "trick") {
       return {
         valid: false,
-        reason: "You can only play cards from your hand to the trick.",
+        reason: phrase("Play a card from your hand to the trick."),
         engineEvents: [],
       };
     }
@@ -988,7 +1049,7 @@ const marjapussiRuleModule: GameRuleModule = {
     if (!handPile || !handPile.cards) {
       return {
         valid: false,
-        reason: "Hand not available.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -996,7 +1057,7 @@ const marjapussiRuleModule: GameRuleModule = {
     if (intent.cardId! === undefined) {
       return {
         valid: false,
-        reason: "Move requires cardId.",
+        reason: phrase("Choose a card from your hand."),
         engineEvents: [],
       };
     }
@@ -1017,7 +1078,9 @@ const marjapussiRuleModule: GameRuleModule = {
     if (leadSuitCards.length > 0 && played.suit !== lead && lead !== null) {
       return {
         valid: false,
-        reason: `You must follow suit: ${getSuitSymbol(lead)}.`,
+        reason: phrase("Follow suit: play a {suit}.", {
+          suit: getSuitSymbol(lead),
+        }),
         engineEvents: [],
       };
     }
@@ -1031,7 +1094,13 @@ const marjapussiRuleModule: GameRuleModule = {
     ) {
       return {
         valid: false,
-        reason: `You must play a trump: ${getSuitSymbol(rulesState.trumpSuit)}.`,
+        reason: phrase(
+          "You have no {lead}, so you must play a trump ({trump}).",
+          {
+            lead: getSuitSymbol(lead),
+            trump: getSuitSymbol(rulesState.trumpSuit),
+          }
+        ),
         engineEvents: [],
       };
     }
@@ -1045,7 +1114,7 @@ const marjapussiRuleModule: GameRuleModule = {
     if (!allowedCards.some((c) => c.cardId === intent.cardId!)) {
       return {
         valid: false,
-        reason: "That card is not legal now.",
+        reason: phrase("You can't play that card now."),
         engineEvents: [],
       };
     }
@@ -1072,6 +1141,14 @@ const marjapussiRuleModule: GameRuleModule = {
       },
       canDeclare: false, // Once a card is played, can no longer declare in this turn
     };
+    engineEvents.push(
+      trickCaption(
+        state,
+        "trick",
+        nextRulesState.currentTrick.cards.map((card) => card.player),
+        PLAYERS.length
+      )
+    );
 
     let nextPlayer: string | null = null;
     const trickIsComplete =
@@ -1081,9 +1158,9 @@ const marjapussiRuleModule: GameRuleModule = {
       nextPlayer = nextPlayerId(playerId);
       engineEvents.push({ type: "set-current-player", player: nextPlayer });
     } else {
-      const winner = winningCard(
+      const winner = plainTrickWinner(
         nextRulesState.currentTrick.cards,
-        nextRulesState.currentTrick.leadSuit,
+        rankValueForTrick,
         nextRulesState.trumpSuit
       );
       if (!winner) {
@@ -1093,8 +1170,7 @@ const marjapussiRuleModule: GameRuleModule = {
           engineEvents: [],
         };
       }
-      const targetPile =
-        partnershipFor(winner.player) === "NS" ? TEAM_NS_WON : TEAM_EW_WON;
+      const targetPile = wonPileOf(winner.player);
       const trickCardIds = nextRulesState.currentTrick.cards.map(
         (c) => c.cardId
       );
@@ -1102,16 +1178,21 @@ const marjapussiRuleModule: GameRuleModule = {
       // Announce trick winner
       engineEvents.push({
         type: "announce",
-        text: `Trick won by ${winner.player}`,
+        text: phrase("{player} takes the trick", {
+          player: seatRef(winner.player),
+        }),
         anchor: { type: "pile", pileId: "trick" },
       });
 
-      engineEvents.push({
-        type: "move-cards",
-        fromPileId: "trick",
-        toPileId: targetPile,
-        cardIds: trickCardIds as [number, ...number[]],
-      });
+      engineEvents.push(
+        ...collectTrick({
+          state,
+          toPileId: targetPile,
+          cardIds: trickCardIds,
+          captioned: true,
+          trickPileId: "trick",
+        })
+      );
 
       const isLastTrick = rulesState.trickNumber >= 9;
       if (isLastTrick) {
@@ -1122,14 +1203,6 @@ const marjapussiRuleModule: GameRuleModule = {
           winner.player
         );
         nextRulesState = finish.nextRulesState;
-
-        if (nextRulesState.result) {
-          engineEvents.push({
-            type: "announce",
-            text: nextRulesState.result,
-            anchor: { type: "screen" },
-          });
-        }
 
         nextPlayer = finish.nextPlayer;
         if (finish.winner) {
@@ -1151,10 +1224,6 @@ const marjapussiRuleModule: GameRuleModule = {
     }
 
     engineEvents.push({ type: "set-rules-state", rulesState: nextRulesState });
-    const actions = deriveActions(state, nextRulesState, nextPlayer);
-    const scoreboards = deriveScoreboards(state, nextRulesState, engineEvents);
-    engineEvents.push({ type: "set-actions", actions });
-    engineEvents.push({ type: "set-scoreboards", scoreboards });
 
     return { valid: true, engineEvents };
   },
@@ -1162,11 +1231,9 @@ const marjapussiRuleModule: GameRuleModule = {
 
 export const marjapussiPlugin: GamePlugin = {
   id: "marjapussi",
-  gameName: META.gameName,
-  description: META.description,
   ruleModule: marjapussiRuleModule,
   validationHints: {
-    sharedPileIds: ["deck", "trick", TEAM_NS_WON, TEAM_EW_WON],
+    sharedPileIds: ["deck", "trick", ...["N", "E", "S", "W"].map(wonPileOf)],
     isPileAlwaysVisibleToRules: (pileId: string) =>
       pileId.endsWith("-hand") || pileId === "deck",
   } satisfies ValidationHints,

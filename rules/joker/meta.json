@@ -2,8 +2,9 @@
   "rulesId": "joker",
   "gameName": "Joker",
   "description": "Exact bid trick-taking game for 4 players with Jokers. Bid exactly how many tricks you'll win across 24 hands and 4 sets.",
+  "tagline": "Bid exactly the tricks you will take, jokers and all.",
   "players": 4,
-  "category": "Trick-Taking",
+  "category": "Trick-taking",
   "supportsActions": true,
   "showActionsToAll": false
 }

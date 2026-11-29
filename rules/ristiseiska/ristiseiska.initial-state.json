@@ -417,11 +417,29 @@
           "role": "header",
           "align": "right"
         },
-        { "row": 1, "col": 0, "text": "P1", "role": "header", "align": "left" },
+        {
+          "row": 1,
+          "col": 0,
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P1" } } },
+          "role": "header",
+          "align": "left"
+        },
         { "row": 1, "col": 1, "text": "0", "align": "right" },
-        { "row": 2, "col": 0, "text": "P2", "role": "header", "align": "left" },
+        {
+          "row": 2,
+          "col": 0,
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P2" } } },
+          "role": "header",
+          "align": "left"
+        },
         { "row": 2, "col": 1, "text": "0", "align": "right" },
-        { "row": 3, "col": 0, "text": "P3", "role": "header", "align": "left" },
+        {
+          "row": 3,
+          "col": 0,
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P3" } } },
+          "role": "header",
+          "align": "left"
+        },
         { "row": 3, "col": 1, "text": "0", "align": "right" }
       ]
     }

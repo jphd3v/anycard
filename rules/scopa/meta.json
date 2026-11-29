@@ -2,7 +2,8 @@
   "rulesId": "scopa",
   "gameName": "Scopa",
   "description": "Traditional Italian fishing game for two. Capture cards by matching or summing values to score for coins, prime, and clearing the table.",
+  "tagline": "Capture by matching or adding up, and sweep the table.",
   "players": 2,
-  "category": "Fishing",
+  "category": "Capture",
   "supportsActions": false
 }

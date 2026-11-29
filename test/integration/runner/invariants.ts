@@ -1,3 +1,4 @@
+import { isOver } from "../../../shared/outcome.js";
 import assert from "node:assert/strict";
 
 import type {
@@ -91,12 +92,12 @@ export function assertTerminalStateContract(
   listLegalIntentsForPlayer: LegalIntentLister,
   context: string
 ): void {
-  if (!state.winner) return;
+  if (!isOver(state)) return;
 
   assert.equal(
     state.currentPlayer,
     null,
-    `[integration] ${context}: winner is set ('${state.winner}') but currentPlayer is not null`
+    `[integration] ${context}: game is over but currentPlayer is not null`
   );
 
   for (const player of state.players) {

@@ -38,7 +38,7 @@
       "fromPileId": "discard",
       "toPileId": "B-meld-3",
       "cardId": 57,
-      "expectedError": "You cannot take the discard pile on a wild card or black three."
+      "expectedError": "You can't take the discard pile when a wild card or black three is on top."
     }
   ]
 }

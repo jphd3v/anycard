@@ -1,72 +1,61 @@
 // backend/src/ai/ai-turn.ts
 
-import type { EngineEvent } from "../../../shared/validation.js";
-import type {
-  ClientIntent,
-  LastAction,
-  Player,
-} from "../../../shared/schemas.js";
+import { isOver } from "../../../shared/outcome.js";
+import type { ClientIntent, Player } from "../../../shared/schemas.js";
 import { getHumanTurnNumber, projectState } from "../state.js";
-import { buildViewForPlayer } from "../view.js";
+import { projectSeat } from "../view-projection.js";
+import { projectionInputs } from "../projection-inputs.js";
 import {
-  AiPolicyError,
-  chooseAiIntent,
+  chooseBySimulation,
   getAiDecisionContext,
+  type AiDecisionReport,
+  type AiPolicyInput,
 } from "./ai-policy.js";
-import { handleClientIntent } from "../intent-handler.js";
-import { appendAiLogEntry, sendGameStatus } from "./ai-log.js";
-import { emitFatalErrorEvent } from "../engine-events.js";
-import { getEnvironmentConfig, isServerAiEnabled } from "../config.js";
-import { AiError } from "../../../shared/src/ai/types.js";
-import { extractLlmErrorDetails } from "../../../shared/src/ai/llm-utils.js";
+import { reportFatalError, submitIntent } from "../session/intent-pipeline.js";
+import { notifier } from "../session/notifier.js";
+import { describeLifecycle } from "../../../shared/lifecycle.js";
 
-const config = getEnvironmentConfig();
-const LLM_MIN_THINK_TIME_MS = config.llmMinThinkTimeMs; // default 300ms; set 0 or negative to disable
-const LLM_TURN_TIMEOUT_MS = config.llmTurnTimeoutMs;
-// 0 or negative = disabled (no timeout)
+/** Bots wait at least this long per move so people can follow the table. */
+const AI_MIN_TURN_MS = 300;
 
+/** Chooses the backend AI's intent; null when there is nothing legal to do. */
+export type AiTurnPolicy = (
+  input: AiPolicyInput,
+  report: AiDecisionReport
+) => Promise<ClientIntent | null>;
+
+/**
+ * The bot's search budget per move. A fixed amount of work, so the same table
+ * always gets the same move; 300 moves keep the heaviest games near a quarter
+ * of a second on a laptop.
+ */
+export const AI_BUDGET = { samples: 16, playoutMoves: 200, maxSteps: 300 };
+
+const simulationPolicy: AiTurnPolicy = (input, report) =>
+  chooseBySimulation(input, report, AI_BUDGET);
+
+/**
+ * Plays one backend AI turn for `playerId` if it is still that seat's turn:
+ * asks `policy` for an intent and submits it through the intent pipeline.
+ * Log entries, toasts and fatal errors reach clients through the session
+ * notifier.
+ */
 export async function runAiTurn(
   gameId: string,
   playerId: string,
-  broadcastStateCallback?: (
-    gameId: string,
-    lastEngineEvents?: EngineEvent[],
-    lastAction?: LastAction
-  ) => void
+  policy: AiTurnPolicy = simulationPolicy
 ): Promise<void> {
-  if (!isServerAiEnabled()) {
-    appendAiLogEntry({
-      gameId,
-      turnNumber: getHumanTurnNumber(gameId),
-      playerId,
-      phase: "execution",
-      level: "warn",
-      message: "Server AI disabled; aborting AI turn.",
-    });
-    return;
-  }
-
   const turnNumber = getHumanTurnNumber(gameId);
   const startedAt = Date.now();
   // Re-load game; state may have changed since scheduling.
   const game = projectState(gameId);
   if (!game) {
-    appendAiLogEntry({
-      gameId,
-      turnNumber,
-      playerId,
-      phase: "execution",
-      level: "error",
-      message: "Game not found when running AI turn",
-    });
+    console.error("AI turn: game not found", { gameId, playerId });
     return;
   }
 
-  const currentPlayerId = game.currentPlayer; // adapt to your actual field
-  const rulesState = game.rulesState ?? {};
-  const hasDealt = (rulesState as { hasDealt?: boolean }).hasDealt;
-  const canStartGameWithoutTurn =
-    typeof hasDealt === "boolean" && hasDealt === false;
+  const currentPlayerId = game.currentPlayer;
+  const canStartGameWithoutTurn = describeLifecycle(game).awaitingStart;
 
   if (!currentPlayerId || currentPlayerId !== playerId) {
     if (!(canStartGameWithoutTurn && currentPlayerId === null)) {
@@ -76,227 +65,57 @@ export async function runAiTurn(
   }
 
   const seat = game.players.find((s: Player) => s.id === playerId);
-  if (!seat || seat.aiRuntime !== "backend") {
+  if (!seat || !seat.bot) {
     // Seat no longer AI
     return;
   }
 
-  if (game.winner) {
+  if (isOver(game)) {
     return;
   }
 
   console.log(`AI turn starting for player ${playerId} in game ${gameId}`);
 
-  // Build player-specific view (same as frontend gets for this player)
-  const view = buildViewForPlayer(game, playerId);
-  const showExceptionsInFrontend = config.llmShowExceptionsInFrontend;
+  // The seat's own view and legal moves, as a human in the seat would get.
+  const inputs = projectionInputs(game);
+  const seatProjection = projectSeat(game, inputs, playerId);
+  const { view } = seatProjection;
+  const { candidates } = getAiDecisionContext(seatProjection);
 
-  const { candidates } = getAiDecisionContext(gameId, game, view, playerId);
-
-  // Let ai-policy module handle candidate enumeration + LLM selection
-  let chosenIntent: ClientIntent | null = null;
-  let timeoutId: NodeJS.Timeout | null = null;
-  let aiPromise: Promise<ClientIntent | null> | null = null;
-  const formatFatalMessage = (message: string, details?: string) => {
-    if (!showExceptionsInFrontend || !details) return message;
-    return `${message}\n\n${details}`;
+  const policyInput: AiPolicyInput = {
+    gameId,
+    rulesId: game.rulesId,
+    playerId,
+    view,
+    candidates,
+    turnNumber,
+    table: { state: game, events: inputs.events, viewSalt: inputs.viewSalt },
+  };
+  const report: AiDecisionReport = {
+    status: (message, tone, source) =>
+      notifier.status(gameId, message, tone, source),
   };
 
+  let chosenIntent: ClientIntent | null;
   try {
-    if (LLM_TURN_TIMEOUT_MS <= 0) {
-      chosenIntent = await chooseAiIntent(
-        gameId,
-        game,
-        view,
-        playerId,
-        turnNumber,
-        candidates
-      );
-    } else {
-      aiPromise = chooseAiIntent(
-        gameId,
-        game,
-        view,
-        playerId,
-        turnNumber,
-        candidates
-      );
-      const timeoutPromise = new Promise<null>((_, reject) => {
-        timeoutId = setTimeout(() => {
-          reject(
-            new AiError(
-              "timeout",
-              `AI timed out after ${LLM_TURN_TIMEOUT_MS}ms while choosing move`
-            )
-          );
-        }, LLM_TURN_TIMEOUT_MS);
-      });
-
-      chosenIntent = await Promise.race([aiPromise, timeoutPromise]);
-    }
+    chosenIntent = await policy(policyInput, report);
   } catch (err) {
-    let aiError: AiError;
-    const extracted = extractLlmErrorDetails(err);
-
-    if (err instanceof AiError) {
-      aiError = err;
-    } else {
-      const errorDetail = err instanceof Error ? err.message : String(err);
-      const isTimeout =
-        extracted.status === 408 ||
-        extracted.status === 504 ||
-        errorDetail.toLowerCase().includes("timeout") ||
-        errorDetail.toLowerCase().includes("timed out") ||
-        errorDetail.toLowerCase().includes("deadline exceeded");
-
-      if (isTimeout) {
-        aiError = new AiError("timeout", errorDetail);
-      } else if (err instanceof AiPolicyError) {
-        aiError = new AiError("policy", err.message, err.details);
-      } else {
-        aiError = new AiError(
-          "unexpected",
-          errorDetail,
-          extracted.responseBody
-        );
-      }
-    }
-
-    if (aiError.type === "timeout") {
-      const randomCandidate =
-        candidates.length > 0
-          ? candidates[Math.floor(Math.random() * candidates.length)]
-          : null;
-
-      appendAiLogEntry({
-        gameId,
-        turnNumber,
-        playerId,
-        phase: "execution",
-        level: "warn",
-        message: `⚠️ WARNING: AI timed out. Selecting random move.`,
-        source: "backend",
-        details: {
-          error: aiError.message,
-          timeoutMs: LLM_TURN_TIMEOUT_MS,
-          selectedCandidate: randomCandidate?.id,
-          summary: randomCandidate?.summary,
-          status: extracted.status,
-          statusText: extracted.statusText,
-          responseBody: extracted.responseBody,
-        },
-      });
-
-      sendGameStatus(
-        gameId,
-        `AI for player ${playerId} timed out and thus a random move was chosen.`,
-        "warning",
-        "ai"
-      );
-
-      if (randomCandidate) {
-        chosenIntent = randomCandidate.intent;
-      }
-
-      // Handle late-resolving promise to prevent unhandled rejection warnings.
-      // The late result is intentionally discarded since we've already selected
-      // a random fallback move. The LLM call continues running but its result
-      // won't affect game state since chosenIntent is already set.
-      if (aiPromise) {
-        aiPromise
-          .then((lateIntent) => {
-            if (lateIntent) {
-              console.debug(
-                `AI promise resolved late after timeout (result discarded): ${lateIntent.type}`
-              );
-            }
-          })
-          .catch((laterErr) => {
-            console.debug(
-              "AI promise rejected after timeout (expected)",
-              laterErr
-            );
-          });
-      }
-    } else if (aiError.type === "policy") {
-      appendAiLogEntry({
-        gameId,
-        turnNumber,
-        playerId,
-        phase: "execution",
-        level: "error",
-        message: `AI policy failed: ${aiError.message}`,
-        details: showExceptionsInFrontend
-          ? {
-              error: aiError.details,
-              status: extracted.status,
-              statusText: extracted.statusText,
-              responseBody: extracted.responseBody,
-            }
-          : undefined,
-      });
-
-      emitFatalErrorEvent(
-        gameId,
-        formatFatalMessage(
-          `AI for player ${playerId} failed to select a legal move.`,
-          aiError.details
-        ),
-        "ai",
-        broadcastStateCallback
-      );
-      return;
-    } else {
-      console.error("Unexpected error while choosing AI intent", err);
-      appendAiLogEntry({
-        gameId,
-        turnNumber,
-        playerId,
-        phase: "execution",
-        level: "error",
-        message: `Unexpected error while choosing AI intent: ${aiError.message}`,
-        details: showExceptionsInFrontend
-          ? {
-              error: aiError.message,
-              status: extracted.status,
-              statusText: extracted.statusText,
-              responseBody: extracted.responseBody,
-            }
-          : undefined,
-      });
-      emitFatalErrorEvent(
-        gameId,
-        formatFatalMessage(
-          `AI for player ${playerId} failed unexpectedly while choosing a move.`,
-          aiError.message
-        ),
-        "ai",
-        broadcastStateCallback
-      );
-      return;
-    }
-  } finally {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
+    console.error("Unexpected error while choosing AI intent", err);
+    await reportFatalError(
+      gameId,
+      `AI for player ${playerId} failed unexpectedly while choosing a move.`,
+      "ai"
+    );
+    return;
   }
 
   if (!chosenIntent) {
-    console.log(`AI turn ended: no valid intent found for player ${playerId}`);
-    appendAiLogEntry({
-      gameId,
-      turnNumber,
-      playerId,
-      phase: "execution",
-      level: "error",
-      message: "AI could not find any legal intent; treating as fatal.",
-    });
+    console.error("AI turn: no legal intent", { gameId, playerId });
     // No intent = AI completely stuck → treat as fatal for now.
-    emitFatalErrorEvent(
+    await reportFatalError(
       gameId,
       `AI for player ${playerId} could not find any legal moves.`,
-      "ai",
-      broadcastStateCallback
+      "ai"
     );
     return;
   }
@@ -304,46 +123,36 @@ export async function runAiTurn(
   console.log("AI turn: executing intent", { playerId, intent: chosenIntent });
 
   // Feed into the normal intent pipeline as if this player sent it
-  const result = await handleClientIntent(
-    gameId,
-    playerId,
-    chosenIntent,
-    broadcastStateCallback
-  );
+  const result = await submitIntent(chosenIntent, (state, intent) => {
+    const actingSeat = state.players.find((s) => s.id === playerId);
+    if (
+      actingSeat &&
+      actingSeat.bot &&
+      intent.type === "action" &&
+      intent.action === "start-game"
+    ) {
+      return { ok: false, message: "AI seats cannot start the game" };
+    }
+    return { ok: true, intent };
+  });
 
-  if (!result.success) {
-    console.log("AI turn: intent execution FAILED", { playerId, result });
+  if (!result.ok) {
+    const reason = result.kind === "invalid" ? result.reason : result.message;
+    console.error("AI turn: intent rejected", { gameId, playerId, reason });
 
-    appendAiLogEntry({
-      gameId,
-      turnNumber,
-      playerId,
-      phase: "execution",
-      level: "error",
-      message: "AI intent was rejected by validation: Unknown reason",
-    });
-
-    emitFatalErrorEvent(
+    await reportFatalError(
       gameId,
       `AI for player ${playerId} produced an invalid move that was rejected by game validation.`,
-      "ai",
-      broadcastStateCallback
+      "ai"
     );
 
     return;
   }
 
-  console.log("AI turn: intent execution result", {
-    playerId,
-    success: result.success,
-  });
+  console.log("AI turn: intent applied", { playerId });
 
-  // Enforce a minimum LLM think time across the whole AI turn
-  if (LLM_MIN_THINK_TIME_MS > 0) {
-    const elapsed = Date.now() - startedAt;
-    const remaining = LLM_MIN_THINK_TIME_MS - elapsed;
-    if (remaining > 0) {
-      await new Promise((resolve) => setTimeout(resolve, remaining));
-    }
+  const remaining = AI_MIN_TURN_MS - (Date.now() - startedAt);
+  if (remaining > 0) {
+    await new Promise((resolve) => setTimeout(resolve, remaining));
   }
 }

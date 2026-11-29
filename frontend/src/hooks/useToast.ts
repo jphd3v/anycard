@@ -1,14 +1,19 @@
 import { useCallback, useRef, useEffect } from "react";
-import { useSetAtom, useAtomValue } from "jotai";
+import { useSetAtom } from "jotai";
 import {
   statusMessageAtom,
-  toastAutoCloseEnabledAtom,
   type StatusMessage,
   type StatusTone,
   type StatusSource,
 } from "../state";
+import type { Text } from "../../../shared/phrase";
+import { sameText } from "../i18n/gameText";
 
 const DEFAULT_TOAST_DURATION_MS = 3750;
+/** Errors stay a little longer, so they are read before they go. */
+const ERROR_TOAST_DURATION_MS = 6500;
+/** How long a closing message fades before it goes (the CSS animation). */
+const TOAST_FADE_MS = 600;
 
 /**
  * Shared toast hook that manages status messages with automatic cleanup.
@@ -16,7 +21,6 @@ const DEFAULT_TOAST_DURATION_MS = 3750;
  */
 export function useToast() {
   const addStatusMessage = useSetAtom(statusMessageAtom);
-  const toastAutoCloseEnabled = useAtomValue(toastAutoCloseEnabledAtom);
   const activeTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
 
   // Cleanup all timers on unmount
@@ -30,9 +34,24 @@ export function useToast() {
     };
   }, []);
 
+  // A closing message fades out before it is removed. The removal is not
+  // tied to this component, which may unmount (leave the table) meanwhile.
+  const fadeOut = useCallback(
+    (id: number) => {
+      addStatusMessage((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, leaving: true } : m))
+      );
+      setTimeout(
+        () => addStatusMessage((prev) => prev.filter((m) => m.id !== id)),
+        TOAST_FADE_MS
+      );
+    },
+    [addStatusMessage]
+  );
+
   const showToast = useCallback(
     (
-      message: string,
+      message: Text,
       tone: StatusTone = "success",
       source: StatusSource = "app",
       durationMs: number = DEFAULT_TOAST_DURATION_MS
@@ -40,28 +59,29 @@ export function useToast() {
       const id = Date.now() + Math.random();
       const newMessage: StatusMessage = { id, message, tone, source };
 
-      // Prepend (newest first) so it appears at the visual top of the stack
-      addStatusMessage((prev) => [newMessage, ...prev]);
+      // Newest first. The same message again replaces the newest rather than
+      // stacking a copy, so repeating a refused move shows it once.
+      addStatusMessage((prev) =>
+        sameText(prev[0]?.message, message) && prev[0].tone === tone
+          ? [newMessage, ...prev.slice(1)]
+          : [newMessage, ...prev]
+      );
 
-      if (toastAutoCloseEnabled) {
-        const timer = setTimeout(() => {
-          addStatusMessage((prev) => prev.filter((m) => m.id !== id));
+      const timer = setTimeout(
+        () => {
+          fadeOut(id);
           activeTimersRef.current.delete(timer);
-        }, durationMs);
-        activeTimersRef.current.add(timer);
-      }
+        },
+        tone === "error"
+          ? Math.max(durationMs, ERROR_TOAST_DURATION_MS)
+          : durationMs
+      );
+      activeTimersRef.current.add(timer);
 
       return id;
     },
-    [addStatusMessage, toastAutoCloseEnabled]
+    [addStatusMessage, fadeOut]
   );
 
-  const removeToast = useCallback(
-    (id: number) => {
-      addStatusMessage((prev) => prev.filter((m) => m.id !== id));
-    },
-    [addStatusMessage]
-  );
-
-  return { showToast, removeToast };
+  return { showToast, removeToast: fadeOut };
 }

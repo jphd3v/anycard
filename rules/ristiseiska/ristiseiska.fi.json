@@ -1,0 +1,20 @@
+{
+  "Pass": "Pass",
+  "Cards in hand": "Kortteja kädessä",
+  "The game hasn't started yet.": "Peli ei ole vielä alkanut.",
+  "That isn't possible right now.": "Se ei onnistu juuri nyt.",
+  "You can play a card, so you can't pass. Look for a 7 or a card next to one on the table.": "Sinulla on pelattava kortti, joten et voi passata. Etsi seiska tai kortti, joka sopii pöydässä olevan viereen.",
+  "Play a card from your own hand.": "Pelaa kortti omasta kädestäsi.",
+  "Play the card onto its own suit's pile on the table.": "Pelaa kortti pöydälle oman maansa riviin.",
+  "That card doesn't fit yet. Play a 7, or a card next to one already on the table. A 6 comes before the 8, and the Ace comes last.": "Se kortti ei vielä sovi. Pelaa seiska tai kortti pöydässä jo olevan viereen. Kutonen tulee ennen kasia, ja ässä viimeisenä.",
+  "The 7♣ must be played first.": "Ristiseiska pelataan ensimmäisenä.",
+  "Ristiseiska": "Ristiseiska",
+  "Build each suit out from the sevens, starting with 7♣.": "Rakenna maat seiskoista alkaen. Ensin ristiseiska.",
+  "The classic Finnish Sevens for three players. Build suit sequences starting from the seven of clubs to empty your hand first.": "Klassinen suomalainen korttipeli kolmelle. Rakenna maita järjestyksessä ristiseiskasta alkaen ja pääse ensimmäisenä eroon korteistasi.",
+  "Shedding": "Eroon korteista",
+  "Player 2": "Pelaaja 2",
+  "Player 3": "Pelaaja 3",
+  "Table": "Pöytä",
+  "Player 1": "Pelaaja 1",
+  "By rank": "Arvon mukaan"
+}

@@ -7,11 +7,8 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
+    "rootDir": "..",
     "outDir": "dist",
-    "baseUrl": "./",
-    "paths": {
-      "@shared/*": ["../shared/src/*"]
-    },
     "types": ["node"]
   },
   "include": ["src"]

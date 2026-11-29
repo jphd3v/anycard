@@ -1,3 +1,8 @@
+import { isOver } from "../../../shared/outcome.js";
+import {
+  createRandom,
+  stringToSeed,
+} from "../../../backend/src/util/random.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,11 +15,11 @@ import type {
   Player,
 } from "../../../shared/schemas.js";
 import { loadAndValidateGameConfig } from "../../../backend/src/game-config.js";
-import { buildValidationState } from "../../../backend/src/validation-state.js";
 import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
-import { validateMove } from "../../../backend/src/rule-engine.js";
-import { applyEvent } from "../../../backend/src/state.js";
+import { legalIntentsForPlayer, stepIntent } from "./validate.js";
+import { applyEvent } from "../../../backend/src/event-application.js";
 import { buildDeterministicGameLog } from "../../../backend/src/game-log.js";
+import { describeLifecycle } from "../../../shared/lifecycle.js";
 import { runDeterministicShuffleTests } from "./deterministic-shuffle.js";
 import { runLegalIntentIsolationTests } from "./legal-intent-isolation.js";
 import {
@@ -22,79 +27,16 @@ import {
   assertGlobalStateInvariants,
 } from "./invariants.js";
 
-type ScenarioExpect = {
-  winner?: string | null;
-  currentPlayer?: string | null;
-  actions?: unknown;
-  scoreboards?: unknown;
-  rulesState?: unknown;
-  cardVisuals?: Record<number, { rotationDeg?: number }>;
-  pileProperties?: Record<
-    string,
-    { layout?: string; label?: string; isHand?: boolean }
-  >;
-  piles?:
-    | Record<
-        string,
-        {
-          cardIds?: number[];
-          size?: number;
-          minSize?: number;
-          visibility?: string;
-        }
-      >
-    | undefined;
-};
+import { ScenarioSchema, type Scenario } from "./scenario-schema.js";
+import "../../../backend/src/game-data-fs.js";
+import { english, isPhrase } from "../../../shared/phrase.js";
 
-type ScenarioEventExpect = {
-  includeTypes?: string[];
-  excludeTypes?: string[];
-  exactTypes?: string[];
-  minCounts?: Record<string, number>;
-  maxCounts?: Record<string, number>;
-};
-
-type ScenarioLogExpect = {
-  minEntries?: number;
-  contains?: string[];
-  excludes?: string[];
-};
-
-type ScenarioPlayer = {
-  id: string;
-  name?: string;
-  isAi?: boolean;
-};
-
-type ScenarioAuto = {
-  policy?: "first-legal";
-  maxMoves?: number;
-  logEvery?: number;
-  stopWhen?: {
-    dealNumberAtLeast?: number;
-  };
-};
-
-type ScenarioIntent = ClientIntent & {
-  expectedError?: string;
-  expectEvents?: ScenarioEventExpect;
-  probeLegalIntents?: number;
-};
-
-type Scenario = {
-  id?: string;
-  tags?: string[];
-  rulesId: string;
-  seed?: string;
-  gameId?: string;
-  players?: ScenarioPlayer[];
-  initialRulesState?: unknown;
-  mode?: "scripted" | "auto";
-  intents?: ScenarioIntent[];
-  auto?: ScenarioAuto;
-  expect?: ScenarioExpect;
-  expectLog?: ScenarioLogExpect;
-};
+type ScenarioExpect = Scenario["expect"];
+type ScenarioEventExpect = NonNullable<
+  Scenario["intents"]
+>[number]["expectEvents"];
+type ScenarioLogExpect = Scenario["expectLog"];
+type ScenarioPlayer = NonNullable<Scenario["players"]>[number];
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -103,19 +45,9 @@ const scenariosDir = path.join(repoRoot, "test/integration/scenarios");
 
 function loadScenario(filePath: string): Scenario {
   const raw = fs.readFileSync(filePath, "utf8");
-  const json = JSON.parse(raw) as Scenario;
-
-  if (!json || typeof json !== "object") {
-    throw new Error("Scenario is not an object");
-  }
-  if (typeof json.rulesId !== "string" || json.rulesId.length === 0) {
-    throw new Error("Scenario is missing rulesId");
-  }
-  if (json.mode !== "auto" && !Array.isArray(json.intents)) {
-    throw new Error("Scenario is missing intents[]");
-  }
-
-  return json;
+  const parsed = ScenarioSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error(`${filePath}: ${parsed.error.message}`);
+  return parsed.data;
 }
 
 function normalizePlayers(
@@ -125,9 +57,7 @@ function normalizePlayers(
   return players.map((player) => ({
     id: player.id,
     name: player.name ?? player.id,
-    isAi: player.isAi ?? false,
-    aiRuntime: "none",
-    aiSponsorConnectionId: null,
+    bot: player.bot ?? false,
   }));
 }
 
@@ -151,27 +81,6 @@ function applyEvents(state: GameState, events: GameEvent[]): GameState {
     }
   }
   return nextState;
-}
-
-function listLegalIntentsForPlayerLocal(
-  state: GameState,
-  events: GameEvent[],
-  playerId: string
-): ClientIntent[] {
-  const plugin = GAME_PLUGINS[state.rulesId];
-  if (!plugin || !plugin.ruleModule.listLegalIntentsForPlayer) return [];
-
-  const dummyIntent: ClientIntent = {
-    type: "action",
-    gameId: state.gameId,
-    playerId,
-    action: "dummy",
-  };
-
-  const validationState = buildValidationState(state, events, dummyIntent);
-  return (
-    plugin.ruleModule.listLegalIntentsForPlayer(validationState, playerId) ?? []
-  );
 }
 
 function assertIntentEventExpectations(
@@ -231,9 +140,29 @@ function assertIntentEventExpectations(
   }
 }
 
+/** The value with every phrase in it read in English, as scenarios are written. */
+function inEnglish(value: unknown): unknown {
+  if (isPhrase(value)) return english(value);
+  if (Array.isArray(value)) return value.map(inEnglish);
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, inEnglish(item)])
+    );
+  }
+  return value;
+}
+
 function assertExpectations(state: GameState, expect?: ScenarioExpect) {
   if (!expect) return;
 
+  if (expect.dealNumber !== undefined) {
+    const rulesState = state.rulesState as { dealNumber?: number } | null;
+    assert.equal(
+      rulesState?.dealNumber,
+      expect.dealNumber,
+      "dealNumber mismatch"
+    );
+  }
   if (expect.winner !== undefined) {
     assert.equal(state.winner, expect.winner, "winner mismatch");
   }
@@ -247,13 +176,17 @@ function assertExpectations(state: GameState, expect?: ScenarioExpect) {
   }
 
   if (expect.actions !== undefined) {
-    assert.deepStrictEqual(state.actions, expect.actions, "actions mismatch");
+    assert.deepStrictEqual(
+      inEnglish(state.actions),
+      inEnglish(expect.actions),
+      "actions mismatch"
+    );
   }
 
   if (expect.scoreboards !== undefined) {
     assert.deepStrictEqual(
-      state.scoreboards,
-      expect.scoreboards,
+      inEnglish(state.scoreboards),
+      inEnglish(expect.scoreboards),
       "scoreboards mismatch"
     );
   }
@@ -270,16 +203,15 @@ function assertExpectations(state: GameState, expect?: ScenarioExpect) {
       const actualRS = actualRulesState as Record<string, unknown>;
       // If the expectation doesn't explicitly check recap, ignore it.
       // Recap is managed centrally now, not per-game.
-      let filteredRS = { ...actualRS };
+      const filteredRS = { ...actualRS };
       if (!("recap" in expectedRS) && "recap" in filteredRS) {
-        const { recap: _, ...rest } = filteredRS;
-        filteredRS = rest as any;
+        delete filteredRS.recap;
       }
       actualRulesState = filteredRS;
     }
     assert.deepStrictEqual(
-      actualRulesState,
-      expect.rulesState,
+      inEnglish(actualRulesState),
+      inEnglish(expect.rulesState),
       "rulesState mismatch"
     );
   }
@@ -308,9 +240,20 @@ function assertExpectations(state: GameState, expect?: ScenarioExpect) {
       }
       if (expectedProps.label !== undefined) {
         assert.equal(
-          actualProps.label,
+          actualProps.label === undefined
+            ? undefined
+            : english(actualProps.label),
           expectedProps.label,
           `pileProperties '${pileId}' label mismatch`
+        );
+      }
+      if (expectedProps.caption !== undefined) {
+        assert.equal(
+          actualProps.caption === undefined
+            ? undefined
+            : english(actualProps.caption),
+          expectedProps.caption,
+          `pileProperties '${pileId}' caption mismatch`
         );
       }
       if (expectedProps.isHand !== undefined) {
@@ -372,7 +315,7 @@ function assertLogExpectations(
 
   const plugin = GAME_PLUGINS[initialState.rulesId];
   const entries = buildDeterministicGameLog(initialState, events, plugin);
-  const messages = entries.map((entry) => entry.message);
+  const messages = entries.map((entry) => english(entry.message));
 
   if (typeof expectLog.minEntries === "number") {
     assert.ok(
@@ -397,7 +340,7 @@ function assertLogExpectations(
 }
 
 function isBetweenRoundsState(state: GameState): boolean {
-  if (state.winner) return false;
+  if (isOver(state)) return false;
   if (!state.rulesState || typeof state.rulesState !== "object") return false;
 
   const rulesState = state.rulesState as Record<string, unknown>;
@@ -428,7 +371,7 @@ function assertNoPrematureRoundGatherOnTransition(
   stepLabel: string
 ) {
   if (!isBetweenRoundsState(nextState)) return;
-  if (prevState.winner || nextState.winner) return;
+  if (isOver(prevState) || isOver(nextState)) return;
 
   const prevRulesState =
     prevState.rulesState && typeof prevState.rulesState === "object"
@@ -498,13 +441,9 @@ async function runScriptedScenario(label: string, scenario: Scenario) {
   assertGlobalStateInvariants(
     state,
     events,
-    listLegalIntentsForPlayerLocal,
+    legalIntentsForPlayer,
     `${label}: initial state`
   );
-
-  if (intents.length === 0) {
-    console.warn(`[integration] ${label}: no intents provided`);
-  }
 
   for (let index = 0; index < intents.length; index += 1) {
     const intent = intents[index];
@@ -525,13 +464,16 @@ async function runScriptedScenario(label: string, scenario: Scenario) {
       )
     );
     for (let probeIndex = 0; probeIndex < probeCount; probeIndex += 1) {
-      listLegalIntentsForPlayerLocal(state, events, actingPlayerId);
+      legalIntentsForPlayer(state, events, actingPlayerId);
     }
 
-    const result = await validateMove(state, events, intentWithGameId);
+    const result = await stepIntent(state, events, intentWithGameId);
     if (!result.valid) {
       if (intent.expectedError) {
-        if (result.reason?.includes(intent.expectedError)) {
+        if (
+          result.reason != null &&
+          english(result.reason).includes(intent.expectedError)
+        ) {
           assertIntentEventExpectations(
             label,
             index,
@@ -546,12 +488,12 @@ async function runScriptedScenario(label: string, scenario: Scenario) {
           continue;
         } else {
           throw new Error(
-            `[integration] ${label}: intent ${index} failed as expected but with wrong reason. Expected: "${intent.expectedError}", Got: "${result.reason}"`
+            `[integration] ${label}: intent ${index} failed as expected but with wrong reason. Expected: "${intent.expectedError}", Got: "${result.reason == null ? "" : english(result.reason)}"`
           );
         }
       }
       throw new Error(
-        `[integration] ${label}: intent ${index} invalid: ${result.reason ?? "unknown"}`
+        `[integration] ${label}: intent ${index} invalid: ${result.reason == null ? "unknown" : english(result.reason)}`
       );
     } else if (intent.expectedError) {
       throw new Error(
@@ -572,7 +514,7 @@ async function runScriptedScenario(label: string, scenario: Scenario) {
     }
 
     const previousState = state;
-    state = applyEvents(state, result.engineEvents);
+    state = result.state;
     assertNoPrematureRoundGatherOnTransition(
       label,
       previousState,
@@ -583,11 +525,19 @@ async function runScriptedScenario(label: string, scenario: Scenario) {
     assertGlobalStateInvariants(
       state,
       events,
-      listLegalIntentsForPlayerLocal,
+      legalIntentsForPlayer,
       `${label}: scripted intent ${index}`
     );
   }
 
+  assert.deepStrictEqual(
+    applyEvents(
+      structuredClone(initialState),
+      JSON.parse(JSON.stringify(events)) as GameEvent[]
+    ),
+    state,
+    `[integration] ${label}: serialized event replay differs from live state`
+  );
   assertExpectations(state, scenario.expect);
   assertLogExpectations(label, initialState, events, scenario.expectLog);
   console.log(`[integration] ${label}: ok`);
@@ -597,44 +547,42 @@ async function runAutoScenario(label: string, scenario: Scenario) {
   const { state: initialState } = initializeScenarioState(scenario);
   let state = initialState;
   const events: GameEvent[] = [];
-  const auto = scenario.auto ?? {};
+  const auto = scenario.auto;
+  assert.ok(auto, "Auto scenario requires settings");
   const maxMoves = auto.maxMoves ?? 5000;
   const logEvery = auto.logEvery ?? 0;
   const stopWhen = auto.stopWhen;
   let stopReached = false;
+  const random = createRandom(stringToSeed(scenario.seed));
 
   assertGlobalStateInvariants(
     state,
     events,
-    listLegalIntentsForPlayerLocal,
+    legalIntentsForPlayer,
     `${label}: initial state`
   );
 
   for (let index = 0; index < maxMoves; index += 1) {
-    if (state.winner) break;
+    if (isOver(state)) break;
 
     const currentPlayer = state.currentPlayer ?? state.players[0]?.id;
     if (!currentPlayer) {
       throw new Error(`[integration] ${label}: no current player available`);
     }
 
-    const legalIntents = listLegalIntentsForPlayerLocal(
-      state,
-      events,
-      currentPlayer
-    );
+    const legalIntents = legalIntentsForPlayer(state, events, currentPlayer);
     if (legalIntents.length === 0) {
-      const rulesState = state.rulesState as { phase?: string } | null;
-      if (rulesState?.phase === "ended") {
-        stopReached = true;
-        break;
-      }
       throw new Error(
         `[integration] ${label}: no legal intents for player ${currentPlayer} at step ${index}`
       );
     }
 
-    const chosen = legalIntents[0];
+    const chosen =
+      legalIntents[
+        auto.policy === "seeded"
+          ? Math.floor(random() * legalIntents.length)
+          : 0
+      ];
     const intentWithGameId = {
       ...chosen,
       gameId: state.gameId,
@@ -683,10 +631,10 @@ async function runAutoScenario(label: string, scenario: Scenario) {
       );
     }
 
-    const result = await validateMove(state, events, intentWithGameId);
+    const result = await stepIntent(state, events, intentWithGameId);
     if (!result.valid) {
       throw new Error(
-        `[integration] ${label}: auto intent invalid at step ${index}: ${result.reason ?? "unknown"}`
+        `[integration] ${label}: auto intent invalid at step ${index}: ${result.reason == null ? "unknown" : english(result.reason)}`
       );
     }
     assertEngineEventPayloads(
@@ -699,7 +647,7 @@ async function runAutoScenario(label: string, scenario: Scenario) {
     }
 
     const previousState = state;
-    state = applyEvents(state, result.engineEvents);
+    state = result.state;
     assertNoPrematureRoundGatherOnTransition(
       label,
       previousState,
@@ -710,10 +658,14 @@ async function runAutoScenario(label: string, scenario: Scenario) {
     assertGlobalStateInvariants(
       state,
       events,
-      listLegalIntentsForPlayerLocal,
+      legalIntentsForPlayer,
       `${label}: auto step ${index}`
     );
 
+    if (stopWhen?.awaitingNextDeal && describeLifecycle(state).awaitingStart) {
+      stopReached = true;
+      break;
+    }
     if (stopWhen?.dealNumberAtLeast !== undefined) {
       const rulesState = state.rulesState as { dealNumber?: number } | null;
       const dealNumber = rulesState?.dealNumber ?? 0;
@@ -724,7 +676,7 @@ async function runAutoScenario(label: string, scenario: Scenario) {
     }
   }
 
-  if (!state.winner && !stopReached) {
+  if (!isOver(state) && !stopReached) {
     throw new Error(
       `[integration] ${label}: auto run exceeded ${maxMoves} moves without winner`
     );
@@ -735,10 +687,18 @@ async function runAutoScenario(label: string, scenario: Scenario) {
     );
   }
 
+  assert.deepStrictEqual(
+    applyEvents(
+      structuredClone(initialState),
+      JSON.parse(JSON.stringify(events)) as GameEvent[]
+    ),
+    state,
+    `[integration] ${label}: serialized event replay differs from live state`
+  );
   assertExpectations(state, scenario.expect);
   assertLogExpectations(label, initialState, events, scenario.expectLog);
   console.log(
-    `[integration] ${label}: ok${state.winner ? ` (winner ${state.winner})` : ""}`
+    `[integration] ${label}: ok${isOver(state) ? ` (winner ${state.winner ?? "none"})` : ""}`
   );
 }
 
@@ -775,9 +735,6 @@ function findScenariosRecursive(dir: string): string[] {
 }
 
 async function main() {
-  await runDeterministicShuffleTests();
-  await runLegalIntentIsolationTests();
-
   const args = process.argv.slice(2);
   let files: string[] = [];
 
@@ -800,16 +757,13 @@ async function main() {
             files.push(fallbackPath);
           }
         } else {
-          console.warn(`[integration] path not found: ${arg}`);
+          throw new Error(`[integration] path not found: ${arg}`);
         }
       }
     }
   } else {
     if (!fs.existsSync(scenariosDir)) {
-      console.log(
-        "[integration] scenarios directory not found; nothing to run"
-      );
-      return;
+      throw new Error("[integration] scenarios directory not found");
     }
     files = findScenariosRecursive(scenariosDir);
   }
@@ -817,13 +771,22 @@ async function main() {
   files.sort();
 
   if (files.length === 0) {
-    console.log("[integration] no scenarios found");
-    return;
+    throw new Error("[integration] no scenarios found");
   }
 
+  for (const file of files) loadScenario(file);
+  await runDeterministicShuffleTests();
+  await runLegalIntentIsolationTests();
   for (const file of files) {
-    await runScenario(file);
+    try {
+      await runScenario(file);
+    } catch (error) {
+      throw new Error(
+        `${file}: ${String(error)}\nReproduce: npm run test:integration -- ${path.relative(repoRoot, file)}`
+      );
+    }
   }
+  console.log(`[integration] ${files.length} scenarios passed`);
 }
 
 main().catch((err) => {

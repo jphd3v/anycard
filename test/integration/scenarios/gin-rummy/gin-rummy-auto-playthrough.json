@@ -6,6 +6,9 @@
   "mode": "auto",
   "auto": {
     "policy": "first-legal",
-    "maxMoves": 3000
+    "maxMoves": 3000,
+    "stopWhen": {
+      "dealNumberAtLeast": 2
+    }
   }
 }

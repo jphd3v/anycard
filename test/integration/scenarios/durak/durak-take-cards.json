@@ -18,7 +18,7 @@
     "scoreboards": [
       {
         "id": "durak-main",
-        "title": "Game Status",
+        "title": "Game status",
         "rows": 7,
         "cols": 2,
         "cells": [
@@ -63,7 +63,7 @@
           {
             "row": 4,
             "col": 0,
-            "text": "P1 Hand",
+            "text": "Hand (P1)",
             "role": "body",
             "align": "left"
           },
@@ -71,7 +71,7 @@
           {
             "row": 5,
             "col": 0,
-            "text": "P2 Hand",
+            "text": "Hand (P2)",
             "role": "body",
             "align": "left"
           },

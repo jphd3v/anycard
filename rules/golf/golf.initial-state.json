@@ -330,54 +330,63 @@
       "id": "discard",
       "ownerId": null,
       "visibility": "public",
+      "role": "discard",
       "cardIds": []
     },
     "P1-near-left": {
       "id": "P1-near-left",
       "ownerId": "P1",
-      "visibility": "owner",
+      "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P1-near-right": {
       "id": "P1-near-right",
       "ownerId": "P1",
-      "visibility": "owner",
+      "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P1-far-left": {
       "id": "P1-far-left",
       "ownerId": "P1",
       "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P1-far-right": {
       "id": "P1-far-right",
       "ownerId": "P1",
       "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P2-near-left": {
       "id": "P2-near-left",
       "ownerId": "P2",
-      "visibility": "owner",
+      "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P2-near-right": {
       "id": "P2-near-right",
       "ownerId": "P2",
-      "visibility": "owner",
+      "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P2-far-left": {
       "id": "P2-far-left",
       "ownerId": "P2",
       "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P2-far-right": {
       "id": "P2-far-right",
       "ownerId": "P2",
       "visibility": "hidden",
+      "role": "tableau",
       "cardIds": []
     },
     "P1-draw": {

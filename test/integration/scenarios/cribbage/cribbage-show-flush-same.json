@@ -89,7 +89,8 @@
       "toPileId": "play",
       "cardId": 27
     },
-    { "type": "action", "playerId": "P2", "action": "show" }
+    { "type": "action", "playerId": "P2", "action": "ready" },
+    { "type": "action", "playerId": "P1", "action": "ready" }
   ],
   "expect": {
     "currentPlayer": null,

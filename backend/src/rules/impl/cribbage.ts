@@ -24,6 +24,15 @@ import {
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import { phrase, seatRef, type Text } from "../../../../shared/phrase.js";
+import {
+  READY_ACTION,
+  emptyReady,
+  readyGrid,
+  pressReady,
+} from "../util/ready.js";
 
 // ============================================================================
 // Types
@@ -44,6 +53,8 @@ interface CribbageRulesState {
   starterSuit: string | null;
   currentRoundCards: string[]; // Card IDs in the current play round (resets after Go/31)
   playedCardsByPlayer: Record<string, number[]>;
+  /** Who has pressed Ready before the show; only set in the show phase. */
+  ready?: Record<string, boolean>;
 }
 
 // ============================================================================
@@ -121,8 +132,8 @@ function rankIndex(rank: string): number {
 function calculatePlayScore(
   playedCards: Card[],
   playTotal: number
-): Array<{ reason: string; points: number }> {
-  const scores: Array<{ reason: string; points: number }> = [];
+): Array<{ reason: Text; points: number }> {
+  const scores: Array<{ reason: Text; points: number }> = [];
 
   if (playedCards.length === 0) return scores;
 
@@ -130,12 +141,12 @@ function calculatePlayScore(
 
   // Check for 15
   if (playTotal === 15) {
-    scores.push({ reason: "Fifteen", points: 2 });
+    scores.push({ reason: phrase("Fifteen"), points: 2 });
   }
 
   // Check for 31
   if (playTotal === 31) {
-    scores.push({ reason: "Thirty-one", points: 2 });
+    scores.push({ reason: phrase("Thirty-one"), points: 2 });
   }
 
   // Check for pairs (2, 3, or 4 of a kind in a row)
@@ -151,11 +162,11 @@ function calculatePlayScore(
     }
 
     if (pairCount === 2) {
-      scores.push({ reason: "Pair", points: 2 });
+      scores.push({ reason: phrase("Pair"), points: 2 });
     } else if (pairCount === 3) {
-      scores.push({ reason: "Pair royal", points: 6 });
+      scores.push({ reason: phrase("Pair royal"), points: 6 });
     } else if (pairCount === 4) {
-      scores.push({ reason: "Double pair royal", points: 12 });
+      scores.push({ reason: phrase("Double pair royal"), points: 12 });
     }
   }
 
@@ -175,13 +186,57 @@ function calculatePlayScore(
       }
 
       if (isRun) {
-        scores.push({ reason: `Run of ${len}`, points: len });
+        scores.push({
+          reason: phrase("Run of {n}", { n: len }),
+          points: len,
+        });
         break;
       }
     }
   }
 
   return scores;
+}
+
+/** "1 point", "0 points": unlike `points`, zero is spelled out. */
+const pointCount = (n: number): Text =>
+  n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
+
+/** "P1: Pair (2 points)", for a score during the play. */
+const scored = (player: string, reason: Text, n: number): Text =>
+  phrase("{player}: {reason} ({points})", {
+    player: seatRef(player),
+    reason,
+    points: pointCount(n),
+  });
+
+/**
+ * The show's announcement: "P1's hand: Pairs (2 points), Runs (3 points) =
+ * 5 points". The items form one list param, so each language keeps its own
+ * sentence around it.
+ */
+function showText(
+  player: string,
+  what: "hand" | "crib",
+  breakdown: Text[],
+  total: number
+): Text {
+  if (breakdown.length === 0) {
+    return what === "crib"
+      ? phrase("{player}'s crib scores nothing.", { player: seatRef(player) })
+      : phrase("{player}'s hand scores nothing.", { player: seatRef(player) });
+  }
+  const items = breakdown.reduce((list, item) =>
+    phrase("{list}, {item}", { list, item })
+  );
+  const params = {
+    player: seatRef(player),
+    items,
+    total: pointCount(total),
+  };
+  return what === "crib"
+    ? phrase("{player}'s crib: {items} = {total}", params)
+    : phrase("{player}'s hand: {items} = {total}", params);
 }
 
 /**
@@ -191,12 +246,12 @@ function scoreHand(
   handCards: Card[],
   starterCard: Card | null,
   isCrib: boolean
-): { points: number; breakdown: string[] } {
+): { points: number; breakdown: Text[] } {
   let points = 0;
-  const breakdown: string[] = [];
+  const breakdown: Text[] = [];
 
   if (!starterCard) {
-    return { points: 0, breakdown: ["No starter card"] };
+    return { points: 0, breakdown: [] };
   }
 
   const allCards = [...handCards, starterCard];
@@ -205,8 +260,11 @@ function scoreHand(
   const fifteens = countFifteens(allCards);
   if (fifteens > 0) {
     points += fifteens * 2;
+    const params = { n: fifteens, points: pointCount(fifteens * 2) };
     breakdown.push(
-      `${fifteens} fifteen${fifteens > 1 ? "s" : ""} (${fifteens * 2} pts)`
+      fifteens === 1
+        ? phrase("{n} fifteen ({points})", params)
+        : phrase("{n} fifteens ({points})", params)
     );
   }
 
@@ -214,32 +272,34 @@ function scoreHand(
   const pairPoints = countPairs(allCards);
   if (pairPoints > 0) {
     points += pairPoints;
-    breakdown.push(`Pairs (${pairPoints} pts)`);
+    breakdown.push(
+      phrase("Pairs ({points})", { points: pointCount(pairPoints) })
+    );
   }
 
   // Runs
   const runPoints = countRuns(allCards);
   if (runPoints > 0) {
     points += runPoints;
-    breakdown.push(`Runs (${runPoints} pts)`);
+    breakdown.push(
+      phrase("Runs ({points})", { points: pointCount(runPoints) })
+    );
   }
 
   // Flush
   const flushPoints = countFlush(handCards, starterCard, isCrib);
   if (flushPoints > 0) {
     points += flushPoints;
-    breakdown.push(`Flush (${flushPoints} pts)`);
+    breakdown.push(
+      phrase("Flush ({points})", { points: pointCount(flushPoints) })
+    );
   }
 
   // His nob
   const nobPoints = countNob(handCards, starterCard);
   if (nobPoints > 0) {
     points += nobPoints;
-    breakdown.push("His nob (1 pt)");
-  }
-
-  if (breakdown.length === 0) {
-    breakdown.push("0 points");
+    breakdown.push(phrase("His nob ({points})", { points: pointCount(1) }));
   }
 
   return { points, breakdown };
@@ -412,17 +472,8 @@ function deriveActions(
 ): ActionGrid {
   const cells: ActionCell[] = [];
 
-  // Show phase: show "Show Hands" button to trigger scoring
-  if (rs.phase === "show") {
-    cells.push({
-      row: 0,
-      col: 0,
-      id: "show",
-      label: "Show Hands",
-      enabled: true,
-    });
-    return { rows: 1, cols: 1, cells };
-  }
+  // Show phase: each seat presses Ready before the hands are counted
+  if (rs.phase === "show") return readyGrid();
 
   // Play phase: show "Go" button if current player has no valid plays
   if (rs.phase === "play" && currentPlayer) {
@@ -444,7 +495,7 @@ function deriveActions(
           row: 0,
           col: 0,
           id: "go",
-          label: "Go",
+          label: phrase("Go"),
           enabled: true,
         });
         return { rows: 1, cols: 1, cells };
@@ -460,7 +511,7 @@ function deriveActions(
       row: 0,
       col: 0,
       id: "go",
-      label: "Go",
+      label: phrase("Go"),
       enabled: true,
     });
     return { rows: 1, cols: 1, cells };
@@ -472,13 +523,17 @@ function deriveActions(
 
 function deriveScoreboards(rs: CribbageRulesState): Scoreboard[] {
   const cells: ScoreboardCell[] = [];
-  const countLabel = rs.phase === "play" ? `Count ${rs.playTotal}` : "";
+  const countLabel: Text =
+    rs.phase === "play" ? phrase("Count {n}", { n: rs.playTotal }) : "";
 
   // Header row with player names and scores
   cells.push({
     row: 0,
     col: 0,
-    text: `P1 (${rs.scores["P1"] || 0})`,
+    text: phrase("{player} ({n})", {
+      player: seatRef("P1"),
+      n: rs.scores["P1"] || 0,
+    }),
     role: "header",
     align: "center",
     colspan: 2,
@@ -494,7 +549,10 @@ function deriveScoreboards(rs: CribbageRulesState): Scoreboard[] {
   cells.push({
     row: 0,
     col: 3,
-    text: `P2 (${rs.scores["P2"] || 0})`,
+    text: phrase("{player} ({n})", {
+      player: seatRef("P2"),
+      n: rs.scores["P2"] || 0,
+    }),
     role: "header",
     align: "center",
     colspan: 2,
@@ -590,7 +648,7 @@ function deriveScoreboards(rs: CribbageRulesState): Scoreboard[] {
   return [
     {
       id: "cribbage-board",
-      title: "Cribbage Board",
+      title: phrase("Cribbage board"),
       rows: halfWay + 2, // 62 rows: header + 61 data rows (0-60)
       cols: 5, // 5 columns: P1 (2) + separator (1) + P2 (2)
       cells,
@@ -603,6 +661,56 @@ function deriveScoreboards(rs: CribbageRulesState): Scoreboard[] {
 // ============================================================================
 
 export const cribbageRuleModule: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const rs = state.rulesState as Partial<CribbageRulesState> | undefined;
+    const scores = rs?.scores ?? {};
+    const counting =
+      rs?.phase === "discard" || rs?.phase === "play" || rs?.phase === "show";
+    const starter = counting ? (cardsOf(state, "starter")[0] ?? null) : null;
+    // What the show will add, once the hand or crib is down to its four
+    // cards; before the starter is cut, the combinations within those four.
+    const showValue = (cards: Card[], isCrib: boolean) => {
+      if (cards.length !== 4) return 0;
+      if (starter) return scoreHand(cards, starter, isCrib).points;
+      return countFifteens(cards) * 2 + countPairs(cards) + countRuns(cards);
+    };
+    const worth = (pid: string) => {
+      let total = scores[pid] ?? 0;
+      if (!counting) return total;
+      const played = (rs?.playedCardsByPlayer?.[pid] ?? []).flatMap((id) => {
+        const card = state.cards[id];
+        return card ? [card] : [];
+      });
+      total += showValue([...cardsOf(state, `${pid}-hand`), ...played], false);
+      if (pid === rs?.dealer) total += showValue(cardsOf(state, "crib"), true);
+      return total;
+    };
+    const others = state.players
+      .map((player) => player.id)
+      .filter((pid) => pid !== seat);
+    const best = Math.max(...others.map(worth));
+    return standingFromLead(worth(seat) - best, 12);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const rs = gameState.rulesState as Partial<CribbageRulesState> | undefined;
+    return seatNotes(
+      gameState.players.map((player) => player.id),
+      (seatId) => points(rs?.scores?.[seatId] ?? 0)
+    );
+  },
+
+  deriveTurnPromptForView(gameState, viewerId) {
+    const rs = gameState.rulesState as Partial<CribbageRulesState> | undefined;
+    if (rs?.phase === "show") return phrase("press Ready to count the hands");
+    if (rs?.phase !== "discard") return null;
+    const held = gameState.piles[`${viewerId}-hand`]?.cardIds.length ?? 0;
+    if (held === 6)
+      return phrase("play the first of your two cards to the crib");
+    if (held === 5) return phrase("play your second card to the crib");
+    return null;
+  },
+
   listLegalIntentsForPlayer(state: ValidationState, playerId: string) {
     const intents: ClientIntent[] = [];
     const rs = state.rulesState as CribbageRulesState;
@@ -667,16 +775,25 @@ export const cribbageRuleModule: GameRuleModule = {
         });
       }
     } else if (rs.phase === "show") {
-      // Show phase: any player can trigger scoring (fully automatic)
-      intents.push({
-        type: "action",
-        gameId: state.gameId,
-        playerId,
-        action: "show",
-      });
+      if (!rs.ready?.[playerId]) {
+        intents.push({
+          type: "action",
+          gameId: state.gameId,
+          playerId,
+          action: READY_ACTION,
+        });
+      }
     }
 
     return intents;
+  },
+
+  deriveDisplay(state: ValidationState) {
+    const rs = state.rulesState as CribbageRulesState;
+    return {
+      actions: deriveActions(state, rs, state.currentPlayer),
+      scoreboards: deriveScoreboards(rs),
+    };
   },
 
   validate(state: ValidationState, intent: ClientIntent) {
@@ -687,7 +804,7 @@ export const cribbageRuleModule: GameRuleModule = {
     if (state.winner) {
       return {
         valid: false,
-        reason: "Game is already finished",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
@@ -699,8 +816,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason:
-            "The game has not been started yet. Use the 'Start Game' action.",
+          reason: phrase("The cards haven't been dealt yet."),
           engineEvents: [],
         };
       }
@@ -769,14 +885,6 @@ export const cribbageRuleModule: GameRuleModule = {
 
       engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
       engineEvents.push({ type: "set-current-player", player: nonDealer });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRs, nonDealer),
-      });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: deriveScoreboards(nextRs),
-      });
 
       return { valid: true, engineEvents };
     }
@@ -788,7 +896,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (state.currentPlayer && state.currentPlayer !== intent.playerId) {
         return {
           valid: false,
-          reason: "It's not your turn.",
+          reason: phrase("It's not your turn yet."),
           engineEvents: [],
         };
       }
@@ -796,7 +904,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (intent.type !== "move") {
         return {
           valid: false,
-          reason: "You must discard cards to the crib.",
+          reason: phrase("Put two cards from your hand in the crib."),
           engineEvents: [],
         };
       }
@@ -805,7 +913,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (fromPileId !== `${intent.playerId}-hand` || toPileId !== "crib") {
         return {
           valid: false,
-          reason: "You must discard cards from your hand to the crib.",
+          reason: phrase("Put two cards from your hand in the crib."),
           engineEvents: [],
         };
       }
@@ -813,7 +921,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (!cardId) {
         return {
           valid: false,
-          reason: "You must select a card to discard.",
+          reason: phrase("Choose a card for the crib."),
           engineEvents: [],
         };
       }
@@ -822,7 +930,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (!handPile || !handPile.cards) {
         return {
           valid: false,
-          reason: "Hand pile not found.",
+          reason: phrase("That isn't possible right now."),
           engineEvents: [],
         };
       }
@@ -831,7 +939,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (handPile.cards.length < 5) {
         return {
           valid: false,
-          reason: "You have already discarded both cards.",
+          reason: phrase("You have already put two cards in the crib."),
           engineEvents: [],
         };
       }
@@ -860,7 +968,7 @@ export const cribbageRuleModule: GameRuleModule = {
         if (!deckPile || !deckPile.cards || deckPile.cards.length === 0) {
           return {
             valid: false,
-            reason: "Deck is empty, cannot cut starter.",
+            reason: phrase("The deck is empty, so there is no starter card."),
             engineEvents: [],
           };
         }
@@ -892,7 +1000,7 @@ export const cribbageRuleModule: GameRuleModule = {
           newScores[rs.dealer] = (newScores[rs.dealer] || 0) + 2;
           engineEvents.push({
             type: "announce",
-            text: `${rs.dealer}: His heels (2 pts)`,
+            text: scored(rs.dealer, phrase("His heels"), 2),
             anchor: {
               type: "pile",
               pileId: "starter",
@@ -906,14 +1014,6 @@ export const cribbageRuleModule: GameRuleModule = {
         const nonDealer = getNonDealer(rs.dealer, players);
         engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
         engineEvents.push({ type: "set-current-player", player: nonDealer });
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(state, nextRs, nonDealer),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: deriveScoreboards(nextRs),
-        });
 
         // Check for win
         if (newScores[rs.dealer]! >= WINNING_SCORE) {
@@ -931,14 +1031,6 @@ export const cribbageRuleModule: GameRuleModule = {
 
           engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
           engineEvents.push({ type: "set-current-player", player: nextPlayer });
-          engineEvents.push({
-            type: "set-actions",
-            actions: deriveActions(state, nextRs, nextPlayer),
-          });
-          engineEvents.push({
-            type: "set-scoreboards",
-            scoreboards: deriveScoreboards(nextRs),
-          });
         } else {
           // Current player still needs to discard one more card, keep their turn
           const nextRs = { ...rs };
@@ -947,14 +1039,6 @@ export const cribbageRuleModule: GameRuleModule = {
           engineEvents.push({
             type: "set-current-player",
             player: intent.playerId,
-          });
-          engineEvents.push({
-            type: "set-actions",
-            actions: deriveActions(state, nextRs, intent.playerId),
-          });
-          engineEvents.push({
-            type: "set-scoreboards",
-            scoreboards: deriveScoreboards(nextRs),
           });
         }
       }
@@ -969,7 +1053,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (state.currentPlayer && state.currentPlayer !== intent.playerId) {
         return {
           valid: false,
-          reason: "It's not your turn.",
+          reason: phrase("It's not your turn yet."),
           engineEvents: [],
         };
       }
@@ -979,7 +1063,7 @@ export const cribbageRuleModule: GameRuleModule = {
         if (rs.cannotPlay.includes(intent.playerId)) {
           return {
             valid: false,
-            reason: "You have already said 'go'.",
+            reason: phrase("You have already said Go."),
             engineEvents: [],
           };
         }
@@ -992,7 +1076,9 @@ export const cribbageRuleModule: GameRuleModule = {
           if (hasPlayableCard) {
             return {
               valid: false,
-              reason: "You have a playable card.",
+              reason: phrase(
+                "You have a playable card, so you can't say Go yet."
+              ),
               engineEvents: [],
             };
           }
@@ -1012,7 +1098,7 @@ export const cribbageRuleModule: GameRuleModule = {
             newScores[lastPlayer] = (newScores[lastPlayer] || 0) + 1;
             engineEvents.push({
               type: "announce",
-              text: `${lastPlayer}: Last card (1 pt)`,
+              text: scored(lastPlayer, phrase("Last card"), 1),
               anchor: {
                 type: "pile",
                 pileId: "play",
@@ -1033,6 +1119,7 @@ export const cribbageRuleModule: GameRuleModule = {
               ...rs,
               phase: "show",
               scores: newScores,
+              ready: emptyReady(players.map((p) => p.id)),
             };
 
             pushCribRevealEvents(engineEvents);
@@ -1042,14 +1129,6 @@ export const cribbageRuleModule: GameRuleModule = {
             engineEvents.push({
               type: "set-current-player",
               player: nonDealer,
-            });
-            engineEvents.push({
-              type: "set-actions",
-              actions: deriveActions(state, nextRs, nonDealer),
-            });
-            engineEvents.push({
-              type: "set-scoreboards",
-              scoreboards: deriveScoreboards(nextRs),
             });
 
             // Check for win
@@ -1083,14 +1162,6 @@ export const cribbageRuleModule: GameRuleModule = {
               type: "set-current-player",
               player: nextPlayer,
             });
-            engineEvents.push({
-              type: "set-actions",
-              actions: deriveActions(state, nextRs, nextPlayer),
-            });
-            engineEvents.push({
-              type: "set-scoreboards",
-              scoreboards: deriveScoreboards(nextRs),
-            });
 
             // Check for win
             if (newScores[lastPlayer]! >= WINNING_SCORE) {
@@ -1109,14 +1180,6 @@ export const cribbageRuleModule: GameRuleModule = {
             type: "set-current-player",
             player: otherPlayer,
           });
-          engineEvents.push({
-            type: "set-actions",
-            actions: deriveActions(state, nextRs, otherPlayer),
-          });
-          engineEvents.push({
-            type: "set-scoreboards",
-            scoreboards: deriveScoreboards(nextRs),
-          });
         }
 
         return { valid: true, engineEvents };
@@ -1125,7 +1188,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (intent.type !== "move") {
         return {
           valid: false,
-          reason: "You must play a card from your hand.",
+          reason: phrase("Play a card from your hand."),
           engineEvents: [],
         };
       }
@@ -1135,7 +1198,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (fromPileId !== `${intent.playerId}-hand`) {
         return {
           valid: false,
-          reason: "You can only play cards from your hand.",
+          reason: phrase("Play a card from your hand."),
           engineEvents: [],
         };
       }
@@ -1143,7 +1206,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (toPileId !== "play") {
         return {
           valid: false,
-          reason: "You must play cards to the play pile.",
+          reason: phrase("Play the card onto the play pile."),
           engineEvents: [],
         };
       }
@@ -1152,7 +1215,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (!handPile || !handPile.cards) {
         return {
           valid: false,
-          reason: "Hand pile not found.",
+          reason: phrase("That isn't possible right now."),
           engineEvents: [],
         };
       }
@@ -1161,7 +1224,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (!card) {
         return {
           valid: false,
-          reason: "Card not found in hand.",
+          reason: phrase("That card isn't in your hand."),
           engineEvents: [],
         };
       }
@@ -1170,7 +1233,7 @@ export const cribbageRuleModule: GameRuleModule = {
       if (newTotal > 31) {
         return {
           valid: false,
-          reason: "Playing this card would exceed 31.",
+          reason: phrase("That card would take the count past 31."),
           engineEvents: [],
         };
       }
@@ -1188,7 +1251,7 @@ export const cribbageRuleModule: GameRuleModule = {
       // Announce the count over the player's play pile
       engineEvents.push({
         type: "announce",
-        text: `Count: ${newTotal}`,
+        text: phrase("Count: {n}", { n: newTotal }),
         anchor: {
           type: "pile",
           pileId: "play",
@@ -1213,7 +1276,7 @@ export const cribbageRuleModule: GameRuleModule = {
         newScores[intent.playerId] = (newScores[intent.playerId] || 0) + points;
         engineEvents.push({
           type: "announce",
-          text: `${intent.playerId}: ${reason} (${points} pts)`,
+          text: scored(intent.playerId, reason, points),
           anchor: {
             type: "pile",
             pileId: "play",
@@ -1262,26 +1325,19 @@ export const cribbageRuleModule: GameRuleModule = {
           newScores[intent.playerId] = (newScores[intent.playerId] || 0) + 1;
           engineEvents.push({
             type: "announce",
-            text: `${intent.playerId}: Last card (1 pt)`,
+            text: scored(intent.playerId, phrase("Last card"), 1),
           });
         }
 
         nextRs.scores = newScores;
         nextRs.phase = "show";
+        nextRs.ready = emptyReady(players.map((p) => p.id));
 
         pushCribRevealEvents(engineEvents);
 
         const nonDealer = getNonDealer(rs.dealer, players);
         engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
         engineEvents.push({ type: "set-current-player", player: nonDealer });
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(state, nextRs, nonDealer),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: deriveScoreboards(nextRs),
-        });
 
         // Check for win
         if (newScores[intent.playerId]! >= WINNING_SCORE) {
@@ -1303,7 +1359,7 @@ export const cribbageRuleModule: GameRuleModule = {
           newScores[intent.playerId] = (newScores[intent.playerId] || 0) + 1;
           engineEvents.push({
             type: "announce",
-            text: `${intent.playerId}: Last card (1 pt)`,
+            text: scored(intent.playerId, phrase("Last card"), 1),
             anchor: {
               type: "pile",
               pileId: "play",
@@ -1327,14 +1383,6 @@ export const cribbageRuleModule: GameRuleModule = {
 
           engineEvents.push({ type: "set-rules-state", rulesState: resetRs });
           engineEvents.push({ type: "set-current-player", player: nextPlayer });
-          engineEvents.push({
-            type: "set-actions",
-            actions: deriveActions(state, resetRs, nextPlayer),
-          });
-          engineEvents.push({
-            type: "set-scoreboards",
-            scoreboards: deriveScoreboards(resetRs),
-          });
 
           if (newScores[intent.playerId]! >= WINNING_SCORE) {
             engineEvents.push({ type: "set-winner", winner: intent.playerId });
@@ -1351,14 +1399,6 @@ export const cribbageRuleModule: GameRuleModule = {
 
         engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
         engineEvents.push({ type: "set-current-player", player: nextPlayer });
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(state, nextRs, nextPlayer),
-        });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: deriveScoreboards(nextRs),
-        });
 
         // Check for win
         if (newScores[intent.playerId]! >= WINNING_SCORE) {
@@ -1373,14 +1413,35 @@ export const cribbageRuleModule: GameRuleModule = {
     // PHASE: show
     // ========================================================================
     if (rs.phase === "show") {
-      // Accept "show" action from any player to trigger automatic scoring
-      if (intent.type !== "action" || intent.action !== "show") {
+      if (intent.type !== "action" || intent.action !== READY_ACTION) {
         return {
           valid: false,
-          reason: "Click 'Show Hands' to see scores.",
+          reason: phrase("Press Ready to count the hands."),
           engineEvents: [],
         };
       }
+      // The count starts once every seat has pressed Ready
+      const press = pressReady({
+        order: players.map((p) => p.id),
+        ready: rs.ready,
+        seat: intent.playerId,
+        turn: state.currentPlayer,
+        strictTurn: true,
+        notYourTurn: phrase("Wait for the other player to press Ready."),
+        alreadyReady: phrase("You have already pressed Ready."),
+      });
+      if (!press.ok) {
+        return { valid: false, reason: press.reason, engineEvents: [] };
+      }
+      if (press.waitingFor !== null) {
+        const waitingRs: CribbageRulesState = { ...rs, ready: press.ready };
+        const next = press.waitingFor;
+        engineEvents.push({ type: "set-rules-state", rulesState: waitingRs });
+        engineEvents.push({ type: "set-current-player", player: next });
+        return { valid: true, engineEvents };
+      }
+      const scoringRs: CribbageRulesState = { ...rs };
+      delete scoringRs.ready;
 
       const starterPile = state.piles["starter"];
       if (
@@ -1390,7 +1451,7 @@ export const cribbageRuleModule: GameRuleModule = {
       ) {
         return {
           valid: false,
-          reason: "No starter card found.",
+          reason: phrase("There is no starter card yet."),
           engineEvents: [],
         };
       }
@@ -1427,7 +1488,8 @@ export const cribbageRuleModule: GameRuleModule = {
         newScores[nonDealer] = (newScores[nonDealer] || 0) + points;
         engineEvents.push({
           type: "announce",
-          text: `${nonDealer} hand: ${breakdown.join(", ")} = ${points} pts`,
+          text: showText(nonDealer, "hand", breakdown, points),
+          announceKind: "score",
           anchor: {
             type: "pile",
             pileId: `${nonDealer}-show`,
@@ -1438,15 +1500,11 @@ export const cribbageRuleModule: GameRuleModule = {
       // Check for win
       if (newScores[nonDealer]! >= WINNING_SCORE) {
         const nextRs: CribbageRulesState = {
-          ...rs,
+          ...scoringRs,
           phase: "complete",
           scores: newScores,
         };
         engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: deriveScoreboards(nextRs),
-        });
         engineEvents.push({ type: "set-winner", winner: nonDealer });
         return { valid: true, engineEvents };
       }
@@ -1465,7 +1523,8 @@ export const cribbageRuleModule: GameRuleModule = {
         newScores[rs.dealer] = (newScores[rs.dealer] || 0) + points;
         engineEvents.push({
           type: "announce",
-          text: `${rs.dealer} hand: ${breakdown.join(", ")} = ${points} pts`,
+          text: showText(rs.dealer, "hand", breakdown, points),
+          announceKind: "score",
           anchor: {
             type: "pile",
             pileId: `${rs.dealer}-show`,
@@ -1476,15 +1535,11 @@ export const cribbageRuleModule: GameRuleModule = {
       // Check for win
       if (newScores[rs.dealer]! >= WINNING_SCORE) {
         const nextRs: CribbageRulesState = {
-          ...rs,
+          ...scoringRs,
           phase: "complete",
           scores: newScores,
         };
         engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: deriveScoreboards(nextRs),
-        });
         engineEvents.push({ type: "set-winner", winner: rs.dealer });
         return { valid: true, engineEvents };
       }
@@ -1500,7 +1555,8 @@ export const cribbageRuleModule: GameRuleModule = {
         newScores[rs.dealer] = (newScores[rs.dealer] || 0) + points;
         engineEvents.push({
           type: "announce",
-          text: `${rs.dealer} crib: ${breakdown.join(", ")} = ${points} pts`,
+          text: showText(rs.dealer, "crib", breakdown, points),
+          announceKind: "score",
           anchor: {
             type: "pile",
             pileId: "crib",
@@ -1511,15 +1567,11 @@ export const cribbageRuleModule: GameRuleModule = {
       // Check for win
       if (newScores[rs.dealer]! >= WINNING_SCORE) {
         const nextRs: CribbageRulesState = {
-          ...rs,
+          ...scoringRs,
           phase: "complete",
           scores: newScores,
         };
         engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: deriveScoreboards(nextRs),
-        });
         engineEvents.push({ type: "set-winner", winner: rs.dealer });
         return { valid: true, engineEvents };
       }
@@ -1528,7 +1580,7 @@ export const cribbageRuleModule: GameRuleModule = {
       const nextDealNumber = rs.dealNumber + 1;
 
       const nextRs: CribbageRulesState = {
-        ...rs,
+        ...scoringRs,
         phase: "initial",
         hasDealt: false,
         dealNumber: nextDealNumber,
@@ -1545,21 +1597,13 @@ export const cribbageRuleModule: GameRuleModule = {
 
       engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
       engineEvents.push({ type: "set-current-player", player: null });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRs, null),
-      });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: deriveScoreboards(nextRs),
-      });
 
       return { valid: true, engineEvents };
     }
 
     return {
       valid: false,
-      reason: "Invalid action for current phase",
+      reason: phrase("That isn't possible right now."),
       engineEvents: [],
     };
   },
@@ -1571,9 +1615,6 @@ export const cribbageRuleModule: GameRuleModule = {
 
 export const cribbagePlugin: GamePlugin = {
   id: "cribbage",
-  gameName: "Cribbage",
-  description:
-    "Classic two-player card game where players score points for pairs, runs, and combinations totaling 15. First to 121 points wins.",
   ruleModule: cribbageRuleModule,
   validationHints: {
     sharedPileIds: ["deck", "crib", "starter", "play"],

@@ -1,0 +1,17 @@
+{
+  "id": "burraco-auto-playthrough",
+  "tags": ["auto-playthrough"],
+  "rulesId": "burraco",
+  "seed": "BURRACO-AUTO-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "first-legal",
+    "maxMoves": 2200,
+    "stopWhen": {
+      "dealNumberAtLeast": 3
+    }
+  },
+  "expect": {
+    "winner": null
+  }
+}

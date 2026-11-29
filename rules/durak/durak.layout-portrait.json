@@ -16,12 +16,6 @@
       "label": "Trump / Discard"
     },
     {
-      "id": "actions-zone",
-      "cell": { "row": 1, "col": 1 },
-      "piles": [],
-      "widget": "actions"
-    },
-    {
       "id": "table-zone",
       "cell": { "row": 2, "col": 0, "colspan": 2 },
       "piles": ["table"],

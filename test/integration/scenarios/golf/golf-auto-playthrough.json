@@ -1,0 +1,13 @@
+{
+  "id": "golf-auto-playthrough",
+  "rulesId": "golf",
+  "seed": "GOLF-AUTO-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "seeded",
+    "maxMoves": 2000,
+    "stopWhen": {
+      "dealNumberAtLeast": 2
+    }
+  }
+}

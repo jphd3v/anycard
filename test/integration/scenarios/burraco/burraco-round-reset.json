@@ -1,0 +1,17 @@
+{
+  "id": "burraco-round-reset",
+  "tags": ["round-reset"],
+  "rulesId": "burraco",
+  "seed": "BURRACO-ROUND-RESET-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "first-legal",
+    "maxMoves": 1500,
+    "stopWhen": {
+      "dealNumberAtLeast": 2
+    }
+  },
+  "expect": {
+    "winner": null
+  }
+}

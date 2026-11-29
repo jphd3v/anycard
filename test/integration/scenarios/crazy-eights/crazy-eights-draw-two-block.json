@@ -10,7 +10,7 @@
       "fromPileId": "P2-hand",
       "toPileId": "discard",
       "cardId": 16,
-      "expectedError": "A Two must be played"
+      "expectedError": "Play a Two of your own"
     }
   ],
   "expect": {

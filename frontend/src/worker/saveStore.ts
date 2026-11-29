@@ -1,0 +1,88 @@
+import type { SavedGame } from "../../../shared/schemas";
+
+/**
+ * Where the worker keeps games on the device. Records come back exactly as
+ * they were stored, whatever their format, so a version that cannot read one
+ * still leaves it intact.
+ */
+export type LocalSaveStore = {
+  get(gameId: string): Promise<unknown>;
+  put(save: SavedGame): Promise<void>;
+  /** Keeps a copy of a record that no longer replays in full. */
+  keep(gameId: string, record: unknown): Promise<void>;
+};
+
+const DB_NAME = "anycard";
+const GAMES = "games";
+const KEPT = "kept";
+
+function done(request: IDBRequest): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function committed(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+/** Games in IndexedDB: one record per game, plus copies kept aside. */
+export function indexedDbSaveStore(): LocalSaveStore {
+  let opened: Promise<IDBDatabase> | null = null;
+  const db = () => {
+    opened ??= new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(GAMES);
+        request.result.createObjectStore(KEPT, { autoIncrement: true });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    return opened;
+  };
+
+  return {
+    async get(gameId) {
+      const store = (await db()).transaction(GAMES).objectStore(GAMES);
+      return done(store.get(gameId));
+    },
+    async put(save) {
+      const transaction = (await db()).transaction(GAMES, "readwrite");
+      transaction.objectStore(GAMES).put(save, save.gameId);
+      await committed(transaction);
+    },
+    async keep(gameId, record) {
+      const transaction = (await db()).transaction(KEPT, "readwrite");
+      transaction
+        .objectStore(KEPT)
+        .add({ gameId, keptAt: new Date().toISOString(), record });
+      await committed(transaction);
+    },
+  };
+}
+
+/** Games in memory, for tests. */
+export function memorySaveStore(): LocalSaveStore & {
+  games: Map<string, unknown>;
+  kept: Array<{ gameId: string; record: unknown }>;
+} {
+  const games = new Map<string, unknown>();
+  const kept: Array<{ gameId: string; record: unknown }> = [];
+  return {
+    games,
+    kept,
+    get: async (gameId) => structuredClone(games.get(gameId)),
+    put: async (save) => {
+      games.set(save.gameId, structuredClone(save));
+    },
+    keep: async (gameId, record) => {
+      kept.push({ gameId, record: structuredClone(record) });
+    },
+  };
+}

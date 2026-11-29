@@ -84,8 +84,8 @@
       }
     },
     "briscola": { "layout": "complete", "label": "Trump" },
-    "trick": { "layout": "horizontal" },
-    "P1-won": { "layout": "complete", "showDetails": true },
-    "P2-won": { "layout": "complete", "showDetails": true }
+    "trick": { "label": "Trick", "layout": "horizontal" },
+    "P1-won": { "label": "Won", "layout": "complete", "showDetails": true },
+    "P2-won": { "label": "Won", "layout": "complete", "showDetails": true }
   }
 }

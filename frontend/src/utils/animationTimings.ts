@@ -1,20 +1,15 @@
 const DEFAULT_CARD_FLIP_MS = 320;
 
-export function getDynamicDuration(
-  queueLength: number,
-  isMyTurn: boolean
-): number {
-  // If we are live (no backlog), always animate fully so the user sees what happened,
-  // even if it becomes their turn.
-  if (queueLength === 0) return 1000;
+/** Every move takes the same time, so the player can follow it; only a long backlog is hurried. */
+const CARD_MOVE_MS = 800;
+const CATCH_UP_CARD_MOVE_MS = 400;
+const CATCH_UP_BACKLOG = 3;
 
-  // If we are catching up from a backlog:
-  if (isMyTurn) return 0; // Snap immediately if we are behind and it becomes my turn
-  if (queueLength > 2) return 200; // Very fast catch-up
-  return 500; // Brisk pace
+export function getDynamicDuration(queueLength: number): number {
+  return queueLength >= CATCH_UP_BACKLOG ? CATCH_UP_CARD_MOVE_MS : CARD_MOVE_MS;
 }
 
-export function parseDurationMs(value: string, fallback: number): number {
+function parseDurationMs(value: string, fallback: number): number {
   const trimmed = value.trim();
   if (!trimmed) return fallback;
   if (trimmed.endsWith("ms")) {

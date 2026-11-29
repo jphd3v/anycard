@@ -28,12 +28,6 @@
       }
     },
     {
-      "id": "actions",
-      "cell": { "row": 2, "col": 1 },
-      "piles": [],
-      "widget": "actions"
-    },
-    {
       "id": "p1",
       "label": "Player 1",
       "cell": { "row": 1, "col": 2, "rowspan": 3 },
@@ -140,12 +134,21 @@
         ]
       }
     },
-    "P1-up": { "layout": "horizontal" },
-    "P2-up": { "layout": "horizontal" },
-    "P3-up": { "layout": "horizontal" },
-    "P1-down": { "layout": "complete", "showDetails": true },
-    "P2-down": { "layout": "complete", "showDetails": true },
-    "P3-down": { "layout": "complete", "showDetails": true },
+    "P1-up": { "label": "Face up", "layout": "horizontal", "over": "P1-down" },
+    "P2-up": { "label": "Face up", "layout": "horizontal", "over": "P2-down" },
+    "P3-up": { "label": "Face up", "layout": "horizontal", "over": "P3-down" },
+    "P1-down": {
+      "label": "Face down",
+      "layout": "horizontal"
+    },
+    "P2-down": {
+      "label": "Face down",
+      "layout": "horizontal"
+    },
+    "P3-down": {
+      "label": "Face down",
+      "layout": "horizontal"
+    },
     "deck": { "layout": "complete", "label": "Stock", "showDetails": true },
     "discard": {
       "layout": "horizontal",

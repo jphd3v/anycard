@@ -23,6 +23,21 @@ If anything below is unclear or the requested game does not seem compatible,
 
 ---
 
+## Table of Contents
+
+- [0. Scope and hard constraints](#0-scope-and-hard-constraints)
+- [1. Pre-check: is this game compatible?](#1-pre-check-is-this-game-compatible)
+- [2. Files you must add / touch](#2-files-you-must-add--touch)
+- [3. Initial state JSON](#3-initial-state-json)
+- [4. Layout JSON](#4-layout-json)
+- [5. Rule module](#5-rule-module-backendsrcrulesimplrulesidts)
+- [6. Integration Tests (Required)](#6-integration-tests-required)
+- [7. Registry and metadata](#7-registry-and-metadata)
+- [8. AI support (required)](#8-ai-support-required-for-games-in-this-repo)
+- [9. Final checklist](#9-final-checklist)
+
+---
+
 ## 0. Scope and hard constraints
 
 When the task is "add a new game", you MUST obey these constraints:
@@ -33,16 +48,30 @@ When the task is "add a new game", you MUST obey these constraints:
   - register the game in `backend/src/rules/registry.ts`
   - add a `meta.json` and `*.rules.md` under `rules/<game>/`
   - add integration tests under `test/integration/scenarios/<rulesId>/` (required, see Section 6)
+  - record a save fixture under `test/fixtures/saves/<rulesId>/` (required, see Section 6.7)
 
 - ❌ You MUST NOT:
   - modify backend core engine files (socket handling, state, shuffler, etc.)
   - modify frontend components, layout system, or card renderer
   - add new engine event types or change shared schemas
-  - change AI infrastructure or LLM configuration
+  - change AI infrastructure
   - add new dependencies or env vars
 
 If implementing the requested game seems to require any of the above, **stop
 and ask the user**. Do not "improve" the engine in this mode.
+
+### Other games as inspiration (no dependencies)
+
+Look at existing games for examples and implementation ideas, but each game
+stays an independent unit:
+
+- Do not introduce dependencies, shared code, or references between games.
+- Do not import or reuse rules state, layout, or assets across games.
+- Keep all knowledge and data within the new game's module and `rules/<rulesId>/`.
+
+Good references: `canasta` for rummy-style melding and wild cards; `bridge`
+for trick-taking with an auction phase, bid actions, multiple phases and
+involved scoring or rounds.
 
 ---
 
@@ -156,7 +185,12 @@ Inside it, you MUST create:
 Optionally you MAY also create:
 
 - `rules/<rulesId>/<rulesId>.layout-portrait.json`
-- `rules/<rulesId>/<rulesId>.rules.md` (user-facing rules text only)
+
+You MUST also create the game's text in each other language (see 5.11):
+
+- `rules/<rulesId>/<rulesId>.fi.json`, `.es.json`, `.it.json`
+- `rules/<rulesId>/<rulesId>.rules.md` and `<rulesId>.rules.fi.md`,
+  `.rules.es.md`, `.rules.it.md` (user-facing rules text)
 
 In the backend, you MUST add:
 
@@ -166,6 +200,8 @@ For integration tests, you MUST create:
 
 5. `test/integration/scenarios/<rulesId>/` (test scenarios directory)
    - Add at least one test file covering basic gameplay (see Section 6)
+6. `test/fixtures/saves/<rulesId>/`, recorded with
+   `npm run fixtures:record -- <rulesId>` once the game is finished (see Section 6.7)
 
 ### 2.2 Existing files to touch
 
@@ -212,9 +248,7 @@ At a high level:
   },
   "currentPlayer": null,
   "winner": null,
-  "rulesState": {
-    /* game-specific state */
-  },
+  "rulesState": {/* game-specific state */},
   "actions": {
     "rows": 0,
     "cols": 0,
@@ -248,6 +282,11 @@ At a high level:
   `start-game` / dealing if the game uses an action grid).
 - Required fields that often get missed:
   - Every pile entry must include `id`, `ownerId`, `visibility`, and `cardIds` (can be empty).
+  - Give a pile a `role` when the default from its owner and visibility is wrong, and a
+    `team` for piles a team shares (see ARCHITECTURE.md §6.1, Pile roles). Small screens
+    arrange the table by role, so a wrong role puts the pile in the wrong place.
+  - A partnership game whose partners keep separate piles lists its partnerships in a
+    top-level `teams`, for example `"teams": [["N", "S"], ["E", "W"]]`.
   - `players` must be an array of objects with at least an `id` (string) and optional `name` — not just bare strings.
   - Top-level `currentPlayer` and `winner` must exist (`null` if unknown); the engine/zod schema requires them.
   - When in doubt, copy a working initial-state (e.g. `rules/bridge/bridge.initial-state.json`) and adjust.
@@ -394,6 +433,11 @@ If your game involves a discard or waste pile where players are not supposed to 
 - Declaring special game states ("declare", "go-out")
 - Ending a hand or phase ("end-hand")
 - Operations where the player does not choose a specific card (deal, shuffle, draw from hidden deck, reveal-random, etc.)
+
+A grid of many related choices (a bidding box) can name its columns once: a cell
+with `heading: true` is drawn as a label over its column, never as a button, so the
+buttons under it stay short ("Grand" over "1", "2", ...). Give it a unique `id` and
+`enabled: false`.
 
 **Rationale:**
 
@@ -551,6 +595,9 @@ The layout describes where piles and UI widgets appear in the table view.
 - Layout JSON **must** validate against `GameLayoutSchema` (`shared/schemas.ts`).
   - Always include `"rulesId": "<rulesId>"` at the top-level.
   - Mark player hand piles with `"isHand": true` inside the `pileStyles` object. This is used for targeting animations (e.g. `lastAction`) and ensuring they originate or terminate at the correct player's hand.
+  - A pile whose cards lie on another's, card on card (Shithead's face-up cards on the face-down ones), sets `"over": "<that pile's id>"` in `pileStyles`; give both `"layout": "horizontal"`. A phone draws them as one row of places, the upper set a little lower over the lower. A seat with cards of its own on the table then shows on a phone as one box, its pod over its cards, in the band at the top.
+  - A pile that fills and empties every turn, such as Golf's drawn card, can set `"keepPlace": true` in `pileStyles`: the table then keeps its place, at a card's size, while it is empty, so nothing shifts. Otherwise an empty laid-down place, or the viewer's empty hand on a phone, shows only while a move can fill it.
+  - On an upright phone a seat's own piles keep the zone's `pileGrid` when it places all of them (Golf's 2×2); a hand the same grid places among them, such as Golf's drawn card, lies with them instead of apart. Sideways, and without a grid, they lie in a row.
   - Ensure the file is valid JSON (no trailing commas, no comments).
 
 ### 4.1 Grid basics
@@ -854,10 +901,10 @@ This file contains **all** game-specific logic.
 
 You MUST export:
 
-- a `GameRuleModule` implementation with **both** `validate` and `listLegalIntentsForPlayer` methods (see section 7 for AI support details), and
+- a `GameRuleModule` implementation with **both** `validate` and `listLegalIntentsForPlayer` methods (see section 8 for AI support details), and
 - a `GamePlugin` that references it.
 
-**IMPORTANT:** `listLegalIntentsForPlayer` is MANDATORY for all games in this repository. This is not optional - missing AI support is treated as a bug. See section 7 for full details.
+**IMPORTANT:** `listLegalIntentsForPlayer` is MANDATORY for all games in this repository. This is not optional - missing AI support is treated as a bug. See section 8 for full details.
 
 Rough skeleton:
 
@@ -881,7 +928,7 @@ function deriveScoreboards(rulesState: any) {
 export const <rulesId>RuleModule: GameRuleModule = {
   listLegalIntentsForPlayer(state: ValidationState, playerId: string): ClientIntent[] {
     // REQUIRED: Return all legal intents for this player
-    // See section 7 for full implementation requirements
+    // See section 8 for full implementation requirements
     const intents: ClientIntent[] = [];
 
     // Not this player's turn
@@ -890,7 +937,7 @@ export const <rulesId>RuleModule: GameRuleModule = {
     }
 
     // Generate candidates and filter using validate()
-    // ... (see section 7 for examples)
+    // ... (see section 8 for examples)
 
     return intents;
   },
@@ -929,8 +976,6 @@ export const <rulesId>RuleModule: GameRuleModule = {
 
 export const <rulesId>Plugin: GamePlugin = {
   id: "<rulesId>",
-  displayName: "Nice Game Name",
-  description: "Short description for the lobby.",
   ruleModule: <rulesId>RuleModule,
 };
 ```
@@ -953,7 +998,7 @@ You must:
 
 ### 5.3 Engine-level validations (what you don't need to check)
 
-The engine performs several pre-validations before your rule module's `validate()` function is called (see `backend/src/intent-handler.ts`). These checks are **already done**, so you don't need to duplicate them in your rule module:
+The engine performs several pre-validations before your rule module's `validate()` function is called (see `preValidateIntent` in `backend/src/intent-step.ts`; integration scenarios run through the same checks). These checks are **already done**, so you don't need to duplicate them in your rule module:
 
 **Engine guarantees for `move` intents:**
 
@@ -998,7 +1043,7 @@ Your rule module remains responsible for **game-specific logic**:
 - Pile ownership (can this player move from this pile?)
 - Card combinations (is this a valid meld/sequence/capture?)
 
-### 5.5 Engine events you should use
+### 5.4 Engine events you should use
 
 You should only use the existing event types:
 
@@ -1023,7 +1068,8 @@ Use this sparingly to improve clarity, not as a play-by-play log.
 - A trick winner (“Trick won by …”)
 - A sweep / scopa (“Sweep by …!”)
 - A key phase transition (“Bidding ended: …”)
-- A hand/round milestone (“Hand 2 Result: …”)
+- Something about a round's end that nothing else shows (penalties, why a
+  hand stopped early)
 - A rare declaration ("Marriage declared in …")
 
 > **Trick-taking games:** In trick-taking games (or the trick-taking phase of
@@ -1035,6 +1081,9 @@ Use this sparingly to improve clarity, not as a play-by-play log.
 
 - Announcing every normal card move
 - Repeating information already obvious from the move itself
+- A round's or game's result: the turn bar says the round is over, the
+  scores and the game log (from `result` and `recap`) give the result, and the
+  end-of-game sheet names the winner. Announce a tie, which has no sheet.
 
 **Event shape:**
 
@@ -1064,7 +1113,7 @@ When you emit `move-cards`:
 So you do **not** need to encode order in `event.cardIds`; the source pile is
 the single source of truth.
 
-### 5.6 `rulesState`, actions, and scoreboards
+### 5.5 `rulesState`, actions, and scoreboards
 
 Use `rulesState` as your long-term memory:
 
@@ -1095,13 +1144,24 @@ If you don't emit them, the UI won't update.
 - `rulesState`, `actions`, and `scoreboards` are **broadcast to all clients** via `GameView`.
 - Face-down card hardening only hides **card faces**, not **derived facts**.
 - Do **not** put private-hand-derived values into `scoreboards` (or `rulesState`) unless they’re meant to be public.
-- If you need “each player sees their own private row” (e.g. deadwood points in Gin Rummy), implement `deriveScoreboardsForView(...)` in your rule module. It allows you to return different scoreboards for `"__spectator__"`, `"__god__"`, and specific player IDs.
+- If you need “each player sees their own private row” (e.g. deadwood points in Gin Rummy), implement `deriveScoreboardsForView(...)` in your rule module. It allows you to return different scoreboards for `"__spectator__"` (the public view) and specific player IDs.
+
+**Seat notes:**
+
+- A seat's pod shows its cards in hand. If the game keeps one count per seat that players follow during play (tricks taken, match points), implement `deriveSeatStatusForView(state, viewerId)` to return `{ [seatId]: "2 tricks" }`. Use `counted` and `seatNotes` from `backend/src/rules/util/seat-status.ts`. Show both partners their partnership's count. Leave the hook out when hand size is the only per-seat fact.
+- If a seat plays a named part in the deal that players need to know at a glance (Bridge's dummy), implement `deriveSeatRoleForView(state, viewerId)` to return `{ [seatId]: "dummy" }`. Keep it to one short word: it follows the seat's name on every screen.
+- A game with an auction should implement `deriveSeatCallsForView(state, viewerId)`, returning each seat's calls so far as short labels (`{ N: ["1♠", "Pass"] }`) while the auction lasts and `{}` after. The table lays them by each seat as bidding cards.
+- The turn line says what the player can do from their legal moves. If a step needs more than that (Golf's look at two cards, then Ready), implement `deriveTurnPromptForView(state, viewerId)` returning the words after "Your turn: ", in lower case, or null to keep the generic wording.
+- Add a Ready step (`backend/src/rules/util/ready.ts`) only where play would otherwise run past something every seat must see or do, such as the contract after an auction. Do not add one at the end of a hand or round: the "Next round" step already waits for the player and shows the scores.
+- For a game played to a target over many deals, implement `evaluateForSeat(state, seat)`: how the seat stands now, 0 to 1, counting what the score will count. Bots' look-ahead never reaches the end of such a match, and without it every move looks alike to them. `backend/src/rules/util/standing.ts` turns a points lead into that number.
+- When one move scores in parts (each hand, then the crib), announce each part with `announceKind: "score"` and an anchor at its cards; the table counts them one by one instead of letting them pass as bubbles.
+- Mark an action button `"quiet": true` when another player taking it tells the others nothing; the table then shows no bubble at their seat for it.
 
 **Scoreboard layout preference:**
 
 - For simple score displays, prefer a two-column table with player names in the first column and scores in the second column. Use richer tables only when the game needs extra breakdowns.
 
-### 5.8 Start-game / dealing pattern (when needed)
+### 5.6 Start-game / dealing pattern (when needed)
 
 For games that require dealing from a shuffled deck:
 
@@ -1168,12 +1228,12 @@ return { valid: false, reason: "Invalid action for current phase" }; // Generic 
 
 The guard pattern:
 
-- Provides specific, helpful error messages (see section 5.13)
+- Provides specific, helpful error messages (see section 5.11)
 - Prevents silent fall-through to the catch-all error at the end of validate()
 - Makes the code easier to reason about (fail-fast principle)
 - Is the pattern used by briscola, canasta, crazy-eights, gin-rummy, and golf
 
-### 5.9 Rule module isolation
+### 5.7 Rule module isolation
 
 Keep each game's rules **self-contained**:
 
@@ -1181,7 +1241,7 @@ Keep each game's rules **self-contained**:
 - Do not create shared helper modules for "trick logic", "meld detection", etc.
 - It is fine to duplicate small utility functions per game.
 
-### 5.10 Scoreboard initialization best practices
+### 5.8 Scoreboard initialization best practices
 
 **Important:** For games with scoring systems that include penalties (like rummy-style games), **do not** calculate negative scores immediately after dealing cards. This creates confusing starting positions where players appear to be "losing" before the game begins.
 
@@ -1217,7 +1277,7 @@ players.forEach((p, i) => {
 
 This ensures players start with a clean slate and only see meaningful score changes when actual game events occur.
 
-### 5.11 Direct card moves vs action buttons: best practices
+### 5.9 Direct card moves vs action buttons: best practices
 
 **✅ PREFER direct card moves (drag-and-drop) over action buttons whenever possible.**
 
@@ -1275,7 +1335,7 @@ if (
 
 Only add action-based alternatives if direct moves are truly insufficient for the game mechanics.
 
-### 5.12 Atomic Moves vs. Transactional Turns (Deferred Validation)
+### 5.10 Atomic Moves vs. Transactional Turns (Deferred Validation)
 
 Many games involve complex turns where a player makes multiple moves to achieve a valid state (e.g., building a meld, rearranging a tableau, or exchanging cards). Since the engine processes one move at a time, you must not validate the "final legal state" too eagerly.
 
@@ -1290,7 +1350,7 @@ This pattern primarily serves **human players** using drag-and-drop:
 - Validation is deferred until they commit (e.g., discard)
 - They can undo intermediate moves if they change their mind
 
-For **AI players**, use **multi-card intents** instead (see section 7.3):
+For **AI players**, use **multi-card intents** instead (see section 8.3):
 
 - AI receives complete meld options as single candidates (e.g., "meld 3 Kings")
 - No intermediate states needed - AI makes one decision
@@ -1355,7 +1415,7 @@ When using deferred validation, your `listLegalIntentsForPlayer` implementation 
 - **The Application**: If the board is in a "temporarily invalid" state, you MUST filter out "end-turn" intents (like Discard or Pass) from the legal moves list.
 - **The Result**: This forces the AI to continue making intermediate moves (building melds or taking cards back) until it reaches a valid state where discarding is finally allowed.
 
-### 5.13 Descriptive Error Messages
+### 5.11 Descriptive Error Messages
 
 **CRITICAL:** Never return a generic `"Illegal move"` or `"Invalid action"` reason. The `reason` field in `ValidationResult` is the only way the user knows why their interaction failed.
 
@@ -1368,7 +1428,20 @@ When using deferred validation, your `listLegalIntentsForPlayer` implementation 
 
 Good error messages reduce user frustration and make the game feel polished and professional.
 
-### 5.14 Standard Card Notation
+**Every text a player reads is a phrase** (`shared/phrase.ts`, ARCHITECTURE.md
+6.9): `reason: phrase("Play a card of the same suit.")`, `label:
+phrase("Choose {suit}", { suit: suitName(suit) })`. Keys are string literals
+and whole sentences with `{placeholders}`; never build one with a template
+or join translated pieces. Plain strings are shown untranslated: use them
+only for names, numbers and cards. Use `suitName` and `points`/`tricks`
+from `rules/util/` rather than your own words for them. Errors only a
+developer can hit (a wrong deck size) may stay plain English.
+
+Then translate every key into `rules/<rulesId>/<rulesId>.fi.json`,
+`.es.json` and `.it.json`; `test/game-i18n.test.ts` lists what is missing.
+Keep labels for buttons and pods as short as the English.
+
+### 5.12 Standard Card Notation
 
 To ensure a consistent and high-quality user experience, all games MUST use standardized notation when displaying card ranks and suits in user-facing messages (e.g., validation error reasons, scoreboard labels, action labels).
 
@@ -1384,7 +1457,7 @@ Use the utility provided in `backend/src/util/card-notation.ts` (imported as `..
 - **Scoreboards**: Use symbols in headers or cell text.
 - **Action Labels**: Use symbols in buttons (e.g., `"Declare ♣️"` instead of `"Declare Clubs"`).
 
-### 5.12 Handling Multiple Rounds (Deals)
+### 5.13 Handling Multiple Rounds (Deals)
 
 Many card games (Bridge, Kasino, Scopa, etc.) are played over multiple hands or "deals". The engine provides a standard pattern to handle these transitions robustly and ensure fair randomization.
 
@@ -1500,7 +1573,7 @@ const shuffledCards = fisherYates(allCardIds, random);
 
 By combining `seed` and `dealNumber`, every round is uniquely randomized but perfectly reproducible across all players and the AI.
 
-### 5.13 Standard Dealing Pattern (Option A)
+### 5.14 Standard Dealing Pattern (Option A)
 
 The engine supports two patterns for dealing cards from the deck. For consistency and animation efficiency, **you MUST use Pattern A**.
 
@@ -1512,7 +1585,7 @@ Pattern A only describes the event shape; the actual dealing order is
 game-specific. Do not force round-robin if the real rules deal in blocks or
 preserve the remaining deck order.
 
-### 5.14 Best Practices for State Management
+### 5.15 Best Practices for State Management
 
 To prevent common bugs and ensure compatibility with deterministic integration tests, follow these guidelines:
 
@@ -1540,7 +1613,7 @@ To prevent common bugs and ensure compatibility with deterministic integration t
 
 ---
 
-### 5.10 Local State Projection and Visibility
+### 5.16 Local State Projection and Visibility
 
 The engine uses `ValidationState` to enforce anti-cheating rules. This means that for any pile not visible to the acting player (e.g., the opponent's hand), the `.cards` array is **missing (undefined)**.
 
@@ -1619,115 +1692,21 @@ for (const cardIdStr of Object.keys(state.allCards)) {
 3.  **Hiding is not Emptiness.** A pile with `size: 5` and `cards: undefined` is not empty; it's just hidden.
 4.  **Publicity on End.** Many games (like Gin Rummy) reveal all hands at the end. Your local projection should handle the transition from hidden to public if the phase changes to `ended`.
 
-### 5.15 AI Context: Recap and Facts
+### 5.17 Recap: history in `rulesState`
 
-The AI system has two sources of information for making decisions:
+The board alone does not show what happened earlier. Keep that history as
+`recap: string[]` in `rulesState`, updated in `validate()`; the engine shows
+each new entry as a line of the game log.
 
-1. **Candidates** from `listLegalIntentsForPlayer` → what moves are legal (required)
-2. **Context** from `aiSupport.buildContext` → game history and state facts (strongly encouraged)
+- One short line per meaningful event, not per atomic action: per trick in a
+  trick-taking game (`"Trick 3: P1 K♠️, P2 7♠️ → P1 wins"`), per turn in a
+  rummy-style game (`"P2: drew from stock, melded 3 cards, discarded K♠️"`).
+- Collapse details into a summary at natural boundaries
+  (`"Hand 2: P1 won last trick. Scores: P1=2, P2=1"`) and bound the array
+  (e.g. the last 50-80 entries).
+- Every seat sees `rulesState`, so never record another seat's hidden cards.
 
-Without context, the AI only sees the current board state and legal moves. It has no memory of what happened earlier in the game. For good AI play, you SHOULD implement both.
-
-#### Recap: Game History for AI
-
-**Why recap matters:** Card games involve tracking information over time—what cards were played, who won which tricks, what was discarded. Without this history, the AI plays "blind" and makes poor decisions.
-
-**The pattern:**
-
-1. Store `recap: string[]` in your `rulesState` (persists across turns)
-2. Update it during `validate()` as meaningful events occur
-3. Expose it via `aiSupport.buildContext()`
-
-**Best practices:**
-
-- Keep entries concise (1 line each)
-- Track meaningful events, not every atomic action
-- Collapse detailed entries to summaries at natural boundaries (e.g., end of hand)
-- Bound the array size (e.g., last 50-80 entries) to prevent unbounded growth
-
-**Examples by game type:**
-
-- **Trick-taking games (Bridge, Katko):**
-  - Per trick: `"Trick 3: P1 K♠️, P2 7♠️ → P1 wins"`
-  - At hand end, collapse to: `"Hand 2: P1 won last trick. Scores: P1=2, P2=1"`
-
-- **Rummy-style games (Canasta, Gin Rummy):**
-  - Per turn: `"P2: drew from stock, melded 3 cards, discarded K♠️"`
-  - At hand end, collapse to: `"Hand 1: P3 went out. Scores: A=150, B=-50"`
-
-#### Facts: Structured State for AI
-
-Facts are optional structured data about the current game state. Use them for information that's important for decision-making but not obvious from the board:
-
-- `phase: "bidding"` or `"playing"`
-- `trumpSuit: "spades"`
-- `mustFollowSuit: true`
-- `leadSuit: "hearts"`
-
-Facts should be **objective state**, not strategy hints.
-
-#### Implementation
-
-```typescript
-// 1. Add recap to your rulesState interface:
-interface MyGameRulesState {
-  // ... other fields ...
-  recap: string[]; // Game history for AI
-}
-
-// 2. Update recap during validate():
-nextRulesState.recap = [
-  ...rulesState.recap,
-  `${playerId}: played ${formatCard(card)}`,
-];
-
-// 3. Implement buildContext in your plugin:
-aiSupport: {
-  buildContext: (view: AiView): AiContext => {
-    const rulesState = getRulesState(
-      (view.public as { rulesState?: unknown }).rulesState
-    );
-
-    return {
-      recap: rulesState.recap.length > 0 ? rulesState.recap : undefined,
-      facts: {
-        phase: rulesState.phase,
-        // Add game-specific facts here
-      },
-    };
-  },
-},
-```
-
-**Reference:** See `bridge.ts` for a complete implementation with recap collapsing at hand boundaries.
-
-**Fairness Principle:** Facts must only expose information that human players can
-see on screen. For example, if the UI renders a discard pile showing only the
-top card, include `topDiscardCard: "K♠"` in facts rather than exposing all pile
-contents. This ensures AI has no unfair information advantage over humans.
-
-**Note:** While `aiSupport` is technically optional, games without it will have significantly weaker AI play. All games in this repository should implement `buildContext` with at least a basic recap.
-
-**Pile Projection Utility:**
-
-Use `projectPilesAfterEvents` from `../util/piles.js` when you need to preview state changes:
-
-- Essential for pre-validating scoring or board state
-- Correctly handles card movement across multiple events
-
-```typescript
-import { projectPilesAfterEvents } from "../util/piles.js";
-
-// Preview state after events
-const projected = projectPilesAfterEvents(state, engineEvents);
-const handScore = calculateScore(projected);
-```
-
-**Key Principles:**
-
-- Provide **objective game state**, not strategy advice
-- Only include information visible to the AI seat
-- Keep facts structured and concise
+See `bridge.ts` for recap collapsing at hand boundaries.
 
 ---
 
@@ -1735,7 +1714,7 @@ const handScore = calculateScore(projected);
 
 All new games must include integration tests in `test/integration/scenarios/<rulesId>/`. These tests serve as executable documentation, regression prevention, and proof that your game is playable end-to-end.
 
-See [test/integration/README.md](../test/integration/README.md) for full documentation on test format, auto mode, and the inspect helper.
+See [test/integration/README.md](test/integration/README.md) for full documentation on test format, auto mode, and the inspect helper.
 
 ### 6.1 Testing Philosophy
 
@@ -1839,7 +1818,7 @@ state contract is wrong or incomplete.
 
 #### F. Auto-Playthrough Tests
 
-Create `<rulesId>-auto-playthrough.json` with `"auto": <N>` where N is enough moves to exercise your game deeply (20-30+ moves recommended).
+Create `<rulesId>-auto-playthrough.json` with `"mode": "auto"` and an `"auto": { "maxMoves": N }` object where N is enough moves to exercise your game deeply (500+ recommended, up to 5000+ for multi-round games). See `test/integration/README.md` for the full auto mode schema.
 
 Auto mode plays random legal moves, catching:
 
@@ -1926,9 +1905,9 @@ Tests the happy path through one complete hand or round.
 }
 ```
 
-**Illegal move test** (prefix with `_` to exclude from CI):
+**Illegal move test** (use `expectedError` on intents that should be rejected):
 
-Documents that rule violations are properly rejected.
+Documents that rule violations are properly rejected. Do **not** prefix with `_` — the `_` prefix causes the file to be skipped entirely by the runner. Instead, use `expectedError` on the intent that should fail:
 
 ```json
 {
@@ -1950,7 +1929,8 @@ Documents that rule violations are properly rejected.
       "playerId": "P2",
       "fromPileId": "P2-hand",
       "toPileId": "trick",
-      "cardId": 40
+      "cardId": 40,
+      "expectedError": "You must follow suit"
     }
   ]
 }
@@ -1984,6 +1964,26 @@ npm run test:integration -- <rulesId>/<test-file>.json
 
 Tests must pass before your game is considered complete.
 
+### 6.7 Save fixture
+
+Every saved game must replay the same way on every later version
+([ADR 0006](docs/adr/0006-games-are-kept-and-replayed.md)). Once the rules are
+done, record a game played by bots and commit it:
+
+```bash
+npm run fixtures:record -- <rulesId>
+```
+
+It writes `test/fixtures/saves/<rulesId>/FIXTURE-<rulesId>-1.json`: the save
+and what replaying it gives. `npm run test:contracts` replays every fixture and
+fails for a registered game without one. If the game's bots can't finish a
+recording, `<rulesId>:people` has the script play every seat itself.
+
+Record the fixture last: from the commit that adds it, it is how old games of
+this rule set replay. Changing the rules afterwards so that it no longer
+replays is a decision about players' saved games, not a test to update (see
+[docs/agents/verification.md](docs/agents/verification.md), "Save fixtures").
+
 ---
 
 ## 7. Registry and metadata
@@ -2006,14 +2006,14 @@ export const GAME_PLUGINS: Record<string, GamePlugin> = {
 };
 ```
 
-### 6.2 Metadata
+### 7.2 Metadata
 
 **File:** `rules/<rulesId>/meta.json`
 
-**CRITICAL:** All game metadata MUST be defined in the meta.json file. **Never**
-hard-code metadata in the TypeScript rule files. The rule module should load
-core metadata using `loadGameMeta(rulesId)` (gameName/description/etc), while
-UI-only fields like `supportsActions` are read directly by the frontend.
+All game metadata lives in `meta.json`. The rule module carries no name or
+description: the server reads `meta.json` for the game list, and UI-only fields
+like `supportsActions` are read directly by the frontend. Rule modules never
+read files, so they also run in the offline worker.
 
 **Schema (recommend all fields; core fields required):**
 
@@ -2022,6 +2022,7 @@ UI-only fields like `supportsActions` are read directly by the frontend.
   "rulesId": "<rulesId>",
   "gameName": "Canasta",
   "description": "Classic melding card game.",
+  "tagline": "Build canastas with your partner.",
   "players": 4,
   "category": "Rummy",
   "supportsActions": true
@@ -2032,79 +2033,27 @@ UI-only fields like `supportsActions` are read directly by the frontend.
 
 - `rulesId` (string, required): Must match the game folder name and plugin ID
 - `gameName` (string, required): Display name for the game (e.g., "Canasta")
-- `description` (string, recommended): Short description for the lobby/game selection
-- `players` (number, required): Number of players supported
-- `category` (string, recommended): Game category (e.g., "Rummy", "Trick-Taking", "Battle", "Solitaire")
+- `description` (string, recommended): Short description for the game list
+- `tagline` (string, required): One short line (about 60 characters) for Home's game list; only claims the description or rules make
+- `players` (number, required): Number of players; must equal the seats in the initial state, since Home filters games by it
+- `category` (string, required): The game's type, which Home filters by: one of "Trick-taking", "Rummy", "Capture", "Shedding" or "Other" (checked by `test/game-definitions.test.ts`)
 - `supportsActions` (boolean, recommended): Set to `true` if the game uses action buttons (e.g., "Pass", "Declare", "Knock"). This helps the UI expose the Actions button and tutorial highlights even before actions are emitted.
 
-**Correct usage in TypeScript:**
+### 7.2.1 Preview (Required)
 
-```typescript
-import { loadGameMeta } from "../meta.js";
+Home shows each game with a small picture of its table,
+`rules/<rulesId>/preview.jpg`. Make it with `npm run previews -- <rulesId>`:
+bots play the game from a fixed seed to its twelfth card, and the table is
+photographed (`npm run previews -- <rulesId>:20` goes to another card).
+Run it again whenever the game's table changes.
 
-const META = loadGameMeta("pinnacola");
+### 7.3 User-Facing Rules Doc (Required)
 
-export const pinnacolaPlugin: GamePlugin = {
-  id: "pinnacola",
-  gameName: META.gameName,
-  ruleModule: pinnacolaRules,
-  description: META.description, // ✅ Load from meta.json, NOT hard-coded
-  validationHints: {
-    // ...
-  },
-};
-```
+**File:** `rules/<rulesId>/<rulesId>.rules.md`, translated in
+`<rulesId>.rules.fi.md`, `.rules.es.md` and `.rules.it.md` with the same
+sections and the terms the game's tables use.
 
-**Common mistakes to avoid:**
-
-❌ **Mistake:** Hard-coding metadata in TypeScript
-
-```typescript
-export const pinnacolaPlugin: GamePlugin = {
-  id: "pinnacola",
-  gameName: META.gameName,
-  ruleModule: pinnacolaRules,
-  description: "Classic Pinnacola (Rummy variant)", // ❌ Hard-coded!
-  // ...
-};
-```
-
-✅ **Fix:** Always load from meta.json
-
-```typescript
-export const pinnacolaPlugin: GamePlugin = {
-  id: "pinnacola",
-  gameName: META.gameName,
-  ruleModule: pinnacolaRules,
-  description: META.description, // ✅ Loaded from meta.json
-  // ...
-};
-```
-
-**Why this matters:**
-
-1. **Consistency**: All game metadata is in one place
-2. **Maintainability**: Easier to update game info without touching TypeScript code
-3. **Localization**: Future-proof for multi-language support
-4. **Validation**: Easier to validate metadata structure
-5. **Documentation**: Clear separation of concerns between data and logic
-
-**Validation tip:**
-
-Add this to your build process to catch hard-coded metadata:
-
-```bash
-# Check for hard-coded descriptions in rule files
-grep -r "description:\s*[\"'][\"']" backend/src/rules/impl/*.ts
-```
-
-If this returns any results (except template files), you have hard-coded metadata that should be moved to meta.json.
-
-### 6.3 User-Facing Rules Doc (Required)
-
-**File:** `rules/<rulesId>/<rulesId>.rules.md`
-
-You MUST create this file. It is displayed in the UI via the "Help" button during gameplay and in the Lobby. It must be human-readable, use standard Markdown, and accurately reflect your TypeScript implementation.
+You MUST create this file. It is shown under Rules in the table menu and on the game's sheet at Home. It must be human-readable, use standard Markdown, and accurately reflect your TypeScript implementation.
 
 **Style Guide:**
 
@@ -2161,7 +2110,7 @@ Provide 1-3 bullet points on basic strategy for new players.
 
 ---
 
-## 7. AI support (required for games in this repo)
+## 8. AI support (required for games in this repo)
 
 **CRITICAL REQUIREMENT:** All games shipped in this repository MUST be AI-playable. This is not optional.
 
@@ -2171,16 +2120,11 @@ Your rule module MUST implement:
 listLegalIntentsForPlayer(state: ValidationState, playerId: string): ClientIntent[]
 ```
 
-**Missing this function is treated as a bug**, not an intentional AI-disabled mode. If you skip this during development, add it before submitting. The backend will log a warning if this method is missing when AI players are assigned.
-
-There are two layers of AI support:
-
-- **`listLegalIntentsForPlayer` (required):** returns **atomic legal moves**.
-  This drives both the UI and the AI baseline.
-- **`AiSupport` (optional, recommended for complex games):** provides
-  AI-friendly candidates (including **multi-step macros**) and recap/facts
-  for better play. `applyCandidateId` may return a single intent or an array
-  of intents to execute in order.
+It is part of the `GameRuleModule` interface; bots choose only from its
+intents. It returns **atomic legal moves**, which drive both the UI and the
+bots. A game may also export `aiSupport.announceOnlyMove` to give the table a
+notice when a bot plays its only legal move (Canasta and Pinnacola do); most
+games don't need it.
 
 Requirements:
 
@@ -2195,430 +2139,44 @@ Requirements:
 - Return engine card IDs inside move intents (`intent.cardId`) as usual; the engine
   translates `cardId` to/from client-visible `CardView.id` automatically.
 
-### 7.1 AI Candidate Safety (Action IDs)
+### 8.1 AI Candidate Safety (Action IDs)
 
-**CRITICAL**: When defining `action` intents (buttons), the `action` ID acts as the unique handle for the LLM to select that move.
+**CRITICAL**: When defining `action` intents (buttons), the `action` ID is the machine handle for that move in intents, logs, saves and tests.
 
 - **Rule**: Action IDs MUST be **simple, ASCII-only strings** (e.g., `pass`, `bid-1c`, `take-all`).
 - **Forbidden**: Do NOT use Unicode symbols, emojis, or spaces in the `action` ID itself.
-  - ❌ `action: "bid-1♥️"` (LLMs often hallucinate or mis-encode symbols in JSON)
+  - ❌ `action: "bid-1♥️"` (symbols are easy to mis-encode and hard to type in tests)
   - ✅ `action: "bid-1h"` (Safe, reliable)
 - **Display**: Use the `label` field in `ActionCell` for the user-facing text with symbols.
   - `id: "bid-1h"`, `label: "1♥️"`
 
-If you violate this, the AI may fail to select the move, return "unknown candidate", or hallucinate invalid JSON.
-
-If you are experimenting locally and skip this method, the engine will fall back to generic heuristics (buttons + simple card moves), but this is **not acceptable** for contributions to this repo. Missing `listLegalIntentsForPlayer` for a game is treated as a bug, not an intentional AI-disabled mode.
-
-You **do not** need to worry about the AI policy format when adding a new
-game. The engine will assign opaque ids (`c0`, `c1`, ...) and pass those to
-the model. If you implement `AiSupport`, the engine still remaps your
-candidate ids to `cX` before calling the LLM.
-
-### 7.2 Fireproof Legal Intents (Candidate + Filter Pattern)
-
-To prevent bugs where the AI sees illegal moves (or misses legal ones), you MUST use the **Candidate + Filter** pattern. This ensures that the logic for "what is legal" is never duplicated between `listLegalIntentsForPlayer` and `validate`.
-
-**The Pattern:**
-
-1.  **Generate Candidates**: Create a list of all "logically possible" intents (e.g., every card in hand to every possible target pile, every available action button).
-2.  **Filter by Validation**: Iterate through the candidates and call `this.validate(state, candidate)`.
-3.  **Return Valid Only**: Only return the intents where `validation.valid === true`.
-
-**Example:**
-
-```typescript
-listLegalIntentsForPlayer(state: ValidationState, playerId: string): ClientIntent[] {
-  const intents: ClientIntent[] = [];
-  const candidates: ClientIntent[] = [];
-
-  // 1. Generate logical candidates
-  candidates.push({ type: "action", action: "pass", ... });
-
-  const hand = state.piles[`${playerId}-hand`]?.cards ?? [];
-  for (const card of hand) {
-    candidates.push({ type: "move", toPileId: "discard", cardId: card.id, ... });
-    // ... other logical targets ...
-  }
-
-  // 2. Filter using the single source of truth (validate)
-  for (const c of candidates) {
-    if (this.validate(state, c).valid) {
-      intents.push(c);
-    }
-  }
-
-  return intents;
-}
-```
-
-**Benefits:**
-
-- **Zero Logic Duplication**: Rules like "must follow suit" or "must have 3 cards to meld" are only written once in `validate`.
-- **Absolute Consistency**: If a move is legal for a human player (UI), it is guaranteed to be visible to the AI, and vice versa.
-- **Maintenance**: When rules change, you only update `validate`. `listLegalIntentsForPlayer` remains "fireproof."
-
-### 7.3 Multi-Card Move Intents
-
-For rummy-style games (Canasta, Gin Rummy, etc.) where players meld multiple cards as a single action, use **multi-card move intents**:
-
-```typescript
-// Multi-card meld (e.g., 3 Kings at once)
-{
-  type: "move",
-  gameId,
-  playerId,
-  fromPileId: "P1-hand",
-  toPileId: "P1-meld-K",
-  cardIds: [42, 43, 44],  // Array of card IDs instead of single cardId
-}
-```
-
-**Key points:**
-
-- A `MoveIntent` must have **exactly one** of `cardId` or `cardIds` (XOR constraint enforced by schema).
-- Use `cardIds` to move multiple cards atomically from the same source to the same destination.
-- The engine validates all cards exist in the source pile before calling your rule module.
-- Your `validate()` function receives the intent as-is and should validate the complete group.
-
-**Typical implementation pattern:**
-
-```typescript
-// In listLegalIntentsForPlayer: Generate multi-card meld candidates
-const meldCandidates = generateMeldCandidates(hand, state, playerId);
-for (const cardIds of meldCandidates) {
-  candidates.push({
-    type: "move",
-    gameId,
-    playerId,
-    fromPileId: `${playerId}-hand`,
-    toPileId: targetMeldPile,
-    cardIds, // Multiple cards
-  });
-}
-
-// In validate: Handle both single and multi-card moves
-if (intent.type === "move") {
-  const cardIds =
-    intent.cardId !== undefined ? [intent.cardId] : intent.cardIds!;
-
-  // Validate the group as a complete unit
-  if (cardIds.length >= 3) {
-    // Validate as complete meld (e.g., 3+ same rank, run, etc.)
-    const validMeld = validateMeldGroup(cards);
-    if (!validMeld) {
-      return { valid: false, reason: "Invalid meld", engineEvents: [] };
-    }
-  }
-
-  // Emit move-cards event with all card IDs
-  engineEvents.push({
-    type: "move-cards",
-    fromPileId: intent.fromPileId,
-    toPileId: intent.toPileId,
-    cardIds,
-  });
-}
-```
-
-**Benefits:**
-
-- **Reduces AI decision space**: Instead of 30-50 micro-moves, AI sees ~10 meaningful meld choices.
-- **Atomic validation**: The complete meld is validated as one unit, preventing invalid partial states.
-- **Clearer intent**: Multi-card moves make the player's intention explicit.
-
-**Filtering redundant single-card moves:**
-
-When you generate multi-card candidates, filter out redundant single-card moves for the same cards to the same destination. Otherwise the AI sees both options and may choose the inefficient single-card path.
-
-```typescript
-// Track cards already covered by multi-card intents
-const cardsCoveredByMultiCard = new Set<number>();
-
-// Generate multi-card candidates first
-for (const cardIds of multiCardCandidates) {
-  if (this.validate(state, candidate).valid) {
-    intents.push(candidate);
-    // Mark these cards as covered
-    for (const id of cardIds) {
-      cardsCoveredByMultiCard.add(id);
-    }
-  }
-}
-
-// Single-card moves: skip cards already covered
-for (const card of handCards) {
-  if (cardsCoveredByMultiCard.has(card.id)) continue;
-  // ... generate single-card move candidates to same destination
-}
-```
-
-This optimization:
-
-- Reduces candidate count significantly (e.g., 32 → 20)
-- Prevents LLM confusion from redundant choices
-- Ensures AI picks the efficient multi-card option
-
-**Note:** Only filter single-card moves to the **same destination** as the multi-card intent. Single-card moves to different destinations (e.g., layoffs to opponent's piles in rummy games) should still be offered since they serve a different purpose.
-
-### 7.4 AI Candidate Generation with Multi-Card Intents
-
-**CRITICAL:** When games require multi-card operations (e.g., placing 3+ cards together, moving groups atomically), AI players can get stuck in "dead-end" states if they attempt to build these groups one card at a time. This section describes the required pattern to prevent these issues.
-
-This pattern applies to any game with multi-card minimum requirements:
-
-- **Rummy-style games**: Melds of 3+ cards (Gin Rummy, Canasta, Rummy 500)
-- **Set collection games**: Complete sets before scoring
-- **Building games**: Multi-card foundations or tableaus
-- **Any game**: Where partial multi-card structures are invalid
-
-#### The Problem
-
-Without proper constraints, AI may:
-
-1. Place single cards into empty target piles that require minimum group sizes
-2. Remove cards from valid groups, leaving invalid partial groups
-3. Get stuck in states where they cannot complete their turn
-
-This happens because AI generates candidate moves based on what's structurally possible, not what leads to valid final states.
-
-**Example (Rummy Games):** AI places 1-2 cards into an empty meld pile (invalid: melds require 3+ cards), then cannot complete the meld and cannot end their turn.
-
-#### The Solution Pattern
-
-Implement **three layers of constraints** in AI candidate generation and validation:
-
-**1. AI Candidate Generation Constraints (in `listLegalIntentsForPlayer`):**
-
-- **Starting new groups requires multi-card intents**: Generate intents with minimum card count when targeting empty piles that require groups
-- **Single-card additions only to existing valid groups**: Only offer single-card moves when the target already meets minimum requirements
-- **Removal candidates preserve validity**: Only expose removal options when remaining cards still form valid groups
-- **Skip redundant candidates**: Track cards covered by multi-card intents to avoid noise
-
-These constraints apply regardless of game type—replace "3+ cards" with your game's minimum group size, replace "meld" with your game's terminology (set, foundation, build, etc.).
-
-**Example Pattern (Rummy Games with 3-card minimum melds):**
-
-```typescript
-// ✅ CORRECT: Multi-card groups for starting new groups
-// (Replace "meld" with your game's terminology: set, foundation, build, etc.)
-// (Replace "3" with your game's minimum group size)
-const groupCandidates = generateValidGroups(handCards); // Returns arrays of MIN_SIZE+ cards
-for (const cardIds of groupCandidates) {
-  for (const targetPileId of targetPileIdsForPlayer(playerId)) {
-    const pileSize = state.piles[targetPileId]?.size ?? 0;
-    if (pileSize === 0) {
-      // Empty pile - needs multi-card group
-      const candidate: ClientIntent = {
-        type: "move",
-        gameId,
-        playerId,
-        fromPileId: handPileId,
-        toPileId: targetPileId,
-        cardIds, // ← Multiple cards (MIN_SIZE+)
-      };
-      if (this.validate(state, candidate).valid) {
-        intents.push(candidate);
-      }
-    }
-  }
-}
-
-// ✅ CORRECT: Single-card moves only for extending existing valid groups
-for (const card of handCards) {
-  for (const targetPileId of targetPileIdsForPlayer(playerId)) {
-    const existingSize = state.piles[targetPileId]?.size ?? 0;
-    // Only allow single-card additions to groups that meet minimum size
-    if (existingSize < MIN_GROUP_SIZE) continue;
-
-    const candidate: ClientIntent = {
-      type: "move",
-      gameId,
-      playerId,
-      fromPileId: handPileId,
-      toPileId: targetPileId,
-      cardId: card.id,
-    };
-    if (this.validate(state, candidate).valid) {
-      intents.push(candidate);
-    }
-  }
-}
-
-// ✅ CORRECT: Removal moves only when remaining cards still form valid group
-for (const targetPileId of targetPileIdsForPlayer(playerId)) {
-  const groupCards = cardsInPile(state, targetPileId);
-  for (const card of groupCards) {
-    // Check if remaining cards would still meet minimum size
-    const remainingCards = groupCards.filter((c) => c.id !== card.id);
-    if (remainingCards.length > 0 && remainingCards.length < MIN_GROUP_SIZE) {
-      // Would leave invalid group, skip this candidate
-      continue;
-    }
-    const candidate: ClientIntent = {
-      type: "move",
-      gameId,
-      playerId,
-      fromPileId: targetPileId,
-      toPileId: playerHandPileId,
-      cardId: card.id,
-    };
-    if (this.validate(state, candidate).valid) {
-      intents.push(candidate);
-    }
-  }
-}
-```
-
-**2. Validation Layer Constraints (in `validate`):**
-
-Even though AI candidate generation filters properly, validation must enforce the same rules for human players:
-
-**Example Pattern (replace MIN_SIZE, validateGroup, and canAddToGroup with your game's values):**
-
-```typescript
-// Multi-card groups to empty pile
-if (cardIds.length >= MIN_SIZE && targetCards.length === 0) {
-  // Validate the group forms a valid structure
-  const groupError = validateGroup(movingCards);
-  if (groupError) {
-    return {
-      valid: false,
-      reason: `Invalid group: ${groupError}`,
-      engineEvents: [],
-    };
-  }
-  // Additional game-specific checks...
-  engineEvents.push({
-    type: "move-cards",
-    fromPileId: handPileId,
-    toPileId: to,
-    cardIds: cardIds as [number, ...number[]],
-  });
-} else {
-  // Single card path
-  // Prevent single-card operations to empty piles that require groups
-  if (targetCards.length === 0) {
-    return {
-      valid: false,
-      reason: `You must create groups with at least ${MIN_SIZE} cards. Use multi-card selection.`,
-      engineEvents: [],
-    };
-  }
-  // For existing groups, validate the card fits
-  if (!canAddToGroup(targetCards, movedCard)) {
-    return {
-      valid: false,
-      reason: "Card does not fit this group.",
-      engineEvents: [],
-    };
-  }
-  engineEvents.push({
-    type: "move-cards",
-    fromPileId: handPileId,
-    toPileId: to,
-    cardIds: [intent.cardId!],
-  });
-}
-
-// Validation for removing cards from groups
-if (isPlayerGroupPile(from, currentPlayer) && to === handPileId) {
-  const groupCards = cardsInPile(state, from);
-  const remainingCards = groupCards.filter((c) => c.id !== intent.cardId);
-
-  if (remainingCards.length > 0 && remainingCards.length < MIN_SIZE) {
-    return {
-      valid: false,
-      reason: `Cannot remove card. Groups must have at least ${MIN_SIZE} cards.`,
-      engineEvents: [],
-    };
-  }
-
-  // Also validate that remaining cards still form a valid group pattern
-  if (remainingCards.length >= MIN_SIZE) {
-    const groupError = validateGroup(remainingCards);
-    if (groupError) {
-      return {
-        valid: false,
-        reason: `Cannot remove card. Remaining cards would not form a valid group: ${groupError}`,
-        engineEvents: [],
-      };
-    }
-  }
-
-  engineEvents.push({
-    type: "move-cards",
-    fromPileId: from,
-    toPileId: handPileId,
-    cardIds: [intent.cardId!],
-  });
-}
-```
-
-**3. Helper Function Constraints:**
-
-If you use a helper function to check if cards fit together, ensure it's **not** used for validating new groups:
-
-```typescript
-function canAddToGroup(groupCards: SimpleCard[], card: SimpleCard): boolean {
-  if (groupCards.length === 0) return true; // ⚠️ OK for extending, NOT for validation
-  // ... validation for adding to existing group
-}
-```
-
-This function should only be called **after** checking `groupCards.length >= MIN_SIZE` in your validation path.
-
-#### Key Constraints Summary
-
-**For AI Candidate Generation:**
-
-1. Starting new groups requires multi-card intents (MIN_SIZE+ cards) to empty piles
-2. Single-card additions only when target already meets minimum size
-3. Removal candidates only when remaining cards still form valid groups (MIN_SIZE+)
-4. Track and skip cards covered by multi-card intents to reduce noise
-
-**For Validation:**
-
-1. Reject single cards to empty group piles explicitly
-2. Validate multi-card operations form valid groups (minimum size, correct pattern)
-3. Validate remaining groups on removal (either 0 cards or MIN_SIZE+ valid cards)
-4. Apply game-specific constraints (e.g., suit matching, rank sequences, special card requirements)
-
-#### Benefits
-
-- **Prevents AI dead-ends**: AI never creates invalid intermediate states it cannot escape
-- **Matches human player experience**: Human UI typically enforces multi-card selection for group operations
-- **Reduces AI confusion**: Fewer invalid candidates means clearer, faster decisions
-- **Maintainable**: Clear separation between "starting groups" and "extending groups"
-- **Generalizable**: Same pattern works for any game with multi-card minimum requirements
-
-#### Reference Implementations (Rummy Games as Examples)
-
-These implementations demonstrate the pattern but it applies to any multi-card grouping game:
-
-- **Gin Rummy** (3-card melds): `backend/src/rules/impl/gin-rummy.ts`
-  - Lines 1237-1264: Multi-card group generation
-  - Lines 1281-1298: Single-card extension with size check
-  - Lines 1300-1315: Removal with remaining validation
-  - Lines 1888-1916: Validation rejects single cards to empty piles
-
-- **Canasta** (3-card melds with natural card requirements): `backend/src/rules/impl/canasta.ts`
-  - Lines 1219-1266: Multi-card with additional game-specific constraints
-  - Lines 1268-1299: Single-card extension with size check
-
-#### Common Pitfalls
-
-1. **Relying only on validation**: Don't generate all candidates and filter with validation. Filter at generation time using size checks.
-
-2. **Helper returns true for empty piles**: Functions checking "can this card fit" should not be used for validating new group creation. Always check pile size first.
-
-3. **Missing check in validation "else" branch**: When handling single-card moves, always check `targetCards.length === 0` and reject before calling fit-checking helpers.
-
-4. **Forgetting special phases**: In special phases (like Gin Rummy's layoff), ensure the same minimum size constraints apply consistently.
+You **do not** need to worry about candidate ids when adding a new game. The
+engine sorts your legal intents and assigns opaque ids (`c0`, `c1`, ...).
+
+### 8.2 Candidates and multi-card moves
+
+[ARCHITECTURE.md](ARCHITECTURE.md) describes both patterns in full; follow
+them:
+
+- **Candidate + Filter** (its section 8.4): generate the plausible intents
+  and keep those `validate(state, candidate)` accepts, so the rules live once,
+  in `validate`.
+- **Multi-card intents** (its section 10.2.2): where a group has a minimum
+  size (melds, sets, builds), start a group only with a multi-card intent
+  (`cardIds`), offer single cards only to groups that already meet the
+  minimum, offer a removal only when the rest stays valid, and reject the
+  same cases in `validate`. Otherwise a bot can lay part of a group and get
+  stuck.
+
+A `MoveIntent` has exactly one of `cardId` or `cardIds`, and the engine checks
+that every card is in the source pile before your module sees it; `validate`
+checks the group as a whole. When you offer a multi-card intent, leave out
+single-card moves of the same cards to the same destination. Reference
+implementations: `gin-rummy.ts` and `canasta.ts`.
 
 ---
 
-## 8. Final checklist
+## 9. Final checklist
 
 Before calling the new game "done", verify:
 
@@ -2642,15 +2200,15 @@ Before calling the new game "done", verify:
   - [ ] any `widget: "actions"` / `widget: "scoreboards"` zones are intentional
         (only add them when you want in-table widgets beyond the header).
 - [ ] Rule module:
-  - [ ] **CRITICAL: implements `listLegalIntentsForPlayer`** - this is MANDATORY for all games in this repository (see section 7). Missing this is a bug, not optional.
+  - [ ] **CRITICAL: implements `listLegalIntentsForPlayer`** - this is MANDATORY for all games in this repository (see section 8). Missing this is a bug, not optional.
   - [ ] uses the pre-move model correctly,
   - [ ] emits `move-cards` for all card movements,
   - [ ] **prefers direct card moves over action buttons** (see section 5.3),
   - [ ] **includes "start-game" in listLegalIntentsForPlayer** when hasDealt is false,
-  - [ ] **follows the standard dealing pattern (Option A)** (see section 5.13),
-  - [ ] **uses centralized deterministic shuffling** for multi-round games (see section 5.12),
-  - [ ] **resets hand pile visibilities to "owner" after gatherAllCards** for multi-round games (see section 5.12),
-  - [ ] **avoids `undefined` in rulesState** (prefers `null`, see section 5.14),
+  - [ ] **follows the standard dealing pattern (Option A)** (see section 5.14),
+  - [ ] **uses centralized deterministic shuffling** for multi-round games (see section 5.13),
+  - [ ] **resets hand pile visibilities to "owner" after gatherAllCards** for multi-round games (see section 5.13),
+  - [ ] **avoids `undefined` in rulesState** (prefers `null`, see section 5.15),
   - [ ] **includes a required `result: string | null` field** in `rulesState`,
   - [ ] updates `rulesState`, `actions`, and `scoreboards` consistently,
   - [ ] sets `winner` and/or `currentPlayer` when the game ends or turn changes.

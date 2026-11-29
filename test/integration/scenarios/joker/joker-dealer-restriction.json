@@ -11,7 +11,7 @@
       "type": "action",
       "playerId": "N",
       "action": "bid-1",
-      "expectedError": "Dealer cannot bid 1 (total would equal 1)"
+      "expectedError": "The dealer cannot bid 1: the bids would add up to 1."
     }
   ]
 }

@@ -1,0 +1,2336 @@
+{
+  "save": {
+    "format": 1,
+    "gameId": "local-4efd31ddec19",
+    "rulesId": "bridge",
+    "seed": "FIXTURE-BRIDGE-1",
+    "bots": ["N", "E", "S", "W"],
+    "moves": [
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "start-game"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "1C"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "1D"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "1H"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "1S"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "1NT"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "2C"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "2D"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "2H"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "2S"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "2NT"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "3C"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "3D"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "3H"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "3S"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "3NT"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "4C"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "4D"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "4H"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "4S"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "4NT"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "5C"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "5D"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "5H"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "5S"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "5NT"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "6C"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "6D"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "6H"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "6S"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "6NT"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "7C"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "7D"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "7H"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "7S"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "7NT"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "double"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "redouble"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "ready"
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 31
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 34
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 32
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 41
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 45
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 44
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 13
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 3
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 11
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 7
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 28
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 14
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 27
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 38
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 21
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 23
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 22
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 18
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 5
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 2
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 1
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 12
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 15
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 16
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 26
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 19
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 49
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 52
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 50
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 42
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 25
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 24
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 10
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 8
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 35
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 37
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 36
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 47
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 43
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 51
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 30
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 20
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 29
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 46
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 6
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 4
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 40
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 39
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "start-game"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "1C"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "1D"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "1H"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "1S"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "1NT"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "2C"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "2D"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "2H"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "2S"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "2NT"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "3C"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "3D"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "3H"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "3S"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "3NT"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "4C"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "4D"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "4H"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "4S"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "4NT"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "5C"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "5D"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "5H"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "5S"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "5NT"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "6C"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "6D"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "6H"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "6S"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "6NT"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "7C"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "7D"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "7H"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "7S"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "7NT"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "double"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "redouble"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "ready"
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 6
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 12
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 4
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 47
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 42
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 3
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 45
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 32
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 27
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 28
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 14
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 34
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 35
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 20
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 11
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 10
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 8
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 24
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 5
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 7
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 1
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 41
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 15
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 21
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 22
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 25
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 2
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 44
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 29
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 43
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 16
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 18
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 39
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 26
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 50
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 23
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 46
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 49
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 38
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 30
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 40
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 31
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 13
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 52
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 51
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 36
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 37
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 19
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "start-game"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "1C"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "1D"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "1H"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "1S"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "1NT"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "2C"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "2D"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "2H"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "2S"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "2NT"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "3C"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "3D"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "3H"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "3S"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "3NT"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "4C"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "4D"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "4H"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "4S"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "4NT"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "5C"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "5D"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "5H"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "5S"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "5NT"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "6C"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "6D"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "6H"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "6S"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "6NT"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "7C"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "7D"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "7H"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "7S"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "7NT"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "double"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "redouble"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "pass"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "ready"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "ready"
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 31
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 32
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 29
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 26
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 18
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 22
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 25
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 50
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 49
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 42
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 40
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 41
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 46
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 47
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 51
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 35
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 34
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 5
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 28
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 37
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 39
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 3
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 27
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 23
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 10
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 19
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 24
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 30
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 36
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 12
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 14
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 20
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 21
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 8
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 1
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 4
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 13
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 43
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 2
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 15
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 6
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 44
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 7
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 38
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "trick",
+        "cardId": 45
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "N-hand",
+        "toPileId": "trick",
+        "cardId": 52
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "trick",
+        "cardId": 11
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "trick",
+        "cardId": 16
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "start-game"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "1C"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "1D"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "1H"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "1S"
+      },
+      {
+        "type": "action",
+        "playerId": "W",
+        "action": "1NT"
+      },
+      {
+        "type": "action",
+        "playerId": "N",
+        "action": "2C"
+      },
+      {
+        "type": "action",
+        "playerId": "E",
+        "action": "2D"
+      },
+      {
+        "type": "action",
+        "playerId": "S",
+        "action": "2H"
+      }
+    ],
+    "savedAt": "2026-11-22T12:22:55.223Z",
+    "finished": false
+  },
+  "applied": 300,
+  "final": {
+    "piles": {
+      "deck": [],
+      "N-hand": [24, 8, 14, 36, 17, 50, 42, 38, 2, 43, 11, 22, 37],
+      "E-hand": [49, 25, 13, 16, 29, 26, 5, 27, 10, 23, 40, 30, 46],
+      "S-hand": [3, 51, 12, 44, 9, 39, 15, 6, 35, 34, 4, 21, 33],
+      "W-hand": [19, 28, 45, 1, 31, 7, 41, 18, 48, 20, 52, 47, 32],
+      "trick": [],
+      "N-won": [],
+      "E-won": [],
+      "S-won": [],
+      "W-won": []
+    },
+    "currentPlayer": "W",
+    "winner": null,
+    "rulesState": {
+      "hasDealt": true,
+      "dealNumber": 4,
+      "dealerSeat": "W",
+      "phase": "bidding",
+      "bidding": {
+        "history": [
+          {
+            "player": "W",
+            "call": "1C"
+          },
+          {
+            "player": "N",
+            "call": "1D"
+          },
+          {
+            "player": "E",
+            "call": "1H"
+          },
+          {
+            "player": "S",
+            "call": "1S"
+          },
+          {
+            "player": "W",
+            "call": "1NT"
+          },
+          {
+            "player": "N",
+            "call": "2C"
+          },
+          {
+            "player": "E",
+            "call": "2D"
+          },
+          {
+            "player": "S",
+            "call": "2H"
+          }
+        ],
+        "highestBid": {
+          "level": 2,
+          "denomination": "hearts",
+          "bidder": "S"
+        },
+        "passesInRow": 0
+      },
+      "contract": null,
+      "play": null,
+      "currentTrick": {
+        "cards": [],
+        "leadSuit": null
+      },
+      "currentTrickNumber": 1,
+      "tricksNS": 0,
+      "tricksEW": 0,
+      "aboveNS": 2200,
+      "belowNS": 0,
+      "aboveEW": 6200,
+      "belowEW": 0,
+      "gamesNS": 0,
+      "gamesEW": 0,
+      "rubberFinished": false,
+      "result": null,
+      "recap": [
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 1,
+            "player": "N"
+          }
+        },
+        {
+          "key": "Bidding ended: {contract} redoubled, declarer {player}.",
+          "params": {
+            "contract": "7NT",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 1,
+            "plays": "E 8♥️, S 6♥️, W 9♥️, N 7♥️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 2,
+            "plays": "W 10♠️, N 3♠️, E 7♠️, S 6♠️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 3,
+            "plays": "W A♣️, N 4♣️, E Q♣️, S 8♣️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 4,
+            "plays": "W 3♥️, N 2♦️, E 2♥️, S K♥️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 5,
+            "plays": "S 9♦️, W J♦️, N 10♦️, E 6♦️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 6,
+            "plays": "W 6♣️, N 3♣️, E 2♣️, S K♣️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 7,
+            "plays": "S 3♦️, W 4♦️, N A♦️, E 7♦️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 8,
+            "plays": "N J♠️, E A♠️, S Q♠️, W 4♠️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 9,
+            "plays": "E K♦️, S Q♦️, W J♣️, N 9♣️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 10,
+            "plays": "E 10♥️, S Q♥️, W J♥️, N 9♠️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 11,
+            "plays": "S 5♦️, W 5♠️, N K♠️, E 5♥️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 12,
+            "plays": "S 8♦️, W 4♥️, N 8♠️, E 10♣️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 13,
+            "plays": "S 7♣️, W 5♣️, N 2♠️, E A♥️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Hand {n}: {player} bid {contract} and took {tricks} of 13 tricks. {outcome}",
+          "params": {
+            "n": 1,
+            "player": "N",
+            "contract": {
+              "key": "{contract} redoubled",
+              "params": {
+                "contract": "7NT"
+              }
+            },
+            "tricks": 7,
+            "outcome": {
+              "key": "Contract failed: {n} tricks short.",
+              "params": {
+                "n": 6
+              }
+            }
+          }
+        },
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 2,
+            "player": "E"
+          }
+        },
+        {
+          "key": "Bidding ended: {contract} redoubled, declarer {player}.",
+          "params": {
+            "contract": "7NT",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 1,
+            "plays": "S 7♣️, W K♣️, N 10♣️, E 5♣️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 2,
+            "plays": "W 9♠️, N 4♠️, E 4♣️, S 7♠️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 3,
+            "plays": "W 7♥️, N 2♥️, E 3♥️, S 2♦️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 4,
+            "plays": "W 8♥️, N 9♥️, E 10♥️, S 8♦️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 5,
+            "plays": "E Q♣️, S J♣️, W 9♣️, N Q♦️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 6,
+            "plays": "E 6♣️, S 8♣️, W 2♣️, N 3♠️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 7,
+            "plays": "S 3♦️, W 9♦️, N 10♦️, E K♦️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 8,
+            "plays": "E 3♣️, S 6♠️, W 4♥️, N 5♠️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 9,
+            "plays": "E 4♦️, S 6♦️, W A♥️, N A♦️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 10,
+            "plays": "N Q♠️, E J♦️, S 8♠️, W J♠️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 11,
+            "plays": "N K♥️, E 5♥️, S 2♠️, W 6♥️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 12,
+            "plays": "N 10♠️, E A♣️, S A♠️, W K♠️",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 13,
+            "plays": "S 5♦️, W J♥️, N Q♥️, E 7♦️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Hand {n}: {player} bid {contract} and took {tricks} of 13 tricks. {outcome}",
+          "params": {
+            "n": 2,
+            "player": "E",
+            "contract": {
+              "key": "{contract} redoubled",
+              "params": {
+                "contract": "7NT"
+              }
+            },
+            "tricks": 8,
+            "outcome": {
+              "key": "Contract failed: {n} tricks short.",
+              "params": {
+                "n": 5
+              }
+            }
+          }
+        },
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 3,
+            "player": "S"
+          }
+        },
+        {
+          "key": "Bidding ended: {contract} redoubled, declarer {player}.",
+          "params": {
+            "contract": "7NT",
+            "player": "S"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 1,
+            "plays": "W 6♥️, N 8♥️, E 7♥️, S 4♥️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 2,
+            "plays": "N A♦️, E 6♦️, S 10♦️, W K♦️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 3,
+            "plays": "N Q♠️, E J♠️, S 4♠️, W 2♠️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 4,
+            "plays": "N 3♠️, E 8♠️, S 9♠️, W K♠️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 5,
+            "plays": "W 10♥️, N 9♥️, E 6♣️, S 3♥️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 6,
+            "plays": "W Q♥️, N A♥️, E 4♣️, S 2♥️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 7,
+            "plays": "N J♦️, E J♣️, S 7♦️, W Q♦️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 8,
+            "plays": "W 5♥️, N J♥️, E K♣️, S 2♦️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 9,
+            "plays": "N 5♦️, E 10♠️, S 8♦️, W 9♦️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 10,
+            "plays": "W 9♣️, N 2♣️, E 10♣️, S 5♣️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 11,
+            "plays": "E A♣️, S 5♠️, W 3♣️, N 3♦️",
+            "player": "E"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 12,
+            "plays": "E 7♣️, S 6♠️, W 8♣️, N K♥️",
+            "player": "W"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 13,
+            "plays": "W 7♠️, N A♠️, E Q♣️, S 4♦️",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Hand {n}: {player} bid {contract} and took {tricks} of 13 tricks. {outcome}",
+          "params": {
+            "n": 3,
+            "player": "S",
+            "contract": {
+              "key": "{contract} redoubled",
+              "params": {
+                "contract": "7NT"
+              }
+            },
+            "tricks": 6,
+            "outcome": {
+              "key": "Contract failed: {n} tricks short.",
+              "params": {
+                "n": 7
+              }
+            }
+          }
+        },
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 4,
+            "player": "W"
+          }
+        }
+      ],
+      "ready": {
+        "N": true,
+        "E": true,
+        "S": true,
+        "W": true
+      }
+    }
+  }
+}

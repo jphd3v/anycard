@@ -6,27 +6,65 @@
     {
       "id": "player2-area",
       "label": "Player 2",
-      "cell": { "row": 0, "col": 0, "colspan": 2 },
-      "piles": ["P2-hand", "P2-won"]
+      "cell": {
+        "row": 0,
+        "col": 0,
+        "colspan": 2
+      },
+      "piles": ["P2-hand"]
     },
     {
       "id": "table-area",
       "label": "Table",
-      "cell": { "row": 1, "col": 0, "colspan": 2, "rowspan": 2 },
-      "piles": ["table"]
+      "cell": {
+        "row": 1,
+        "col": 0,
+        "colspan": 2,
+        "rowspan": 2
+      },
+      "piles": ["capture", "table"],
+      "subgrid": {
+        "rows": 1,
+        "cols": 4
+      },
+      "pileGrid": {
+        "capture": {
+          "row": 0,
+          "col": 0
+        },
+        "table": {
+          "row": 0,
+          "col": 1,
+          "colspan": 3
+        }
+      }
     },
     {
       "id": "player1-area",
       "label": "Player 1",
-      "cell": { "row": 3, "col": 0, "colspan": 2 },
-      "piles": ["P1-hand", "P1-won"]
+      "cell": {
+        "row": 3,
+        "col": 0,
+        "colspan": 2
+      },
+      "piles": ["P1-hand"]
     }
   ],
   "pileStyles": {
-    "P1-hand": { "layout": "horizontal", "isHand": true },
-    "P2-hand": { "layout": "horizontal", "isHand": true },
-    "P1-won": { "layout": "complete", "showDetails": true },
-    "P2-won": { "layout": "complete", "showDetails": true },
-    "table": { "layout": "spread" }
+    "P1-hand": {
+      "layout": "horizontal",
+      "isHand": true
+    },
+    "P2-hand": {
+      "layout": "horizontal",
+      "isHand": true
+    },
+    "table": {
+      "layout": "spread"
+    },
+    "capture": {
+      "label": "Capture",
+      "layout": "complete"
+    }
   }
 }

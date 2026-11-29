@@ -1,0 +1,23 @@
+appId: io.github.jphd3v.anycard.local
+---
+- stopApp
+- launchApp
+- assertVisible: "AnyCard"
+- tapOn: ".*Briscola 2 players.*"
+- tapOn: "Play against bots"
+- extendedWaitUntil:
+    visible: "Menu"
+    timeout: 30000
+# Cards carry their name as an accessible label, such as "5♣".
+- extendedWaitUntil:
+    visible: "[2-7AKQJ][♣♦♥♠]"
+    timeout: 60000
+- tapOn:
+    text: "[2-7AKQJ][♣♦♥♠]"
+    index: 0
+# Click mode plays the selected card onto the table's middle.
+- tapOn:
+    point: "50%,45%"
+- extendedWaitUntil:
+    visible: ".* is playing"
+    timeout: 30000

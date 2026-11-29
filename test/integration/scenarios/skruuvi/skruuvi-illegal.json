@@ -13,7 +13,7 @@
       "type": "action",
       "playerId": "E",
       "action": "pass",
-      "expectedError": "It is not your turn."
+      "expectedError": "It's not your turn yet."
     }
   ],
   "expect": {

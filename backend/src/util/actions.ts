@@ -21,14 +21,25 @@ export function filterActionsByLegalIntents(
       .map((intent) => intent.action)
   );
 
+  if (actions.keypad && actions.cells.length > 0) {
+    return {
+      ...actions,
+      cells: actions.cells.map((cell) =>
+        cell.heading
+          ? cell
+          : { ...cell, enabled: cell.enabled && legalActionIds.has(cell.id) }
+      ),
+    };
+  }
+
   if (legalActionIds.size === 0) {
     return { rows: 0, cols: 0, cells: [] };
   }
 
-  const legalCells = actions.cells.filter((cell) =>
-    legalActionIds.has(cell.id)
+  const legalCells = actions.cells.filter(
+    (cell) => legalActionIds.has(cell.id) || cell.heading
   );
-  if (legalCells.length === 0) {
+  if (!legalCells.some((cell) => !cell.heading)) {
     return { rows: 0, cols: 0, cells: [] };
   }
 
@@ -38,7 +49,9 @@ export function filterActionsByLegalIntents(
   return {
     rows,
     cols,
-    cells: legalCells.map((cell) => ({ ...cell, enabled: true })),
+    cells: legalCells.map((cell) =>
+      cell.heading ? cell : { ...cell, enabled: true }
+    ),
   };
 }
 

@@ -1,0 +1,69 @@
+{
+  "id": "joker-bids-review-blocks-play",
+  "rulesId": "joker",
+  "seed": "JOKER-TEST-1",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "bid-0"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "bid-0"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "bid-0"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "bid-0"
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "hand-E",
+      "toPileId": "trick",
+      "cardId": 15,
+      "expectedError": "Look over the bids, then click Ready."
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready",
+      "expectedError": "It's not your turn yet."
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    }
+  ],
+  "expect": {
+    "currentPlayer": "E"
+  }
+}

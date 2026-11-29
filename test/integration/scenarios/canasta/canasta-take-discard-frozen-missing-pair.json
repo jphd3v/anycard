@@ -38,7 +38,7 @@
       "fromPileId": "discard",
       "toPileId": "B-meld-4",
       "cardId": 30,
-      "expectedError": "Discard is frozen: you need two natural cards of rank 4 to take it."
+      "expectedError": "The discard pile is frozen: you need two natural 4s in your hand to take it."
     }
   ]
 }

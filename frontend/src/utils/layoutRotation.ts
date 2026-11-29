@@ -287,7 +287,7 @@ export function getRotationAngle(
   view: GameView,
   playerId: string
 ): number {
-  if (!playerId || playerId.startsWith("spectator")) return 0;
+  if (!playerId) return 0;
   if (layout.autoRotate === false) return 0;
   if (isSideBySideLayout(layout)) return 0;
 

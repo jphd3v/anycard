@@ -9,12 +9,7 @@
       "playerId": "N",
       "action": "start-game",
       "expectEvents": {
-        "includeTypes": [
-          "announce",
-          "set-rules-state",
-          "set-actions",
-          "set-scoreboards"
-        ]
+        "includeTypes": ["set-rules-state", "set-actions", "set-scoreboards"]
       }
     },
     {

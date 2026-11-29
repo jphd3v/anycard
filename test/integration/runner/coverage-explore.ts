@@ -1,3 +1,4 @@
+import { isOver } from "../../../shared/outcome.js";
 import type {
   ClientIntent,
   GameEvent,
@@ -6,12 +7,12 @@ import type {
 import { loadAndValidateGameConfig } from "../../../backend/src/game-config.js";
 import { buildValidationState } from "../../../backend/src/validation-state.js";
 import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
-import { validateMove } from "../../../backend/src/rule-engine.js";
-import { applyEvent } from "../../../backend/src/state.js";
+import { legalIntentsForPlayer, probeRules, stepIntent } from "./validate.js";
 import {
   createRandom,
   stringToSeed,
 } from "../../../backend/src/util/random.js";
+import "../../../backend/src/game-data-fs.js";
 
 type IntentUsageMap = Map<string, number>;
 
@@ -53,35 +54,13 @@ const DEEP_PROBE_RULES = new Set([
   "skruuvi",
 ]);
 
-function applyEvents(state: GameState, events: GameEvent[]): GameState {
-  let nextState = state;
-  for (const event of events) {
-    nextState = applyEvent(nextState, event);
-  }
-  return nextState;
-}
-
 function listLegalIntentsForPlayerLocal(
   state: GameState,
   events: GameEvent[],
   playerId: string
 ): ClientIntent[] {
-  const plugin = GAME_PLUGINS[state.rulesId];
-  if (!plugin || !plugin.ruleModule.listLegalIntentsForPlayer) return [];
-
-  const dummyIntent: ClientIntent = {
-    type: "action",
-    gameId: state.gameId,
-    playerId,
-    action: "dummy",
-  };
-
-  const validationState = buildValidationState(state, events, dummyIntent);
   try {
-    return (
-      plugin.ruleModule.listLegalIntentsForPlayer(validationState, playerId) ??
-      []
-    );
+    return legalIntentsForPlayer(state, events, playerId);
   } catch {
     return [];
   }
@@ -235,22 +214,9 @@ function stateFingerprint(state: GameState): string {
   ].join("::");
 }
 
-function runViewAndAiProbes(state: GameState, events: GameEvent[]): void {
+function runViewProbes(state: GameState, events: GameEvent[]): void {
   const plugin = GAME_PLUGINS[state.rulesId];
   if (!plugin) return;
-  const publicPiles = Object.values(state.piles).map((pile) => ({
-    id: pile.id,
-    totalCards: pile.cardIds.length,
-    cards: pile.cardIds.map((cardId) => {
-      const card = state.cards[cardId];
-      return {
-        rank: card?.rank,
-        suit: card?.suit,
-        rotationDeg: state.cardVisuals?.[cardId]?.rotationDeg,
-      };
-    }),
-  }));
-
   for (const player of state.players) {
     const dummyIntent: ClientIntent = {
       type: "action",
@@ -264,21 +230,6 @@ function runViewAndAiProbes(state: GameState, events: GameEvent[]): void {
       plugin.ruleModule.listLegalIntentsForView?.(validationState, player.id);
     } catch {
       // Keep exploration robust even if optional view helpers throw.
-    }
-
-    try {
-      plugin.aiSupport?.buildContext?.({
-        seat: player.id,
-        public: {
-          rulesState: state.rulesState,
-          piles: publicPiles,
-          currentPlayer: state.currentPlayer,
-          winner: state.winner,
-        },
-        private: {},
-      });
-    } catch {
-      // Keep exploration robust even if optional AI context helpers throw.
     }
   }
 }
@@ -353,7 +304,7 @@ async function runStateMutationProbes(
     actor = playerId
   ) => {
     try {
-      await validateMove(mutatedState, [], {
+      await probeRules(mutatedState, [], {
         type: "action",
         gameId: mutatedState.gameId,
         playerId: actor,
@@ -369,7 +320,7 @@ async function runStateMutationProbes(
     move: Omit<ClientIntent, "type" | "gameId" | "playerId">
   ) => {
     try {
-      await validateMove(mutatedState, [], {
+      await probeRules(mutatedState, [], {
         type: "move",
         gameId: mutatedState.gameId,
         playerId,
@@ -566,7 +517,7 @@ async function runStateMutationProbes(
           };
 
           try {
-            await validateMove(phasePlayState, [], {
+            await probeRules(phasePlayState, [], {
               type: "move",
               gameId: phasePlayState.gameId,
               playerId,
@@ -796,7 +747,7 @@ async function runGenericValidationProbes(
   const actionProbes = ["start-game", "ready", "knock", "finish", "pass"];
   for (const action of actionProbes) {
     try {
-      await validateMove(state, events, {
+      await probeRules(state, events, {
         type: "action",
         gameId: state.gameId,
         playerId,
@@ -820,7 +771,7 @@ async function runGenericValidationProbes(
   const deckTopCardId = state.piles.deck?.cardIds.at(-1);
   if (deckTopCardId !== undefined) {
     try {
-      await validateMove(state, events, {
+      await probeRules(state, events, {
         type: "move",
         gameId: state.gameId,
         playerId,
@@ -836,7 +787,7 @@ async function runGenericValidationProbes(
   const discardTopCardId = state.piles.discard?.cardIds.at(-1);
   if (discardTopCardId !== undefined) {
     try {
-      await validateMove(state, events, {
+      await probeRules(state, events, {
         type: "move",
         gameId: state.gameId,
         playerId,
@@ -855,7 +806,7 @@ async function runGenericValidationProbes(
       firstExistingPile(state, ["discard", "table", "trick"]) ??
       playerHandPileId;
     try {
-      await validateMove(state, events, {
+      await probeRules(state, events, {
         type: "move",
         gameId: state.gameId,
         playerId,
@@ -953,7 +904,7 @@ async function runCoverageExplorationForRules(
         players: state.players.map((player, index) => ({
           ...player,
           // Alternate AI-heavy runs to exercise AI-only legal-intent branches.
-          isAi: index !== 0,
+          bot: index !== 0,
         })),
       };
     }
@@ -964,7 +915,7 @@ async function runCoverageExplorationForRules(
     const random = createRandom(stringToSeed(`${rulesId}:${variant}:coverage`));
 
     for (let moveIndex = 0; moveIndex < effectiveMaxMoves; moveIndex += 1) {
-      if (state.winner) break;
+      if (isOver(state)) break;
       const stateKey = stateFingerprint(state);
       const seenCount = (seenStates.get(stateKey) ?? 0) + 1;
       seenStates.set(stateKey, seenCount);
@@ -981,7 +932,7 @@ async function runCoverageExplorationForRules(
       );
       if (candidates.length === 0) break;
 
-      runViewAndAiProbes(state, events);
+      runViewProbes(state, events);
 
       let advanced = false;
       const attemptPool = [...candidates];
@@ -1010,7 +961,7 @@ async function runCoverageExplorationForRules(
           const probes = mutateIntentForProbe(chosenWithGameId, state);
           for (const probe of probes) {
             try {
-              await validateMove(state, events, probe);
+              await probeRules(state, events, probe);
             } catch {
               // Ignore probe errors; probes are intentionally malformed.
             }
@@ -1035,9 +986,11 @@ async function runCoverageExplorationForRules(
 
         let result;
         try {
-          result = await validateMove(state, events, chosenWithGameId);
+          result = await stepIntent(state, events, chosenWithGameId);
         } catch {
-          continue;
+          // Some exploratory paths produce event sequences the engine refuses.
+          // Skip this variant and continue coverage exploration.
+          break;
         }
         if (!result.valid) {
           continue;
@@ -1046,13 +999,7 @@ async function runCoverageExplorationForRules(
         const key = intentCoverageKey(chosenWithGameId);
         usageCount.set(key, (usageCount.get(key) ?? 0) + 1);
         events.push(...result.engineEvents);
-        try {
-          state = applyEvents(state, result.engineEvents);
-        } catch {
-          // Some exploratory paths can produce invalid event sequences for this
-          // synthetic harness. Skip this variant and continue coverage exploration.
-          break;
-        }
+        state = result.state;
         advanced = true;
         break;
       }
@@ -1067,7 +1014,7 @@ async function runCoverageExplorationForRules(
         );
         for (const probe of probes) {
           try {
-            await validateMove(state, events, probe);
+            await probeRules(state, events, probe);
           } catch {
             // Ignore probe errors; probes are intentionally malformed.
           }

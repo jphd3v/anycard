@@ -20,7 +20,16 @@
         "P1": 0,
         "P2": 0
       },
-      "result": "Hand 1 Result: P1: 4 pts, P2: 0 pts."
+      "result": {
+        "key": "Hand {hand} result: {p1} {s1}, {p2} {s2}.",
+        "params": {
+          "hand": 1,
+          "p1": "P1",
+          "s1": { "key": "{n} points", "params": { "n": 4 } },
+          "p2": "P2",
+          "s2": { "key": "{n} points", "params": { "n": 0 } }
+        }
+      }
     }
   }
 }

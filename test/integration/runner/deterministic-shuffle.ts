@@ -1,18 +1,14 @@
+import { english } from "../../../shared/phrase.js";
 import assert from "node:assert/strict";
 
-import type {
-  ClientIntent,
-  GameEvent,
-  GameState,
-} from "../../../shared/schemas.js";
+import type { ClientIntent, GameState } from "../../../shared/schemas.js";
 import {
   loadAndValidateGameConfig,
   loadInitialState,
 } from "../../../backend/src/game-config.js";
-import { validateMove } from "../../../backend/src/rule-engine.js";
+import { stepIntent } from "./validate.js";
 import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
 import {
-  applyEvent,
   closeGame,
   initGame,
   projectState,
@@ -23,28 +19,7 @@ import {
   assertCardConservation,
   assertEngineEventPayloads,
 } from "./invariants.js";
-
-function applyEvents(state: GameState, events: GameEvent[]): GameState {
-  let nextState = state;
-  for (const event of events) {
-    try {
-      nextState = applyEvent(nextState, event);
-    } catch (err) {
-      if (event.type === "move-cards") {
-        const fromPile = nextState.piles[event.fromPileId];
-        console.error(
-          `[integration] applyEvent failed for move-cards from ${event.fromPileId} to ${event.toPileId}`
-        );
-        console.error(`[integration] cardIds=${JSON.stringify(event.cardIds)}`);
-        console.error(
-          `[integration] fromPile.cards=${JSON.stringify(fromPile?.cardIds ?? [])}`
-        );
-      }
-      throw err;
-    }
-  }
-  return nextState;
-}
+import "../../../backend/src/game-data-fs.js";
 
 function cloneState<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -116,14 +91,13 @@ async function applyStartGame(state: GameState): Promise<GameState> {
     playerId,
     action: "start-game",
   };
-  const result = await validateMove(state, [], intent);
-  assert.equal(
+  const result = await stepIntent(state, [], intent);
+  assert.ok(
     result.valid,
-    true,
-    `start-game intent invalid: ${result.reason ?? "unknown"}`
+    `start-game intent invalid: ${result.valid ? "" : english(result.reason)}`
   );
   assertEngineEventPayloads(result.engineEvents, "deterministic-shuffle");
-  return applyEvents(state, result.engineEvents);
+  return result.state;
 }
 
 export async function runDeterministicShuffleTests() {

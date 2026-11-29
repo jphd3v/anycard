@@ -1,3 +1,5 @@
+import { phrase } from "./i18n";
+
 export type CardSetId =
   | "RevK"
   | "RevK_mobile"
@@ -13,33 +15,30 @@ export type CardSetDefinition = {
   id: CardSetId;
   label: string;
   path?: string;
-  supportsJokers: boolean;
 };
 
 export const CARD_SETS: CardSetDefinition[] = [
   {
     id: "digitaldesignlabs_xl",
-    label: "digitaldesignlabs (XL)",
+    label: phrase("Classic, large"),
     path: "digitaldesignlabs/xl",
-    supportsJokers: true,
   },
-  { id: "RevK_mobile", label: "RevK (Mobile)", supportsJokers: true },
-  { id: "RevK", label: "RevK", supportsJokers: true },
+  { id: "RevK_mobile", label: phrase("Classic for phones") },
+  { id: "RevK", label: phrase("Classic") },
   {
     id: "digitaldesignlabs_sm",
-    label: "digitaldesignlabs (SM)",
+    label: phrase("Classic, compact"),
     path: "digitaldesignlabs/sm",
-    supportsJokers: true,
   },
-  { id: "notpeter", label: "notpeter", supportsJokers: true },
-  { id: "htdebeer", label: "htdebeer", supportsJokers: true },
-  { id: "atlasnye", label: "atlasnye", supportsJokers: true },
-  { id: "brescia", label: "brescia", supportsJokers: true },
-  { id: "napoletane", label: "napoletane", supportsJokers: true },
+  { id: "notpeter", label: phrase("Traditional") },
+  { id: "htdebeer", label: phrase("Ornate") },
+  { id: "atlasnye", label: phrase("Russian") },
+  { id: "brescia", label: "Bresciane" },
+
+  { id: "napoletane", label: "Napoletane" },
 ];
 
 export const DEFAULT_CARD_SET: CardSetId = "digitaldesignlabs_xl";
-export const DEFAULT_MOBILE_CARD_SET: CardSetId = "RevK_mobile";
 export const DEFAULT_CARD_BACK = "1B";
 
 export const findCardSetById = (

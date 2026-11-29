@@ -2,7 +2,8 @@
   "rulesId": "durak",
   "gameName": "Durak",
   "description": "Iconic Russian attack and defense game for two. Outsmart your opponent in tactical bouts to empty your hand and avoid being the 'Durak'.",
+  "tagline": "Attack and defend. Don't be the one left holding cards.",
   "players": 2,
-  "category": "Battle",
+  "category": "Shedding",
   "supportsActions": true
 }

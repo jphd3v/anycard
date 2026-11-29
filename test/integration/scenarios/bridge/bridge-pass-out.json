@@ -3,11 +3,31 @@
   "rulesId": "bridge",
   "seed": "BRIDGE-TEST-PASS",
   "intents": [
-    { "type": "action", "playerId": "N", "action": "start-game" },
-    { "type": "action", "playerId": "N", "action": "pass" },
-    { "type": "action", "playerId": "E", "action": "pass" },
-    { "type": "action", "playerId": "S", "action": "pass" },
-    { "type": "action", "playerId": "W", "action": "pass" }
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    }
   ],
   "expect": {
     "currentPlayer": "E",
@@ -34,7 +54,21 @@
       "hasDealt": false,
       "phase": "bidding",
       "play": null,
-      "recap": ["Hand 1 started (dealer N).", "Hand 1 Result: Passed out."],
+      "recap": [
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 1,
+            "player": "N"
+          }
+        },
+        {
+          "key": "Hand {n}: all four players passed.",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
       "result": null,
       "rubberFinished": false,
       "tricksEW": 0,

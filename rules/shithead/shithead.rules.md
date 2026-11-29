@@ -1,5 +1,3 @@
-# Shithead (3 players)
-
 ## Overview
 
 Shithead is a three-player shedding game in which cards are played to a single discard pile, and the objective is for each player to get rid of all cards; the last player holding cards is the loser (the "shithead"). The base game described at https://www.pagat.com/beating/shithead.html is followed without variations and with a fixed three-player table.

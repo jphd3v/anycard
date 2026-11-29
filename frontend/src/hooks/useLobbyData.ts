@@ -1,142 +1,104 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type {
-  ActiveGameSummary,
-  AiRuntimePreference,
-  AvailableGame,
-  BackendRuntimeInfo,
-  RuleEngineMode,
-} from "../state";
-import {
-  fetchActiveGames,
-  fetchAvailableGames,
-  fetchServerConfig,
-  isIdentityEnabledOnClient,
-} from "../socket";
+import type { AvailableGame, BackendRuntimeInfo } from "../state";
+import type { ActiveGameSummary } from "../../../shared/schemas";
+import { isSupabaseIdentityEnabledOnClient } from "../auth/supabase-identity";
+import { onlineGames } from "../connection/onlineGames";
+import { serverConnection } from "../connection/connection";
+import { registerCatalogTranslations } from "../connection/gameDefinitions";
+import { t } from "../i18n";
+
+const RETRY_FIRST_MS = 1500;
+const RETRY_MAX_MS = 30000;
 
 type SetState<T> = (update: T | ((prev: T) => T)) => void;
 
 type UseLobbyDataOptions = {
-  aiRuntimePreference: AiRuntimePreference;
-  setAiRuntimePreference: SetState<AiRuntimePreference>;
   setAvailableGames: SetState<AvailableGame[]>;
   setActiveGames: SetState<ActiveGameSummary[]>;
-  setRuleEngineMode: SetState<RuleEngineMode>;
-  setServerAiEnabled: SetState<boolean>;
-  setAiShowExceptions: SetState<boolean>;
   setBackendRuntime: SetState<BackendRuntimeInfo | null>;
   isLobbyView: boolean;
 };
 
 type UseLobbyDataResult = {
   isLobbyLoading: boolean;
-  lobbyLoadError: string | null;
   identityWarning: string | null;
   serverIdentityEnabled: boolean;
   refreshLobby: () => void;
 };
 
+/**
+ * Home's data. The games come with the app, so they never wait for the
+ * server; the server's part (online games, its settings) loads beside them
+ * and is retried quietly, more slowly each time, while it cannot be reached.
+ */
 export function useLobbyData({
-  aiRuntimePreference,
-  setAiRuntimePreference,
   setAvailableGames,
   setActiveGames,
-  setRuleEngineMode,
-  setServerAiEnabled,
-  setAiShowExceptions,
   setBackendRuntime,
   isLobbyView,
 }: UseLobbyDataOptions): UseLobbyDataResult {
   const [isLobbyLoading, setIsLobbyLoading] = useState(true);
-  const [lobbyLoadError, setLobbyLoadError] = useState<string | null>(null);
   const [identityWarning, setIdentityWarning] = useState<string | null>(null);
   const [serverIdentityEnabled, setServerIdentityEnabled] = useState(false);
-  const lobbyRetryTimerRef = useRef<number | null>(null);
-  const lobbyCancelledRef = useRef(false);
+  const retryTimerRef = useRef<number | null>(null);
+  const retryDelayRef = useRef(RETRY_FIRST_MS);
+  const cancelledRef = useRef(false);
 
-  const loadLobbyData = useCallback(async () => {
+  const loadGames = useCallback(async () => {
     setIsLobbyLoading(true);
-    setLobbyLoadError(null);
-    setIdentityWarning(null);
     try {
-      const [available, active, config] = await Promise.all([
-        fetchAvailableGames(),
-        fetchActiveGames(),
-        fetchServerConfig(),
-      ]);
-      if (lobbyCancelledRef.current) return;
-      setAvailableGames(available);
-      setActiveGames(active);
-      setRuleEngineMode(config.ruleEngineMode);
+      const ack = await serverConnection.request("games:list", {});
+      registerCatalogTranslations(ack.games);
+      if (!cancelledRef.current) setAvailableGames(ack.games);
+    } catch (err) {
+      console.warn("Failed to list the games", err);
+    } finally {
+      if (!cancelledRef.current) setIsLobbyLoading(false);
+    }
+  }, [setAvailableGames]);
 
-      const serverSupportsAi = config.serverAiEnabled ?? false;
-      setServerAiEnabled(serverSupportsAi);
-      // Game Log is always enabled for all games.
-      // config.llmShowPromptsInFrontend determines if we get detailed AI internals for backend AI.
-      setAiShowExceptions(config.llmShowExceptionsInFrontend ?? false);
+  const loadServerData = useCallback(async () => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    try {
+      const [active, config] = await Promise.all([
+        onlineGames.active(),
+        onlineGames.config(),
+      ]);
+      if (cancelledRef.current) return;
+      retryDelayRef.current = RETRY_FIRST_MS;
+      setActiveGames(active);
       setBackendRuntime(config.backendRuntime ?? null);
       setServerIdentityEnabled(config.identityEnabled === true);
-
-      const clientIdentityEnabled = isIdentityEnabledOnClient();
-      if (config.identityEnabled === false && clientIdentityEnabled) {
-        setIdentityWarning(
-          "Supabase sign-in is configured in this browser, but disabled on this server. Continuing in guest mode."
-        );
-      }
-
-      // Handle AI Runtime Preference Defaults
-      const storedPref = window.localStorage.getItem("ai-runtime-preference");
-
-      if (storedPref === null) {
-        // No preference stored (new user): Set default based on server capability
-        if (serverSupportsAi) {
-          setAiRuntimePreference("backend");
-        } else {
-          setAiRuntimePreference("off");
-        }
-      } else {
-        // Preference exists: Validate it against current server capabilities
-        // If user wants backend but server doesn't support it, fall back to off
-        if (!serverSupportsAi && aiRuntimePreference === "backend") {
-          setAiRuntimePreference("off");
-        }
-      }
-
-      setIsLobbyLoading(false);
+      setIdentityWarning(
+        config.identityEnabled === false && isSupabaseIdentityEnabledOnClient()
+          ? t(
+              "Sign-in isn't available on this server. Games against bots work without it."
+            )
+          : null
+      );
     } catch (err) {
-      if (lobbyCancelledRef.current) return;
-      console.warn("Failed to load lobby data; retrying shortly", err);
-      const message =
-        err instanceof Error ? err.message : "Unknown network error";
-      setLobbyLoadError(message);
-      if (lobbyRetryTimerRef.current) {
-        clearTimeout(lobbyRetryTimerRef.current);
-      }
-      lobbyRetryTimerRef.current = window.setTimeout(() => {
-        void loadLobbyData();
-      }, 1500);
+      if (cancelledRef.current) return;
+      console.warn("Server not reached; trying again", err);
+      const delay = retryDelayRef.current;
+      retryDelayRef.current = Math.min(delay * 2, RETRY_MAX_MS);
+      retryTimerRef.current = window.setTimeout(() => {
+        void loadServerData();
+      }, delay);
     }
-  }, [
-    aiRuntimePreference,
-    setActiveGames,
-    setAiShowExceptions,
-    setAiRuntimePreference,
-    setAvailableGames,
-    setRuleEngineMode,
-    setServerAiEnabled,
-    setBackendRuntime,
-  ]);
+  }, [setActiveGames, setBackendRuntime]);
 
   useEffect(() => {
-    lobbyCancelledRef.current = false;
-    void loadLobbyData();
-
+    cancelledRef.current = false;
+    void loadGames();
+    void loadServerData();
     return () => {
-      lobbyCancelledRef.current = true;
-      if (lobbyRetryTimerRef.current) {
-        clearTimeout(lobbyRetryTimerRef.current);
-      }
+      cancelledRef.current = true;
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
     };
-  }, [loadLobbyData]);
+  }, [loadGames, loadServerData]);
 
   useEffect(() => {
     if (!isLobbyView) return;
@@ -144,7 +106,7 @@ export function useLobbyData({
     const intervalId = window.setInterval(async () => {
       if (document.hidden) return;
       try {
-        const active = await fetchActiveGames();
+        const active = await onlineGames.active();
         setActiveGames(active);
       } catch (err) {
         console.warn("Failed to poll active games", err);
@@ -156,11 +118,11 @@ export function useLobbyData({
 
   return {
     isLobbyLoading,
-    lobbyLoadError,
     identityWarning,
     serverIdentityEnabled,
     refreshLobby: () => {
-      void loadLobbyData();
+      void loadGames();
+      void loadServerData();
     },
   };
 }

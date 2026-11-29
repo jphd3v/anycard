@@ -1,0 +1,16 @@
+# Games are kept and replayed, never discarded
+
+Status: accepted. Replaces [ADR 0005](0005-versioned-saves-without-migration.md) for games played from now on.
+
+Every game a player plays must survive, finished or not, on the device and on the server. Losing a game is worse than any cost of keeping it.
+
+A saved game holds only what replays it: the rules id, the seed, the seats the bots play and the moves in engine card ids (`SavedGameSchema` in `shared/schemas.ts`, format 1). Restoring creates the seeded start and replays the moves through the current rules (`backend/src/session/saved-games.ts`). Engine events, views and labels are rebuilt, so their shapes may change freely between versions. The engine's own diagnostics, such as `fatal-error` events, are not moves and are not kept.
+
+A save is never deleted or overwritten by a version that cannot use it in full:
+
+- **A move the current rules refuse:** the full record is copied aside, the game continues from the last move that replays, and the player is told.
+- **A format this version does not know:** the record stays as it is and the player is told to update the app.
+
+A change to the save format or to the rules that would make old moves replay differently needs a migration or a rules version kept for old games, with fixtures. Players remove games themselves; nothing is removed automatically.
+
+Data from before this decision (the old hosted games, saves and accounts) may still be discarded, as ADR 0005 says.

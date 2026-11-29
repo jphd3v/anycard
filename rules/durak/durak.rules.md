@@ -1,5 +1,3 @@
-# Podkidnoy Durak Rules
-
 Podkidnoy Durak (Подкидной Дурак) is a classic Russian card game for 2 players. This implementation follows the rules on [Pagat.com](https://www.pagat.com/beating/podkidnoy_durak.html).
 
 The goal is to get rid of all your cards. The last player left with cards in their hand is the "Durak" (the fool).
@@ -32,7 +30,7 @@ The game consists of a series of "bouts." In each bout, one player is the **atta
 There are two ways a bout ends:
 
 1.  **Done (Successful Defense)**: If the attacker cannot or chooses not to play more cards, they click **"Done"**. All cards on the table are moved to the **discard pile** and are out of play. The defender becomes the new attacker for the next bout.
-2.  **Take (Failed Defense)**: If the defender cannot or chooses not to beat an attack card, they click **"Take"**. They must add all cards from the table to their hand. In this case, the defender's turn to attack is skipped, and the current attacker starts a new bout.
+2.  **Take (Failed Defense)**: If the defender cannot or chooses not to beat an attack card, they click **"Take cards"**. They must add all cards from the table to their hand. In this case, the defender's turn to attack is skipped, and the current attacker starts a new bout.
 
 ### Phase 4: Drawing
 

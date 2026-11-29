@@ -1,4 +1,4 @@
-import { useDroppable, useDraggable, useDndContext } from "@dnd-kit/core";
+import { useDroppable, useDraggable } from "@dnd-kit/core";
 import {
   SortableContext,
   useSortable,
@@ -6,41 +6,37 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { CSSProperties, useState } from "react";
-import { useAtom, useAtomValue } from "jotai";
-import {
-  gameViewAtom,
-  playerIdAtom,
-  selectedCardAtom,
-  freeDragEnabledAtom,
-  moveTypeAtom,
-} from "../state";
-import type {
-  PileView,
-  CardView,
-  LayoutPileSortOption,
-} from "../../../shared/schemas";
+import { MoveTargetRing } from "./MoveTargetRing";
+import { SeatPod } from "./SeatPod";
+import { playersWaitedFor } from "../table/waiting";
+import { othersHandCards } from "../table/handFaces";
+import { useAtomValue } from "jotai";
+import { playerIdAtom } from "../state";
+import type { CardView } from "../../../shared/schemas";
 import { Card } from "./Card";
-import { isTestMode } from "../utils/testMode";
-import { sendMoveIntent, sendClientIntent } from "../socket";
-import { isTouchOnlyDevice } from "../utils/touchDetection";
-
-type PileDisplayView = PileView & { isHand?: boolean };
+import { useTableIntents } from "../table/TableIntentsContext";
+import type { ResolvedPile } from "../table/resolvePile";
+import { cardName } from "../utils/cardName";
+import { SuitText } from "./SuitText";
+import { turnSeat } from "../table/turnSeat";
+import { t } from "../i18n";
+import { gameWords, say } from "../i18n/gameText";
+import { useMoveTargets } from "../table/moveGesture";
+import { usePresentedView } from "../presenter/presented";
 
 interface Props {
-  pile: PileDisplayView;
+  pile: ResolvedPile;
   className?: string;
   disabled?: boolean;
   displayName?: string;
   hideTitle?: boolean;
+  /** Names the pile above it while it has cards, as its empty place does. */
+  nameAbove?: boolean;
   showDetails?: boolean;
-  sortOptions?: LayoutPileSortOption[];
-  selectedSortId?: string;
-  allowViewerToggle?: boolean;
   isProxyTarget?: boolean;
   allowReorder?: boolean;
   compact?: boolean;
   onToggleCompact?: () => void;
-  onChangeSort?: (sortId: string) => void;
 }
 
 function DraggableCard({
@@ -69,6 +65,7 @@ function DraggableCard({
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      aria-label={cardName(card)}
       style={{ opacity: isDragging ? 0 : 1 }}
       className={
         disabled ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing"
@@ -125,6 +122,7 @@ function SortableCard({
       style={style}
       {...attributes}
       {...listeners}
+      aria-label={cardName(card)}
       className={
         disabled ? "cursor-not-allowed" : "cursor-grab active:cursor-grabbing"
       }
@@ -141,64 +139,76 @@ function SortableCard({
 }
 
 export function Pile({
-  pile,
+  pile: givenPile,
   className,
   disabled,
   displayName,
   hideTitle,
+  nameAbove = false,
   showDetails,
-  sortOptions,
-  selectedSortId,
-  allowViewerToggle = true,
   isProxyTarget = false,
   allowReorder = false,
   compact = false,
   onToggleCompact,
-  onChangeSort,
 }: Props) {
   const { setNodeRef, isOver } = useDroppable({
-    id: pile.id,
+    id: givenPile.id,
     disabled: disabled || isProxyTarget,
   });
-  const [selectedCard, setSelectedCard] = useAtom(selectedCardAtom);
-  const moveType = useAtomValue(moveTypeAtom);
-  const testMode = isTestMode();
-  const isClickMoveActive = testMode || moveType === "click";
-  const view = useAtomValue(gameViewAtom);
+  const view = usePresentedView();
   const myPlayerId = useAtomValue(playerIdAtom);
-  const freeDragEnabled = useAtomValue(freeDragEnabledAtom);
-  const isTouchOnly = isTouchOnlyDevice();
-  const { active } = useDndContext();
-  const legalIntents = view?.legalIntents ?? [];
-  const [isHovered, setIsHovered] = useState(false);
+  const gesture = useMoveTargets(
+    view && myPlayerId ? { view, seatId: myPlayerId } : null
+  );
+  const { tapMode: isClickMoveActive, chosen: selectedCard } = gesture;
+  const othersHand =
+    givenPile.isHand && givenPile.ownerId !== myPlayerId
+      ? othersHandCards(givenPile.cards)
+      : givenPile.cards;
+  const pile =
+    othersHand === givenPile.cards
+      ? givenPile
+      : { ...givenPile, cards: othersHand };
+  const tableIntents = useTableIntents();
+  // A tap that does nothing shows the pile's count for a moment, as hovering does.
+  const [countShownUntil, setCountShownUntil] = useState(0);
 
   const currentPlayerId = view?.currentPlayer;
   const localSeatId = myPlayerId;
+  // Nobody's turn shows while the table waits for people to sit down.
   const isOwnerCurrentTurn =
-    currentPlayerId && pile.ownerId === currentPlayerId;
+    currentPlayerId &&
+    pile.ownerId === currentPlayerId &&
+    !(view && playersWaitedFor(view) > 0);
   const isOpponentTurn = isOwnerCurrentTurn && pile.ownerId !== localSeatId;
-  const isHandPile = pile.isHand ?? pile.id.includes("hand");
+  const isHandPile = pile.isHand;
   const ownerSeat = view?.seats?.find((s) => s.seatId === pile.ownerId);
-  const isAi = ownerSeat?.aiRuntime !== "none";
-  const ownerName = ownerSeat?.name || pile.ownerId;
+  const isBot = !ownerSeat || ownerSeat.bot;
+  const ownerName =
+    (ownerSeat?.name && gameWords(null, ownerSeat.name)) || pile.ownerId;
   const isMine = pile.ownerId === localSeatId;
+  // A hand whose player went away fades with their seat pod.
+  const ownerAway = isHandPile && !isMine && ownerSeat?.presence === "away";
   const shouldAnimate = isOpponentTurn && isHandPile;
   const showCompactSummary = compact && isHandPile;
   const showCompactToggle =
     !showCompactSummary && isHandPile && !!onToggleCompact;
 
+  // The gold of whose turn it is, as on the seat pods.
   const activeGlowClass = shouldAnimate
-    ? isAi
-      ? "ring-2 ring-indigo-400/60 shadow-[0_0_15px_rgba(99,102,241,0.25)]"
-      : "ring-2 ring-amber-400/40 shadow-[0_0_15px_rgba(251,191,36,0.2)]"
+    ? "ring-2 ring-[rgb(233_187_77/0.55)] shadow-[0_0_15px_rgba(233,187,77,0.22)]"
     : "";
 
-  const labelText = displayName ?? pile.label ?? "";
+  const rawLabel = displayName ?? pile.label;
+  // Names from a pile's role start in lower case ("the stock"); a label on
+  // the table starts with a capital.
+  const labelText = rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1);
 
   const count = pile.cards.length;
   const layout = pile.layout ?? "complete";
   const isVerticalHandLayout = isHandPile && layout === "vertical";
-  const compactNameSource = labelText || ownerName || pile.ownerId || "";
+  const compactNameSource =
+    (isHandPile ? ownerName : labelText) || pile.ownerId || "";
   const compactOwnerLabel = (() => {
     const seatId = typeof pile.ownerId === "string" ? pile.ownerId.trim() : "";
     if (isVerticalHandLayout && /^P\d+$/i.test(seatId)) {
@@ -215,25 +225,8 @@ export function Pile({
       }
       return firstToken.charAt(0).toUpperCase();
     }
-    return firstToken.toUpperCase();
+    return firstToken;
   })();
-  const ownerLabelText =
-    isTouchOnly && isVerticalHandLayout ? compactOwnerLabel : ownerName;
-
-  const availableSortOptions = sortOptions ?? [];
-  const currentSortId =
-    availableSortOptions.find((opt) => opt.id === selectedSortId)?.id ??
-    availableSortOptions[0]?.id ??
-    "";
-  const currentSortLabel =
-    availableSortOptions.find((opt) => opt.id === currentSortId)?.label ??
-    currentSortId;
-  const viewerCanBenefit = isMine || pile.cards.some((c) => !c.faceDown);
-  const showSortControl =
-    allowViewerToggle &&
-    !!onChangeSort &&
-    availableSortOptions.length > 1 &&
-    viewerCanBenefit;
 
   // DYNAMIC CONTAINER SIZING using CSS Calc
   const style: CSSProperties = {
@@ -257,7 +250,9 @@ export function Pile({
     // Adjust container size for fanned piles so they take up space in the grid
     if (layout === "horizontal" && count > 1) {
       // Width = 1 card + (N-1) * fan_offset
-      style.minWidth = `calc(var(--card-width) + (${count - 1} * var(--fan-x)))`;
+      style.minWidth = `calc(var(--card-width) + (${
+        count - 1
+      } * var(--fan-x)))`;
     }
     if (layout === "complete" && count > 1) {
       // Very slight expansion for complete piles due to offset (0.25px * (count-1))
@@ -275,162 +270,102 @@ export function Pile({
       style.gap = "4px";
       style.width = "100%";
       style.height = "100%";
-      style.alignContent = "center";
+      style.alignContent = "flex-start";
+      style.justifyContent = "center";
     }
   }
 
-  const dragData = active?.data.current as
-    | { pileId?: string; cardId?: number }
-    | undefined;
-  const dragCardId =
-    typeof dragData?.cardId === "number" ? dragData.cardId : null;
-  const dragFromPileId =
-    typeof dragData?.pileId === "string" ? dragData.pileId : null;
-  const activeCardId = isClickMoveActive ? selectedCard?.cardId : dragCardId;
-  const activeFromPileId = isClickMoveActive
-    ? selectedCard?.fromPileId
-    : dragFromPileId;
-  const hasActiveSelection =
-    typeof activeCardId === "number" && !!activeFromPileId;
+  const isDropTarget = gesture.mayDropOn(pile.id);
 
-  const isOverActive =
-    isOver && (!dragFromPileId || dragFromPileId !== pile.id);
-  const isDropTarget =
-    !freeDragEnabled &&
-    hasActiveSelection &&
-    legalIntents.some(
-      (intent) =>
-        intent.type === "move" &&
-        intent.fromPileId === activeFromPileId &&
-        intent.toPileId === pile.id &&
-        (intent.cardId === activeCardId ||
-          intent.cardIds?.includes(activeCardId) === true)
+  const showCountBriefly = () => {
+    const until = Date.now() + 1800;
+    setCountShownUntil(until);
+    window.setTimeout(
+      () => setCountShownUntil((shown) => (shown === until ? 0 : shown)),
+      1800
     );
-
-  const isFreeMoveTarget =
-    !isProxyTarget &&
-    freeDragEnabled &&
-    isClickMoveActive &&
-    !!selectedCard &&
-    selectedCard.fromPileId !== pile.id &&
-    (isHovered || isTouchOnly);
+  };
 
   const handlePileClick = (e: React.MouseEvent) => {
-    if (!isClickMoveActive || !selectedCard || disabled) return;
-    const canFreeMoveClickTarget =
-      freeDragEnabled && selectedCard.fromPileId !== pile.id;
-    if (!isDropTarget && !canFreeMoveClickTarget) return;
-    if (!view?.gameId || !myPlayerId) return;
-
-    e.stopPropagation();
-
-    const matchingIntent = legalIntents.find(
-      (intent) =>
-        intent.type === "move" &&
-        intent.fromPileId === selectedCard.fromPileId &&
-        intent.toPileId === pile.id &&
-        (intent.cardId === selectedCard.cardId ||
-          intent.cardIds?.includes(selectedCard.cardId))
-    );
-
-    if (matchingIntent) {
-      sendClientIntent(matchingIntent);
-    } else {
-      sendMoveIntent(
-        view.gameId,
-        myPlayerId,
-        selectedCard.fromPileId,
-        pile.id,
-        selectedCard.cardId
-      );
+    if (disabled || !selectedCard || !isDropTarget) {
+      showCountBriefly();
+      return;
     }
-    setSelectedCard(null);
+    e.stopPropagation();
+    gesture.playTo(pile.id);
   };
 
   return (
     <div
-      className={`flex flex-col items-center justify-start group relative ${
+      className={`pile-frame flex flex-col items-center justify-start group relative ${
         showCompactSummary ? "pb-0" : "pb-5"
       }`}
+      data-my-hand={isHandPile && isMine ? "" : undefined}
     >
       {/* Label with owner hint and optional sort selector */}
-      {!hideTitle && !showCompactSummary && (
-        <div className="w-full flex flex-wrap items-center justify-center gap-2 min-h-5 mb-1">
-          <div className="flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest text-ink font-bold leading-none transition-opacity duration-200 opacity-100">
-            {!isHandPile && <span>{labelText}</span>}
-            {isHandPile && ownerName && (
-              <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-1">
-                <span className="text-[10px] font-bold whitespace-nowrap">
-                  {ownerLabelText}
-                </span>
-                {(isMine || isAi || showCompactToggle) && (
-                  <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-1">
-                    {isMine && (
-                      <span className="px-1.5 py-[1px] rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 text-[8px] font-semibold">
-                        you
-                      </span>
-                    )}
-                    {isAi && (
-                      <span className="px-1.5 py-[1px] rounded-full bg-indigo-50 text-indigo-600 border border-indigo-200 text-[8px] font-semibold">
-                        AI
-                      </span>
-                    )}
-                    {showCompactToggle && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleCompact?.();
-                        }}
-                        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-surface-3 bg-surface-2 text-ink-muted transition-colors hover:text-ink cursor-pointer"
-                        title="Minimize"
-                        aria-label={`Minimize ${ownerName} hand`}
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={2}
-                          stroke="currentColor"
-                          className="h-3 w-3"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-                          />
-                        </svg>
-                      </button>
-                    )}
-                  </span>
+      {/* A pile with cards needs no title, as at a real table; an empty place
+          names itself inside its outline. Hands show their seat's pod. */}
+      {!hideTitle && !showCompactSummary && isHandPile && (
+        // Out of the flow, so a hand lines up with the piles beside it. Your
+        // own pod sits above the cards; the others hang below, away from the
+        // screen's top edge.
+        <div
+          className={`absolute left-1/2 z-20 flex w-max max-w-[16rem] -translate-x-1/2 items-center justify-center gap-2 ${
+            isMine ? "bottom-full mb-1" : "top-full -mt-5"
+          }`}
+        >
+          <div className="flex items-center justify-center gap-2 text-[11px] tracking-wide text-ink-muted font-semibold leading-none transition-opacity duration-200 opacity-100">
+            {ownerName && (
+              <span className="inline-flex max-w-full items-center justify-center gap-1">
+                <SeatPod
+                  seatId={pile.ownerId ?? ""}
+                  name={ownerName}
+                  isMine={isMine}
+                  isBot={isBot}
+                  isTurn={
+                    !!view &&
+                    !!pile.ownerId &&
+                    turnSeat(view, myPlayerId ?? null) === pile.ownerId
+                  }
+                  cardCount={count}
+                  status={ownerSeat?.status}
+                  role={ownerSeat?.role}
+                  calls={ownerSeat?.calls}
+                  holder={ownerSeat?.ownerLabel}
+                  presence={ownerSeat?.presence}
+                />
+                {showCompactToggle && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleCompact?.();
+                    }}
+                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-surface-3 bg-surface-2 text-ink-muted transition-colors hover:text-ink cursor-pointer"
+                    title={t("Minimize")}
+                    aria-label={t("Minimize {name}'s hand", {
+                      name: ownerName,
+                    })}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={2}
+                      stroke="currentColor"
+                      className="h-3 w-3"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+                      />
+                    </svg>
+                  </button>
                 )}
               </span>
             )}
           </div>
-
-          {showSortControl && (
-            <div
-              className={`min-w-0 ${
-                isTouchOnly && isVerticalHandLayout
-                  ? "w-[4.5rem]"
-                  : "w-[6.25rem]"
-              }`}
-            >
-              <select
-                className="w-full min-w-0 text-[9px] px-1.5 py-0.5 rounded-md border border-ink-muted/30 bg-surface text-ink leading-tight focus:outline-none focus:ring-1 focus:ring-primary overflow-hidden text-ellipsis whitespace-nowrap"
-                value={currentSortId}
-                title={currentSortLabel}
-                disabled={disabled}
-                onChange={(e) => onChangeSort?.(e.target.value)}
-              >
-                {availableSortOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label ?? opt.id}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
         </div>
       )}
 
@@ -438,26 +373,25 @@ export function Pile({
         ref={setNodeRef}
         style={style}
         data-testid={`pile:${pile.id}`}
+        data-owner-away={ownerAway || undefined}
         className={`
            transition-all duration-500 rounded-lg
-           ${(isOverActive && freeDragEnabled) || isFreeMoveTarget ? "ring-4 ring-target/50 bg-target/10" : ""}
            ${isDropTarget && !isProxyTarget ? "cursor-pointer" : ""}
            ${className ?? ""}
            ${activeGlowClass}
          `}
-        onClick={
-          showCompactSummary
-            ? undefined
-            : isClickMoveActive
-              ? handlePileClick
-              : undefined
+        onClick={showCompactSummary ? undefined : handlePileClick}
+        title={
+          !isHandPile && labelText
+            ? count === 1
+              ? t("{pile} · 1 card", { pile: labelText })
+              : t("{pile} · {n} cards", { pile: labelText, n: count })
+            : undefined
         }
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
         data-droptarget={isDropTarget ? "true" : undefined}
       >
         {isDropTarget && !isProxyTarget && (
-          <div className="absolute inset-0 rounded-lg ring-4 ring-target/50 bg-target/10 animate-pulse-slow pointer-events-none z-50" />
+          <MoveTargetRing over={isOver} className="rounded-lg z-50" />
         )}
         {showCompactSummary ? (
           <button
@@ -469,9 +403,9 @@ export function Pile({
             className={`inline-flex border border-surface-3 bg-surface-2 text-ink cursor-pointer ${
               isVerticalHandLayout
                 ? "flex-col items-center justify-center rounded-lg px-1.5 py-2 min-w-8 min-h-16 gap-1"
-                : "items-center gap-2 rounded-full px-2 py-1 text-[10px] font-semibold uppercase tracking-wide"
+                : "items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold"
             }`}
-            aria-label={`Expand ${ownerName} hand`}
+            aria-label={t("Expand {name}'s hand", { name: ownerName ?? "" })}
           >
             {isVerticalHandLayout ? (
               <>
@@ -504,7 +438,7 @@ export function Pile({
                 }}
               >
                 <span className="pile-empty-label text-[10px] text-ink-muted/30 font-black uppercase tracking-tighter">
-                  {hideTitle ? labelText : "EMPTY"}
+                  {labelText}
                 </span>
               </div>
             )}
@@ -518,13 +452,12 @@ export function Pile({
 
               const cardElements = pile.cards.map((card, index) => {
                 const movable =
-                  freeDragEnabled ||
-                  legalIntents.some(
-                    (intent) =>
-                      intent.type === "move" &&
-                      intent.fromPileId === pile.id &&
-                      (intent.cardId === card.id ||
-                        intent.cardIds?.includes(card.id))
+                  !!view &&
+                  !!myPlayerId &&
+                  tableIntents.canMoveCard(
+                    { view, seatId: myPlayerId },
+                    pile.id,
+                    card.id
                   );
                 const dragDisabled =
                   !!disabled || !movable || isClickMoveActive;
@@ -552,7 +485,7 @@ export function Pile({
 
                 const animationStyle: CSSProperties = {};
                 if (shouldAnimate) {
-                  animationStyle.animation = isAi
+                  animationStyle.animation = isBot
                     ? "card-shiver 3s ease-in-out infinite"
                     : "card-shiver 4s ease-in-out infinite";
                   animationStyle.animationDelay = `${index * 0.1}s`;
@@ -598,22 +531,28 @@ export function Pile({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (canMoveLeft && view?.gameId && myPlayerId) {
-                              sendMoveIntent(
-                                view.gameId,
-                                myPlayerId,
-                                pile.id,
-                                pile.id,
-                                card.id,
-                                index - 1
+                            if (canMoveLeft && view && myPlayerId) {
+                              tableIntents.reorderCard(
+                                {
+                                  view,
+                                  seatId: myPlayerId,
+                                },
+                                {
+                                  pileId: pile.id,
+                                  cardId: card.id,
+                                  fromIndex: index,
+                                  toIndex: index - 1,
+                                }
                               );
-                              setSelectedCard(null);
+                              gesture.clear();
                             }
                           }}
                           disabled={!canMoveLeft}
                           className="px-2 py-1 rounded bg-action-surface text-action-ink text-xs font-bold shadow-lg hover:bg-action-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                           title={
-                            layout === "vertical" ? "Move up" : "Move left"
+                            layout === "vertical"
+                              ? t("Move up")
+                              : t("Move left")
                           }
                         >
                           {layout === "vertical" ? "↑" : "←"}
@@ -621,22 +560,28 @@ export function Pile({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            if (canMoveRight && view?.gameId && myPlayerId) {
-                              sendMoveIntent(
-                                view.gameId,
-                                myPlayerId,
-                                pile.id,
-                                pile.id,
-                                card.id,
-                                index + 1
+                            if (canMoveRight && view && myPlayerId) {
+                              tableIntents.reorderCard(
+                                {
+                                  view,
+                                  seatId: myPlayerId,
+                                },
+                                {
+                                  pileId: pile.id,
+                                  cardId: card.id,
+                                  fromIndex: index,
+                                  toIndex: index + 1,
+                                }
                               );
-                              setSelectedCard(null);
+                              gesture.clear();
                             }
                           }}
                           disabled={!canMoveRight}
                           className="px-2 py-1 rounded bg-action-surface text-action-ink text-xs font-bold shadow-lg hover:bg-action-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                           title={
-                            layout === "vertical" ? "Move down" : "Move right"
+                            layout === "vertical"
+                              ? t("Move down")
+                              : t("Move right")
                           }
                         >
                           {layout === "vertical" ? "↓" : "→"}
@@ -664,19 +609,44 @@ export function Pile({
         )}
       </div>
 
+      {nameAbove &&
+        !hideTitle &&
+        count > 0 &&
+        !isHandPile &&
+        !pile.caption &&
+        labelText && (
+          <div className="pile-name" data-testid={`pile-name:${pile.id}`}>
+            {labelText}
+          </div>
+        )}
+
+      {!showCompactSummary && count > 0 && !isHandPile && pile.caption && (
+        <div className="pile-caption" data-testid={`pile-caption:${pile.id}`}>
+          <SuitText text={say(pile.caption)} />
+        </div>
+      )}
+
       {!showCompactSummary &&
+        count > 0 &&
+        (count > 1 || showDetails) &&
+        !isHandPile &&
+        pile.role !== "won" &&
         !(
           isClickMoveActive &&
           selectedCard?.fromPileId === pile.id &&
           pile.cards.length > 1
         ) && (
+          // The count sits on the pile's corner like a counter; piles the
+          // game marks as worth counting keep it, the others show it on
+          // hover or after a tap. Won cards are counted on the seat's pod.
           <div
             data-testid={`pile-count:${pile.id}`}
-            className={`absolute bottom-0 text-[10px] font-mono text-ink-muted bg-surface-2 px-1.5 rounded transition-opacity duration-200 whitespace-nowrap ${
-              showDetails ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+            aria-hidden
+            className={`pile-count ${
+              showDetails || countShownUntil > 0 ? "is-shown" : ""
             }`}
           >
-            {count} {count === 1 ? "card" : "cards"}
+            {count}
           </div>
         )}
     </div>

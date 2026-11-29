@@ -1,0 +1,57 @@
+{
+  "id": "burraco-wild-illegal-replacement",
+  "tags": ["illegal", "wild"],
+  "rulesId": "burraco",
+  "seed": "BURRACO-WILD-ILLEGAL-CAND-6",
+  "players": [
+    { "id": "P1", "name": "Player 1" },
+    { "id": "P2", "name": "Player 2" }
+  ],
+  "intents": [
+    { "type": "action", "playerId": "P1", "action": "start-game" },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 93
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 62
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 70
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "P1-meld-1",
+      "cardIds": [56, 19, 72]
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "P1-meld-1",
+      "cardId": 70,
+      "expectedError": "A wild card in a run can only be replaced by the card it stands for."
+    }
+  ],
+  "expect": {
+    "currentPlayer": "P1",
+    "piles": {
+      "P1-meld-1": {
+        "cardIds": [72, 19, 56]
+      }
+    }
+  }
+}

@@ -22,12 +22,6 @@
       "piles": ["deck", "discard"]
     },
     {
-      "id": "actions-area",
-      "cell": { "row": 1, "col": 2 },
-      "piles": [],
-      "widget": "actions"
-    },
-    {
       "id": "p1-area",
       "label": "Player 1 (You)",
       "cell": { "row": 2, "col": 0, "colspan": 2 },

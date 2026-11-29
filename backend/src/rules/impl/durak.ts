@@ -19,19 +19,23 @@ import type {
   ValidationResult,
   EngineEvent,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol, formatCard } from "../../util/card-notation.js";
 import { projectPilesAfterEvents } from "../util/piles.js";
 import { gatherAllCards, distributeRoundRobin } from "../util/dealing.js";
-
-const META = loadGameMeta("durak");
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  phrase,
+  seatRef,
+  seatText,
+  type Text,
+} from "../../../../shared/phrase.js";
 
 interface DurakRulesState {
   hasDealt: boolean;
   trumpSuit: string | null;
   attackerId: string | null;
   defenderId: string | null;
-  result: string | null;
+  result: Text | null;
   // Bout tracks cards played in the current bout
   bout: Array<{
     attackCardId: number;
@@ -73,7 +77,7 @@ function deriveActions(rulesState: DurakRulesState, playerId: string | null) {
       rulesState.bout.every((b) => b.defenseCardId !== null);
     cells.push({
       id: "done",
-      label: "Done",
+      label: phrase("Done"),
       enabled: canDone,
       row: 0,
       col: 0,
@@ -82,7 +86,7 @@ function deriveActions(rulesState: DurakRulesState, playerId: string | null) {
     const canTake = rulesState.bout.some((b) => b.defenseCardId === null);
     cells.push({
       id: "take",
-      label: "Take Cards",
+      label: phrase("Take cards"),
       enabled: canTake,
       row: 0,
       col: 0,
@@ -108,28 +112,54 @@ function buildScoreboard(
 
   const trumpText = rulesState.trumpSuit
     ? getSuitSymbol(rulesState.trumpSuit)
-    : "None";
+    : phrase("None");
 
   const cells: ScoreboardCell[] = [
-    { row: 0, col: 0, text: "Item", role: "header", align: "left" },
-    { row: 0, col: 1, text: "Value", role: "header", align: "right" },
-    { row: 1, col: 0, text: "Trump", role: "body", align: "left" },
+    { row: 0, col: 0, text: phrase("Item"), role: "header", align: "left" },
+    { row: 0, col: 1, text: phrase("Value"), role: "header", align: "right" },
+    { row: 1, col: 0, text: phrase("Trump"), role: "body", align: "left" },
     { row: 1, col: 1, text: trumpText, align: "right" },
-    { row: 2, col: 0, text: "Attacker", role: "body", align: "left" },
-    { row: 2, col: 1, text: rulesState.attackerId || "None", align: "right" },
-    { row: 3, col: 0, text: "Defender", role: "body", align: "left" },
-    { row: 3, col: 1, text: rulesState.defenderId || "None", align: "right" },
-    { row: 4, col: 0, text: "P1 Hand", role: "body", align: "left" },
+    { row: 2, col: 0, text: phrase("Attacker"), role: "body", align: "left" },
+    {
+      row: 2,
+      col: 1,
+      text: rulesState.attackerId
+        ? seatText(rulesState.attackerId)
+        : phrase("None"),
+      align: "right",
+    },
+    { row: 3, col: 0, text: phrase("Defender"), role: "body", align: "left" },
+    {
+      row: 3,
+      col: 1,
+      text: rulesState.defenderId
+        ? seatText(rulesState.defenderId)
+        : phrase("None"),
+      align: "right",
+    },
+    {
+      row: 4,
+      col: 0,
+      text: phrase("Hand ({player})", { player: seatRef("P1") }),
+      role: "body",
+      align: "left",
+    },
     { row: 4, col: 1, text: String(p1Count), align: "right" },
-    { row: 5, col: 0, text: "P2 Hand", role: "body", align: "left" },
+    {
+      row: 5,
+      col: 0,
+      text: phrase("Hand ({player})", { player: seatRef("P2") }),
+      role: "body",
+      align: "left",
+    },
     { row: 5, col: 1, text: String(p2Count), align: "right" },
-    { row: 6, col: 0, text: "Deck", role: "body", align: "left" },
+    { row: 6, col: 0, text: phrase("Deck"), role: "body", align: "left" },
     { row: 6, col: 1, text: String(totalStock), align: "right" },
   ];
 
   return {
     id: "durak-main",
-    title: "Game Status",
+    title: phrase("Game status"),
     rows: 7,
     cols: 2,
     cells,
@@ -214,16 +244,6 @@ function dealFromDeck(state: ValidationState): EngineEvent[] {
   engineEvents.push({ type: "set-rules-state", rulesState: nextRulesState });
   engineEvents.push({ type: "set-current-player", player: attackerId });
 
-  const projected = projectPilesAfterEvents(state, engineEvents);
-  engineEvents.push({
-    type: "set-scoreboards",
-    scoreboards: [buildScoreboard(state, projected, nextRulesState)],
-  });
-  engineEvents.push({
-    type: "set-actions",
-    actions: deriveActions(nextRulesState, attackerId),
-  });
-
   return engineEvents;
 }
 
@@ -272,6 +292,24 @@ function drawCards(
 }
 
 export const durakRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const rulesState = state.rulesState as Partial<DurakRulesState> | undefined;
+    const trumpSuit = rulesState?.trumpSuit ?? null;
+    const stockEmpty =
+      cardsOf(state, "deck").length + cardsOf(state, "trump-card").length === 0;
+    // Each card held is a card still to shed; a strong one (a trump, a high
+    // rank) costs less, and less again once the stock is gone and hands are
+    // played out rather than refilled.
+    const strengthWeight = stockEmpty ? 0.4 : 0.2;
+    const burden = (pid: string) =>
+      cardsOf(state, `${pid}-hand`).reduce((sum, card) => {
+        const strength =
+          (getRank(card.rank) - 6) / 8 + (card.suit === trumpSuit ? 1 : 0);
+        return sum + 1 - strengthWeight * strength;
+      }, 0);
+    return standingFromLead(burden(getOtherPlayer(seat)) - burden(seat), 3);
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -323,6 +361,16 @@ export const durakRules: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    const rulesState = state.rulesState as DurakRulesState;
+    return {
+      actions: deriveActions(rulesState, state.currentPlayer),
+      scoreboards: [
+        buildScoreboard(state, projectPilesAfterEvents(state, []), rulesState),
+      ],
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const engineEvents: EngineEvent[] = [];
     const rulesState = state.rulesState as DurakRulesState;
@@ -333,7 +381,7 @@ export const durakRules: GameRuleModule = {
       }
       return {
         valid: false,
-        reason: "The game has not started yet. Use the 'Start Game' action.",
+        reason: phrase("The game hasn't started yet."),
         engineEvents: [],
       };
     }
@@ -341,11 +389,15 @@ export const durakRules: GameRuleModule = {
     if (state.winner)
       return {
         valid: false,
-        reason: "The game is already over.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     if (state.currentPlayer !== intent.playerId)
-      return { valid: false, reason: "It is not your turn.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("It's not your turn yet."),
+        engineEvents: [],
+      };
 
     const attackerId = rulesState.attackerId!;
     const defenderId = rulesState.defenderId!;
@@ -364,7 +416,7 @@ export const durakRules: GameRuleModule = {
         if (nextRulesState.bout.some((b) => b.defenseCardId === null)) {
           return {
             valid: false,
-            reason: "You must wait for the defender to beat your last card.",
+            reason: phrase("Wait for the defender to beat your last card."),
             engineEvents: [],
           };
         }
@@ -378,7 +430,10 @@ export const durakRules: GameRuleModule = {
             const ranks = Array.from(ranksOnTable).join(", ");
             return {
               valid: false,
-              reason: `You are the attacker. You can only play cards with ranks already on the table (${ranks}), or click 'Done' to end the bout.`,
+              reason: phrase(
+                "Add only a card of a rank already on the table ({ranks}), or press Done to end the bout.",
+                { ranks }
+              ),
               engineEvents: [],
             };
           }
@@ -386,7 +441,7 @@ export const durakRules: GameRuleModule = {
         if (nextRulesState.bout.length >= 6) {
           return {
             valid: false,
-            reason: "Maximum of 6 attacks per bout reached.",
+            reason: phrase("A bout has at most 6 attacks."),
             engineEvents: [],
           };
         }
@@ -394,8 +449,9 @@ export const durakRules: GameRuleModule = {
         if (nextRulesState.bout.length >= defenderHandSize) {
           return {
             valid: false,
-            reason:
-              "You cannot attack with more cards than the defender has in their hand.",
+            reason: phrase(
+              "You can't attack with more cards than the defender holds."
+            ),
             engineEvents: [],
           };
         }
@@ -423,7 +479,7 @@ export const durakRules: GameRuleModule = {
         if (!activeAttack)
           return {
             valid: false,
-            reason: "There is no attack card to delete against.",
+            reason: phrase("There is no attack card to beat."),
             engineEvents: [],
           };
 
@@ -436,7 +492,16 @@ export const durakRules: GameRuleModule = {
         ) {
           return {
             valid: false,
-            reason: `This card cannot beat the ${formatCard(activeAttack.attackRank, activeAttack.attackSuit)}. You must play a higher card of the same suit or a trump card (${getSuitSymbol(nextRulesState.trumpSuit!)}).`,
+            reason: phrase(
+              "That card can't beat the {card}. Play a higher card of the same suit, or a trump ({trump}).",
+              {
+                card: formatCard(
+                  activeAttack.attackRank,
+                  activeAttack.attackSuit
+                ),
+                trump: getSuitSymbol(nextRulesState.trumpSuit!),
+              }
+            ),
             engineEvents: [],
           };
         }
@@ -467,8 +532,9 @@ export const durakRules: GameRuleModule = {
         ) {
           return {
             valid: false,
-            reason:
-              "You cannot end the bout until all attack cards are defended.",
+            reason: phrase(
+              "You can end the bout once every attack card is beaten."
+            ),
             engineEvents: [],
           };
         }
@@ -499,7 +565,9 @@ export const durakRules: GameRuleModule = {
         engineEvents.push({
           type: "announce",
           announceKind: "action",
-          text: `${defenderId} takes`,
+          text: phrase("{player} takes the cards.", {
+            player: seatRef(defenderId),
+          }),
           anchor: { type: "pile", pileId: "table" },
         });
 
@@ -527,18 +595,18 @@ export const durakRules: GameRuleModule = {
         nextPlayer = attackerId;
       } else {
         const guidance = isAttacker
-          ? "As the attacker, you can play cards with matching ranks or click 'Done' to end the bout."
-          : "As the defender, you must beat attacking cards or click 'Take' to pick up all cards.";
+          ? phrase(
+              "As the attacker, add a card of a rank on the table, or press Done to end the bout."
+            )
+          : phrase(
+              "As the defender, beat the attack card, or press Take cards to pick up the table."
+            );
         return { valid: false, reason: guidance, engineEvents: [] };
       }
     }
 
     engineEvents.push({ type: "set-rules-state", rulesState: nextRulesState });
     engineEvents.push({ type: "set-current-player", player: nextPlayer || "" });
-    engineEvents.push({
-      type: "set-actions",
-      actions: deriveActions(nextRulesState, nextPlayer),
-    });
 
     const finalProjected = projectPilesAfterEvents(state, engineEvents);
     const deckSize = finalProjected["deck"].size;
@@ -552,22 +620,19 @@ export const durakRules: GameRuleModule = {
       else if (p2HandSize === 0 && p1HandSize > 0)
         engineEvents.push({ type: "set-winner", winner: "P2" });
       else if (p1HandSize === 0 && p2HandSize === 0)
-        engineEvents.push({ type: "set-winner", winner: "DRAW" });
+        engineEvents.push({
+          type: "set-winner",
+          winner: "DRAW",
+          outcome: { kind: "tie" },
+        });
     }
-
-    engineEvents.push({
-      type: "set-scoreboards",
-      scoreboards: [buildScoreboard(state, finalProjected, nextRulesState)],
-    });
     return { valid: true, engineEvents };
   },
 };
 
 export const durakPlugin: GamePlugin = {
   id: "durak",
-  gameName: META.gameName,
   ruleModule: durakRules,
-  description: META.description,
   validationHints: {
     sharedPileIds: ["table", "deck", "trump-card", "discard"],
   } satisfies ValidationHints,

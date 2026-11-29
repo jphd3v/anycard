@@ -1,0 +1,13 @@
+appId: io.github.jphd3v.anycard.local
+---
+- stopApp
+- launchApp
+- assertVisible: "AnyCard"
+- tapOn: ".*Briscola 2 players.*"
+- tapOn: "Play against bots"
+- extendedWaitUntil:
+    visible: "Menu"
+    timeout: 30000
+- tapOn: "Menu"
+- assertVisible: ".*Back to Home.*"
+- tapOn: "Close"

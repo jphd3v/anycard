@@ -45,6 +45,26 @@
       "gameId": "bridge-log-notation",
       "playerId": "E",
       "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
     }
   ],
   "expectLog": {

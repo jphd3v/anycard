@@ -2,7 +2,7 @@
   "rulesId": "canasta",
   "gameName": "Canasta",
   "description": "Classic 4-player partnership Rummy. Use wild cards and big melds to build canastas and reach 5000 points before your opponents.",
-  "requiresJokers": true,
+  "tagline": "Build canastas with your partner. Jokers and twos are wild.",
   "players": 4,
   "category": "Rummy",
   "supportsActions": true

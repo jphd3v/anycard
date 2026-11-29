@@ -1,11 +1,7 @@
 const raw = process.env.VITE_SUPABASE_EMAIL_REDIRECT_TO?.trim();
 
-if (!raw) {
-  console.error(
-    "Missing VITE_SUPABASE_EMAIL_REDIRECT_TO. Set it to your public HTTPS app URL (for example, https://example.com/)."
-  );
-  process.exit(1);
-}
+// Without a public web app the build has no App Links host and claims no https links.
+if (!raw) process.exit(0);
 
 let parsed;
 try {

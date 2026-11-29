@@ -1,3 +1,5 @@
+import { isOver } from "../../../shared/outcome.js";
+import { english } from "../../../shared/phrase.js";
 import assert from "node:assert/strict";
 
 import type {
@@ -6,22 +8,14 @@ import type {
   GameState,
 } from "../../../shared/schemas.js";
 import { loadAndValidateGameConfig } from "../../../backend/src/game-config.js";
-import { validateMove } from "../../../backend/src/rule-engine.js";
+import { stepIntent, type StepResult } from "./validate.js";
 import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
-import { applyEvent } from "../../../backend/src/state.js";
 import { buildValidationState } from "../../../backend/src/validation-state.js";
 import {
   assertEngineEventPayloads,
   assertGlobalStateInvariants,
 } from "./invariants.js";
-
-function applyEvents(state: GameState, events: GameEvent[]): GameState {
-  let nextState = state;
-  for (const event of events) {
-    nextState = applyEvent(nextState, event);
-  }
-  return nextState;
-}
+import "../../../backend/src/game-data-fs.js";
 
 function listLegalIntentsForPlayerLocal(
   state: GameState,
@@ -103,41 +97,6 @@ function probeViewHelpers(
       `[integration] legal view probe mutated game state for ${state.rulesId} (${playerId})`
     );
   }
-
-  if (plugin.aiSupport?.buildContext) {
-    const publicPiles = Object.values(state.piles).map((pile) => ({
-      id: pile.id,
-      totalCards: pile.cardIds.length,
-      cards: pile.cardIds.map((cardId) => {
-        const card = state.cards[cardId];
-        return {
-          rank: card?.rank,
-          suit: card?.suit,
-          rotationDeg: state.cardVisuals?.[cardId]?.rotationDeg,
-        };
-      }),
-    }));
-    const view = {
-      seat: playerId,
-      public: {
-        rulesState: state.rulesState,
-        piles: publicPiles,
-        currentPlayer: state.currentPlayer,
-        winner: state.winner,
-        players: state.players,
-        scoreboards: state.scoreboards,
-        actions: state.actions,
-      },
-      private: {},
-    };
-    const contextA = plugin.aiSupport.buildContext(view);
-    const contextB = plugin.aiSupport.buildContext(view);
-    assert.deepStrictEqual(
-      contextB,
-      contextA,
-      `[integration] ai context determinism failed for ${state.rulesId} (${playerId})`
-    );
-  }
 }
 
 async function runPluginLegalIntentIsolation(
@@ -151,7 +110,7 @@ async function runPluginLegalIntentIsolation(
       ...state,
       players: state.players.map((player, index) => ({
         ...player,
-        isAi: index !== 0,
+        bot: index !== 0,
       })),
     };
   }
@@ -166,7 +125,7 @@ async function runPluginLegalIntentIsolation(
 
   const maxSteps = 6;
   for (let step = 0; step < maxSteps; step += 1) {
-    if (state.winner) break;
+    if (isOver(state)) break;
     for (const player of state.players) {
       probeViewHelpers(state, events, player.id);
     }
@@ -180,14 +139,14 @@ async function runPluginLegalIntentIsolation(
     );
     if (legalIntents.length === 0) break;
 
-    let advanced = false;
+    let selected: Extract<StepResult, { valid: true }> | undefined;
     for (const intent of legalIntents) {
       const chosen = { ...intent, gameId: state.gameId } as ClientIntent;
       const stateBeforeValidate = JSON.stringify(state);
       const eventsBeforeValidate = JSON.stringify(events);
 
-      const resultA = await validateMove(state, events, chosen);
-      const resultB = await validateMove(state, events, chosen);
+      const resultA = await stepIntent(state, events, chosen);
+      const resultB = await stepIntent(state, events, chosen);
 
       assert.deepStrictEqual(
         resultB,
@@ -204,29 +163,26 @@ async function runPluginLegalIntentIsolation(
         eventsBeforeValidate,
         `[integration] validateMove mutated input event log for ${rulesId} at step ${step}`
       );
-      assert.equal(
+      assert.ok(
         resultA.valid,
-        true,
-        `[integration] legal intent soundness failed for ${rulesId} at step ${step}: ${JSON.stringify(intent)} -> ${resultA.reason ?? "invalid"}`
+        `[integration] legal intent soundness failed for ${rulesId} at step ${step}: ${JSON.stringify(intent)} -> ${resultA.valid ? "" : english(resultA.reason)}`
       );
       assertEngineEventPayloads(
         resultA.engineEvents,
         `legal-intent-isolation ${rulesId}: step ${step}`
       );
 
-      events.push(...resultA.engineEvents);
-      state = applyEvents(state, resultA.engineEvents);
-      assertGlobalStateInvariants(
-        state,
-        events,
-        listLegalIntentsForPlayerLocal,
-        `legal-intent-isolation ${rulesId}: step ${step}`
-      );
-      advanced = true;
-      break;
+      selected ??= resultA;
     }
-
-    if (!advanced) break;
+    if (!selected) break;
+    events.push(...selected.engineEvents);
+    state = selected.state;
+    assertGlobalStateInvariants(
+      state,
+      events,
+      listLegalIntentsForPlayerLocal,
+      `legal-intent-isolation ${rulesId}: step ${step}`
+    );
   }
 
   console.log(

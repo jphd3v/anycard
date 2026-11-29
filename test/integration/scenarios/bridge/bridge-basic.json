@@ -3,13 +3,61 @@
   "rulesId": "bridge",
   "seed": "BRIDGE-TEST-1",
   "intents": [
-    { "type": "action", "playerId": "N", "action": "start-game" },
-    { "type": "action", "playerId": "N", "action": "1NT" },
-    { "type": "action", "playerId": "E", "action": "pass" },
-    { "type": "action", "playerId": "S", "action": "3NT" },
-    { "type": "action", "playerId": "W", "action": "pass" },
-    { "type": "action", "playerId": "N", "action": "pass" },
-    { "type": "action", "playerId": "E", "action": "pass" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "1NT"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "3NT"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    },
     {
       "type": "move",
       "playerId": "E",
@@ -53,12 +101,30 @@
           "level": 3
         },
         "history": [
-          { "call": "1NT", "player": "N" },
-          { "call": "pass", "player": "E" },
-          { "call": "3NT", "player": "S" },
-          { "call": "pass", "player": "W" },
-          { "call": "pass", "player": "N" },
-          { "call": "pass", "player": "E" }
+          {
+            "call": "1NT",
+            "player": "N"
+          },
+          {
+            "call": "pass",
+            "player": "E"
+          },
+          {
+            "call": "3NT",
+            "player": "S"
+          },
+          {
+            "call": "pass",
+            "player": "W"
+          },
+          {
+            "call": "pass",
+            "player": "N"
+          },
+          {
+            "call": "pass",
+            "player": "E"
+          }
         ],
         "passesInRow": 3
       },
@@ -88,15 +154,40 @@
         "turnSeat": "S"
       },
       "recap": [
-        "Hand 1 started (dealer N).",
-        "Bidding ended: 3 NT by N.",
-        "Trick 1: E 4 of diamonds, S 9 of diamonds, W 5 of diamonds, N 2 of diamonds; winner S."
+        {
+          "key": "Hand {n} started (dealer {player}).",
+          "params": {
+            "n": 1,
+            "player": "N"
+          }
+        },
+        {
+          "key": "Bidding ended: {contract}, declarer {player}.",
+          "params": {
+            "contract": "3NT",
+            "player": "N"
+          }
+        },
+        {
+          "key": "Trick {n}: {plays}; won by {player}.",
+          "params": {
+            "n": 1,
+            "plays": "E 4♦️, S 9♦️, W 5♦️, N 2♦️",
+            "player": "S"
+          }
+        }
       ],
       "result": null,
       "rubberFinished": false,
       "trickLeader": "S",
       "tricksEW": 0,
-      "tricksNS": 1
+      "tricksNS": 1,
+      "ready": {
+        "E": true,
+        "S": true,
+        "W": true,
+        "N": true
+      }
     }
   }
 }

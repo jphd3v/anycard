@@ -1,0 +1,114 @@
+{
+  "id": "skruuvi-ready-kitty",
+  "tags": ["ready"],
+  "rulesId": "skruuvi",
+  "seed": "SKRUUVI-READY-1",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "bid:1:spades"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass"
+    },
+    { "type": "action", "playerId": "N", "action": "ready" },
+    { "type": "action", "playerId": "E", "action": "ready" },
+    { "type": "action", "playerId": "S", "action": "ready" },
+    { "type": "action", "playerId": "W", "action": "ready" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass",
+      "expectedError": "Look over the table"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready",
+      "expectedError": "not your turn"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    }
+  ],
+  "expect": {
+    "currentPlayer": "W",
+    "actions": {
+      "rows": 1,
+      "cols": 1,
+      "cells": [
+        {
+          "id": "ready",
+          "label": "Ready",
+          "enabled": true,
+          "row": 0,
+          "col": 0,
+          "quiet": true
+        }
+      ]
+    },
+    "piles": {
+      "table": {
+        "size": 4
+      },
+      "N-hand": {
+        "size": 12
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+import { test, expect } from "@playwright/test";
+import { playWithBots } from "./helpers";
+
+// Tests: frontend/src/components/GameShell.tsx
+
+test.use({ reducedMotion: "reduce" });
+
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 1440, height: 900 },
+]) {
+  test(`action choices are centered at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/?offline=1");
+    await page.getByTestId("game-tile:bridge").click();
+    await playWithBots(page);
+    const panel = page.locator(
+      '.action-panel-slot[data-open="true"] .header-protrude'
+    );
+    await expect(panel).toBeVisible({ timeout: 30000 });
+    const padding = await panel.locator(".actions-grid").evaluate((grid) => {
+      const outer = grid.getBoundingClientRect();
+      const buttons = [...grid.querySelectorAll("button")].map((button) =>
+        button.getBoundingClientRect()
+      );
+      return {
+        top: Math.min(...buttons.map((rect) => rect.top)) - outer.top,
+        bottom: outer.bottom - Math.max(...buttons.map((rect) => rect.bottom)),
+      };
+    });
+    expect(Math.abs(padding.top - padding.bottom)).toBeLessThan(8);
+    await expect(page.getByTestId("bar-actions-more")).toBeHidden();
+    const table = await page.getByTestId("game-table").boundingBox();
+    const bounds = await panel.boundingBox();
+    expect(table).not.toBeNull();
+    expect(bounds).not.toBeNull();
+    expect(
+      Math.abs(bounds!.x + bounds!.width / 2 - (table!.x + table!.width / 2))
+    ).toBeLessThan(2);
+  });
+}
+
+test("action choices stay compact after earlier choices are dimmed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/?offline=1");
+  await page.getByTestId("game-tile:bridge").click();
+  await playWithBots(page);
+  await page.getByTestId("action:1NT").click({ timeout: 30000 });
+  const panel = page.locator(
+    '.action-panel-slot[data-open="true"] .header-protrude'
+  );
+  await expect(page.getByTestId("action:2S")).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId("action:1NT")).toBeDisabled();
+  const spacing = await panel.locator(".actions-grid").evaluate((grid) => {
+    const outer = grid.getBoundingClientRect();
+    const buttons = [...grid.querySelectorAll("button")].map((button) =>
+      button.getBoundingClientRect()
+    );
+    return {
+      top: Math.min(...buttons.map((rect) => rect.top)) - outer.top,
+      bottom: outer.bottom - Math.max(...buttons.map((rect) => rect.bottom)),
+    };
+  });
+  expect(Math.abs(spacing.top - spacing.bottom)).toBeLessThan(2);
+});
+
+for (const viewport of [
+  { width: 1280, height: 720 },
+  { width: 1440, height: 900 },
+]) {
+  test(`the bidding box keeps off every hand at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/?offline=1");
+    await page.getByTestId("game-tile:bridge").click();
+    await playWithBots(page);
+    const panel = page.locator(
+      '.action-panel-slot[data-open="true"] .header-protrude'
+    );
+    await expect(panel).toBeVisible({ timeout: 30000 });
+    const { cards, overlapped } = await panel.evaluate((box) => {
+      const outer = box.getBoundingClientRect();
+      const all = [...document.querySelectorAll("[data-testid$='-hand'] img")];
+      return {
+        cards: all.length,
+        overlapped: all
+          .filter((card) => {
+            const rect = card.getBoundingClientRect();
+            return (
+              rect.right > outer.left &&
+              rect.left < outer.right &&
+              rect.bottom > outer.top &&
+              rect.top < outer.bottom
+            );
+          })
+          .map((card) =>
+            card.closest("[data-testid]")?.getAttribute("data-testid")
+          ),
+      };
+    });
+    expect(cards).toBeGreaterThan(40);
+    expect(overlapped).toEqual([]);
+  });
+}

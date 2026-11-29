@@ -1,3 +1,4 @@
+import { say } from "../i18n/gameText";
 import type { ActionGrid, ActionCell } from "../../../shared/schemas";
 import { useAtomValue } from "jotai";
 import { highlightedActionIdAtom, highlightedActionLabelAtom } from "../state";
@@ -8,20 +9,60 @@ interface Props {
   onActionClick: (actionId: string) => void;
   disabled?: boolean;
   orientation?: "horizontal" | "vertical";
+  /**
+   * Rows laid side by side, for a room wider than tall: with 2, the game's
+   * first two rows share one line, in order, and so on.
+   */
+  fold?: number;
 }
 
 export function ActionsGrid({
-  actions,
+  actions: given,
   onActionClick,
   disabled = false,
   orientation,
+  fold = 1,
 }: Props) {
   const highlightedActionId = useAtomValue(highlightedActionIdAtom);
   const highlightedActionLabel = useAtomValue(highlightedActionLabelAtom);
 
+  const actions = useMemo(
+    () => ({ ...given, cells: given.cells.filter((cell) => !cell.bar) }),
+    [given]
+  );
+
   const { rows, cols, cells } = useMemo(() => {
     if (!actions) return { rows: 0, cols: 0, cells: [] };
-    if (!orientation) return actions;
+    if (!orientation) {
+      if (fold <= 1 || actions.cells.some((cell) => (cell.rowspan ?? 1) > 1)) {
+        return actions;
+      }
+      // Headings stay over the folded rows, once for each fold.
+      const headings = actions.cells.filter((cell) => cell.heading);
+      const body = actions.cells.filter((cell) => !cell.heading);
+      const top = Math.min(...body.map((cell) => cell.row));
+      const headRow = headings.length > 0 ? top - 1 : top;
+      return {
+        rows:
+          Math.ceil((actions.rows - (top - headRow)) / fold) + (top - headRow),
+        cols: actions.cols * fold,
+        cells: [
+          ...Array.from({ length: fold }, (_, k) =>
+            headings.map((cell) => ({
+              ...cell,
+              id: k === 0 ? cell.id : `${cell.id}~${k}`,
+              row: headRow,
+              col: cell.col + k * actions.cols,
+            }))
+          ).flat(),
+          ...body.map((cell) => ({
+            ...cell,
+            row: top + Math.floor((cell.row - top) / fold),
+            col: cell.col + ((cell.row - top) % fold) * actions.cols,
+          })),
+        ],
+      };
+    }
 
     // Flatten cells and sort by original position (row-major order)
     const flattenedCells = [...actions.cells].sort(
@@ -54,18 +95,23 @@ export function ActionsGrid({
         })),
       };
     }
-  }, [actions, orientation]);
+  }, [actions, orientation, fold]);
 
   const isEmpty = rows === 0 || cols === 0 || cells.length === 0;
 
   // High density layouts (like Bridge keypad) need tighter spacing
   const isHighDensity = cols > 2;
 
+  const firstRow = isEmpty ? 0 : Math.min(...cells.map((cell) => cell.row));
+  const lastRow = isEmpty
+    ? 0
+    : Math.max(...cells.map((cell) => cell.row + (cell.rowspan || 1)));
+
   const gridStyle = {
     display: "grid" as const,
-    gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${lastRow - firstRow}, minmax(0, auto))`,
     gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-    gap: isHighDensity ? "2px" : "8px", // gap-1 vs gap-2
+    gap: isHighDensity ? "4px" : "8px",
     // Intrinsic size, but constrained to container
     width: "auto",
     height: "auto",
@@ -86,8 +132,8 @@ export function ActionsGrid({
       {isEmpty ? (
         <div className="w-full h-full flex items-center justify-center text-ink-muted/40">
           {highlightedActionLabel ? (
-            <div className="animate-action-pop px-2 py-1.5 rounded-md bg-surface-2/60 border border-surface-3 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-              Last action: {highlightedActionLabel}
+            <div className="animate-action-pop px-2 py-1.5 rounded-md bg-surface-2/60 border border-surface-3 text-[11px] font-semibold text-ink-muted">
+              Last action: {say(highlightedActionLabel)}
             </div>
           ) : (
             /* Show a subtle "waiting" state with three dots - neutral and unobtrusive */
@@ -95,10 +141,39 @@ export function ActionsGrid({
           )}
         </div>
       ) : (
-        <div style={gridStyle}>
+        <div
+          className={
+            rows === 1 &&
+            cells.every(
+              (cell, index) =>
+                cell.col === index &&
+                !cell.heading &&
+                (cell.colspan ?? 1) === 1 &&
+                (cell.rowspan ?? 1) === 1
+            )
+              ? "actions-single-row"
+              : undefined
+          }
+          style={gridStyle}
+        >
           {cells.map((cell: ActionCell, index: number) => {
             const colSpan = cell.colspan || 1;
             const rowSpan = cell.rowspan || 1;
+
+            if (cell.heading) {
+              return (
+                <div
+                  key={`${cell.id}-${cell.row}-${cell.col}-${index}`}
+                  className="action-heading"
+                  style={{
+                    gridColumn: `${cell.col + 1} / span ${colSpan}`,
+                    gridRow: `${cell.row - firstRow + 1} / span ${rowSpan}`,
+                  }}
+                >
+                  {say(cell.label)}
+                </div>
+              );
+            }
 
             return (
               <button
@@ -108,7 +183,7 @@ export function ActionsGrid({
                 onClick={() => onActionClick(cell.id)}
                 style={{
                   gridColumn: `${cell.col + 1} / span ${colSpan}`,
-                  gridRow: `${cell.row + 1} / span ${rowSpan}`,
+                  gridRow: `${cell.row - firstRow + 1} / span ${rowSpan}`,
                   // Dynamic font size to handle dense layouts (Bridge) vs spacious ones
                   fontSize: "clamp(0.7rem, 1.5vw + 0.5rem, 0.95rem)",
                 }}
@@ -122,13 +197,13 @@ export function ActionsGrid({
                   min-w-0
                   ${
                     isHighDensity
-                      ? "px-1 py-1"
+                      ? "min-h-9 min-w-9 px-1 py-1"
                       : "px-4 py-2 min-w-[80px] min-h-[40px]"
                   }
-                  ${cell.id === highlightedActionId ? "animate-action-pop ring-2 ring-primary/60" : ""}
+                  ${cell.id === highlightedActionId ? "animate-action-pop ring-2 ring-primary/60 is-last-action" : ""}
                 `}
               >
-                <span>{cell.label}</span>
+                <span>{say(cell.label)}</span>
               </button>
             );
           })}

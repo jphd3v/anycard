@@ -136,6 +136,7 @@
       }
     },
     "clubs-table": {
+      "label": "Clubs",
       "layout": "horizontal",
       "sort": {
         "default": "bySuitRank",
@@ -165,6 +166,7 @@
       }
     },
     "diamonds-table": {
+      "label": "Diamonds",
       "layout": "horizontal",
       "sort": {
         "default": "bySuitRank",
@@ -194,6 +196,7 @@
       }
     },
     "hearts-table": {
+      "label": "Hearts",
       "layout": "horizontal",
       "sort": {
         "default": "bySuitRank",
@@ -223,6 +226,7 @@
       }
     },
     "spades-table": {
+      "label": "Spades",
       "layout": "horizontal",
       "sort": {
         "default": "bySuitRank",

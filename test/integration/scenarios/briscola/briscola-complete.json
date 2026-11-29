@@ -15,7 +15,16 @@
       "currentTrick": null,
       "dealNumber": 1,
       "players": ["P1", "P2"],
-      "result": "Hand 1 Result: P1: 26 pts, P2: 94 pts.",
+      "result": {
+        "key": "Hand {hand}: {first} {firstPoints}, {second} {secondPoints}.",
+        "params": {
+          "hand": 1,
+          "first": "P1",
+          "firstPoints": { "key": "{n} points", "params": { "n": 26 } },
+          "second": "P2",
+          "secondPoints": { "key": "{n} points", "params": { "n": 94 } }
+        }
+      },
       "roundNumber": 1
     }
   }

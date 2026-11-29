@@ -1,17 +1,23 @@
 apply plugin: 'com.android.application'
 
+base {
+    archivesName = "anycard"
+}
+
+def appLinkHost = project.findProperty('appLinkHost') ?: ""
+
 android {
-    namespace = "app.anycard.game"
+    namespace = "io.github.jphd3v.anycard"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.anycard.game"
+        applicationId "io.github.jphd3v.anycard"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode Integer.parseInt(project.findProperty('appVersionCode') ?: "1")
+        versionName (project.findProperty('appVersionName') ?: "1.0")
         manifestPlaceholders = [
             usesCleartextTraffic: (project.findProperty('usesCleartextTraffic') ?: "false"),
-            appLinkHost: (project.findProperty('appLinkHost') ?: "example.com")
+            appLinkHost: appLinkHost
         ]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -21,19 +27,37 @@ android {
         }
     }
     signingConfigs {
-        release {
-            storeFile file("release-keystore.jks")
-            storePassword "password"
-            keyAlias "my-key-alias"
-            keyPassword "password"
+        // The release key lives outside the repository; without it a release build is signed
+        // with the debug key, which only suits local testing.
+        if (System.getenv('ANYCARD_KEYSTORE_FILE')) {
+            release {
+                storeFile file(System.getenv('ANYCARD_KEYSTORE_FILE'))
+                storePassword System.getenv('ANYCARD_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANYCARD_KEY_ALIAS')
+                keyPassword System.getenv('ANYCARD_KEY_PASSWORD')
+            }
         }
     }
     buildTypes {
+        // Debug builds install next to the release app as "Anycard Local"
+        // (src/debug/res/values/strings.xml), each with its own data.
+        debug {
+            applicationIdSuffix ".local"
+        }
         release {
-            signingConfig signingConfigs.release
+            signingConfig System.getenv('ANYCARD_KEYSTORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// Only a build with a public web host claims its https links; an offline build claims none.
+if (appLinkHost) {
+    androidComponents {
+        onVariants(selector().all()) { variant ->
+            variant.sources.manifests.addStaticManifestFile("src/appLinks/AndroidManifest.xml")
         }
     }
 }

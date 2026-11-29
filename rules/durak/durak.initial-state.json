@@ -78,6 +78,7 @@
       "id": "discard",
       "ownerId": null,
       "visibility": "hidden",
+      "role": "aside",
       "cardIds": []
     }
   },

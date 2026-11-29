@@ -74,8 +74,7 @@
     },
     "crib": {
       "layout": "complete",
-      "label": "Crib",
-      "showDetails": true
+      "label": "Crib"
     }
   }
 }

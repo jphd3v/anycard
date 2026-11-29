@@ -19,19 +19,32 @@ import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
-import type { AiView, AiContext } from "../../../../shared/src/ai/types.js";
 import {
   gatherAllCards,
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
-import { applyEvent } from "../../state.js";
+import { trickCaption } from "../util/tricks.js";
+import { collectTrick, plainTrickWinner } from "../util/tricks.js";
+import { counted, seatNotes } from "../util/seat-status.js";
+import {
+  READY_ACTION,
+  emptyReady,
+  readyInBar,
+  pressReady,
+} from "../util/ready.js";
+import { applyEvent } from "../../event-application.js";
+import { standingFromLead } from "../util/standing.js";
+import {
+  isPhrase,
+  phrase,
+  seatRef,
+  withSeatRefs,
+  type Text,
+} from "../../../../shared/phrase.js";
 
-const META = loadGameMeta("bridge");
-
-type BridgePhase = "bidding" | "play";
+type BridgePhase = "bidding" | "contract" | "play";
 type Denomination = "clubs" | "diamonds" | "hearts" | "spades" | "no-trump";
 type Partnership = "NS" | "EW";
 type BridgeSeat = "N" | "E" | "S" | "W";
@@ -68,6 +81,8 @@ interface BridgeRulesState {
     turnSeat: string;
     dummyRevealed: boolean;
   } | null;
+  // Seats that have looked over the auction's result; play waits for all four.
+  ready?: Record<string, boolean>;
   currentTrick: {
     cards: Array<{
       cardId: number;
@@ -89,10 +104,14 @@ interface BridgeRulesState {
   gamesNS: number;
   gamesEW: number;
   rubberFinished: boolean;
-  result: string | null;
-  // Recap log for AI context (modern approach)
-  recap: string[];
+  result: Text | null;
+  // Turn-by-turn summaries; the game log shows them
+  recap: Text[];
 }
+
+/** "1 trick", "3 tricks"; null for zero. */
+const tricks = (count: number) =>
+  counted(count, phrase("{n} trick"), phrase("{n} tricks"));
 
 const BID_LEVELS = [1, 2, 3, 4, 5, 6, 7] as const;
 const BID_DENOMS: Denomination[] = [
@@ -108,6 +127,7 @@ const NEXT_PLAYER: Record<BridgeSeat, BridgeSeat> = {
   S: "W",
   W: "N",
 };
+const SEATS: BridgeSeat[] = ["N", "E", "S", "W"];
 const RANK_ORDER = [
   "2",
   "3",
@@ -179,36 +199,81 @@ function parseBid(
   return { level, denomination: denom };
 }
 
-function formatCardLabel(card: { rank: string; suit: string }): string {
-  return `${card.rank} of ${card.suit}`;
-}
-
-function formatContractSummary(contract: BridgeRulesState["contract"] | null) {
-  if (!contract) return "Bidding ended.";
-  const denom = contract.trumpSuit === "no-trump" ? "NT" : contract.trumpSuit;
-  const dbl = contract.redoubled
-    ? " redoubled"
-    : contract.doubled
-      ? " doubled"
-      : "";
-  return `Bidding ended: ${contract.level} ${denom}${dbl} by ${contract.declarer}.`;
+function formatContractSummary(
+  contract: BridgeRulesState["contract"] | null
+): Text {
+  if (!contract) return phrase("Bidding ended.");
+  const params = {
+    contract: formatBid(contract.level, contract.trumpSuit),
+    player: contract.declarer,
+  };
+  if (contract.redoubled) {
+    return phrase(
+      "Bidding ended: {contract} redoubled, declarer {player}.",
+      params
+    );
+  }
+  if (contract.doubled) {
+    return phrase(
+      "Bidding ended: {contract} doubled, declarer {player}.",
+      params
+    );
+  }
+  return phrase("Bidding ended: {contract}, declarer {player}.", params);
 }
 
 function formatTrickSummary(
   trickNumber: number,
   trickCards: Array<{ player: string; rank: string; suit: string }>,
   winner: string
-): string {
+): Text {
   const plays = trickCards
-    .map((card) => `${card.player} ${formatCardLabel(card)}`)
+    .map((card) => `${card.player} ${formatCardForLog(card)}`)
     .join(", ");
-  return `Trick ${trickNumber}: ${plays}; winner ${winner}.`;
+  return phrase("Trick {n}: {plays}; won by {player}.", {
+    n: trickNumber,
+    plays,
+    player: winner,
+  });
 }
 
-function formatBidCallForLog(call: string): string {
-  if (call === "pass") return "Pass";
-  if (call === "double") return "Double";
-  if (call === "redouble") return "Redouble";
+/** "N A♠, E K♠" as a phrase naming each seat. */
+function trickPlays(plays: string): Text {
+  const named = plays.split(", ").map((play): Text => {
+    const [seat, card] = play.split(" ");
+    return toBridgeSeat(seat) && card
+      ? phrase("{player} {card}", { player: seatRef(seat), card })
+      : play;
+  });
+  return named.reduce((a, b) => phrase("{a}, {b}", { a, b }));
+}
+
+/**
+ * A recap line as players read it. The stored trick summary glues each play
+ * into one string ("N A♠, E K♠"); shown, each play names its seat.
+ */
+function recapText(text: Text): Text {
+  const named = withSeatRefs(
+    text,
+    SEATS.map((id) => ({ id }))
+  );
+  if (
+    isPhrase(named) &&
+    named.key === "Trick {n}: {plays}; won by {player}." &&
+    typeof named.params?.plays === "string"
+  ) {
+    return phrase(named.key, {
+      ...named.params,
+      plays: trickPlays(named.params.plays),
+    });
+  }
+  return named;
+}
+
+function formatBidCallForLog(call: string): Text {
+  if (call === "pass") return phrase("Pass");
+  if (call === "double") return phrase("Double");
+  if (call === "redouble") return phrase("Redouble");
   const parsed = parseBid(call);
   if (!parsed) return call;
   return formatBid(parsed.level, parsed.denomination);
@@ -216,15 +281,18 @@ function formatBidCallForLog(call: string): string {
 
 function formatContractForLog(
   contract: NonNullable<BridgeRulesState["contract"]>
-): string {
+): Text {
   const doubled = contract.redoubled ? " XX" : contract.doubled ? " X" : "";
-  return `${formatBid(contract.level, contract.trumpSuit)}${doubled} by ${contract.declarer}`;
+  return phrase("Contract: {contract} by {player}.", {
+    contract: `${formatBid(contract.level, contract.trumpSuit)}${doubled}`,
+    player: seatRef(contract.declarer),
+  });
 }
 
 function formatCardForLog(
   card: { rank: string; suit: string } | undefined
-): string {
-  if (!card) return "Unknown";
+): Text {
+  if (!card) return phrase("a hidden card");
   return `${card.rank}${getSuitSymbol(card.suit)}`;
 }
 
@@ -243,11 +311,13 @@ function eventTimestampToIso(eventId: number): string | undefined {
 function getNewRecapLinesForLog(
   previous: BridgeRulesState,
   next: BridgeRulesState
-): string[] {
+): Text[] {
   const prevRecap = Array.isArray(previous.recap) ? previous.recap : [];
   const nextRecap = Array.isArray(next.recap) ? next.recap : [];
   if (nextRecap.length <= prevRecap.length) return [];
-  const isPrefix = prevRecap.every((line, idx) => nextRecap[idx] === line);
+  const isPrefix = prevRecap.every(
+    (line, idx) => JSON.stringify(nextRecap[idx]) === JSON.stringify(line)
+  );
   if (!isPrefix) {
     return nextRecap[nextRecap.length - 1]
       ? [nextRecap[nextRecap.length - 1]]
@@ -280,7 +350,7 @@ function formatBridgeGameLog(
   pushEntry({
     turnNumber: 0,
     kind: "setup",
-    message: `Bridge started.`,
+    message: phrase("Game started: {game}.", { game: phrase("Bridge") }),
     timestamp: setupTimestamp,
     imported: setupImported,
   });
@@ -297,7 +367,10 @@ function formatBridgeGameLog(
           pushEntry({
             turnNumber,
             kind: "move",
-            message: `Play ${actor}: ${formatCardForLog(card)}.`,
+            message: phrase("Play {player}: {card}.", {
+              player: seatRef(actor),
+              card: formatCardForLog(card),
+            }),
             actorId: actor,
             eventType: event.type,
             timestamp: eventTimestamp,
@@ -313,7 +386,10 @@ function formatBridgeGameLog(
           pushEntry({
             turnNumber,
             kind: "round",
-            message: `Deal ${nextRulesState.dealNumber} (dealer ${nextRulesState.dealerSeat}).`,
+            message: phrase("Deal {n} (dealer {player}).", {
+              n: nextRulesState.dealNumber,
+              player: seatRef(nextRulesState.dealerSeat),
+            }),
             actorId: event.playerId,
             eventType: event.type,
             timestamp: eventTimestamp,
@@ -336,7 +412,10 @@ function formatBridgeGameLog(
             pushEntry({
               turnNumber,
               kind: "move",
-              message: `Bid ${bid.player}: ${formatBidCallForLog(bid.call)}.`,
+              message: phrase("Bid {player}: {call}.", {
+                player: seatRef(bid.player),
+                call: formatBidCallForLog(bid.call),
+              }),
               actorId: bid.player,
               eventType: event.type,
               timestamp: eventTimestamp,
@@ -349,7 +428,7 @@ function formatBridgeGameLog(
           pushEntry({
             turnNumber,
             kind: "round",
-            message: `Contract: ${formatContractForLog(nextRulesState.contract)}.`,
+            message: formatContractForLog(nextRulesState.contract),
             actorId: nextRulesState.contract.declarer,
             eventType: event.type,
             timestamp: eventTimestamp,
@@ -365,7 +444,7 @@ function formatBridgeGameLog(
           pushEntry({
             turnNumber,
             kind: "recap",
-            message: line,
+            message: recapText(line),
             actorId: event.playerId,
             eventType: event.type,
             timestamp: eventTimestamp,
@@ -395,7 +474,9 @@ function formatBridgeGameLog(
             pushEntry({
               turnNumber,
               kind: "turn",
-              message: `Turn: ${currentPlayer}.`,
+              message: phrase("Turn: {player}.", {
+                player: seatRef(currentPlayer),
+              }),
               actorId: currentPlayer,
               eventType: event.type,
               timestamp: eventTimestamp,
@@ -410,7 +491,9 @@ function formatBridgeGameLog(
           pushEntry({
             turnNumber,
             kind: "winner",
-            message: `Rubber winner: ${event.winner}.`,
+            message: phrase("Rubber winner: {player}.", {
+              player: event.winner,
+            }),
             actorId: event.winner,
             eventType: event.type,
             timestamp: eventTimestamp,
@@ -523,7 +606,7 @@ function deriveActions(
 
   cells.push({
     id: "pass",
-    label: "Pass",
+    label: phrase("Pass"),
     enabled: true,
     row,
     col: 0,
@@ -531,7 +614,7 @@ function deriveActions(
   });
   cells.push({
     id: "double",
-    label: "Double",
+    label: phrase("Double"),
     enabled: canDouble,
     row,
     col: 1,
@@ -539,15 +622,22 @@ function deriveActions(
   });
   cells.push({
     id: "redouble",
-    label: "Redouble",
+    label: phrase("Redouble"),
     enabled: canRedouble,
     row,
     col: 3,
     colspan: 2,
   });
 
-  return { rows: row + 1, cols: 5, cells };
+  const grid: ActionGrid = { rows: row + 1, cols: 5, cells, keypad: true };
+  return rulesState.phase === "contract" ? readyInBar(grid) : grid;
 }
+
+const PHASE_NAMES: Record<BridgePhase, Text> = {
+  bidding: phrase("Bidding"),
+  contract: phrase("Contract"),
+  play: phrase("Playing"),
+};
 
 function deriveScoreboards(rulesState: BridgeRulesState): Scoreboard[] {
   const {
@@ -576,59 +666,71 @@ function deriveScoreboards(rulesState: BridgeRulesState): Scoreboard[] {
   return [
     {
       id: "bridge-main",
-      title: "Rubber Bridge – Score Sheet",
+      title: phrase("Rubber Bridge – Score Sheet"),
       rows: 7,
       cols: 3,
       cells: [
-        { row: 0, col: 0, text: "Category", role: "header" },
-        { row: 0, col: 1, text: "WE (NS)", role: "header" },
-        { row: 0, col: 2, text: "THEY (EW)", role: "header" },
-        { row: 1, col: 0, text: "Above Line (Bonuses)", role: "header" },
+        { row: 0, col: 0, text: phrase("Category"), role: "header" },
+        { row: 0, col: 1, text: phrase("We (NS)"), role: "header" },
+        { row: 0, col: 2, text: phrase("They (EW)"), role: "header" },
+        {
+          row: 1,
+          col: 0,
+          text: phrase("Above the line (bonuses)"),
+          role: "header",
+        },
         { row: 1, col: 1, text: String(aboveNS) },
         { row: 1, col: 2, text: String(aboveEW) },
-        { row: 2, col: 0, text: "Below Line (Contract)", role: "header" },
+        {
+          row: 2,
+          col: 0,
+          text: phrase("Below the line (contracts)"),
+          role: "header",
+        },
         { row: 2, col: 1, text: String(belowNS) },
         { row: 2, col: 2, text: String(belowEW) },
-        { row: 3, col: 0, text: "Games Won", role: "header" },
+        { row: 3, col: 0, text: phrase("Games Won"), role: "header" },
         { row: 3, col: 1, text: String(gamesNS) },
         { row: 3, col: 2, text: String(gamesEW) },
-        { row: 4, col: 0, text: "Current Deal", role: "header" },
-        { row: 4, col: 1, text: `Tricks: ${tricksNS}`, align: "center" },
-        { row: 4, col: 2, text: `Tricks: ${tricksEW}`, align: "center" },
-        { row: 5, col: 0, text: "Phase / Contract", role: "header" },
-        { row: 5, col: 1, text: phase.toUpperCase(), align: "center" },
+        { row: 4, col: 0, text: phrase("This deal"), role: "header" },
+        {
+          row: 4,
+          col: 1,
+          text: phrase("Tricks: {n}", { n: tricksNS }),
+          align: "center",
+        },
+        {
+          row: 4,
+          col: 2,
+          text: phrase("Tricks: {n}", { n: tricksEW }),
+          align: "center",
+        },
+        { row: 5, col: 0, text: phrase("Phase / contract"), role: "header" },
+        { row: 5, col: 1, text: PHASE_NAMES[phase], align: "center" },
         { row: 5, col: 2, text: contractLabel, align: "center" },
-        { row: 6, col: 0, text: "Current Bid", role: "header" },
+        { row: 6, col: 0, text: phrase("Highest bid"), role: "header" },
         { row: 6, col: 1, text: highestBidLabel, colspan: 2, align: "center" },
       ],
     },
   ];
 }
 
+/** Highest trump takes it, else the highest card of the suit led. */
 function resolveTrickWinner(
   cards: Array<{ cardId: number; player: string; suit: string; rank: string }>,
-  leadSuit: string | null,
   trumpSuit: Denomination | null
 ): string {
-  let winner = cards[0]?.player ?? "";
-  let bestScore = -1;
-  for (const card of cards) {
-    const rIdx = RANK_ORDER.indexOf(card.rank as (typeof RANK_ORDER)[number]);
-    let score = rIdx >= 0 ? rIdx : -1;
-    if (trumpSuit && trumpSuit !== "no-trump" && card.suit === trumpSuit)
-      score += 200;
-    else if (leadSuit && card.suit !== leadSuit) score = -1;
-    if (score > bestScore) {
-      bestScore = score;
-      winner = card.player;
-    }
-  }
-  return winner;
+  const winner = plainTrickWinner(
+    cards,
+    (rank) => RANK_ORDER.indexOf(rank as (typeof RANK_ORDER)[number]),
+    trumpSuit === "no-trump" ? null : trumpSuit
+  );
+  return winner?.player ?? "";
 }
 
-function calculateDealScore(nextState: BridgeRulesState): string {
+function calculateDealScore(nextState: BridgeRulesState): Text {
   const c = nextState.contract;
-  if (!c) return "Passed out.";
+  if (!c) return phrase("Everyone passed.");
 
   const side = c.declarerSide;
   const isVulnerable =
@@ -728,21 +830,42 @@ function calculateDealScore(nextState: BridgeRulesState): string {
     } else {
       nextState.aboveEW += nextState.gamesNS === 0 ? 700 : 500;
     }
-    nextState.result =
-      nextState.gamesNS === 2 ? "NS wins Rubber" : "EW wins Rubber";
+    nextState.result = phrase("{side} wins the rubber", {
+      side: nextState.gamesNS === 2 ? "NS" : "EW",
+    });
   }
 
-  const resultText =
-    diff >= 0 ? `Made (${diff} over)` : `Down ${Math.abs(diff)}`;
-  return `Hand ${nextState.dealNumber} Result: ${c.declarer} bid ${formatBid(
-    c.level,
-    c.trumpSuit
-  )}${c.redoubled ? " redoubled" : c.doubled ? " doubled" : ""}, made ${tricksMade} tricks (${resultText}).`;
+  const bid = formatBid(c.level, c.trumpSuit);
+  const contract = c.redoubled
+    ? phrase("{contract} redoubled", { contract: bid })
+    : c.doubled
+      ? phrase("{contract} doubled", { contract: bid })
+      : bid;
+  const outcome =
+    diff === 0
+      ? phrase("Contract made.")
+      : diff === 1
+        ? phrase("Contract made with 1 overtrick.")
+        : diff > 1
+          ? phrase("Contract made with {n} overtricks.", { n: diff })
+          : diff === -1
+            ? phrase("Contract failed: 1 trick short.")
+            : phrase("Contract failed: {n} tricks short.", { n: -diff });
+  return phrase(
+    "Hand {n}: {player} bid {contract} and took {tricks} of 13 tricks. {outcome}",
+    {
+      n: nextState.dealNumber,
+      player: c.declarer,
+      contract,
+      tricks: tricksMade,
+      outcome,
+    }
+  );
 }
 
 function markNextDealPending(
   rulesState: BridgeRulesState,
-  options?: { summary?: string }
+  options?: { summary?: Text }
 ) {
   const nextDealer = NEXT_PLAYER[rulesState.dealerSeat];
   const nextDealNumber = rulesState.dealNumber + 1;
@@ -776,18 +899,26 @@ function handleBidding(
   if (intent.type !== "action")
     return {
       valid: false,
-      reason: "Bidding requires an action intent.",
+      reason: phrase("Make your call with the bidding buttons."),
       engineEvents: [],
     };
   const actingPlayer = state.currentPlayer ?? intent.playerId;
   const available = deriveActions(rulesState, actingPlayer);
   const chosen = available.cells.find((c) => c.id === intent.action);
-  if (!chosen || !chosen.enabled)
+  if (!chosen || !chosen.enabled) {
+    const highest = rulesState.bidding.highestBid;
+    const isBid = !!chosen && parseBid(chosen.id) !== null;
     return {
       valid: false,
-      reason: "That action is not available right now.",
+      reason:
+        isBid && highest
+          ? phrase("Bid higher than {bid}, or pass.", {
+              bid: formatBid(highest.level, highest.denomination),
+            })
+          : phrase("That call isn't possible right now."),
       engineEvents: [],
     };
+  }
 
   const history = [
     ...rulesState.bidding.history,
@@ -798,7 +929,7 @@ function handleBidding(
   let phase = rulesState.phase;
   let contract = rulesState.contract;
   let play = rulesState.play;
-  let historyEntry: string | null = null;
+  let historyEntry: Text | null = null;
   const actingSeat = toBridgeSeat(intent.playerId);
   let nextPlayer: string | null = actingSeat ? NEXT_PLAYER[actingSeat] : null;
 
@@ -826,7 +957,7 @@ function handleBidding(
   }
 
   if (highestBid && passesInRow >= 3) {
-    phase = "play";
+    phase = "contract";
 
     // Declarer is the first person in the partnership to bid the denomination
     const side = partnership(highestBid.bidder);
@@ -862,23 +993,14 @@ function handleBidding(
       contract,
       play,
     };
-    const rState = markNextDealPending(endedState, {
-      summary: `Hand ${rulesState.dealNumber} Result: Passed out.`,
+    const passedOut = phrase("Hand {n}: all four players passed.", {
+      n: rulesState.dealNumber,
     });
+    const rState = markNextDealPending(endedState, { summary: passedOut });
     return {
       valid: true,
       engineEvents: [
-        {
-          type: "announce",
-          text: `Hand ${rulesState.dealNumber} Result: Passed out.`,
-          anchor: { type: "screen" },
-        },
         { type: "set-rules-state", rulesState: rState },
-        {
-          type: "set-actions",
-          actions: deriveActions(rState, rState.dealerSeat),
-        },
-        { type: "set-scoreboards", scoreboards: deriveScoreboards(rState) },
         { type: "set-current-player", player: rState.dealerSeat },
       ],
     };
@@ -890,6 +1012,7 @@ function handleBidding(
     bidding: { history, highestBid, passesInRow },
     contract,
     play,
+    ...(phase === "contract" ? { ready: emptyReady(SEATS) } : {}),
   };
   if (historyEntry) {
     nextRulesState.recap = [...nextRulesState.recap, historyEntry];
@@ -897,24 +1020,49 @@ function handleBidding(
   return {
     valid: true,
     engineEvents: [
-      ...(historyEntry
-        ? [
-            {
-              type: "announce",
-              text: historyEntry,
-              anchor: { type: "screen" },
-            } as const,
-          ]
-        : []),
       { type: "set-rules-state", rulesState: nextRulesState },
-      {
-        type: "set-actions",
-        actions: deriveActions(nextRulesState, nextPlayer),
-      },
-      {
-        type: "set-scoreboards",
-        scoreboards: deriveScoreboards(nextRulesState),
-      },
+      { type: "set-current-player", player: nextPlayer },
+    ],
+  };
+}
+
+function handleContract(
+  state: ValidationState,
+  intent: ClientIntent,
+  rulesState: BridgeRulesState
+): ValidationResult {
+  if (intent.type !== "action" || intent.action !== READY_ACTION)
+    return {
+      valid: false,
+      reason: phrase("Bidding has ended. Press Ready to start the play."),
+      engineEvents: [],
+    };
+  const press = pressReady({
+    order: SEATS,
+    ready: rulesState.ready,
+    seat: intent.playerId,
+    turn: state.currentPlayer,
+    strictTurn: false,
+    notYourTurn: phrase("Wait for your turn to press Ready."),
+    alreadyReady: phrase("You've already pressed Ready."),
+  });
+  if (!press.ok) {
+    return { valid: false, reason: press.reason, engineEvents: [] };
+  }
+  const nextReady = press.ready;
+  const everyoneReady = press.waitingFor === null;
+  const nextRulesState: BridgeRulesState = {
+    ...rulesState,
+    phase: everyoneReady ? "play" : "contract",
+    ready: nextReady,
+  };
+  const nextPlayer = everyoneReady
+    ? rulesState.play!.turnSeat
+    : press.waitingFor;
+  return {
+    valid: true,
+    engineEvents: [
+      { type: "set-rules-state", rulesState: nextRulesState },
       { type: "set-current-player", player: nextPlayer },
     ],
   };
@@ -928,7 +1076,7 @@ function handlePlay(
   if (intent.type !== "move")
     return {
       valid: false,
-      reason: "Play requires a move intent.",
+      reason: phrase("Play a card onto the trick."),
       engineEvents: [],
     };
   const play = rulesState.play!;
@@ -944,23 +1092,19 @@ function handlePlay(
   if (intent.toPileId !== "trick") {
     return {
       valid: false,
-      reason: "Cards must be played to the center trick pile.",
+      reason: phrase("Play your card onto the trick in the middle."),
       engineEvents: [],
     };
   }
 
   if (intent.fromPileId !== `${play.turnSeat}-hand`) {
-    const seatMap: Record<string, string> = {
-      N: "North",
-      E: "East",
-      S: "South",
-      W: "West",
-    };
-    const turnName = seatMap[play.turnSeat] || play.turnSeat;
+    const seat = seatRef(play.turnSeat);
     const isDummy = play.turnSeat === play.dummySeat;
     const reason = isDummy
-      ? `It is the Dummy's turn (${turnName}). Please play a card from the Dummy's hand.`
-      : `It is currently ${turnName}'s turn to play.`;
+      ? phrase("Dummy ({seat}) plays now: play a card from dummy's hand.", {
+          seat,
+        })
+      : phrase("Now it's {seat}'s turn to play.", { seat });
     return { valid: false, reason, engineEvents: [] };
   }
 
@@ -970,7 +1114,7 @@ function handlePlay(
   ) {
     return {
       valid: false,
-      reason: "You are not authorized to play for this seat.",
+      reason: phrase("You can't play for that seat."),
       engineEvents: [],
     };
   }
@@ -981,7 +1125,9 @@ function handlePlay(
   ) {
     return {
       valid: false,
-      reason: `Must follow suit: ${getSuitSymbol(leadSuit)}`,
+      reason: phrase("Follow suit: play a {suit} card.", {
+        suit: getSuitSymbol(leadSuit),
+      }),
       engineEvents: [],
     };
   }
@@ -1007,6 +1153,14 @@ function handlePlay(
     ...rulesState,
     currentTrick: { cards: trickCards, leadSuit: leadSuit ?? movedCard!.suit },
   };
+  engineEvents.push(
+    trickCaption(
+      state,
+      "trick",
+      trickCards.map((card) => card.player),
+      4
+    )
+  );
 
   if (trickCards.length === 1 && !play.dummyRevealed) {
     engineEvents.push({
@@ -1021,7 +1175,6 @@ function handlePlay(
   if (trickCards.length === 4) {
     const winner = resolveTrickWinner(
       trickCards,
-      nextState.currentTrick.leadSuit,
       rulesState.contract!.trumpSuit
     );
     nextState.recap = [
@@ -1033,16 +1186,21 @@ function handlePlay(
     // Announce trick winner
     engineEvents.push({
       type: "announce",
-      text: `Trick won by ${winner}`,
+      text: phrase("Trick won by {player}", { player: seatRef(winner) }),
       anchor: { type: "pile", pileId: "trick" },
     });
 
-    engineEvents.push({
-      type: "move-cards",
-      fromPileId: "trick",
-      toPileId: `${side}-won`,
-      cardIds: trickCards.map((c) => c.cardId) as [number, ...number[]],
-    });
+    // Each seat keeps the tricks it wins, so they go to the winner, dummy
+    // included; the sides' trick counts are kept in the rules state.
+    engineEvents.push(
+      ...collectTrick({
+        state,
+        toPileId: `${winner}-won`,
+        cardIds: trickCards.map((c) => c.cardId),
+        captioned: true,
+        trickPileId: "trick",
+      })
+    );
     nextState.tricksNS += side === "NS" ? 1 : 0;
     nextState.tricksEW += side === "EW" ? 1 : 0;
     nextState.currentTrick = { cards: [], leadSuit: null };
@@ -1064,13 +1222,7 @@ function handlePlay(
           valid: true,
           engineEvents: [
             ...engineEvents,
-            { type: "announce", text: dealSummary, anchor: { type: "screen" } },
             { type: "set-rules-state", rulesState: rState },
-            {
-              type: "set-actions",
-              actions: deriveActions(rState, rState.dealerSeat),
-            },
-            { type: "set-scoreboards", scoreboards: deriveScoreboards(rState) },
             { type: "set-current-player", player: rState.dealerSeat },
           ],
         };
@@ -1093,14 +1245,351 @@ function handlePlay(
     engineEvents: [
       ...engineEvents,
       { type: "set-rules-state", rulesState: nextState },
-      { type: "set-actions", actions: deriveActions(nextState, nextPlayer) },
-      { type: "set-scoreboards", scoreboards: deriveScoreboards(nextState) },
       { type: "set-current-player", player: nextPlayer },
     ],
   };
 }
 
+/** How strongly `card` stands in a trick led in `leadSuit`. */
+function trickPower(
+  card: { suit: string; rank: string },
+  leadSuit: string | null,
+  trump: Denomination
+): number {
+  const rank = RANK_ORDER.indexOf(card.rank as (typeof RANK_ORDER)[number]);
+  if (trump !== "no-trump" && card.suit === trump) return 200 + rank;
+  return card.suit === leadSuit ? 100 + rank : rank;
+}
+
+/**
+ * A plausible card for the seat to play in a bot's playout: second hand
+ * low, later hands win as cheaply as they can unless partner already wins,
+ * and a card that can't win is the lowest, kept off trumps. Leads are left
+ * to chance.
+ */
+function plausibleCard(
+  state: GameState,
+  rulesState: BridgeRulesState,
+  intents: ClientIntent[],
+  random: () => number
+): ClientIntent | null {
+  const { play, contract, currentTrick } = rulesState;
+  if (rulesState.phase !== "play" || !play || !contract) return null;
+  const options = intents.flatMap((intent) => {
+    const card =
+      intent.type === "move" && intent.cardId !== undefined
+        ? state.cards[intent.cardId]
+        : undefined;
+    return card ? [{ intent, card }] : [];
+  });
+  if (options.length === 0 || options.length !== intents.length) return null;
+  if (currentTrick.cards.length === 0) {
+    return options[Math.floor(random() * options.length)].intent;
+  }
+  const trump = contract.trumpSuit;
+  const lead = currentTrick.leadSuit;
+  const winner = resolveTrickWinner(currentTrick.cards, trump);
+  const best = Math.max(
+    ...currentTrick.cards.map((card) => trickPower(card, lead, trump))
+  );
+  const power = (card: { suit: string; rank: string }) =>
+    trickPower(card, lead, trump);
+  // The cheapest card to give up: lowest rank, a trump only when nothing else.
+  const cheapest = [...options].sort(
+    (a, b) =>
+      (a.card.suit === trump ? 1 : 0) - (b.card.suit === trump ? 1 : 0) ||
+      RANK_ORDER.indexOf(a.card.rank as (typeof RANK_ORDER)[number]) -
+        RANK_ORDER.indexOf(b.card.rank as (typeof RANK_ORDER)[number])
+  )[0].intent;
+  const partnerWins = partnership(winner) === partnership(play.turnSeat);
+  if (partnerWins || currentTrick.cards.length === 1) return cheapest;
+  const winners = options
+    .filter((option) => power(option.card) > best)
+    .sort((a, b) => power(a.card) - power(b.card));
+  return winners[0]?.intent ?? cheapest;
+}
+
+const HIGH_CARD_POINTS: Record<string, number> = { A: 4, K: 3, Q: 2, J: 1 };
+const SUITS = ["clubs", "diamonds", "hearts", "spades"] as const;
+type Suit = (typeof SUITS)[number];
+const isMajor = (suit: Denomination) => suit === "hearts" || suit === "spades";
+
+function callFor(level: number, denom: Denomination): string {
+  return `${level}${denom === "no-trump" ? "NT" : denom[0].toUpperCase()}`;
+}
+
+/**
+ * The contract a partnership with `points` high-card points between them
+ * aims for in `denom`: a part-score, game (3NT, four of a major, five of a
+ * minor) or slam.
+ */
+function targetLevel(points: number, denom: Denomination): number {
+  if (points >= 37) return 7;
+  if (points >= 33) return 6;
+  if (denom === "no-trump") {
+    if (points >= 25) return 3;
+    return points >= 23 ? 2 : 1;
+  }
+  if (isMajor(denom)) {
+    if (points >= 25) return 4;
+    return points >= 23 ? 3 : 2;
+  }
+  if (points >= 29) return 5;
+  if (points >= 27) return 4;
+  return points >= 23 ? 3 : 2;
+}
+
+/**
+ * A modest natural bidding system for a bot, from its own hand and the
+ * calls so far, both of which the seat knows:
+ * - open with 12 high-card points, or 11 and a six-card suit: 1NT on a
+ *   balanced 15-17, 2NT on a balanced 20-21, else one of the longest suit;
+ * - otherwise read partner's strength and suits from partner's calls, find
+ *   a fit of eight cards (a major first, then no-trump, then a minor), and
+ *   bid the contract the pair's points reach, if it outbids the auction;
+ * - over the opponents' opening, overcall a five-card suit at the two level
+ *   with 12 points, double a contract they push to the five level when
+ *   holding 12, and never redouble.
+ * Returns a call id, "pass" or "double".
+ */
+function botCall(
+  hand: Array<{ suit: string; rank: string }>,
+  seat: string,
+  bidding: BridgeRulesState["bidding"]
+): string {
+  const points = hand.reduce(
+    (sum, card) => sum + (HIGH_CARD_POINTS[card.rank] ?? 0),
+    0
+  );
+  const length = (suit: string) =>
+    hand.filter((card) => card.suit === suit).length;
+  const lengths = SUITS.map(length);
+  const balanced =
+    Math.min(...lengths) >= 2 && lengths.filter((n) => n === 2).length <= 1;
+  const longest = [...SUITS].sort(
+    (a, b) => length(b) - length(a) || SUITS.indexOf(b) - SUITS.indexOf(a)
+  )[0];
+  const highest = bidding.highestBid;
+  const ours = (player: string) => partnership(player) === partnership(seat);
+  const outbids = (level: number, denom: Denomination) =>
+    level <= 7 && isHigherBid({ level, denom }, highest);
+
+  const partner = partnerSeat(seat);
+  const partnerCalls = bidding.history.filter(
+    (entry) => entry.player === partner && entry.call !== "pass"
+  );
+  const firstBidder = bidding.history.find((entry) =>
+    parseBid(entry.call)
+  )?.player;
+
+  if (highest && !ours(highest.bidder)) {
+    if (
+      highest.level >= 5 &&
+      !highest.doubled &&
+      points >= 12 &&
+      partnerCalls.length === 0
+    )
+      return "double";
+    if (partnerCalls.length === 0) {
+      if (points >= 12 && length(longest) >= 5) {
+        for (const level of [1, 2]) {
+          if (outbids(level, longest)) return callFor(level, longest);
+        }
+      }
+      return "pass";
+    }
+  }
+
+  if (partnerCalls.length === 0) {
+    if (firstBidder !== undefined && !ours(firstBidder)) return "pass";
+    if (
+      bidding.history.some(
+        (entry) => entry.player === seat && entry.call !== "pass"
+      )
+    )
+      return "pass";
+    const opens = points >= 12 || (points >= 11 && length(longest) >= 6);
+    if (!opens) return "pass";
+    if (balanced && points >= 15 && points <= 17 && outbids(1, "no-trump"))
+      return "1NT";
+    if (balanced && points >= 20 && points <= 21 && outbids(2, "no-trump"))
+      return "2NT";
+    for (const level of [1, 2]) {
+      if (outbids(level, longest)) return callFor(level, longest);
+    }
+    return "pass";
+  }
+
+  // Partner's strength and suits as their first call showed them: an
+  // opening or overcall shows an opening hand, a response to this seat's
+  // bid much less, more the higher it goes.
+  const shown = parseBid(partnerCalls[0].call);
+  const partnerOpened = firstBidder === partner;
+  const responded = !partnerOpened && ours(firstBidder ?? "");
+  const myBids = bidding.history.flatMap((entry) => {
+    const bid = entry.player === seat ? parseBid(entry.call) : null;
+    return bid ? [bid] : [];
+  });
+  let partnerPoints = 9;
+  const partnerLength = new Map<string, number>(SUITS.map((s) => [s, 2]));
+  if (shown?.denomination === "no-trump") {
+    partnerPoints = responded
+      ? [8, 11, 13][Math.min(shown.level, 3) - 1]
+      : shown.level === 1
+        ? 16
+        : 20;
+    for (const suit of SUITS) partnerLength.set(suit, 3);
+  } else if (shown) {
+    const raise = myBids.some((bid) => bid.denomination === shown.denomination);
+    partnerPoints = !responded
+      ? partnerOpened && shown.level === 1
+        ? 13
+        : 12
+      : shown.level === 1 || raise
+        ? 8
+        : shown.level === 2
+          ? 11
+          : 12;
+    partnerLength.set(
+      shown.denomination,
+      raise ? 3 : isMajor(shown.denomination) || !partnerOpened ? 5 : 4
+    );
+  }
+  for (const call of partnerCalls.slice(1)) {
+    const bid = parseBid(call.call);
+    if (bid && bid.denomination !== "no-trump")
+      partnerLength.set(
+        bid.denomination,
+        Math.max(partnerLength.get(bid.denomination)!, 4)
+      );
+  }
+  const total = points + partnerPoints;
+  if (total < 20) return "pass";
+
+  const fit = (suit: Suit) => length(suit) + partnerLength.get(suit)! >= 8;
+  const majorFit = (["spades", "hearts"] as const).find(fit);
+  const minorFit = (["diamonds", "clubs"] as const).find(fit);
+  let denom: Denomination;
+  if (majorFit) denom = majorFit;
+  else if (minorFit && (total < 25 || total >= 29)) denom = minorFit;
+  else if (balanced || shown?.denomination === "no-trump" || total >= 25)
+    denom = "no-trump";
+  else denom = longest;
+
+  let level = targetLevel(total, denom);
+  // A new suit above the one level promises ten points; a weaker hand
+  // without a fit settles for 1NT, or passes.
+  const newSuit =
+    denom !== "no-trump" && denom !== majorFit && denom !== minorFit;
+  if (newSuit && points < 10 && !outbids(1, denom))
+    return outbids(1, "no-trump") ? "1NT" : "pass";
+  if (newSuit && outbids(1, denom) && total < 25) level = 1;
+  if (
+    highest &&
+    ours(highest.bidder) &&
+    !isHigherBid({ level, denom }, highest)
+  )
+    return "pass";
+  if (!outbids(level, denom)) return "pass";
+  return callFor(level, denom);
+}
+
 export const bridgeRules: GameRuleModule = {
+  botIntent(world, seat, intents) {
+    const rulesState = getBridgeRulesState(world.rulesState);
+    if (rulesState.phase !== "bidding") return null;
+    const hand = (world.piles[`${seat}-hand`]?.cardIds ?? []).flatMap((id) =>
+      world.cards[id] ? [world.cards[id]] : []
+    );
+    const call = botCall(hand, seat, rulesState.bidding);
+    const byAction = (action: string) =>
+      intents.find(
+        (intent) => intent.type === "action" && intent.action === action
+      );
+    return byAction(call) ?? byAction("pass") ?? null;
+  },
+
+  evaluateForSeat(state, seat) {
+    const rulesState = getBridgeRulesState(state.rulesState);
+    const { contract } = rulesState;
+    // Rubber points so far, each trick of the deal, and the step a side
+    // makes by securing its contract or setting it.
+    const worth = (side: Partnership) => {
+      const ns = side === "NS";
+      let total = ns
+        ? rulesState.aboveNS + rulesState.belowNS + 500 * rulesState.gamesNS
+        : rulesState.aboveEW + rulesState.belowEW + 500 * rulesState.gamesEW;
+      const taken = ns ? rulesState.tricksNS : rulesState.tricksEW;
+      total += 30 * taken;
+      if (contract && rulesState.phase === "play") {
+        const declaring = contract.declarerSide === side;
+        const needed = declaring
+          ? contract.targetTricks
+          : 14 - contract.targetTricks;
+        if (taken >= needed) total += 100;
+      }
+      return total;
+    };
+    const side = partnership(seat);
+    if (!side) return 0.5;
+    return standingFromLead(
+      worth(side) - worth(side === "NS" ? "EW" : "NS"),
+      150
+    );
+  },
+
+  playoutIntent(state, _seat, intents, random) {
+    return plausibleCard(
+      state,
+      getBridgeRulesState(state.rulesState),
+      intents,
+      random
+    );
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const { tricksNS, tricksEW } = getBridgeRulesState(gameState.rulesState);
+    return seatNotes(
+      gameState.players.map((player) => player.id),
+      (seatId) => {
+        const side = partnership(seatId);
+        if (!side) return null;
+        return tricks(side === "NS" ? tricksNS : tricksEW);
+      }
+    );
+  },
+
+  deriveSeatCallsForView(gameState) {
+    const { phase, bidding } = getBridgeRulesState(gameState.rulesState);
+    if (phase === "play") return {};
+    const calls: Record<string, Text[]> = {};
+    for (const { player, call } of bidding.history) {
+      (calls[player] ??= []).push(formatBidCallForLog(call));
+    }
+    return calls;
+  },
+
+  deriveTurnPromptForView(gameState) {
+    const { phase, contract } = getBridgeRulesState(gameState.rulesState);
+    if (phase === "bidding") return phrase("place your bid");
+    if (phase !== "contract") return null;
+    return phrase("{contract} Press Ready to start the play.", {
+      contract: recapText(formatContractSummary(contract)),
+    });
+  },
+
+  deriveSeatRoleForView(gameState) {
+    const { phase, play } = getBridgeRulesState(gameState.rulesState);
+    return phase === "play" && play
+      ? { [play.dummySeat]: phrase("dummy") }
+      : {};
+  },
+
+  deriveTurnSeatForView(gameState) {
+    const { phase, play } = getBridgeRulesState(gameState.rulesState);
+    return phase === "play" ? (play?.turnSeat ?? null) : null;
+  },
+
   formatGameLog(
     initialState: GameState,
     events: GameEvent[],
@@ -1146,7 +1635,7 @@ export const bridgeRules: GameRuleModule = {
       return intents;
     }
 
-    if (rulesState.phase === "bidding") {
+    if (rulesState.phase === "bidding" || rulesState.phase === "contract") {
       const actions = deriveActions(rulesState, playerId);
       for (const c of actions.cells) {
         const candidate: ClientIntent = {
@@ -1190,6 +1679,14 @@ export const bridgeRules: GameRuleModule = {
       }
     }
     return intents;
+  },
+
+  deriveDisplay(state: ValidationState) {
+    const rulesState = getBridgeRulesState(state.rulesState);
+    return {
+      actions: deriveActions(rulesState, state.currentPlayer),
+      scoreboards: deriveScoreboards(rulesState),
+    };
   },
 
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
@@ -1243,7 +1740,10 @@ export const bridgeRules: GameRuleModule = {
         };
         nextRS.recap = [
           ...nextRS.recap,
-          `Hand ${nextDealNumber} started (dealer ${nextRS.dealerSeat}).`,
+          phrase("Hand {n} started (dealer {player}).", {
+            n: nextDealNumber,
+            player: nextRS.dealerSeat,
+          }),
         ];
         events.push({ type: "set-rules-state", rulesState: nextRS });
         return {
@@ -1251,33 +1751,28 @@ export const bridgeRules: GameRuleModule = {
           engineEvents: [
             ...events,
             { type: "set-current-player", player: nextRS.dealerSeat },
-            {
-              type: "set-actions",
-              actions: deriveActions(nextRS, nextRS.dealerSeat),
-            },
-            { type: "set-scoreboards", scoreboards: deriveScoreboards(nextRS) },
           ],
         };
       }
       return {
         valid: false,
-        reason: "The game has not started yet. Click 'Start Game' to begin.",
+        reason: phrase("The game hasn't started yet."),
         engineEvents: [],
       };
     }
-    return rulesState.phase === "bidding"
-      ? handleBidding(state, intent, rulesState)
-      : handlePlay(state, intent, rulesState);
+    if (rulesState.phase === "bidding")
+      return handleBidding(state, intent, rulesState);
+    if (rulesState.phase === "contract")
+      return handleContract(state, intent, rulesState);
+    return handlePlay(state, intent, rulesState);
   },
 };
 
 export const bridgePlugin: GamePlugin = {
   id: "bridge",
-  gameName: META.gameName,
   ruleModule: bridgeRules,
-  description: META.description,
   validationHints: {
-    sharedPileIds: ["trick", "deck", "NS-won", "EW-won"],
+    sharedPileIds: ["trick", "deck", "N-won", "E-won", "S-won", "W-won"],
     isPileAlwaysVisibleToRules: (pid) => pid.endsWith("-hand"),
     buildPlayedByLookup: (s: GameState) => {
       const l = new Map<number, string | null>();
@@ -1286,53 +1781,6 @@ export const bridgePlugin: GamePlugin = {
       if (Array.isArray(cards))
         cards.forEach((c) => l.set(c.cardId, c.player ?? null));
       return l;
-    },
-  },
-  aiSupport: {
-    buildContext: (view: AiView): AiContext => {
-      // Extract recap from rulesState
-      const rulesState = (view.public as { rulesState?: unknown })
-        .rulesState as BridgeRulesState | undefined;
-
-      if (!rulesState || !Array.isArray(rulesState.recap)) {
-        return {};
-      }
-
-      // Build facts from phase and game state
-      const facts: Record<string, unknown> = {
-        phase: rulesState.phase,
-        dealNumber: rulesState.dealNumber,
-      };
-
-      if (rulesState.phase === "bidding") {
-        facts.passesInRow = rulesState.bidding.passesInRow;
-        facts.highestBid = rulesState.bidding.highestBid
-          ? `${rulesState.bidding.highestBid.level}${rulesState.bidding.highestBid.denomination}`
-          : null;
-      } else if (rulesState.phase === "play" && rulesState.contract) {
-        facts.contract = `${rulesState.contract.level}${rulesState.contract.trumpSuit}`;
-        facts.declarer = rulesState.contract.declarer;
-        facts.trumpSuit = rulesState.contract.trumpSuit;
-        facts.currentTrickNumber = rulesState.currentTrickNumber;
-        facts.tricksNS = rulesState.tricksNS;
-        facts.tricksEW = rulesState.tricksEW;
-        if (rulesState.play) {
-          facts.dummySeat = rulesState.play.dummySeat;
-          facts.playSeat = rulesState.play.turnSeat;
-          facts.dummyRevealed = rulesState.play.dummyRevealed;
-          facts.playingDummy =
-            rulesState.play.dummyRevealed &&
-            rulesState.play.turnSeat !== view.seat;
-        }
-        if (rulesState.currentTrick.leadSuit) {
-          facts.leadSuit = rulesState.currentTrick.leadSuit;
-        }
-      }
-
-      return {
-        recap: rulesState.recap.length > 0 ? rulesState.recap : undefined,
-        facts,
-      };
     },
   },
 };

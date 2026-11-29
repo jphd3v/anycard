@@ -61,6 +61,8 @@ Points are awarded immediately when the following combinations are formed:
 
 ### 4. Show Phase
 
+When the play ends, each player presses **Ready** before the hands are counted.
+
 After the play phase, players score their hands using the **4 cards in hand plus the starter card** (5 cards total).
 
 **Scoring Order:**

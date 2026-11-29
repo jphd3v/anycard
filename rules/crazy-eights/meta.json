@@ -2,7 +2,8 @@
   "rulesId": "crazy-eights",
   "gameName": "Crazy Eights",
   "description": "Get rid of all your cards by matching suit or rank, with eights wild and a called suit.",
+  "tagline": "Match the suit or the rank. Eights are wild.",
   "players": 2,
-  "category": "Matching",
+  "category": "Shedding",
   "supportsActions": true
 }

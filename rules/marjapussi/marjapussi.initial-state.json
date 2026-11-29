@@ -1,5 +1,9 @@
 {
   "rulesId": "marjapussi",
+  "teams": [
+    ["N", "S"],
+    ["E", "W"]
+  ],
   "players": [
     { "id": "N", "name": "North" },
     { "id": "E", "name": "East" },
@@ -90,16 +94,32 @@
       "visibility": "public",
       "cardIds": []
     },
-    "TEAM-NS-WON": {
-      "id": "TEAM-NS-WON",
-      "ownerId": null,
+    "N-won": {
+      "id": "N-won",
+      "ownerId": "N",
       "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     },
-    "TEAM-EW-WON": {
-      "id": "TEAM-EW-WON",
-      "ownerId": null,
+    "E-won": {
+      "id": "E-won",
+      "ownerId": "E",
       "visibility": "hidden",
+      "role": "won",
+      "cardIds": []
+    },
+    "S-won": {
+      "id": "S-won",
+      "ownerId": "S",
+      "visibility": "hidden",
+      "role": "won",
+      "cardIds": []
+    },
+    "W-won": {
+      "id": "W-won",
+      "ownerId": "W",
+      "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     }
   },

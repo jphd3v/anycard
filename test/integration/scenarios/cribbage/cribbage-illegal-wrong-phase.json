@@ -10,8 +10,8 @@
       "playerId": "P2",
       "fromPileId": "P2-hand",
       "toPileId": "play",
-      "cardId": 43,
-      "expectedError": "You must discard cards from your hand to the crib."
+      "cardId": 14,
+      "expectedError": "Put two cards from your hand in the crib."
     }
   ]
 }

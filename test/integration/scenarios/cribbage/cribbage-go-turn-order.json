@@ -68,7 +68,7 @@
       "fromPileId": "P2-hand",
       "toPileId": "play",
       "cardId": 7,
-      "expectedError": "It's not your turn."
+      "expectedError": "It's not your turn"
     }
   ],
   "expect": {

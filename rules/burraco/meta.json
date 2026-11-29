@@ -1,0 +1,9 @@
+{
+  "rulesId": "burraco",
+  "gameName": "Burraco",
+  "description": "Two-player standardized Italian Burraco: draw, meld sets/sequences, take a pozzetto, and close with at least one burraco.",
+  "tagline": "Meld sets and runs, then take the pozzetto.",
+  "players": 2,
+  "category": "Rummy",
+  "supportsActions": false
+}

@@ -1,16 +1,26 @@
 import React from "react";
 import { useAtomValue } from "jotai";
-import type { Scoreboard } from "../../../shared/schemas";
-import { highlightedScoreboardCellsAtom } from "../state";
+import type { Scoreboard, SeatView } from "../../../shared/schemas";
+import { highlightedScoreboardCellsAtom, playerIdAtom } from "../state";
+import { gameWords, say } from "../i18n/gameText";
+import { scoreText } from "../table/scoreText";
 import { ScrollShadowWrapper } from "./ScrollShadowWrapper";
+import { SuitText } from "./SuitText";
+import { usePresentedView } from "../presenter/presented";
 
 type Props = {
   scoreboard: Scoreboard;
+  /** Leaves out the title, when what holds the grid already shows it. */
+  hideTitle?: boolean;
 };
 
-export function ScoreboardGrid({ scoreboard }: Props) {
+const NO_SEATS: SeatView[] = [];
+
+export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
   const { rows, cols, cells, title } = scoreboard;
   const highlightedMap = useAtomValue(highlightedScoreboardCellsAtom);
+  const seats = usePresentedView()?.seats ?? NO_SEATS;
+  const viewerSeatId = useAtomValue(playerIdAtom);
   const highlighted = new Set(highlightedMap[scoreboard.id] ?? []);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const gridRef = React.useRef<HTMLDivElement | null>(null);
@@ -63,9 +73,9 @@ export function ScoreboardGrid({ scoreboard }: Props) {
       }}
     >
       {/* Title */}
-      {title && (
-        <div className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-ink-muted bg-surface-2/50 border-b border-surface-3">
-          {title}
+      {title && !hideTitle && (
+        <div className="px-3 py-2 text-[11px] font-semibold text-ink-muted bg-surface-2/50 border-b border-surface-3">
+          {typeof title === "string" ? gameWords(null, title) : say(title)}
         </div>
       )}
 
@@ -77,7 +87,7 @@ export function ScoreboardGrid({ scoreboard }: Props) {
           style={{
             display: "grid",
             gridTemplateRows: `repeat(${rows}, auto)`,
-            gridTemplateColumns: `repeat(${cols}, minmax(max-content, 1fr))`,
+            gridTemplateColumns: `repeat(${cols}, var(--scoreboard-column, minmax(max-content, 1fr)))`,
           }}
         >
           {cells.map((cell, idx) => {
@@ -93,12 +103,14 @@ export function ScoreboardGrid({ scoreboard }: Props) {
             const isTotal = cell.role === "total";
             const isSeparator = cell.role === "separator";
 
-            const fontWeight = isHeader || isTotal ? 600 : 400;
-            const textColor = isHeader ? "text-ink-muted" : "text-ink";
-            const bgClass = isHeader ? "bg-surface-2/20" : "";
+            const fontWeight = isHeader ? 700 : isTotal ? 600 : 400;
+            const textColor = "text-ink";
+            const bgClass = isHeader ? "bg-surface-2/60" : "";
 
             // Separator cells render as empty space
-            const cellContent = isSeparator ? "" : cell.text;
+            const cellContent = isSeparator
+              ? ""
+              : scoreText(cell.text, seats, viewerSeatId);
 
             // Internal borders for table-like feel
             const borderClass =
@@ -115,17 +127,20 @@ export function ScoreboardGrid({ scoreboard }: Props) {
                 style={{
                   gridRow: `${cell.row + 1} / span ${rowSpan}`,
                   gridColumn: `${cell.col + 1} / span ${colSpan}`,
-                  padding: cellPadding,
+                  // A very tall board keeps its compact rows everywhere.
+                  padding: isVeryTall
+                    ? cellPadding
+                    : `var(--scoreboard-cell-padding, ${cellPadding})`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent,
                   fontWeight,
                   fontVariantNumeric: "tabular-nums",
                   fontSize: "var(--scoreboard-font-size)",
-                  whiteSpace: "nowrap",
+                  whiteSpace: "var(--scoreboard-cell-wrap, nowrap)",
                 }}
               >
-                {cellContent}
+                <SuitText text={cellContent} />
               </div>
             );
           })}

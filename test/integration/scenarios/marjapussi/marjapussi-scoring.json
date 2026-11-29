@@ -41,7 +41,14 @@
       },
       "lastTrickWinner": null,
       "canDeclare": true,
-      "result": "Hand 1 Result: Team NS 76 pts, Team EW 54 pts."
+      "result": {
+        "key": "Hand {hand} result: Team NS {ns}, Team EW {ew}.",
+        "params": {
+          "hand": 1,
+          "ns": { "key": "{n} points", "params": { "n": 76 } },
+          "ew": { "key": "{n} points", "params": { "n": 54 } }
+        }
+      }
     }
   }
 }

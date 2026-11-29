@@ -1,6 +1,6 @@
 ## Overview
 
-Four-player Marjapussi using a 36-card deck, based on [rules on Pagat.com](https://www.pagat.com/marriage/marjapussi.html). Players form partnerships (N & S vs E & W). The goal is to be the first team to reach **12 game points**. Points are earned by winning tricks and declaring marriages (King and Queen of the same suit).
+Marjapussi is a Finnish card game. This four-player version uses a 36-card deck, based on [rules on Pagat.com](https://www.pagat.com/marriage/marjapussi.html). Players form partnerships (N & S vs E & W). The goal is to be the first team to reach **12 game points**. Points are earned by winning tricks and declaring marriages (King and Queen of the same suit).
 
 ## Setup
 

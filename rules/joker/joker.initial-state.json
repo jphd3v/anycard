@@ -83,24 +83,28 @@
       "id": "tricks-N",
       "ownerId": "N",
       "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     },
     "tricks-E": {
       "id": "tricks-E",
       "ownerId": "E",
       "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     },
     "tricks-S": {
       "id": "tricks-S",
       "ownerId": "S",
       "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     },
     "tricks-W": {
       "id": "tricks-W",
       "ownerId": "W",
       "visibility": "hidden",
+      "role": "won",
       "cardIds": []
     }
   },

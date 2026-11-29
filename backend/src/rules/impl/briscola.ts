@@ -8,6 +8,7 @@
  * - Highest card in lead suit wins, or highest briscola
  */
 
+import { collectTrick, plainTrickWinner } from "../util/tricks.js";
 import type {
   GameRuleModule,
   GamePlugin,
@@ -19,7 +20,6 @@ import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
@@ -27,8 +27,14 @@ import {
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
-
-const META = loadGameMeta("briscola");
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  phrase,
+  seatRef,
+  seatText,
+  type Text,
+} from "../../../../shared/phrase.js";
 
 type BriscolaPhase = "deal" | "playing" | "ended";
 
@@ -39,7 +45,7 @@ interface BriscolaRulesState {
   roundNumber: number;
   players: string[];
   briscolaSuit: string | null;
-  result: string | null;
+  result: Text | null;
   currentTrick: Array<{ cardId: number; playedBy: string }> | null;
 }
 
@@ -107,6 +113,10 @@ function getBriscolaRulesState(
   };
 }
 
+/** "1 point", "0 points": unlike `points`, zero is spelled out. */
+const pointCount = (n: number): Text =>
+  n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
+
 function getOtherPlayer(current: string, players: string[]): string {
   const other = players.find((p) => p !== current);
   return other ?? current;
@@ -118,32 +128,6 @@ function cardPoints(rank: string): number {
 
 function cardRankValue(rank: string): number {
   return CARD_RANK_VALUES[rank] ?? 0;
-}
-
-// Determine trick winner
-function determineTrickWinner(
-  trickCards: Array<SimpleCard & { playedBy?: string | null }>,
-  briscolaSuit: string | null
-): string {
-  if (trickCards.length === 0) return "";
-
-  const leadSuit = trickCards[0].suit;
-  const briscolaCards = trickCards.filter((c) => c.suit === briscolaSuit);
-
-  // If any briscola was played, highest briscola wins
-  if (briscolaCards.length > 0) {
-    const winnerCard = briscolaCards.reduce((winner, card) =>
-      cardRankValue(card.rank) > cardRankValue(winner.rank) ? card : winner
-    );
-    return winnerCard.playedBy ?? "";
-  }
-
-  // Otherwise, highest card in lead suit wins
-  const leadSuitCards = trickCards.filter((c) => c.suit === leadSuit);
-  const winnerCard = leadSuitCards.reduce((winner, card) =>
-    cardRankValue(card.rank) > cardRankValue(winner.rank) ? card : winner
-  );
-  return winnerCard.playedBy ?? "";
 }
 
 // Compute scores
@@ -184,15 +168,27 @@ function buildScoreboard(
   const cells: Scoreboard["cells"] = [];
 
   // Headers
-  cells.push({ row: 0, col: 0, text: "Player", role: "header", align: "left" });
+  cells.push({
+    row: 0,
+    col: 0,
+    text: phrase("Player"),
+    role: "header",
+    align: "left",
+  });
   cells.push({
     row: 0,
     col: 1,
-    text: "Points",
+    text: phrase("Points"),
     role: "header",
     align: "right",
   });
-  cells.push({ row: 0, col: 2, text: "Cards", role: "header", align: "right" });
+  cells.push({
+    row: 0,
+    col: 2,
+    text: phrase("Cards"),
+    role: "header",
+    align: "right",
+  });
 
   // Player rows
   players.forEach((pid, index) => {
@@ -200,7 +196,7 @@ function buildScoreboard(
     cells.push({
       row: index + 1,
       col: 0,
-      text: pid,
+      text: seatText(pid),
       role: "header",
       align: "left",
     });
@@ -221,11 +217,11 @@ function buildScoreboard(
   // Briscola row
   const briscolaText = rulesState.briscolaSuit
     ? getSuitSymbol(rulesState.briscolaSuit)
-    : "None";
+    : phrase("None");
   cells.push({
     row: rows - 1,
     col: 0,
-    text: "Trump Suit",
+    text: phrase("Trump Suit"),
     role: "header",
     align: "left",
   });
@@ -239,7 +235,7 @@ function buildScoreboard(
 
   return {
     id: "briscola-main",
-    title: "Briscola score",
+    title: phrase("Briscola score"),
     rows,
     cols,
     cells,
@@ -329,6 +325,35 @@ function refillHands(
 }
 
 export const briscolaRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    // The deal is the game: card points taken so far, of the 120.
+    const worth = (pid: string) =>
+      cardsOf(state, `${pid}-won`).reduce(
+        (sum, card) => sum + cardPoints(card.rank),
+        0
+      );
+    const others = state.players
+      .map((player) => player.id)
+      .filter((pid) => pid !== seat);
+    const best = Math.max(...others.map(worth));
+    return standingFromLead(worth(seat) - best, 20);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    return seatNotes(
+      gameState.players.map((player) => player.id),
+      (seatId) => {
+        const won = gameState.piles[`${seatId}-won`]?.cardIds ?? [];
+        const total = won.reduce(
+          (sum, cardId) =>
+            sum + cardPoints(gameState.cards[cardId]?.rank ?? ""),
+          0
+        );
+        return points(total);
+      }
+    );
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -389,6 +414,19 @@ export const briscolaRules: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    const players = Object.keys(state.piles)
+      .filter((id) => id.endsWith("-hand"))
+      .map((id) => id.replace("-hand", ""));
+    const rulesState = getBriscolaRulesState(state.rulesState, players);
+    return {
+      actions: { rows: 0, cols: 0, cells: [] },
+      scoreboards: [
+        buildScoreboard(projectPilesAfterEvents(state, []), rulesState),
+      ],
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const players = state.piles
       ? Object.keys(state.piles)
@@ -405,8 +443,7 @@ export const briscolaRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason:
-            "The game has not been dealt yet. Use the 'Start Game' action.",
+          reason: phrase("The cards haven't been dealt yet."),
           engineEvents: [],
         };
       }
@@ -464,14 +501,6 @@ export const briscolaRules: GameRuleModule = {
         player: firstPlayer,
       });
 
-      const projected = projectPilesAfterEvents(state, engineEvents);
-      const scoreboard = buildScoreboard(projected, nextRulesState);
-
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: [scoreboard],
-      });
-
       engineEvents.push({
         type: "set-rules-state",
         rulesState: nextRulesState,
@@ -484,7 +513,7 @@ export const briscolaRules: GameRuleModule = {
     if (rulesState.phase === "ended") {
       return {
         valid: false,
-        reason: "Game has already ended.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
@@ -492,7 +521,7 @@ export const briscolaRules: GameRuleModule = {
     if (intent.type !== "move") {
       return {
         valid: false,
-        reason: "Briscola only supports playing cards as move intents.",
+        reason: phrase("Play a card from your hand onto the trick."),
         engineEvents: [],
       };
     }
@@ -502,7 +531,7 @@ export const briscolaRules: GameRuleModule = {
     if (!playerId || !players.includes(playerId)) {
       return {
         valid: false,
-        reason: "Unknown or invalid player.",
+        reason: phrase("Only the two players at the table can play."),
         engineEvents: [],
       };
     }
@@ -510,7 +539,7 @@ export const briscolaRules: GameRuleModule = {
     if (state.currentPlayer && state.currentPlayer !== playerId) {
       return {
         valid: false,
-        reason: "It is not your turn.",
+        reason: phrase("It's not your turn yet."),
         engineEvents: [],
       };
     }
@@ -521,8 +550,7 @@ export const briscolaRules: GameRuleModule = {
     ) {
       return {
         valid: false,
-        reason:
-          "In Briscola, you must play cards from your hand to the trick pile.",
+        reason: phrase("Play a card from your hand onto the trick."),
         engineEvents: [],
       };
     }
@@ -531,7 +559,7 @@ export const briscolaRules: GameRuleModule = {
     if (!handPile || !handPile.cards) {
       return {
         valid: false,
-        reason: "Your hand is not available.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -568,29 +596,34 @@ export const briscolaRules: GameRuleModule = {
 
     // If this completes the trick (2 cards), determine winner
     if (trickCardsAfterMove.length === 2) {
-      const winner = determineTrickWinner(
-        trickCardsAfterMove,
-        rulesState.briscolaSuit
-      );
+      const winner =
+        plainTrickWinner(
+          trickCardsAfterMove.map((card) => ({
+            player: card.playedBy ?? "",
+            rank: card.rank,
+            suit: card.suit,
+            cardId: card.id,
+          })),
+          cardRankValue,
+          rulesState.briscolaSuit
+        )?.player ?? "";
 
       engineEvents.push({
         type: "announce",
-        text: `Trick won by ${winner}`,
+        text: phrase("{player} takes the trick.", { player: seatRef(winner) }),
         anchor: { type: "pile", pileId: "trick" },
       });
 
-      const cardIds = trickCardsAfterMove.map((c) => c.id) as [
-        number,
-        ...number[],
-      ];
-
-      // Move all trick cards to winner's won pile
-      engineEvents.push({
-        type: "move-cards",
-        fromPileId: "trick",
-        toPileId: `${winner}-won`,
-        cardIds,
-      });
+      // The trick's cards go to the winner's won pile.
+      engineEvents.push(
+        ...collectTrick({
+          state,
+          toPileId: `${winner}-won`,
+          cardIds: trickCardsAfterMove.map((c) => c.id),
+          captioned: false,
+          trickPileId: "trick",
+        })
+      );
 
       // Winner of the trick leads the next trick
       const nextPlayer: string | null = winner;
@@ -615,21 +648,21 @@ export const briscolaRules: GameRuleModule = {
       if (bothHandsEmpty) {
         // End game - calculate final scores
         const finalScores = computeScores(projected, nextRulesState);
-        const scoreLine = players
-          .map((p) => `${p}: ${finalScores[p].points} pts`)
-          .join(", ");
-
-        nextRulesState.result = `Hand ${nextRulesState.dealNumber} Result: ${scoreLine}.`;
+        const [first, second] = players;
+        nextRulesState.result = phrase(
+          "Hand {hand}: {first} {firstPoints}, {second} {secondPoints}.",
+          {
+            hand: nextRulesState.dealNumber,
+            first,
+            firstPoints: pointCount(finalScores[first].points),
+            second,
+            secondPoints: pointCount(finalScores[second].points),
+          }
+        );
         nextRulesState.phase = "ended";
         nextRulesState.hasDealt = false; // trigger next round overlay
 
-        const finalScoreboard = buildScoreboard(projected, nextRulesState);
         const winnerId = determineWinner(projected, nextRulesState);
-
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: [finalScoreboard],
-        });
 
         if (winnerId) {
           engineEvents.push({
@@ -658,14 +691,6 @@ export const briscolaRules: GameRuleModule = {
       ];
     }
 
-    // Update scoreboard
-    const finalProjected = projectPilesAfterEvents(state, engineEvents);
-    const scoreboard = buildScoreboard(finalProjected, nextRulesState);
-    engineEvents.push({
-      type: "set-scoreboards",
-      scoreboards: [scoreboard],
-    });
-
     engineEvents.push({
       type: "set-rules-state",
       rulesState: nextRulesState,
@@ -677,9 +702,7 @@ export const briscolaRules: GameRuleModule = {
 
 export const briscolaPlugin: GamePlugin = {
   id: "briscola",
-  gameName: META.gameName,
   ruleModule: briscolaRules,
-  description: META.description,
   validationHints: {
     // We need to see trick contents for winner determination
     // and deck for initial dealing

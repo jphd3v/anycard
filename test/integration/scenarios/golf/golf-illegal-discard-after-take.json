@@ -19,7 +19,7 @@
       "fromPileId": "P2-draw",
       "toPileId": "discard",
       "cardId": 39,
-      "expectedError": "You must replace a layout card when taking the discard."
+      "expectedError": "A card taken from the discard pile must be swapped into your four cards."
     }
   ]
 }

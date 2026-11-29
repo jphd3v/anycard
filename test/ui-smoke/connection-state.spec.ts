@@ -1,43 +1,39 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import {
   assertNoConsoleErrors,
   DEFAULT_SEED,
   DEFAULT_RULES_ID,
+  exitGameViaMenu,
+  fillWithBots,
+  gameIdOf,
   goToLobby,
-  openGameDetails,
-  readRoomIdFromLobby,
-  rejoinAsPlayer,
+  openFamilyTable,
+  openGame,
   seedLocalStorage,
   simulateOffline,
   simulateOnline,
-  startPrivateGame,
   trackConsoleMessages,
 } from "./helpers";
+
+const table = (page: Page) => page.getByTestId("game-table");
+const reconnecting = (page: Page) => page.getByText(/Reconnecting/i).first();
+const serverStatus = (page: Page) => page.getByTestId("server-status");
+/** Seated at a table that still waits for the other player. */
+const stillWaiting = (page: Page) => page.getByTestId("fill-with-bots");
 
 test.describe("UI Smoke Tests - Connection State Management", () => {
   test("Browser refresh preserves seat", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await page.getByTestId("seat-join:P1").click();
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await expect(stillWaiting(page)).toBeVisible();
 
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
-
-    const roomId = await readRoomIdFromLobby(page);
-
-    // Refresh browser
     await page.reload();
 
-    // Should auto-rejoin and still have seat
-    await expect(page.getByTestId("seat-state:P1")).toContainText(
-      /Your Seat/i,
-      { timeout: 15000 }
-    );
-
-    // Room ID should be the same
-    expect(await readRoomIdFromLobby(page)).toBe(roomId);
+    // Back at the same table, in the same seat.
+    await expect(table(page)).toBeVisible({ timeout: 15000 });
+    await expect(stillWaiting(page)).toBeVisible();
+    expect(gameIdOf(page)).toBe(gameId);
 
     assertNoConsoleErrors(consoleMessages);
   });
@@ -47,33 +43,16 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
-
-    // Start game with AI
-    const seatToggle = page.getByTestId("seat-ai-toggle:P2");
-    await seatToggle.click();
-    await page.getByTestId("start-game").click();
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
     await page.locator(".game-layout").first().waitFor();
 
-    // Refresh browser
     await page.reload();
 
-    // Should still be in game (not kicked back to lobby)
     await expect(page.locator(".game-layout").first()).toBeVisible({
       timeout: 15000,
     });
-
-    // Should not show "Room Lobby" (we're in the game)
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toHaveCount(0);
+    await expect(page.getByTestId("seat-pod").first()).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages);
   });
@@ -84,23 +63,13 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    // Simulate network offline
     await simulateOffline(page, context);
 
-    // Should show reconnecting overlay within a few seconds
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Should NOT redirect to lobby or show errors yet
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible();
+    await expect(reconnecting(page)).toBeVisible({ timeout: 10000 });
+    // Still at the table underneath, not sent Home.
+    await expect(table(page)).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
   });
@@ -111,31 +80,16 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    // Simulate network offline
     await simulateOffline(page, context);
+    await expect(reconnecting(page)).toBeVisible({ timeout: 10000 });
 
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Restore network
     await simulateOnline(page, context);
+    await expect(reconnecting(page)).toHaveCount(0, { timeout: 15000 });
 
-    // Should reconnect and hide overlay
-    await expect(page.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
-
-    // Should still be in room lobby with seat
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
+    await expect(table(page)).toBeVisible();
+    await expect(stillWaiting(page)).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
   });
@@ -146,34 +100,15 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
-
-    const seatToggle = page.getByTestId("seat-ai-toggle:P2");
-    await seatToggle.click();
-    await page.getByTestId("start-game").click();
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
     await page.locator(".game-layout").first().waitFor();
 
-    // Disconnect network
     await simulateOffline(page, context);
+    await expect(reconnecting(page)).toBeVisible({ timeout: 10000 });
 
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Reconnect
     await simulateOnline(page, context);
-
-    // Should hide overlay and still be in game
-    await expect(page.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
+    await expect(reconnecting(page)).toHaveCount(0, { timeout: 15000 });
     await expect(page.locator(".game-layout").first()).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
@@ -184,34 +119,14 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    const fakeGameId = "NOTEXIST";
+    await page.goto(`/${DEFAULT_RULES_ID}/NOTEXIST`);
 
-    await page.goto(`/${DEFAULT_RULES_ID}/${fakeGameId}`);
+    await expect(page.getByTestId("game-not-found")).toBeVisible({
+      timeout: 15000,
+    });
 
-    // Should show error screen or redirect to lobby
-    // Should NOT show:
-    // - "Reconnecting..." indefinitely
-    // - Stale game UI
-    // - Room Lobby for non-existent game
-
-    await Promise.race([
-      // Either shows error message
-      page.getByText(/Game Not Found|not available|not found/i).waitFor({
-        timeout: 15000,
-      }),
-      // Or redirects to lobby
-      page
-        .getByRole("heading", { name: /AnyCard/i })
-        .waitFor({ timeout: 15000 }),
-    ]);
-
-    // Should NOT be stuck on "Reconnecting..."
-    const reconnectingVisible = await page
-      .getByText(/Reconnecting/i)
-      .first()
-      .isVisible()
-      .catch(() => false);
-    expect(reconnectingVisible).toBe(false);
+    await expect(reconnecting(page)).not.toBeVisible();
+    await expect(table(page)).toHaveCount(0);
 
     assertNoConsoleErrors(consoleMessages);
   });
@@ -225,71 +140,28 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
       "toast-autoclose-enabled": false,
     });
 
-    // Create game
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await exitGameViaMenu(page);
 
-    // Leave game
-    await page.getByRole("button", { name: /Back to game selection/i }).click();
-    await expect(page.getByRole("heading", { name: /AnyCard/i })).toBeVisible();
+    await page.goto(`/${DEFAULT_RULES_ID}/FAKEGAME`);
 
-    // Wait for game to close (demo rooms close after 30 seconds, but we can't wait that long)
-    // Instead, navigate to a known non-existent game ID
-    const fakeGameId = "FAKEGAME";
+    await expect(page.getByTestId("game-not-found")).toBeVisible({
+      timeout: 15000,
+    });
 
-    await page.goto(`/${DEFAULT_RULES_ID}/${fakeGameId}`);
-
-    // Should show error or redirect to lobby
-    await Promise.race([
-      page.getByText(/Game Not Found|not available|not found/i).waitFor({
-        timeout: 15000,
-      }),
-      page
-        .getByRole("heading", { name: /AnyCard/i })
-        .waitFor({ timeout: 15000 }),
-    ]);
-
-    // Should NOT show:
-    // - Room Lobby UI with stale data
-    // - Player seated in non-existent game
-    const roomLobbyVisible = await page
-      .getByRole("heading", { name: /Room Lobby/i })
-      .isVisible()
-      .catch(() => false);
-
-    if (roomLobbyVisible) {
-      // If Room Lobby is shown, it should indicate error state
-      await expect(
-        page.getByText(/not found|not available|error/i)
-      ).toBeVisible();
-    }
+    // No table and no seats of a game that does not exist.
+    await expect(table(page)).toHaveCount(0);
 
     assertNoConsoleErrors(consoleMessages, [/Failed to fetch/]);
   });
 
-  test("Can leave game and return to lobby", async ({ page }) => {
+  test("Can leave game and return to Home", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    // Should be in room lobby as a player
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
-
-    // Leave game and return to main lobby
-    await page.getByRole("button", { name: /Back to game selection/i }).click();
-    await expect(page.getByRole("heading", { name: /AnyCard/i })).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Verify we're back at the lobby and UI is functional
-    await expect(page.getByTestId(`game:${DEFAULT_RULES_ID}`)).toBeVisible();
+    await exitGameViaMenu(page);
+    await expect(page.getByTestId("home")).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages);
   });
@@ -300,79 +172,50 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, { "player-id": "player-1" });
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    await page.getByTestId("seat-join:P1").click();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
-
-    const roomId = await readRoomIdFromLobby(page);
-
-    // Open same game in new browser context (different player)
+    // Someone else, in another browser, opens the same game.
     const newContext = await browser.newContext();
     const newPage = await newContext.newPage();
-    await seedLocalStorage(newPage, { "player-id": "player-2" });
-    await newPage.goto(`/${DEFAULT_RULES_ID}/${roomId}`);
+    await newPage.goto(`/${DEFAULT_RULES_ID}/${gameId}`);
 
-    await newPage
-      .getByRole("heading", { name: /Room Lobby/i })
-      .waitFor({ timeout: 15000 });
-
-    // P1 seat should NOT be joinable
-    const p1JoinButton = newPage.getByTestId("seat-join:P1");
-    await expect(p1JoinButton).toHaveCount(0);
-
-    // P1 should show as occupied
-    await expect(newPage.getByTestId("seat-state:P1")).toContainText(
-      /Occupied/i
-    );
-
-    // P2 seat should be available
-    await expect(newPage.getByTestId("seat-join:P2")).toBeVisible();
+    // P1 is taken, so they sit in P2, the free seat.
+    await expect(
+      newPage.locator('[data-testid="seat-pod"].is-mine[data-seat-id="P2"]')
+    ).not.toHaveCount(0, { timeout: 15000 });
+    await expect(
+      page.locator('[data-testid="seat-pod"].is-mine[data-seat-id="P1"]')
+    ).not.toHaveCount(0);
 
     await newContext.close();
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Same player opening new tab sees seat as occupied", async ({
+  test("The same player opening a new tab takes the seat over", async ({
     page,
-    browser,
+    context,
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    const playerId = "same-player-test";
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    await seedLocalStorage(page, { "player-id": playerId });
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await page.getByTestId("seat-join:P1").click();
+    // Same browser, so the same player: the newer tab gets the seat.
+    const newPage = await context.newPage();
+    await newPage.goto(`/${DEFAULT_RULES_ID}/${gameId}`);
 
-    // Read room ID for new tab navigation
-    const roomId = await readRoomIdFromLobby(page);
-
-    // Open new tab with same player ID
-    const newPage = await browser.newPage();
-    await seedLocalStorage(newPage, { "player-id": playerId });
-    await newPage.goto(`/${DEFAULT_RULES_ID}/${roomId}`);
-
-    // New tab should see seat as occupied (multi-tab not supported)
-    // The socket from the first tab holds the seat
-    await expect(newPage.getByTestId("seat-state:P1")).toContainText(
-      /Occupied/i,
-      { timeout: 15000 }
-    );
-
-    // First tab should still show as seated
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
+    await expect(newPage.getByTestId("game-table")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(
+      newPage.locator('[data-testid="seat-pod"].is-mine[data-seat-id="P1"]')
+    ).not.toHaveCount(0);
+    await expect(stillWaiting(newPage)).toBeVisible();
 
     await newPage.close();
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Disconnection in lobby shows reconnecting overlay", async ({
+  test("Losing the connection on Home shows Offline and leaves Home usable", async ({
     page,
     context,
   }) => {
@@ -380,22 +223,17 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
 
     await goToLobby(page);
 
-    // Disconnect
     await simulateOffline(page, context);
-
-    // Should show reconnecting overlay
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
+    await expect(serverStatus(page)).toHaveAttribute("data-state", "offline", {
       timeout: 10000,
     });
+    await expect(page.getByTestId("family-offline")).toBeVisible();
+    await expect(reconnecting(page)).toHaveCount(0);
+    await expect(page.getByTestId("game-list")).toBeVisible();
 
-    // Reconnect
     await simulateOnline(page, context);
-
-    // Should hide overlay and still be in lobby
-    await expect(page.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
-    await expect(page.getByRole("heading", { name: /AnyCard/i })).toBeVisible();
+    await expect(serverStatus(page)).toHaveCount(0, { timeout: 15000 });
+    await expect(page.getByTestId("family-offline")).toHaveCount(0);
 
     assertNoConsoleErrors(consoleMessages, [
       /ERR_INTERNET_DISCONNECTED/,
@@ -410,60 +248,21 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
-
-    const seatToggle = page.getByTestId("seat-ai-toggle:P2");
-    await seatToggle.click();
-    await page.getByTestId("start-game").click();
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
     await page.locator(".game-layout").first().waitFor();
 
-    // Disconnect for extended period
     await simulateOffline(page, context);
+    await expect(reconnecting(page)).toBeVisible({ timeout: 10000 });
+    // The overlay stays while offline.
+    await expect(reconnecting(page)).toBeVisible();
 
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Wait a few seconds (simulating disconnection)
-    await page.waitForTimeout(2000);
-
-    // Should still show reconnecting (because network is still offline)
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible();
-
-    // Reconnect
     await simulateOnline(page, context);
+    await expect(reconnecting(page)).toHaveCount(0, { timeout: 15000 });
 
-    // After reconnect, should either:
-    // 1. Rejoin successfully (game still exists)
-    // 2. Show error/redirect (game was closed)
-
-    await expect(page.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
-
-    // Should be in SOME valid state (not stuck)
-    const inGame = await page
-      .locator(".game-layout")
-      .first()
-      .isVisible()
-      .catch(() => false);
-    const inLobby = await page
-      .getByRole("heading", { name: /AnyCard/i })
-      .isVisible()
-      .catch(() => false);
-    const inRoomLobby = await page
-      .getByRole("heading", { name: /Room Lobby/i })
-      .isVisible()
-      .catch(() => false);
-
-    expect(inGame || inLobby || inRoomLobby).toBe(true);
+    const gameLayout = page.locator(".game-layout").first();
+    const homeHeading = page.getByRole("heading", { name: /AnyCard/i });
+    await expect(gameLayout.or(homeHeading)).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [
       /ERR_INTERNET_DISCONNECTED/,
@@ -479,12 +278,12 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    // Rapid disconnect/reconnect cycles (2 cycles to test stability)
+    // Rapid disconnect/reconnect cycles (2 cycles to test stability).
+    // Brief pauses between each toggle are needed to give the socket time to
+    // detect the state change; these are inherently timing-dependent and cannot
+    // be replaced with assertions.
     for (let i = 0; i < 2; i++) {
       await simulateOffline(page, context);
       await page.waitForTimeout(500);
@@ -492,66 +291,56 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
       await page.waitForTimeout(500);
     }
 
-    // Should eventually stabilize and be in valid state
-    await page.waitForTimeout(2000);
-
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
+    await expect(reconnecting(page)).toHaveCount(0, { timeout: 15000 });
+    await expect(table(page)).toBeVisible();
+    await expect(stillWaiting(page)).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
   });
 
-  test("AI-controlled seat cannot be joined by human", async ({ page }) => {
+  test("Seats given to bots cannot be taken by a person", async ({
+    page,
+    browser,
+  }) => {
     const consoleMessages = trackConsoleMessages(page);
 
     await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
       "toast-autoclose-enabled": false,
     });
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
 
-    // Enable AI for P1
-    const seatToggle = page.getByTestId("seat-ai-toggle:P1");
-    await seatToggle.click();
+    const other = await browser.newContext();
+    const otherPage = await other.newPage();
+    await otherPage.goto(`/${DEFAULT_RULES_ID}/${gameId}`);
 
-    // Join button should disappear
-    await expect(page.getByTestId("seat-join:P1")).toHaveCount(0);
+    // Every seat is taken: they are told so and land on Home.
+    await expect(
+      otherPage.getByText("Every seat at that table is taken.")
+    ).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(otherPage.getByTestId("home")).toBeVisible();
+    await expect(table(otherPage)).toHaveCount(0);
 
-    // Seat should show as AI Controlled
-    await expect(page.getByTestId("seat-state:P1")).toContainText(
-      /AI Controlled/i
-    );
-
+    await other.close();
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Player can leave seat and rejoin", async ({ page }) => {
+  test("Back to Home keeps the seat; Continue takes it again", async ({
+    page,
+  }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await exitGameViaMenu(page);
 
-    await page.getByTestId("seat-join:P1").click();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
+    await page.getByTestId(`continue:${gameId}`).click();
 
-    // Leave by joining as spectator
-    await page.getByRole("button", { name: /Watch as Spectator/i }).click();
-    await expect(
-      page.getByText(/You are watching as a spectator/i)
-    ).toBeVisible();
-
-    // P1 should now be available
-    await expect(page.getByTestId("seat-join:P1")).toBeVisible();
-
-    // Rejoin P1
-    await page.getByTestId("seat-join:P1").click();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
+    await expect(table(page)).toBeVisible({ timeout: 15000 });
+    await expect(stillWaiting(page)).toBeVisible();
+    expect(gameIdOf(page)).toBe(gameId);
 
     assertNoConsoleErrors(consoleMessages);
   });
@@ -559,12 +348,8 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   test("Page visibility wake-up maintains connection", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    // Simulate page hidden (tab backgrounded)
     await page.evaluate(() => {
       Object.defineProperty(document, "hidden", {
         value: true,
@@ -574,9 +359,8 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
 
-    await page.waitForTimeout(2000);
+    await expect(table(page)).toBeVisible();
 
-    // Wake up page
     await page.evaluate(() => {
       Object.defineProperty(document, "hidden", {
         value: false,
@@ -586,11 +370,8 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
 
-    // Should still be connected and in room
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
+    await expect(table(page)).toBeVisible();
+    await expect(stillWaiting(page)).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages);
   });
@@ -603,33 +384,20 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
 
     await goToLobby(page);
 
-    // Disconnect
     await simulateOffline(page, context);
-
-    // Should show reconnecting overlay
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
+    await expect(serverStatus(page)).toHaveAttribute("data-state", "offline", {
       timeout: 10000,
     });
 
-    // Reconnect
     await simulateOnline(page, context);
+    await expect(serverStatus(page)).toHaveCount(0, { timeout: 15000 });
 
-    // Should reconnect and hide overlay
-    await expect(page.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
+    // Without reloading: open a table for the family from the same page.
+    await openGame(page, DEFAULT_RULES_ID);
+    await page.getByTestId("play").click();
 
-    // Now open game details - should work normally after reconnection
-    await openGameDetails(page);
-
-    // Now start game - should work normally
-    await startPrivateGame(page, `disconnect-${Date.now()}`);
-
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible({
-      timeout: 15000,
-    });
+    await expect(table(page)).toBeVisible({ timeout: 15000 });
+    await expect(stillWaiting(page)).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [
       /ERR_INTERNET_DISCONNECTED/,
@@ -644,233 +412,132 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    // Create a game first
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    const roomId = await readRoomIdFromLobby(page);
-
-    // Open new browser context
     const otherContext = await browser.newContext();
     const otherPage = await otherContext.newPage();
 
     await goToLobby(otherPage);
 
-    // Disconnect the new page
     await otherContext.setOffline(true);
-
-    // Should show reconnecting
-    await expect(otherPage.getByText(/Reconnecting/i).first()).toBeVisible({
-      timeout: 10000,
+    await otherPage.evaluate(() => {
+      window.dispatchEvent(new Event("offline"));
     });
 
-    // Try to navigate to game (this will queue)
+    await expect(serverStatus(otherPage)).toHaveAttribute(
+      "data-state",
+      "offline",
+      { timeout: 10000 }
+    );
+
+    // Navigation fails because the browser is offline; the error is expected.
     const navigationPromise = otherPage
-      .goto(`/${DEFAULT_RULES_ID}/${roomId}`)
+      .goto(`/${DEFAULT_RULES_ID}/${gameId}`)
       .catch(() => {});
 
-    // Reconnect
     await otherContext.setOffline(false);
+    // No "online" event here: the pending navigation reloads the page, which
+    // would destroy the execution context before evaluate() can run.
 
-    // Should reconnect and load game
-    await expect(otherPage.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
+    await expect(serverStatus(otherPage)).toHaveCount(0, { timeout: 15000 });
 
-    // Wait for the queued navigation to complete after reconnection
     await navigationPromise;
 
-    // If the browser showed an error page (e.g. Chrome's "No Internet"), it might not auto-reload.
-    // We check if we are on the right page, and if not, reload.
+    // Chrome's offline error page does not reload by itself.
+    const seated = table(otherPage);
     try {
-      await expect(
-        otherPage.getByRole("heading", { name: /Room Lobby/i })
-      ).toBeVisible({ timeout: 5000 });
+      await expect(seated).toBeVisible({ timeout: 5000 });
     } catch {
       await otherPage.reload();
-      await expect(
-        otherPage.getByRole("heading", { name: /Room Lobby/i })
-      ).toBeVisible({ timeout: 20000 });
+      await expect(seated).toBeVisible({ timeout: 20000 });
     }
 
     await otherContext.close();
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Can disconnect and reconnect while in game creation modal", async ({
+  test("Can disconnect and reconnect while in a game's sheet", async ({
     page,
     context,
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
     await goToLobby(page);
-    await openGameDetails(page);
+    await openGame(page, DEFAULT_RULES_ID);
+    await page.getByText("Play a particular deal").click();
+    await page.locator("#game-seed").fill(DEFAULT_SEED);
 
-    // Start filling out game creation form
-    await page.getByRole("button", { name: /Advanced/i }).click();
-    await page
-      .getByPlaceholder("e.g. ABCDEF (Leave blank for random)")
-      .fill(DEFAULT_SEED);
-
-    // Disconnect
     await simulateOffline(page, context);
-
-    // Should show reconnecting overlay
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
+    await expect(serverStatus(page)).toHaveAttribute("data-state", "offline", {
       timeout: 10000,
     });
 
-    // Reconnect
     await simulateOnline(page, context);
+    await expect(serverStatus(page)).toHaveCount(0, { timeout: 15000 });
 
-    // Should reconnect and overlay should disappear
-    await expect(page.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
-
-    // Should still be in the modal with form filled
-    await expect(
-      page.getByRole("button", { name: /Private Room/i })
-    ).toBeVisible({
-      timeout: 15000,
-    });
-
-    // Should be able to create game after reconnection
-    await page.getByRole("button", { name: /Private Room/i }).click();
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible({ timeout: 15000 });
+    // The sheet is still there with the seed filled in.
+    await expect(page.locator("#game-seed")).toHaveValue(DEFAULT_SEED);
+    await page.getByTestId("play").click();
+    await expect(table(page)).toBeVisible({ timeout: 15000 });
 
     assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
   });
 
-  test("Can navigate back to lobby after disconnection and reconnection", async ({
+  test("Can go back Home after disconnection and reconnection", async ({
     page,
     context,
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    // Should be in room lobby
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible();
-
-    // Disconnect
     await simulateOffline(page, context);
+    await expect(reconnecting(page)).toBeVisible({ timeout: 10000 });
 
-    await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Reconnect (can't click while disconnected - overlay blocks it)
     await simulateOnline(page, context);
+    await expect(reconnecting(page)).toHaveCount(0, { timeout: 15000 });
 
-    // Should reconnect
-    await expect(page.getByText(/Reconnecting/i).first()).toHaveCount(0, {
-      timeout: 15000,
-    });
-
-    // Now can navigate back to lobby after reconnection
-    await page.getByRole("button", { name: /Back to game selection/i }).click();
-
-    // Should successfully return to lobby
-    await expect(page.getByRole("heading", { name: /AnyCard/i })).toBeVisible({
-      timeout: 10000,
-    });
-
-    // Verify lobby UI is functional
-    await expect(page.getByTestId(`game:${DEFAULT_RULES_ID}`)).toBeVisible();
+    await exitGameViaMenu(page);
+    await expect(page.getByTestId("home")).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
   });
 
-  test("Server restart during game (simulated) returns user to lobby", async ({
+  test("Server restart during game (simulated) returns user to Home", async ({
     page,
     context,
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-    await rejoinAsPlayer(page);
-
-    // Read room ID and game URL while still in lobby
-    const roomId = await readRoomIdFromLobby(page);
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
     const gameUrl = page.url();
-
-    // Start game with AI
-    const seatToggle = page.getByTestId("seat-ai-toggle:P2");
-    await seatToggle.click();
-    await page.getByTestId("start-game").click();
-    await page.locator(".game-layout").first().waitFor();
-
-    // Should be in game
+    await fillWithBots(page);
     await expect(page.locator(".game-layout").first()).toBeVisible({
       timeout: 15000,
     });
 
-    // Simulate server restart by closing the game on the backend
-    // This simulates what happens when the server restarts and loses all game state
-    const serverUrl = "http://localhost:3010"; // Test server URL from playwright.config.ts
-
-    // Close the game on the server to simulate server restart
+    // Close the game on the server, as a restart without saves loses it.
+    const serverUrl = `http://localhost:${process.env.PW_BACKEND_PORT ?? 3011}`;
     try {
-      const response = await fetch(`${serverUrl}/active-games/${roomId}`, {
-        method: "DELETE",
-      });
-      if (!response.ok && response.status !== 404) {
-        console.log(`Failed to delete game: ${response.status}`);
-      }
-    } catch (err) {
-      console.log("Failed to delete game:", err);
-      // If we can't delete, the test might still work if the game doesn't exist
+      await fetch(`${serverUrl}/active-games/${gameId}`, { method: "DELETE" });
+    } catch {
+      // The game is gone either way; the check below is what matters.
     }
 
-    // Create a new page to simulate user returning after server restart
-    // This avoids crashes from the active page losing its game
     const newPage = await context.newPage();
-    await seedLocalStorage(newPage, {
-      "ai-runtime-preference": "backend",
-      "anycard:welcome_seen": "true",
-    });
-
-    // Navigate to the game URL (simulating user returning to the game)
     await newPage.goto(gameUrl);
 
-    // After loading, the frontend should detect the game no longer exists
-    // and return to the lobby or show an error
-    await Promise.race([
-      // Either shows error message
-      newPage.getByText(/Game Not Found|not available|not found/i).waitFor({
-        timeout: 15000,
-      }),
-      // Or returns to lobby
-      newPage
-        .getByRole("heading", { name: /AnyCard/i })
-        .waitFor({ timeout: 15000 }),
-    ]);
+    const errorMessage = newPage.getByText(
+      /Game Not Found|not available|not found/i
+    );
+    const homeHeading = newPage.getByRole("heading", { name: /AnyCard/i });
+    // The message shows over Home, so both may be visible at once.
+    await expect(errorMessage.or(homeHeading).first()).toBeVisible({
+      timeout: 15000,
+    });
 
-    // Should NOT be stuck in the game UI
-    const gameLayoutVisible = await newPage
-      .locator(".game-layout")
-      .first()
-      .isVisible()
-      .catch(() => false);
+    await expect(newPage.locator(".game-layout").first()).not.toBeVisible();
 
-    expect(gameLayoutVisible).toBe(false);
-
-    // Close the old page
     await page.close();
 
     assertNoConsoleErrors(consoleMessages, [

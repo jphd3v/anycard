@@ -2,8 +2,9 @@
   "rulesId": "bridge",
   "gameName": "Bridge",
   "description": "Strategic 4-player partnership game with bidding and trick-taking. Compete in a classic rubber format to win two games.",
+  "tagline": "Bid with your partner, then take the tricks.",
   "players": 4,
-  "category": "Trick-Taking",
+  "category": "Trick-taking",
   "supportsActions": true,
   "showActionsToAll": true
 }

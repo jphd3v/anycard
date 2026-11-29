@@ -61,12 +61,11 @@ export function getBackendBuildInfo(): BackendBuildInfo {
   }
 
   const envHash =
-    process.env.VERCEL_GIT_COMMIT_SHA ??
+    process.env.RENDER_GIT_COMMIT ??
     process.env.GITHUB_SHA ??
     process.env.GIT_COMMIT_SHA ??
     null;
   const envUnixTs =
-    parseUnixTimestamp(process.env.VERCEL_GIT_COMMIT_TIMESTAMP) ??
     parseUnixTimestamp(process.env.GIT_COMMIT_TIMESTAMP) ??
     parseUnixTimestamp(process.env.GIT_COMMIT_DATE);
 

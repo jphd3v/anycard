@@ -1,8 +1,9 @@
 {
   "rulesId": "ristiseiska",
   "gameName": "Ristiseiska",
-  "description": "The classic Finnish Sevens for two players. Build suit sequences starting from the seven of clubs to empty your hand first.",
+  "description": "The classic Finnish Sevens for three players. Build suit sequences starting from the seven of clubs to empty your hand first.",
+  "tagline": "Build each suit out from the sevens, starting with 7♣.",
   "players": 3,
-  "category": "Layout",
+  "category": "Shedding",
   "supportsActions": true
 }

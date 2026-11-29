@@ -1,3 +1,4 @@
+import { RANK_TO_NUM, rankNumber, type SimpleCard } from "../util/melds.js";
 import type { GameRuleModule, GamePlugin } from "../interface.js";
 import type {
   ValidationState,
@@ -12,9 +13,16 @@ import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import type { AiView, AiContext } from "../../../../shared/src/ai/types.js";
-import { loadGameMeta } from "../meta.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  phrase,
+  seatRef,
+  seatText,
+  type PhraseParam,
+  type Text,
+} from "../../../../shared/phrase.js";
 import {
   gatherAllCards,
   shuffleAllCards,
@@ -32,8 +40,6 @@ import {
  * not need any game-specific logic.
  */
 
-const META = loadGameMeta("gin-rummy");
-
 type GinPhase =
   | "dealing"
   | "first-upcard-non-dealer"
@@ -44,22 +50,32 @@ type GinPhase =
 type TurnPhase = "must-draw" | "must-discard";
 
 /** Returns a user-friendly explanation of what moves are allowed in the current phase. */
-function getPhaseGuidance(phase: GinPhase, turnPhase: TurnPhase): string {
+function getPhaseGuidance(phase: GinPhase, turnPhase: TurnPhase): Text {
   switch (phase) {
     case "dealing":
-      return "The game has not started yet. Use the Start Game action to deal cards.";
+      return phrase("The game hasn't started yet.");
     case "first-upcard-non-dealer":
-      return "The non-dealer may take the upcard to start their turn, or pass to give the dealer a chance.";
+      return phrase(
+        "The non-dealer may take the upcard from the discard pile, or pass and let the dealer decide."
+      );
     case "first-upcard-dealer":
-      return "The dealer may take the upcard to start their turn, or pass to let the non-dealer draw from the deck.";
+      return phrase(
+        "The dealer may take the upcard, or pass. Then the non-dealer draws from the stock."
+      );
     case "playing":
       return turnPhase === "must-draw"
-        ? "You must draw a card from the deck or take the top card from the discard pile."
-        : "You may arrange melds in your meld piles, then discard a card to end your turn.";
+        ? phrase(
+            "Draw a card: from the stock, or the top card of the discard pile."
+          )
+        : phrase(
+            "Lay out melds if you like, then discard a card to end your turn."
+          );
     case "layoff":
-      return "The defender may lay off cards onto the knocker's melds. Click Finish when done.";
+      return phrase(
+        "The other player lays off cards onto the knocker's melds, then presses Finish."
+      );
     case "ended":
-      return "This hand has ended.";
+      return phrase("This hand is over.");
   }
 }
 
@@ -75,18 +91,16 @@ interface GinRulesState {
   knockPlayer: string | null;
   knockType: "none" | "knock" | "gin" | "blocked";
   layoffCardIds: number[];
-  result: string | null;
+  result: Text | null;
 
   // Match-level state
   matchScores: Record<string, number>;
   handWins: Record<string, number>;
   matchWinner: string | null;
 
-  // AI context: turn-by-turn summaries
-  recap: string[];
+  // Turn-by-turn summaries; the game log shows them
+  recap: Text[];
 }
-
-type SimpleCard = { id: number; rank: string; suit: string };
 
 const DEADWOOD_VALUE: Record<string, number> = {
   A: 1,
@@ -103,25 +117,6 @@ const DEADWOOD_VALUE: Record<string, number> = {
   Q: 10,
   K: 10,
 };
-
-const RANK_ORDER = [
-  "A",
-  "2",
-  "3",
-  "4",
-  "5",
-  "6",
-  "7",
-  "8",
-  "9",
-  "10",
-  "J",
-  "Q",
-  "K",
-];
-const RANK_TO_NUM: Record<string, number> = Object.fromEntries(
-  RANK_ORDER.map((r, i) => [r, i + 1])
-);
 
 const GIN_BONUS = 25;
 const UNDERCUT_BONUS = 25;
@@ -177,25 +172,29 @@ function deadwoodValue(rank: string): number {
   return DEADWOOD_VALUE[rank] ?? 0;
 }
 
-function rankNumber(rank: string): number {
-  const idx = RANK_ORDER.indexOf(rank);
-  return idx === -1 ? -1 : idx + 1;
-}
-
 function formatTurnDigest(
   playerId: string,
   rulesState: GinRulesState,
   discarded: { rank: string; suit: string }
-): string {
-  const drawLabel =
-    rulesState.lastDrawSource === "discard"
-      ? "drew from discard"
-      : "drew from stock";
-  return `${playerId}: ${drawLabel}, discarded ${formatCardLabel(discarded)}.`;
+): Text {
+  const params = { player: playerId, card: formatCardLabel(discarded) };
+  return rulesState.lastDrawSource === "discard"
+    ? phrase(
+        "{player} took from the discard pile and discarded {card}.",
+        params
+      )
+    : phrase("{player} drew from the stock and discarded {card}.", params);
 }
 
+const SUIT_SYMBOL: Record<string, string> = {
+  clubs: "♣",
+  diamonds: "♦",
+  hearts: "♥",
+  spades: "♠",
+};
+
 function formatCardLabel(card: { rank: string; suit: string }): string {
-  return `${card.rank} of ${card.suit}`;
+  return `${card.rank}${SUIT_SYMBOL[card.suit] ?? card.suit}`;
 }
 
 function meldPileId(playerId: string, index: number): string {
@@ -428,28 +427,44 @@ function minDeadwoodAfterDiscard(cards: SimpleCard[]): number {
   return best === Infinity ? 0 : best;
 }
 
-function validateMeld(cards: SimpleCard[]): string | null {
+/**
+ * The melds of the best arrangement that still lets the player knock after
+ * one discard, as card id sets; null when no arrangement can knock.
+ */
+function knockingMelds(cards: SimpleCard[]): Set<number>[] | null {
+  let best: HandAnalysis | null = null;
+  for (const card of cards) {
+    const analysis = analyzeBestMelds(cards.filter((c) => c.id !== card.id));
+    if (!best || analysis.deadwoodValue < best.deadwoodValue) best = analysis;
+  }
+  if (!best || best.deadwoodValue > MAX_KNOCK_DEADWOOD) return null;
+  return best.melds.map((meld) => new Set(meld.map((card) => card.id)));
+}
+
+function validateMeld(cards: SimpleCard[]): Text | null {
   if (cards.length < 3) {
-    return "Melds must contain at least three cards.";
+    return phrase("A meld needs at least three cards.");
   }
 
   const sameRank = cards.every((c) => c.rank === cards[0].rank);
   if (sameRank) {
     if (cards.length > 4) {
-      return "Sets cannot have more than four cards.";
+      return phrase("A set has at most four cards.");
     }
     return null;
   }
 
   const sameSuit = cards.every((c) => c.suit === cards[0].suit);
   if (!sameSuit) {
-    return "Melds must be a set or a single-suit run.";
+    return phrase(
+      "A meld is three or four cards of one rank, or a run in one suit."
+    );
   }
 
   const nums = cards.map((c) => RANK_TO_NUM[c.rank]).sort((a, b) => a - b);
   for (let i = 1; i < nums.length; i++) {
     if (nums[i] !== nums[i - 1] + 1) {
-      return "Run melds must be consecutive.";
+      return phrase("A run must be in sequence, with no gaps.");
     }
   }
 
@@ -496,7 +511,7 @@ function canAddToMeld(meldCards: SimpleCard[], card: SimpleCard): boolean {
 type MeldInfo = {
   melds: Meld[];
   meldCards: SimpleCard[];
-  invalidReason: string | null;
+  invalidReason: Text | null;
 };
 
 function collectMeldInfo(
@@ -505,7 +520,7 @@ function collectMeldInfo(
 ): MeldInfo {
   const melds: Meld[] = [];
   const meldCards: SimpleCard[] = [];
-  let invalidReason: string | null = null;
+  let invalidReason: Text | null = null;
 
   for (const pileId of meldPileIdsForPlayer(playerId)) {
     const cards = projected[pileId]?.cards ?? [];
@@ -513,7 +528,9 @@ function collectMeldInfo(
     meldCards.push(...cards);
     const err = validateMeld(cards);
     if (err) {
-      invalidReason ??= `Meld pile ${pileId} is invalid. ${err}`;
+      invalidReason ??= phrase("One of your melds isn't valid. {problem}", {
+        problem: err,
+      });
     } else {
       melds.push(cards);
     }
@@ -551,7 +568,7 @@ function computeDeadwoodForScoreboard(
 function computeDeadwoodManual(
   projected: ProjectedPiles,
   playerId: string
-): { deadwoodValue: number; invalidReason: string | null } {
+): { deadwoodValue: number; invalidReason: Text | null } {
   const hand = projected[`${playerId}-hand`]?.cards ?? [];
   const meldInfo = collectMeldInfo(projected, playerId);
   const deadwoodCards = meldInfo.invalidReason
@@ -594,12 +611,13 @@ function canLayOffToMeld(card: SimpleCard, meld: Meld): boolean {
 type GinHandScore = {
   deadwood: Record<string, number>;
   handPoints: Record<string, number>;
-  status: string;
+  status: Text;
 };
 
 function computeHandScore(
   projected: ProjectedPiles,
-  rulesState: GinRulesState
+  rulesState: GinRulesState,
+  name: (seat: string) => PhraseParam
 ): GinHandScore {
   const [p1, p2] = rulesState.players;
 
@@ -608,7 +626,7 @@ function computeHandScore(
 
   const deadwood: Record<string, number> = { [p1]: 0, [p2]: 0 };
   const handPoints: Record<string, number> = { [p1]: 0, [p2]: 0 };
-  let status = "";
+  let status: Text = "";
 
   if (!knockPlayer || knockType === "blocked" || knockType === "none") {
     const a1 = computeDeadwoodForScoreboard(projected, p1);
@@ -616,7 +634,9 @@ function computeHandScore(
     deadwood[p1] = a1.deadwoodValue;
     deadwood[p2] = a2.deadwoodValue;
     status =
-      knockType === "blocked" ? "Blocked hand (no score)" : "In progress";
+      knockType === "blocked"
+        ? phrase("Blocked hand (no score)")
+        : phrase("In progress");
     return { deadwood, handPoints, status };
   }
 
@@ -636,7 +656,7 @@ function computeHandScore(
     deadwood[defender] = defenderAnalysis.deadwoodValue;
     const pts = GIN_BONUS + deadwood[defender];
     handPoints[knockPlayer] = pts;
-    status = `Gin by ${knockPlayer}`;
+    status = phrase("Gin by {player}", { player: name(knockPlayer) });
     return { deadwood, handPoints, status };
   }
 
@@ -646,16 +666,18 @@ function computeHandScore(
   if (knockerDeadwood < defenderAnalysis.deadwoodValue) {
     const pts = defenderAnalysis.deadwoodValue - knockerDeadwood;
     handPoints[knockPlayer] = pts;
-    status = `Knock by ${knockPlayer}`;
+    status = phrase("Knock by {player}", { player: name(knockPlayer) });
   } else {
     const diff = knockerDeadwood - defenderAnalysis.deadwoodValue;
     const pts = UNDERCUT_BONUS + diff;
     handPoints[defender] = pts;
-    status = `Undercut by ${defender}`;
+    status = phrase("Undercut by {player}", { player: name(defender) });
   }
 
   if (rulesState.phase === "layoff") {
-    status = `Layoff in progress (knock by ${knockPlayer})`;
+    status = phrase("Laying off (knock by {player})", {
+      player: name(knockPlayer),
+    });
   }
 
   return { deadwood, handPoints, status };
@@ -668,17 +690,33 @@ function finalizeHand(
 ): GinRulesState {
   const projected = projectPilesAfterEvents(state, engineEvents);
   const scoringState: GinRulesState = { ...rulesState, phase: "ended" };
-  const handScore = computeHandScore(projected, scoringState);
+  // The hand summary is kept in rulesState for the game log; it names seats
+  // by id so that saved games replay to the same state.
+  const handScore = computeHandScore(projected, scoringState, (seat) => seat);
 
   // Collapse recap to hand summary
   const [p1, p2] = rulesState.players;
-  const handSummary = `Hand ${rulesState.dealNumber}: ${handScore.status}. Points: ${p1}=${handScore.handPoints[p1]}, ${p2}=${handScore.handPoints[p2]}.`;
+  const scoreParams = {
+    n: rulesState.dealNumber,
+    status: handScore.status,
+    p1,
+    p2,
+    points1: handScore.handPoints[p1],
+    points2: handScore.handPoints[p2],
+  };
+  const handSummary = phrase(
+    "Hand {n}: {status}. Points: {p1}={points1}, {p2}={points2}.",
+    scoreParams
+  );
 
   const nextRulesState: GinRulesState = {
     ...scoringState,
     hasDealt: false,
     layoffCardIds: [],
-    result: `Hand ${rulesState.dealNumber} Result: ${handScore.status}. Scores: ${rulesState.players[0]}=${handScore.handPoints[rulesState.players[0]]}, ${rulesState.players[1]}=${handScore.handPoints[rulesState.players[1]]}.`,
+    result: phrase(
+      "Hand {n} result: {status}. Scores: {p1}={points1}, {p2}={points2}.",
+      scoreParams
+    ),
     recap: [handSummary],
   };
 
@@ -708,10 +746,10 @@ function finalizeHand(
 
 function calculateMatchTotals(rulesState: GinRulesState): {
   scores: Record<string, number>;
-  bonus: Record<string, string>;
+  bonus: Record<string, Text>;
 } {
   const totals: Record<string, number> = {};
-  const bonusDesc: Record<string, string> = {};
+  const bonusDesc: Record<string, Text> = {};
 
   for (const p of rulesState.players) {
     let score = rulesState.matchScores[p];
@@ -728,16 +766,18 @@ function calculateMatchTotals(rulesState: GinRulesState): {
       if (opponentScore === 0) {
         gameBonus *= 2;
         boxesBonus *= 2;
-        bonusDesc[p] = "Shutout! ";
       }
 
       score += gameBonus + boxesBonus;
+      const params = { game: gameBonus, boxes: boxesBonus };
       bonusDesc[p] =
-        (bonusDesc[p] ?? "") + `Game +${gameBonus}, Boxes +${boxesBonus}`;
+        opponentScore === 0
+          ? phrase("Shutout! Game +{game}, Boxes +{boxes}", params)
+          : phrase("Game +{game}, Boxes +{boxes}", params);
     } else if (rulesState.matchWinner) {
       const boxesBonus = wins * 25;
       score += boxesBonus;
-      bonusDesc[p] = `Boxes +${boxesBonus}`;
+      bonusDesc[p] = phrase("Boxes +{boxes}", { boxes: boxesBonus });
     }
 
     totals[p] = score;
@@ -754,7 +794,8 @@ function buildScoreboard(
   const players = rulesState.players;
   const { deadwood, handPoints, status } = computeHandScore(
     projected,
-    rulesState
+    rulesState,
+    seatRef
   );
   const { scores: matchTotals, bonus: matchBonuses } =
     calculateMatchTotals(rulesState);
@@ -767,20 +808,20 @@ function buildScoreboard(
 
   const handScore: Scoreboard = {
     id: "gin-rummy-hand",
-    title: "Current Hand",
+    title: phrase("This hand"),
     rows: 4,
     cols: players.length + 1,
     cells: [
-      { row: 0, col: 0, text: "Category", role: "header" },
+      { row: 0, col: 0, text: phrase("Category"), role: "header" },
       ...players.map((p, i) => ({
         row: 0,
         col: i + 1,
-        text: p,
+        text: seatText(p),
         role: "header" as const,
         align: "center" as const,
       })),
 
-      { row: 1, col: 0, text: "Deadwood", role: "body" },
+      { row: 1, col: 0, text: phrase("Deadwood"), role: "body" },
       ...players.map((p, i) => ({
         row: 1,
         col: i + 1,
@@ -789,7 +830,7 @@ function buildScoreboard(
         align: "center" as const,
       })),
 
-      { row: 2, col: 0, text: "Points", role: "total" },
+      { row: 2, col: 0, text: phrase("Points"), role: "total" },
       ...players.map((p, i) => ({
         row: 2,
         col: i + 1,
@@ -798,7 +839,7 @@ function buildScoreboard(
         align: "center" as const,
       })),
 
-      { row: 3, col: 0, text: "Status", role: "body" },
+      { row: 3, col: 0, text: phrase("Status"), role: "body" },
       {
         row: 3,
         col: 1,
@@ -812,20 +853,22 @@ function buildScoreboard(
 
   const matchScore: Scoreboard = {
     id: "gin-rummy-match",
-    title: "Match Score (Goal: 100)",
+    title: phrase("Match score (goal: {goal})", {
+      goal: MATCH_POINTS_GOAL,
+    }),
     rows: 4,
     cols: players.length + 1,
     cells: [
-      { row: 0, col: 0, text: "Player", role: "header" },
+      { row: 0, col: 0, text: phrase("Player"), role: "header" },
       ...players.map((p, i) => ({
         row: 0,
         col: i + 1,
-        text: p,
+        text: seatText(p),
         role: "header" as const,
         align: "center" as const,
       })),
 
-      { row: 1, col: 0, text: "Base Score", role: "body" },
+      { row: 1, col: 0, text: phrase("Base Score"), role: "body" },
       ...players.map((p, i) => ({
         row: 1,
         col: i + 1,
@@ -834,7 +877,7 @@ function buildScoreboard(
         align: "center" as const,
       })),
 
-      { row: 2, col: 0, text: "Bonuses", role: "body" },
+      { row: 2, col: 0, text: phrase("Bonuses"), role: "body" },
       ...players.map((p, i) => ({
         row: 2,
         col: i + 1,
@@ -843,7 +886,7 @@ function buildScoreboard(
         align: "center" as const,
       })),
 
-      { row: 3, col: 0, text: "Total", role: "total" },
+      { row: 3, col: 0, text: phrase("Total"), role: "total" },
       ...players.map((p, i) => ({
         row: 3,
         col: i + 1,
@@ -888,8 +931,7 @@ function deriveActions(
 
   const cells: {
     id: string;
-    label: string;
-    actionId: string;
+    label: Text;
     row: number;
     col: number;
     enabled: boolean;
@@ -901,8 +943,7 @@ function deriveActions(
   ) {
     cells.push({
       id: "pass",
-      label: "Pass",
-      actionId: "pass",
+      label: phrase("Pass"),
       row: 0,
       col: 0,
       enabled: true,
@@ -910,8 +951,7 @@ function deriveActions(
   } else if (rulesState.phase === "layoff") {
     cells.push({
       id: "finish",
-      label: "Finish",
-      actionId: "finish",
+      label: phrase("Finish"),
       row: 0,
       col: 0,
       enabled: true,
@@ -1003,6 +1043,47 @@ function generateGinMeldCandidates(hand: SimpleCard[]): number[][] {
 }
 
 export const ginRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const players = state.players.map((p) => p.id);
+    const rulesState = getGinRulesState(state.rulesState, players);
+    const worth: Record<string, number> = {};
+    for (const p of players) worth[p] = rulesState.matchScores[p] ?? 0;
+    if (rulesState.phase === "layoff") {
+      const { handPoints } = computeHandScore(
+        projectPilesFromGameState(state),
+        rulesState,
+        (p) => p
+      );
+      for (const p of players) worth[p] += handPoints[p] ?? 0;
+    } else if (
+      rulesState.hasDealt &&
+      rulesState.phase !== "ended" &&
+      rulesState.phase !== "dealing"
+    ) {
+      // Before a knock the hand is worth the deadwood difference, as a knock
+      // would score it. A player may rearrange melds on their turn, so hand
+      // and laid-down cards are counted together at their best; a player
+      // holding 11 cards still discards one.
+      for (const p of players) {
+        const cards = [
+          ...cardsOf(state, `${p}-hand`),
+          ...meldPileIdsForPlayer(p).flatMap((id) => cardsOf(state, id)),
+        ];
+        const deadwood =
+          cards.length > 10
+            ? minDeadwoodAfterDiscard(cards)
+            : analyzeBestMelds(cards).deadwoodValue;
+        for (const other of players) {
+          if (other !== p) worth[other] += deadwood;
+        }
+      }
+    }
+    const best = Math.max(
+      ...players.filter((p) => p !== seat).map((p) => worth[p])
+    );
+    return standingFromLead(worth[seat] - best, 40);
+  },
+
   deriveScoreboardsForView(
     gameState: GameState,
     viewerId: string
@@ -1011,6 +1092,15 @@ export const ginRules: GameRuleModule = {
     const rulesState = getGinRulesState(gameState.rulesState, players);
     const projected = projectPilesFromGameState(gameState);
     return buildScoreboard(projected, rulesState, viewerId);
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const players = gameState.players.map((p) => p.id);
+    const rulesState = getGinRulesState(gameState.rulesState, players);
+    const { scores } = calculateMatchTotals(rulesState);
+    return seatNotes(rulesState.players, (seatId) =>
+      points(scores[seatId] ?? 0)
+    );
   },
 
   listLegalIntentsForPlayer(
@@ -1027,16 +1117,17 @@ export const ginRules: GameRuleModule = {
     const intents: ClientIntent[] = [];
     const gameId = state.gameId;
 
-    if (
-      state.winner ||
-      rulesState.phase === "ended" ||
-      rulesState.matchWinner
-    ) {
+    if (state.winner || rulesState.matchWinner) {
       return intents;
     }
 
+    // A finished hand waits for start-game to deal the next one.
     if (!rulesState.hasDealt) {
       intents.push({ type: "action", gameId, playerId, action: "start-game" });
+      return intents;
+    }
+
+    if (rulesState.phase === "ended") {
       return intents;
     }
 
@@ -1234,8 +1325,15 @@ export const ginRules: GameRuleModule = {
 
       // Generate multi-card meld candidates for AI efficiency
       const meldCandidates = generateGinMeldCandidates(handCards);
+      const knockPlan =
+        meldCandidates.length > 0 ? knockingMelds(handCards) : null;
       const cardsCoveredByMultiMeld = new Set<number>();
       for (const cardIds of meldCandidates) {
+        // Offer only melds from an arrangement that can knock; laying another
+        // meld can leave no legal discard.
+        if (!knockPlan?.some((meld) => cardIds.every((id) => meld.has(id)))) {
+          continue;
+        }
         // Determine which meld pile to use - use first empty meld pile
         const meldPiles = meldPileIdsForPlayer(playerId);
         for (const meldPileId of meldPiles) {
@@ -1298,13 +1396,23 @@ export const ginRules: GameRuleModule = {
         }
       }
 
+      // Melds laid down this turn may leave too much deadwood to knock, so no
+      // discard is legal; then every meld card may come back to rearrange.
+      const canDiscard = intents.some(
+        (intent) => intent.type === "move" && intent.toPileId === "discard"
+      );
+
       // Allow taking cards back from melds, but only if remaining cards form valid meld
       for (const meldPileId of meldPileIdsForPlayer(playerId)) {
         const meldCards = cardsInPile(state, meldPileId);
         for (const card of meldCards) {
           // Check if remaining cards would still form a valid meld (3+ cards)
           const remainingCards = meldCards.filter((c) => c.id !== card.id);
-          if (remainingCards.length > 0 && remainingCards.length < 3) {
+          if (
+            canDiscard &&
+            remainingCards.length > 0 &&
+            remainingCards.length < 3
+          ) {
             // Would leave invalid meld, skip this candidate
             continue;
           }
@@ -1451,6 +1559,22 @@ export const ginRules: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    const players = Object.keys(state.piles)
+      .filter((id) => id.endsWith("-hand"))
+      .map((id) => id.replace("-hand", ""))
+      .sort();
+    const rulesState = getGinRulesState(state.rulesState, players);
+    return {
+      actions: deriveActions(state, rulesState, state.currentPlayer),
+      scoreboards: buildScoreboard(
+        projectPilesAfterEvents(state, []),
+        rulesState,
+        "__spectator__"
+      ),
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const players = Object.keys(state.piles)
       .filter((id) => id.endsWith("-hand"))
@@ -1464,7 +1588,7 @@ export const ginRules: GameRuleModule = {
       if (intent.type !== "action" || intent.action !== "start-game") {
         return {
           valid: false,
-          reason: "Game has not started. Use the Start Game action.",
+          reason: phrase("The game hasn't started yet."),
           engineEvents: [],
         };
       }
@@ -1481,7 +1605,10 @@ export const ginRules: GameRuleModule = {
       const shuffledCardIds = shuffleAllCards(state, nextDealNumber, "GIN");
 
       // Add hand start to recap (keeps previous hand summaries)
-      const handStartMsg = `Hand ${nextDealNumber} started (dealer: ${dealer}).`;
+      const handStartMsg = phrase("Hand {n} started (dealer: {dealer}).", {
+        n: nextDealNumber,
+        dealer,
+      });
       nextRulesState = {
         ...rulesState,
         hasDealt: true,
@@ -1523,19 +1650,6 @@ export const ginRules: GameRuleModule = {
         type: "set-rules-state",
         rulesState: nextRulesState,
       });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRulesState, nonDealer),
-      });
-      const projected = projectPilesAfterEvents(state, engineEvents);
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboard(
-          projected,
-          nextRulesState,
-          "__spectator__"
-        ),
-      });
 
       return { valid: true, engineEvents };
     }
@@ -1543,7 +1657,7 @@ export const ginRules: GameRuleModule = {
     if (rulesState.phase === "ended" || rulesState.matchWinner) {
       return {
         valid: false,
-        reason: "Hand has already ended.",
+        reason: phrase("This hand is over."),
         engineEvents: [],
       };
     }
@@ -1552,7 +1666,7 @@ export const ginRules: GameRuleModule = {
     if (!currentPlayer || !players.includes(currentPlayer)) {
       return {
         valid: false,
-        reason: "Invalid current player.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -1595,7 +1709,7 @@ export const ginRules: GameRuleModule = {
         if (!rulesState.knockPlayer || rulesState.knockType !== "knock") {
           return {
             valid: false,
-            reason: "Layoff is not active.",
+            reason: phrase("Cards can be laid off only after a knock."),
             engineEvents: [],
           };
         }
@@ -1603,7 +1717,9 @@ export const ginRules: GameRuleModule = {
 
         engineEvents.push({
           type: "announce",
-          text: `${defender} finishes layoff`,
+          text: phrase("{player} has finished laying off.", {
+            player: seatRef(defender),
+          }),
           anchor: { type: "screen" },
         });
 
@@ -1614,7 +1730,9 @@ export const ginRules: GameRuleModule = {
           if (meldError) {
             return {
               valid: false,
-              reason: `Invalid meld in ${meldPileId}. ${meldError}`,
+              reason: phrase("One of your melds isn't valid. {problem}", {
+                problem: meldError,
+              }),
               engineEvents: [],
             };
           }
@@ -1623,7 +1741,7 @@ export const ginRules: GameRuleModule = {
       } else {
         return {
           valid: false,
-          reason: "Action not allowed now.",
+          reason: phrase("That isn't possible right now."),
           engineEvents: [],
         };
       }
@@ -1631,19 +1749,6 @@ export const ginRules: GameRuleModule = {
       engineEvents.push({
         type: "set-rules-state",
         rulesState: nextRulesState,
-      });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRulesState, state.currentPlayer),
-      });
-      const projected = projectPilesAfterEvents(state, engineEvents);
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboard(
-          projected,
-          nextRulesState,
-          "__spectator__"
-        ),
       });
       return { valid: true, engineEvents };
     }
@@ -1657,7 +1762,7 @@ export const ginRules: GameRuleModule = {
       ) {
         return {
           valid: false,
-          reason: "Hand is not in play.",
+          reason: phrase("That isn't possible right now."),
           engineEvents: [],
         };
       }
@@ -1673,7 +1778,7 @@ export const ginRules: GameRuleModule = {
         if (!rulesState.knockPlayer || rulesState.knockType !== "knock") {
           return {
             valid: false,
-            reason: "Layoff is not active.",
+            reason: phrase("Cards can be laid off only after a knock."),
             engineEvents: [],
           };
         }
@@ -1682,7 +1787,9 @@ export const ginRules: GameRuleModule = {
         if (currentPlayer !== defender) {
           return {
             valid: false,
-            reason: "Only the defender may lay off cards.",
+            reason: phrase("Only {player} can lay off cards now.", {
+              player: seatRef(defender),
+            }),
             engineEvents: [],
           };
         }
@@ -1694,14 +1801,16 @@ export const ginRules: GameRuleModule = {
           if (meldError) {
             return {
               valid: false,
-              reason: `Cannot lay off to invalid meld. ${meldError}`,
+              reason: phrase("That meld isn't valid. {problem}", {
+                problem: meldError,
+              }),
               engineEvents: [],
             };
           }
           if (!canLayOffToMeld(movedCard, meldCards)) {
             return {
               valid: false,
-              reason: "Card cannot be laid off to that meld.",
+              reason: phrase("That card doesn't fit that meld."),
               engineEvents: [],
             };
           }
@@ -1731,7 +1840,7 @@ export const ginRules: GameRuleModule = {
             if (movingCards.length !== cardIds.length) {
               return {
                 valid: false,
-                reason: "One or more cards not in source pile.",
+                reason: phrase("Those cards aren't all in your hand."),
                 engineEvents: [],
               };
             }
@@ -1741,7 +1850,9 @@ export const ginRules: GameRuleModule = {
             if (meldError) {
               return {
                 valid: false,
-                reason: `Invalid meld: ${meldError}`,
+                reason: phrase("That meld isn't valid. {problem}", {
+                  problem: meldError,
+                }),
                 engineEvents: [],
               };
             }
@@ -1757,7 +1868,7 @@ export const ginRules: GameRuleModule = {
             if (movedCard && !canAddToMeld(meldCards, movedCard)) {
               return {
                 valid: false,
-                reason: "Card does not fit that meld.",
+                reason: phrase("That card doesn't fit that meld."),
                 engineEvents: [],
               };
             }
@@ -1784,7 +1895,7 @@ export const ginRules: GameRuleModule = {
           if (!canAddToMeld(meldCards, movedCard!)) {
             return {
               valid: false,
-              reason: "Card does not fit that meld.",
+              reason: phrase("That card doesn't fit that meld."),
               engineEvents: [],
             };
           }
@@ -1798,7 +1909,7 @@ export const ginRules: GameRuleModule = {
           if (!rulesState.layoffCardIds.includes(intent.cardId!)) {
             return {
               valid: false,
-              reason: "You can only take back cards you laid off.",
+              reason: phrase("You can take back only the cards you laid off."),
               engineEvents: [],
             };
           }
@@ -1817,8 +1928,9 @@ export const ginRules: GameRuleModule = {
         } else {
           return {
             valid: false,
-            reason:
-              "Arrange your melds or lay off from your hand to the knocker's melds.",
+            reason: phrase(
+              "Lay off cards from your hand onto the knocker's melds, or rearrange your own melds."
+            ),
             engineEvents: [],
           };
         }
@@ -1827,19 +1939,6 @@ export const ginRules: GameRuleModule = {
           type: "set-rules-state",
           rulesState: nextRulesState,
         });
-        engineEvents.push({
-          type: "set-actions",
-          actions: deriveActions(state, nextRulesState, state.currentPlayer),
-        });
-        const projected = projectPilesAfterEvents(state, engineEvents);
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: buildScoreboard(
-            projected,
-            nextRulesState,
-            "__spectator__"
-          ),
-        });
         return { valid: true, engineEvents };
       }
 
@@ -1847,7 +1946,7 @@ export const ginRules: GameRuleModule = {
         if (to !== `${currentPlayer}-hand`)
           return {
             valid: false,
-            reason: "You must draw to your hand.",
+            reason: phrase("Draw the card into your hand."),
             engineEvents: [],
           };
 
@@ -1858,12 +1957,16 @@ export const ginRules: GameRuleModule = {
           ) {
             return {
               valid: false,
-              reason: "You must decide on the upcard first.",
+              reason: phrase("First take the upcard or pass."),
               engineEvents: [],
             };
           }
           if (!state.piles["deck"] || state.piles["deck"].size === 0)
-            return { valid: false, reason: "Deck is empty.", engineEvents: [] };
+            return {
+              valid: false,
+              reason: phrase("The stock is empty."),
+              engineEvents: [],
+            };
           engineEvents.push(...drawFromDeck(state, currentPlayer));
           nextRulesState = {
             ...nextRulesState,
@@ -1881,7 +1984,9 @@ export const ginRules: GameRuleModule = {
           )
             return {
               valid: false,
-              reason: "You must draw from the deck after both players pass.",
+              reason: phrase(
+                "You both passed on the upcard, so draw from the stock."
+              ),
               engineEvents: [],
             };
           // Track which card was drawn from discard (can't discard it this turn)
@@ -1899,7 +2004,7 @@ export const ginRules: GameRuleModule = {
         } else
           return {
             valid: false,
-            reason: "Invalid draw source.",
+            reason: phrase("Draw from the stock or the discard pile."),
             engineEvents: [],
           };
       } else {
@@ -1918,7 +2023,9 @@ export const ginRules: GameRuleModule = {
             if (minDeadwood > MAX_KNOCK_DEADWOOD) {
               return {
                 valid: false,
-                reason: "You can only lay down melds when you can knock.",
+                reason: phrase(
+                  "You can only lay down melds when you can knock."
+                ),
                 engineEvents: [],
               };
             }
@@ -1935,7 +2042,7 @@ export const ginRules: GameRuleModule = {
             if (movingCards.length !== cardIds.length) {
               return {
                 valid: false,
-                reason: "One or more cards not in source pile.",
+                reason: phrase("Those cards aren't all in your hand."),
                 engineEvents: [],
               };
             }
@@ -1945,7 +2052,9 @@ export const ginRules: GameRuleModule = {
             if (meldError) {
               return {
                 valid: false,
-                reason: `Invalid meld: ${meldError}`,
+                reason: phrase("That meld isn't valid. {problem}", {
+                  problem: meldError,
+                }),
                 engineEvents: [],
               };
             }
@@ -1962,7 +2071,7 @@ export const ginRules: GameRuleModule = {
             if (!canAddToMeld(meldCards, movedCard)) {
               return {
                 valid: false,
-                reason: "Card does not fit that meld.",
+                reason: phrase("That card doesn't fit that meld."),
                 engineEvents: [],
               };
             }
@@ -1989,7 +2098,7 @@ export const ginRules: GameRuleModule = {
           if (!canAddToMeld(meldCards, movedCard!)) {
             return {
               valid: false,
-              reason: "Card does not fit that meld.",
+              reason: phrase("That card doesn't fit that meld."),
               engineEvents: [],
             };
           }
@@ -2008,8 +2117,9 @@ export const ginRules: GameRuleModule = {
           ) {
             return {
               valid: false,
-              reason:
-                "You cannot discard the card you just drew from the discard pile.",
+              reason: phrase(
+                "You can't discard the card you just took from the discard pile."
+              ),
               engineEvents: [],
             };
           }
@@ -2020,7 +2130,7 @@ export const ginRules: GameRuleModule = {
             cardIds: [intent.cardId!],
           });
 
-          // Store turn digest for AI recap
+          // Store turn digest for the recap
           const turnDigest = formatTurnDigest(
             currentPlayer,
             rulesState,
@@ -2050,7 +2160,10 @@ export const ginRules: GameRuleModule = {
             } else {
               return {
                 valid: false,
-                reason: `You need ${MAX_KNOCK_DEADWOOD} or fewer deadwood to knock.`,
+                reason: phrase(
+                  "To knock, your deadwood must be {max} or less.",
+                  { max: MAX_KNOCK_DEADWOOD }
+                ),
                 engineEvents: [],
               };
             }
@@ -2068,8 +2181,12 @@ export const ginRules: GameRuleModule = {
               type: "announce",
               text:
                 knockType === "gin"
-                  ? `${currentPlayer} goes Gin!`
-                  : `${currentPlayer} knocks`,
+                  ? phrase("{player} goes Gin!", {
+                      player: seatRef(currentPlayer),
+                    })
+                  : phrase("{player} knocks!", {
+                      player: seatRef(currentPlayer),
+                    }),
               anchor: { type: "screen" },
             });
 
@@ -2092,17 +2209,26 @@ export const ginRules: GameRuleModule = {
               });
             }
           } else if (projected["deck"].size <= 2) {
-            const blockedSummary = `Hand ${rulesState.dealNumber}: Blocked (deck empty). No points scored.`;
+            const blockedSummary = phrase(
+              "Hand {n}: blocked, the stock ran out. No points scored.",
+              { n: rulesState.dealNumber }
+            );
             nextRulesState = {
               ...nextRulesState,
-              phase: "ended",
-              hasDealt: false,
               knockType: "blocked",
               lastDrawnCardId: null, // Reset after discard
               layoffCardIds: [],
               recap: [blockedSummary], // Collapse recap to hand summary
             };
-            nextRulesState.result = `Hand ${rulesState.dealNumber} Result: Blocked (deck empty). No points scored.`;
+            nextRulesState.result = phrase(
+              "Hand {n} result: blocked, the stock ran out. No points scored.",
+              { n: rulesState.dealNumber }
+            );
+            nextRulesState = {
+              ...nextRulesState,
+              phase: "ended",
+              hasDealt: false,
+            };
             engineEvents.push({ type: "set-current-player", player: null });
           } else {
             // Normal turn - append turn digest to recap
@@ -2120,8 +2246,9 @@ export const ginRules: GameRuleModule = {
         } else {
           return {
             valid: false,
-            reason:
-              "Discard from hand or arrange melds before ending your turn.",
+            reason: phrase(
+              "Discard a card from your hand to end your turn, or rearrange your melds."
+            ),
             engineEvents: [],
           };
         }
@@ -2130,19 +2257,6 @@ export const ginRules: GameRuleModule = {
       engineEvents.push({
         type: "set-rules-state",
         rulesState: nextRulesState,
-      });
-      engineEvents.push({
-        type: "set-actions",
-        actions: deriveActions(state, nextRulesState, state.currentPlayer),
-      });
-      const projected = projectPilesAfterEvents(state, engineEvents);
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: buildScoreboard(
-          projected,
-          nextRulesState,
-          "__spectator__"
-        ),
       });
       return { valid: true, engineEvents };
     }
@@ -2157,55 +2271,10 @@ export const ginRules: GameRuleModule = {
 
 export const ginPlugin: GamePlugin = {
   id: "gin-rummy",
-  gameName: META.gameName,
   ruleModule: ginRules,
-  description: META.description,
   validationHints: {
     sharedPileIds: ["deck", "discard"],
     isPileAlwaysVisibleToRules: (pileId) =>
       pileId.endsWith("-hand") || pileId.includes("-meld-"),
-  },
-  aiSupport: {
-    buildContext: (view: AiView): AiContext => {
-      const rulesState = getGinRulesState(
-        (view.public as { rulesState?: unknown }).rulesState,
-        ["P1", "P2"]
-      );
-
-      // Get top card of discard pile (this is what human players see)
-      const publicView = view.public as {
-        piles?: Array<{
-          id: string;
-          cards?: Array<{ rank?: string; suit?: string }>;
-        }>;
-      };
-      const discardPile = publicView.piles?.find((p) => p.id === "discard");
-      const discardCards = discardPile?.cards ?? [];
-      const topDiscardCard =
-        discardCards.length > 0 ? discardCards[discardCards.length - 1] : null;
-
-      // Basic facts from game state (no strategy, just state reflection)
-      const facts: Record<string, unknown> = {
-        phase: rulesState.phase,
-        turnPhase: rulesState.turnPhase,
-        dealNumber: rulesState.dealNumber,
-        matchScores: rulesState.matchScores,
-        // Show only the top discard card (what humans see on screen)
-        topDiscardCard: topDiscardCard
-          ? `${topDiscardCard.rank ?? "?"}${topDiscardCard.suit === "spades" ? "♠" : topDiscardCard.suit === "hearts" ? "♥" : topDiscardCard.suit === "diamonds" ? "♦" : topDiscardCard.suit === "clubs" ? "♣" : "?"}`
-          : null,
-      };
-
-      // Add knock-related info if relevant
-      if (rulesState.knockPlayer) {
-        facts.knockPlayer = rulesState.knockPlayer;
-        facts.knockType = rulesState.knockType;
-      }
-
-      return {
-        recap: rulesState.recap.length > 0 ? rulesState.recap : undefined,
-        facts,
-      };
-    },
   },
 };

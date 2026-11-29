@@ -50,8 +50,8 @@
     "minEntries": 4,
     "contains": [
       "Game started: Briscola.",
-      "Turn started: Player 1.",
-      "System moved",
+      "P1's turn.",
+      "The game moved",
       "moved"
     ]
   }

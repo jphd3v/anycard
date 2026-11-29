@@ -72,13 +72,22 @@
       "id": "P1-won",
       "ownerId": "P1",
       "cardIds": [],
-      "visibility": "public"
+      "visibility": "public",
+      "role": "won"
     },
     "P2-won": {
       "id": "P2-won",
       "ownerId": "P2",
       "cardIds": [],
-      "visibility": "public"
+      "visibility": "public",
+      "role": "won"
+    },
+    "capture": {
+      "id": "capture",
+      "ownerId": null,
+      "visibility": "public",
+      "role": "play",
+      "cardIds": []
     },
     "table": {
       "id": "table",
@@ -112,14 +121,14 @@
         {
           "row": 0,
           "col": 1,
-          "text": "P1",
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P1" } } },
           "role": "header",
           "align": "center"
         },
         {
           "row": 0,
           "col": 2,
-          "text": "P2",
+          "text": { "key": "{seat}", "params": { "seat": { "seat": "P2" } } },
           "role": "header",
           "align": "center"
         },

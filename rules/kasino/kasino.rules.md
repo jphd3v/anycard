@@ -31,7 +31,7 @@ Each turn consists of playing exactly one card from the hand.
 
 ### 1. Card Play
 
-The player plays a card from their hand. They can choose to **Capture** or **Trail**.
+The player plays a card from their hand. They can choose to **Capture** or **Trail**: play the card to the **Capture** place beside the table to take cards with it, or to the table to leave it there.
 
 ### 2. Capture (Optional)
 

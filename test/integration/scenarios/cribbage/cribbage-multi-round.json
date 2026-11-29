@@ -2,7 +2,13 @@
   "id": "cribbage-multi-round",
   "rulesId": "cribbage",
   "seed": "CRIB-MULTI-1",
-  "description": "Tests multi-round gameplay with dealer rotation",
-  "intents": [{ "type": "action", "playerId": "P1", "action": "start-game" }],
-  "auto": 30
+  "description": "Seeded playthrough checks legal moves and state invariants.",
+  "auto": {
+    "policy": "first-legal",
+    "maxMoves": 10000,
+    "stopWhen": {
+      "dealNumberAtLeast": 2
+    }
+  },
+  "mode": "auto"
 }

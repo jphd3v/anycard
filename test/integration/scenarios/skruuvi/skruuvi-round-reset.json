@@ -119,308 +119,357 @@
       }
     },
     "actions": {
-      "rows": 8,
+      "rows": 9,
       "cols": 6,
+      "keypad": true,
       "cells": [
         {
-          "id": "bid:1:misere",
-          "label": "1 Misere",
-          "enabled": true,
+          "id": "heading:misere",
+          "label": "Misère",
+          "enabled": false,
+          "heading": true,
           "row": 0,
+          "col": 0
+        },
+        {
+          "id": "heading:spades",
+          "label": "♠️",
+          "enabled": false,
+          "heading": true,
+          "row": 0,
+          "col": 1
+        },
+        {
+          "id": "heading:clubs",
+          "label": "♣️",
+          "enabled": false,
+          "heading": true,
+          "row": 0,
+          "col": 2
+        },
+        {
+          "id": "heading:diamonds",
+          "label": "♦️",
+          "enabled": false,
+          "heading": true,
+          "row": 0,
+          "col": 3
+        },
+        {
+          "id": "heading:hearts",
+          "label": "♥️",
+          "enabled": false,
+          "heading": true,
+          "row": 0,
+          "col": 4
+        },
+        {
+          "id": "heading:grand",
+          "label": "Grand",
+          "enabled": false,
+          "heading": true,
+          "row": 0,
+          "col": 5
+        },
+        {
+          "id": "bid:1:misere",
+          "label": "1",
+          "enabled": true,
+          "row": 1,
           "col": 0
         },
         {
           "id": "bid:1:spades",
-          "label": "1 ♠️",
+          "label": "1♠️",
           "enabled": true,
-          "row": 0,
+          "row": 1,
           "col": 1
         },
         {
           "id": "bid:1:clubs",
-          "label": "1 ♣️",
+          "label": "1♣️",
           "enabled": true,
-          "row": 0,
+          "row": 1,
           "col": 2
         },
         {
           "id": "bid:1:diamonds",
-          "label": "1 ♦️",
+          "label": "1♦️",
           "enabled": true,
-          "row": 0,
+          "row": 1,
           "col": 3
         },
         {
           "id": "bid:1:hearts",
-          "label": "1 ♥️",
+          "label": "1♥️",
           "enabled": true,
-          "row": 0,
+          "row": 1,
           "col": 4
         },
         {
           "id": "bid:1:grand",
-          "label": "1 Grand",
+          "label": "1",
           "enabled": true,
-          "row": 0,
+          "row": 1,
           "col": 5
         },
         {
           "id": "bid:2:misere",
-          "label": "2 Misere",
+          "label": "2",
           "enabled": true,
-          "row": 1,
+          "row": 2,
           "col": 0
         },
         {
           "id": "bid:2:spades",
-          "label": "2 ♠️",
+          "label": "2♠️",
           "enabled": true,
-          "row": 1,
+          "row": 2,
           "col": 1
         },
         {
           "id": "bid:2:clubs",
-          "label": "2 ♣️",
+          "label": "2♣️",
           "enabled": true,
-          "row": 1,
+          "row": 2,
           "col": 2
         },
         {
           "id": "bid:2:diamonds",
-          "label": "2 ♦️",
+          "label": "2♦️",
           "enabled": true,
-          "row": 1,
+          "row": 2,
           "col": 3
         },
         {
           "id": "bid:2:hearts",
-          "label": "2 ♥️",
+          "label": "2♥️",
           "enabled": true,
-          "row": 1,
+          "row": 2,
           "col": 4
         },
         {
           "id": "bid:2:grand",
-          "label": "2 Grand",
+          "label": "2",
           "enabled": true,
-          "row": 1,
+          "row": 2,
           "col": 5
         },
         {
           "id": "bid:3:misere",
-          "label": "3 Misere",
+          "label": "3",
           "enabled": true,
-          "row": 2,
+          "row": 3,
           "col": 0
         },
         {
           "id": "bid:3:spades",
-          "label": "3 ♠️",
+          "label": "3♠️",
           "enabled": true,
-          "row": 2,
+          "row": 3,
           "col": 1
         },
         {
           "id": "bid:3:clubs",
-          "label": "3 ♣️",
+          "label": "3♣️",
           "enabled": true,
-          "row": 2,
+          "row": 3,
           "col": 2
         },
         {
           "id": "bid:3:diamonds",
-          "label": "3 ♦️",
+          "label": "3♦️",
           "enabled": true,
-          "row": 2,
+          "row": 3,
           "col": 3
         },
         {
           "id": "bid:3:hearts",
-          "label": "3 ♥️",
+          "label": "3♥️",
           "enabled": true,
-          "row": 2,
+          "row": 3,
           "col": 4
         },
         {
           "id": "bid:3:grand",
-          "label": "3 Grand",
+          "label": "3",
           "enabled": true,
-          "row": 2,
+          "row": 3,
           "col": 5
         },
         {
           "id": "bid:4:misere",
-          "label": "4 Misere",
+          "label": "4",
           "enabled": true,
-          "row": 3,
+          "row": 4,
           "col": 0
         },
         {
           "id": "bid:4:spades",
-          "label": "4 ♠️",
+          "label": "4♠️",
           "enabled": true,
-          "row": 3,
+          "row": 4,
           "col": 1
         },
         {
           "id": "bid:4:clubs",
-          "label": "4 ♣️",
+          "label": "4♣️",
           "enabled": true,
-          "row": 3,
+          "row": 4,
           "col": 2
         },
         {
           "id": "bid:4:diamonds",
-          "label": "4 ♦️",
+          "label": "4♦️",
           "enabled": true,
-          "row": 3,
+          "row": 4,
           "col": 3
         },
         {
           "id": "bid:4:hearts",
-          "label": "4 ♥️",
+          "label": "4♥️",
           "enabled": true,
-          "row": 3,
+          "row": 4,
           "col": 4
         },
         {
           "id": "bid:4:grand",
-          "label": "4 Grand",
+          "label": "4",
           "enabled": true,
-          "row": 3,
+          "row": 4,
           "col": 5
         },
         {
           "id": "bid:5:misere",
-          "label": "5 Misere",
+          "label": "5",
           "enabled": true,
-          "row": 4,
+          "row": 5,
           "col": 0
         },
         {
           "id": "bid:5:spades",
-          "label": "5 ♠️",
+          "label": "5♠️",
           "enabled": true,
-          "row": 4,
+          "row": 5,
           "col": 1
         },
         {
           "id": "bid:5:clubs",
-          "label": "5 ♣️",
+          "label": "5♣️",
           "enabled": true,
-          "row": 4,
+          "row": 5,
           "col": 2
         },
         {
           "id": "bid:5:diamonds",
-          "label": "5 ♦️",
+          "label": "5♦️",
           "enabled": true,
-          "row": 4,
+          "row": 5,
           "col": 3
         },
         {
           "id": "bid:5:hearts",
-          "label": "5 ♥️",
+          "label": "5♥️",
           "enabled": true,
-          "row": 4,
+          "row": 5,
           "col": 4
         },
         {
           "id": "bid:5:grand",
-          "label": "5 Grand",
+          "label": "5",
           "enabled": true,
-          "row": 4,
+          "row": 5,
           "col": 5
         },
         {
           "id": "bid:6:misere",
-          "label": "6 Misere",
+          "label": "6",
           "enabled": true,
-          "row": 5,
+          "row": 6,
           "col": 0
         },
         {
           "id": "bid:6:spades",
-          "label": "6 ♠️",
+          "label": "6♠️",
           "enabled": true,
-          "row": 5,
+          "row": 6,
           "col": 1
         },
         {
           "id": "bid:6:clubs",
-          "label": "6 ♣️",
+          "label": "6♣️",
           "enabled": true,
-          "row": 5,
+          "row": 6,
           "col": 2
         },
         {
           "id": "bid:6:diamonds",
-          "label": "6 ♦️",
+          "label": "6♦️",
           "enabled": true,
-          "row": 5,
+          "row": 6,
           "col": 3
         },
         {
           "id": "bid:6:hearts",
-          "label": "6 ♥️",
+          "label": "6♥️",
           "enabled": true,
-          "row": 5,
+          "row": 6,
           "col": 4
         },
         {
           "id": "bid:6:grand",
-          "label": "6 Grand",
+          "label": "6",
           "enabled": true,
-          "row": 5,
+          "row": 6,
           "col": 5
         },
         {
           "id": "bid:7:misere",
-          "label": "7 Misere",
+          "label": "7",
           "enabled": true,
-          "row": 6,
+          "row": 7,
           "col": 0
         },
         {
           "id": "bid:7:spades",
-          "label": "7 ♠️",
+          "label": "7♠️",
           "enabled": true,
-          "row": 6,
+          "row": 7,
           "col": 1
         },
         {
           "id": "bid:7:clubs",
-          "label": "7 ♣️",
+          "label": "7♣️",
           "enabled": true,
-          "row": 6,
+          "row": 7,
           "col": 2
         },
         {
           "id": "bid:7:diamonds",
-          "label": "7 ♦️",
+          "label": "7♦️",
           "enabled": true,
-          "row": 6,
+          "row": 7,
           "col": 3
         },
         {
           "id": "bid:7:hearts",
-          "label": "7 ♥️",
+          "label": "7♥️",
           "enabled": true,
-          "row": 6,
+          "row": 7,
           "col": 4
         },
         {
           "id": "bid:7:grand",
-          "label": "7 Grand",
+          "label": "7",
           "enabled": true,
-          "row": 6,
+          "row": 7,
           "col": 5
         },
         {
           "id": "pass",
           "label": "Pass",
           "enabled": true,
-          "row": 7,
+          "row": 8,
           "col": 0,
           "colspan": 6
         }
@@ -429,7 +478,7 @@
     "scoreboards": [
       {
         "id": "skruuvi-score",
-        "title": "Skruuvi Scores",
+        "title": "Scores",
         "rows": 5,
         "cols": 4,
         "cells": [
@@ -457,20 +506,20 @@
           {
             "row": 0,
             "col": 3,
-            "text": "Last Deal",
+            "text": "Last deal",
             "role": "header",
             "align": "right"
           },
           {
             "row": 1,
             "col": 0,
-            "text": "North",
+            "text": "N",
             "align": "left"
           },
           {
             "row": 1,
             "col": 1,
-            "text": "NS",
+            "text": "N, S",
             "align": "center"
           },
           {
@@ -488,13 +537,13 @@
           {
             "row": 2,
             "col": 0,
-            "text": "East",
+            "text": "E",
             "align": "left"
           },
           {
             "row": 2,
             "col": 1,
-            "text": "EW",
+            "text": "E, W",
             "align": "center"
           },
           {
@@ -512,13 +561,13 @@
           {
             "row": 3,
             "col": 0,
-            "text": "South",
+            "text": "S",
             "align": "left"
           },
           {
             "row": 3,
             "col": 1,
-            "text": "NS",
+            "text": "N, S",
             "align": "center"
           },
           {
@@ -536,13 +585,13 @@
           {
             "row": 4,
             "col": 0,
-            "text": "West",
+            "text": "W",
             "align": "left"
           },
           {
             "row": 4,
             "col": 1,
-            "text": "EW",
+            "text": "E, W",
             "align": "center"
           },
           {
@@ -561,7 +610,7 @@
       },
       {
         "id": "skruuvi-round",
-        "title": "Current Deal",
+        "title": "This deal",
         "rows": 8,
         "cols": 2,
         "cells": [
@@ -613,7 +662,7 @@
           {
             "row": 3,
             "col": 1,
-            "text": "auction"
+            "text": "Bidding"
           },
           {
             "row": 4,

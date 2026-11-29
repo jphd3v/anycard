@@ -2,6 +2,11 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import type { FloatingWidgetConfig, GameView } from "../../../shared/schemas";
 import { ActionsGrid } from "./ActionsGrid";
 import { ScoreboardGrid } from "./ScoreboardGrid";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { t } from "../i18n";
+
+/** A screen wider than tall: tall grids fold into wider ones. */
+const LANDSCAPE = "(orientation: landscape)";
 
 interface Props {
   config:
@@ -23,11 +28,7 @@ interface Props {
 }
 
 // Icon: Lightning Bolt (for Actions)
-export function LightningIcon({
-  className = "w-6 h-6",
-}: {
-  className?: string;
-}) {
+function LightningIcon({ className = "w-6 h-6" }: { className?: string }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -47,7 +48,7 @@ export function LightningIcon({
 }
 
 // Icon: Simple Score Sheet (Paper Style)
-export function ScoreTableIcon({
+function ScoreTableIcon({
   className = "w-6 h-6",
   strokeWidth = 2,
 }: {
@@ -111,13 +112,7 @@ export function FloatingWidget({
   className,
   panelClassName,
 }: Props) {
-  const isSingleAction =
-    config.widget === "actions" &&
-    !!view.actions &&
-    view.actions.rows === 1 &&
-    view.actions.cols === 1 &&
-    view.actions.cells.length === 1;
-
+  const landscape = useMediaQuery(LANDSCAPE);
   const [internalIsOpen, setInternalIsOpen] = useState(!!config.defaultOpen);
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
@@ -206,7 +201,11 @@ export function FloatingWidget({
             ${isOpen ? "ring-2 ring-primary" : ""}
           `}
           title={
-            isEmptyActions ? "No actions available" : `Toggle ${config.widget}`
+            isEmptyActions
+              ? t("No actions available")
+              : config.widget === "actions"
+                ? t("Show or hide actions")
+                : t("Show or hide scores")
           }
         >
           {config.widget === "actions" ? <LightningIcon /> : <ScoreTableIcon />}
@@ -235,18 +234,28 @@ export function FloatingWidget({
       >
         <div className="overflow-hidden rounded-xl border border-surface-3 bg-surface-1/95 backdrop-blur-md shadow-floating flex flex-col max-h-[inherit] overflow-y-auto">
           {config.widget === "actions" && view.actions && (
-            // Added padding here specifically for actions so buttons don't touch edges
-            <div className={isSingleAction ? "w-full p-2" : "h-64 w-full p-2"}>
+            <div className="w-full p-3">
               <ActionsGrid
                 actions={view.actions}
                 onActionClick={onActionClick}
                 disabled={actionsDisabled}
+                fold={landscape && view.actions.rows > 4 ? 2 : 1}
               />
             </div>
           )}
 
           {config.widget === "scoreboards" && view.scoreboards && (
             <div className="flex flex-col">
+              {!showTrigger && (
+                <button
+                  type="button"
+                  aria-label={t("Close scores")}
+                  onClick={() => handleToggle(false)}
+                  className="self-end min-h-11 px-4 text-sm text-ink hover:bg-surface-2"
+                >
+                  {t("Close")}
+                </button>
+              )}
               {view.scoreboards.map((sb) => (
                 // ScoreboardGrid now handles its own internal layout flush to edges
                 <ScoreboardGrid key={sb.id} scoreboard={sb} />

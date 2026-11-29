@@ -1,11 +1,14 @@
 import { test, expect, devices } from "@playwright/test";
 import {
   assertNoConsoleErrors,
+  DEFAULT_RULES_ID,
   DEFAULT_SEED,
+  fillWithBots,
   goToLobby,
-  openGameDetails,
-  seedLocalStorage,
-  startPrivateGame,
+  openFamilyTable,
+  openGame,
+  simulateOffline,
+  simulateOnline,
   trackConsoleMessages,
 } from "./helpers";
 
@@ -18,97 +21,42 @@ test.describe("UI Smoke Tests - Mobile Viewport", () => {
     ({ browserName }) => browserName !== "chromium",
     "Mobile viewport tests only run on Chromium"
   );
-  test("Mobile - Home → game details sections", async ({ page }) => {
+  test("Mobile - Home → a game's sheet with one Play", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
     await goToLobby(page);
-    await openGameDetails(page);
+    await openGame(page, DEFAULT_RULES_ID);
 
-    await expect(
-      page.getByRole("heading", { name: /Join by Room ID/i })
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: /Advanced/i })).toBeVisible();
+    await expect(page.getByTestId("play")).toBeInViewport();
+    await expect(page.getByRole("radiogroup")).toHaveCount(0);
 
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("Mobile - Create and join room", async ({ page }) => {
+  test("Mobile - Open a table and wait at it", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
     await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible({
-      timeout: 15000,
-    });
-
-    await expect(page.getByTestId("seat-card:P1")).toBeVisible();
-    await expect(page.getByTestId("seat-card:P2")).toBeVisible();
+      page.locator('[data-testid="seat-pod"][data-seat-id="P2"]').first()
+    ).toHaveClass(/is-open/);
+    await expect(page.getByTestId("fill-with-bots")).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [/404/]);
   });
 
-  test("Mobile - Join seat and start game", async ({ page }) => {
+  test("Mobile - Fill the table with bots and start the game", async ({
+    page,
+  }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-
-    await page.getByTestId("seat-join:P1").click();
-    await expect(page.getByTestId("seat-state:P1")).toContainText(/Your Seat/i);
-
-    await page.getByTestId("seat-ai-toggle:P2").click();
-    // Wait for the game to be ready to start
-    await page.waitForTimeout(500);
-
-    // After enabling AI for P2, the "All players have joined" overlay may appear
-    // Either start game button in overlay or in lobby
-    const startGameButton = page.getByRole("button", { name: /^Start game$/i });
-    await expect(startGameButton).toBeVisible({ timeout: 5000 });
-    await startGameButton.click();
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
+    await fillWithBots(page);
 
     await expect(page.locator(".game-layout").first()).toBeVisible({
       timeout: 15000,
     });
-
-    assertNoConsoleErrors(consoleMessages, [/404/]);
-  });
-
-  test("Mobile - Room lobby minimize and restore", async ({ page }) => {
-    const consoleMessages = trackConsoleMessages(page);
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-
-    await page.getByTestId("seat-join:P1").click();
-
-    const lobbyHeading = page.getByRole("heading", { name: /Room Lobby/i });
-    await expect(lobbyHeading).toBeVisible();
-
-    const minimizeButton = page.locator('button[title="Minimize"]');
-    await expect(minimizeButton).toBeVisible();
-    await minimizeButton.click();
-
-    await expect(lobbyHeading).toHaveCount(0);
-
-    const restoreButton = page.getByRole("button", { name: /Room Lobby/i });
-    await expect(restoreButton).toBeVisible();
-    await restoreButton.click();
-
-    await expect(lobbyHeading).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages, [/404/]);
   });
@@ -119,18 +67,10 @@ test.describe("UI Smoke Tests - Mobile Viewport", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await seedLocalStorage(page, {
-      "ai-runtime-preference": "backend",
-    });
-
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
-
-    await page.getByTestId("seat-join:P1").click();
+    await openFamilyTable(page, { seed: DEFAULT_SEED });
 
     // Simulate network disconnect
-    await context.setOffline(true);
+    await simulateOffline(page, context);
 
     // Should show reconnecting overlay
     await expect(page.getByText(/Reconnecting/i).first()).toBeVisible({
@@ -138,12 +78,10 @@ test.describe("UI Smoke Tests - Mobile Viewport", () => {
     });
 
     // Reconnect
-    await context.setOffline(false);
+    await simulateOnline(page, context);
 
-    // Should see room lobby again
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toBeVisible({
+    // Back at the waiting table, still in the seat
+    await expect(page.getByTestId("fill-with-bots")).toBeVisible({
       timeout: 15000,
     });
 

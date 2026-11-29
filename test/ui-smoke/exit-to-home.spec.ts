@@ -2,29 +2,22 @@ import { test, expect } from "@playwright/test";
 import {
   assertNoConsoleErrors,
   DEFAULT_SEED,
-  goToLobby,
-  openGameDetails,
-  startPrivateGame,
+  exitGameViaMenu,
+  openFamilyTable,
   trackConsoleMessages,
 } from "./helpers";
 
 test.describe("UI Smoke Tests - Exit to Home Flow", () => {
-  test("Exit to home", async ({ page }) => {
+  test("Exit to home from a waiting table keeps the game", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
-    await openGameDetails(page);
-    await startPrivateGame(page, DEFAULT_SEED);
+    const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
 
-    await page.getByRole("button", { name: /Back to game selection/i }).click();
+    await exitGameViaMenu(page);
 
-    await expect(page.getByRole("heading", { name: /AnyCard/i })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /Room Lobby/i })
-    ).toHaveCount(0);
-
-    // Verify we're back at home by checking for game cards
-    await expect(page.getByTestId("game:briscola")).toBeVisible();
+    await expect(page.getByTestId("home")).toBeVisible();
+    await expect(page.getByTestId("game-table")).toHaveCount(0);
+    await expect(page.getByTestId(`continue:${gameId}`)).toBeVisible();
 
     assertNoConsoleErrors(consoleMessages);
   });

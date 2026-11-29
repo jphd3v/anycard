@@ -9,7 +9,6 @@ import {
   ValidationResult,
   EngineEvent,
 } from "../../../../shared/validation.js";
-import { loadGameMeta } from "../meta.js";
 import { createRandom, fisherYates, stringToSeed } from "../../util/random.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
@@ -17,8 +16,14 @@ import {
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
+import { activeSeatOrder, nextInSeatOrder } from "../util/turn-order.js";
+import { phrase, seatText } from "../../../../shared/phrase.js";
+import { isOver } from "../../../../shared/outcome.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
 
-const META = loadGameMeta("ristiseiska");
+// Physical clockwise seating from rules/ristiseiska/ristiseiska.layout-*.json:
+// P2 top, P3 left, P1 right — clockwise from P1 is P1, P3, P2, not array order.
+const CLOCKWISE_SEAT_ORDER = ["P1", "P3", "P2"] as const;
 
 type Suit = "clubs" | "diamonds" | "hearts" | "spades";
 
@@ -49,7 +54,7 @@ const RANK_ORDER: string[] = [
 const PASS_ACTIONS: ActionGrid = {
   rows: 1,
   cols: 1,
-  cells: [{ id: "pass", label: "Pass", enabled: true, row: 0, col: 0 }],
+  cells: [{ id: "pass", label: phrase("Pass"), enabled: true, row: 0, col: 0 }],
 };
 
 const EMPTY_ACTIONS: ActionGrid = { rows: 0, cols: 0, cells: [] };
@@ -60,8 +65,8 @@ function getSuitPileId(suit: string): string {
 
 function getNextPlayer(state: ValidationState, playerId: string): string {
   const playerIds = state.players.map((p) => p.id);
-  const idx = playerIds.indexOf(playerId);
-  return playerIds[(idx + 1) % playerIds.length];
+  const seatOrder = activeSeatOrder(CLOCKWISE_SEAT_ORDER, playerIds);
+  return nextInSeatOrder(seatOrder, playerId);
 }
 
 function buildScoreboard(
@@ -73,8 +78,8 @@ function buildScoreboard(
   const cols = 2;
 
   const cells: Scoreboard["cells"] = [
-    { row: 0, col: 0, text: "Player", role: "header", align: "left" },
-    { row: 0, col: 1, text: "Cards", role: "header", align: "right" },
+    { row: 0, col: 0, text: phrase("Player"), role: "header", align: "left" },
+    { row: 0, col: 1, text: phrase("Cards"), role: "header", align: "right" },
   ];
 
   players.forEach((p, i: number) => {
@@ -83,7 +88,7 @@ function buildScoreboard(
     cells.push({
       row: i + 1,
       col: 0,
-      text: p.id,
+      text: seatText(p.id),
       role: "header",
       align: "left",
     });
@@ -97,7 +102,7 @@ function buildScoreboard(
 
   return {
     id: "ristiseiska-counts",
-    title: "Cards in hand",
+    title: phrase("Cards in hand"),
     rows,
     cols,
     cells,
@@ -147,22 +152,10 @@ function dealFromDeck(
     },
   });
 
-  engineEvents.push(
-    {
-      type: "set-current-player",
-      player: starter ?? "P1",
-    },
-    {
-      type: "set-scoreboards",
-      scoreboards: [
-        buildScoreboard(state, projectPilesAfterEvents(state, engineEvents)),
-      ],
-    },
-    {
-      type: "set-actions",
-      actions: PASS_ACTIONS,
-    }
-  );
+  engineEvents.push({
+    type: "set-current-player",
+    player: starter ?? "P1",
+  });
 
   return engineEvents;
 }
@@ -277,6 +270,17 @@ function listPlayableMoveIntents(
 }
 
 export const ristiseiskaRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    // A race to empty the hand, so the standing is the cards left against
+    // the opponent nearest to going out.
+    const left = (pid: string) => cardsOf(state, `${pid}-hand`).length;
+    const others = state.players
+      .map((player) => player.id)
+      .filter((pid) => pid !== seat);
+    const fewest = Math.min(...others.map(left));
+    return standingFromLead(fewest - left(seat), 3);
+  },
+
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
@@ -341,6 +345,13 @@ export const ristiseiskaRules: GameRuleModule = {
     return intents;
   },
 
+  deriveDisplay(state: ValidationState) {
+    return {
+      actions: isOver(state) ? EMPTY_ACTIONS : PASS_ACTIONS,
+      scoreboards: [buildScoreboard(state, projectPilesAfterEvents(state, []))],
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const engineEvents: EngineEvent[] = [];
     const rawRulesState =
@@ -359,7 +370,7 @@ export const ristiseiskaRules: GameRuleModule = {
       }
       return {
         valid: false,
-        reason: "The game has not started yet. Use the 'Start Game' action.",
+        reason: phrase("The game hasn't started yet."),
         engineEvents: [],
       };
     }
@@ -367,25 +378,35 @@ export const ristiseiskaRules: GameRuleModule = {
     if (state.winner) {
       return {
         valid: false,
-        reason: "The game is already over.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
     }
 
     if (!state.currentPlayer || state.currentPlayer !== intent.playerId) {
-      return { valid: false, reason: "It is not your turn.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("It's not your turn yet."),
+        engineEvents: [],
+      };
     }
 
     if (intent.type === "action") {
       if (intent.action !== "pass") {
-        return { valid: false, reason: "Unknown action.", engineEvents: [] };
+        return {
+          valid: false,
+          reason: phrase("That isn't possible right now."),
+          engineEvents: [],
+        };
       }
 
       const availableMoves = listPlayableMoveIntents(state, intent.playerId);
       if (availableMoves.length > 0) {
         return {
           valid: false,
-          reason: "You must play a card if you have a legal move.",
+          reason: phrase(
+            "You can play a card, so you can't pass. Look for a 7 or a card next to one on the table."
+          ),
           engineEvents: [],
         };
       }
@@ -434,8 +455,21 @@ export const ristiseiskaRules: GameRuleModule = {
             (sum, suit) => sum + (state.piles[getSuitPileId(suit)]?.size || 0),
             0
           );
+          // A pass right after a pass also draws on the move number. Else a
+          // table where nobody can play sends the same cards round forever,
+          // as nothing else in the seed changes; a pass after a play picks
+          // as it always has, so saved games replay the same.
+          const lastCardMove = [...state.recentEvents]
+            .reverse()
+            .find((event) => event.type === "move-cards");
+          const afterPass =
+            !!lastCardMove?.fromPileId?.endsWith("-hand") &&
+            !!lastCardMove.toPileId?.endsWith("-hand");
           const random = createRandom(
-            baseSeed + tableCardCount + nextHand.size
+            baseSeed +
+              tableCardCount +
+              nextHand.size +
+              (afterPass ? state.moveIndex : 0)
           );
           const shuffled = fisherYates(otherCardIds, random);
           const penaltyCardId = shuffled[0];
@@ -450,18 +484,6 @@ export const ristiseiskaRules: GameRuleModule = {
       }
 
       engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: [
-          buildScoreboard(state, projectPilesAfterEvents(state, engineEvents)),
-        ],
-      });
-
-      engineEvents.push({
-        type: "set-actions",
-        actions: PASS_ACTIONS,
-      });
-
-      engineEvents.push({
         type: "set-rules-state",
         rulesState: {
           ...rulesState,
@@ -474,7 +496,7 @@ export const ristiseiskaRules: GameRuleModule = {
     if (intent.type !== "move") {
       return {
         valid: false,
-        reason: "Only card moves are allowed.",
+        reason: phrase("That isn't possible right now."),
         engineEvents: [],
       };
     }
@@ -484,15 +506,14 @@ export const ristiseiskaRules: GameRuleModule = {
     if (!fromPile || !fromPile.cards || fromPile.ownerId !== intent.playerId) {
       return {
         valid: false,
-        reason: "You must play cards from your own hand.",
+        reason: phrase("Play a card from your own hand."),
         engineEvents: [],
       };
     }
     if (!toPile || !SUITS.includes(toPile.id.replace("-table", "") as Suit)) {
       return {
         valid: false,
-        reason:
-          "Invalid destination pile. Play to the suit piles on the table.",
+        reason: phrase("Play the card onto its own suit's pile on the table."),
         engineEvents: [],
       };
     }
@@ -505,8 +526,11 @@ export const ristiseiskaRules: GameRuleModule = {
     if (!isCardPlayable(movedCard, tableRanks, clubsSevenDown)) {
       return {
         valid: false,
-        reason:
-          "This card cannot be played yet. You must play a 7 or extend an existing sequence.",
+        reason: clubsSevenDown
+          ? phrase(
+              "That card doesn't fit yet. Play a 7, or a card next to one already on the table. A 6 comes before the 8, and the Ace comes last."
+            )
+          : phrase("The 7♣ must be played first."),
         engineEvents: [],
       };
     }
@@ -514,7 +538,7 @@ export const ristiseiskaRules: GameRuleModule = {
     if (getSuitPileId(movedCard.suit) !== intent.toPileId) {
       return {
         valid: false,
-        reason: "You must play the card to its corresponding suit pile.",
+        reason: phrase("Play the card onto its own suit's pile on the table."),
         engineEvents: [],
       };
     }
@@ -528,13 +552,7 @@ export const ristiseiskaRules: GameRuleModule = {
 
     const projected = projectPilesAfterEvents(state, engineEvents);
     const nextHand = projected[`${intent.playerId}-hand`];
-    const isWin = nextHand && nextHand.size === 0;
     if (nextHand && nextHand.size === 0) {
-      engineEvents.push({
-        type: "announce",
-        text: `${intent.playerId} played the last card!`,
-        anchor: { type: "screen" },
-      });
       engineEvents.push({
         type: "set-winner",
         winner: intent.playerId,
@@ -565,25 +583,13 @@ export const ristiseiskaRules: GameRuleModule = {
       });
     }
 
-    engineEvents.push({
-      type: "set-scoreboards",
-      scoreboards: [buildScoreboard(state, projected)],
-    });
-
-    engineEvents.push({
-      type: "set-actions",
-      actions: isWin ? EMPTY_ACTIONS : PASS_ACTIONS,
-    });
-
     return { valid: true, reason: null, engineEvents };
   },
 };
 
 export const ristiseiskaPlugin: GamePlugin = {
   id: "ristiseiska",
-  gameName: META.gameName,
   ruleModule: ristiseiskaRules,
-  description: META.description,
   validationHints: (() => {
     const hints: ValidationHints = {
       sharedPileIds: [

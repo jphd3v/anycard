@@ -25,8 +25,19 @@ an engine change and read `ARCHITECTURE.md`.
 - Adding a new game requires deterministic integration scenarios under
   `test/integration/scenarios/<rulesId>/` with full rules coverage.
 - Engine/architecture/UI changes require coverage in `test/ui-smoke/`.
-- After changes, run the relevant checks from `package.json` (lint/build/tests)
-  when practical, and report what you ran.
+- After changes, run `npm run verify` from the repo root. This runs formatting
+  checks, ESLint and anti-slop, type checking, builds, contract tests, integration
+  tests, UI smoke tests, Lighthouse, and a security scan. A task is only considered complete once `npm run verify` passes.
+- If you cannot run the full suite, at minimum run the relevant subset and
+  report what you ran:
+  - `npm run lint` – linting
+  - `npm run build` – TypeScript compilation
+  - `npm run test:integration` – integration tests (all games)
+  - `npm run test:integration -- <rulesId>` – integration tests (single game)
+  - `npm run test:ui-smoke` – Playwright UI smoke tests (headless only)
+
+See [Verification](docs/agents/verification.md) for setup, reproduction commands
+and report locations.
 
 ## Questions or uncertainty
 

@@ -15,7 +15,7 @@
     "scoreboards": [
       {
         "id": "skruuvi-score",
-        "title": "Skruuvi Scores",
+        "title": "Scores",
         "rows": 5,
         "cols": 4,
         "cells": [
@@ -43,20 +43,20 @@
           {
             "row": 0,
             "col": 3,
-            "text": "Last Deal",
+            "text": "Last deal",
             "role": "header",
             "align": "right"
           },
           {
             "row": 1,
             "col": 0,
-            "text": "North",
+            "text": "N",
             "align": "left"
           },
           {
             "row": 1,
             "col": 1,
-            "text": "NS",
+            "text": "N, S",
             "align": "center"
           },
           {
@@ -74,13 +74,13 @@
           {
             "row": 2,
             "col": 0,
-            "text": "East",
+            "text": "E",
             "align": "left"
           },
           {
             "row": 2,
             "col": 1,
-            "text": "EW",
+            "text": "E, W",
             "align": "center"
           },
           {
@@ -98,13 +98,13 @@
           {
             "row": 3,
             "col": 0,
-            "text": "South",
+            "text": "S",
             "align": "left"
           },
           {
             "row": 3,
             "col": 1,
-            "text": "NS",
+            "text": "N, S",
             "align": "center"
           },
           {
@@ -122,13 +122,13 @@
           {
             "row": 4,
             "col": 0,
-            "text": "West",
+            "text": "W",
             "align": "left"
           },
           {
             "row": 4,
             "col": 1,
-            "text": "EW",
+            "text": "E, W",
             "align": "center"
           },
           {
@@ -147,7 +147,7 @@
       },
       {
         "id": "skruuvi-round",
-        "title": "Current Deal",
+        "title": "This deal",
         "rows": 8,
         "cols": 2,
         "cells": [
@@ -199,7 +199,7 @@
           {
             "row": 3,
             "col": 1,
-            "text": "auction"
+            "text": "Bidding"
           },
           {
             "row": 4,

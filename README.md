@@ -1,14 +1,57 @@
 # AnyCard
 
-AnyCard is a card game engine designed for implementing and playing almost any card game.
+AnyCard is a card table for a family, built on an engine designed for
+implementing and playing almost any card game. Games are kept: a game you
+leave stays where it was, and you pick it up later on the same phone or,
+online, from any device.
 
 ## Preview
 
-![AnyCard Gameplay](gameplay.gif)
+![Canasta on a laptop](docs/images/canasta-laptop.jpg)
+
+<p>
+  <img src="docs/images/canasta-phone.jpg" alt="Canasta on a phone" width="32%">
+  <img src="docs/images/scopa-phone.jpg" alt="Scopa on a phone" width="32%">
+  <img src="docs/images/gin-rummy-phone.jpg" alt="Gin Rummy on a phone" width="32%">
+</p>
+
+## Games
+
+| Game          | Players | Kind         |
+| ------------- | ------- | ------------ |
+| Bridge        | 4       | Trick-taking |
+| Briscola      | 2       | Trick-taking |
+| Burraco       | 2       | Rummy        |
+| Canasta       | 4       | Rummy        |
+| Crazy Eights  | 2       | Shedding     |
+| Cribbage      | 2       | Other        |
+| Durak         | 2       | Shedding     |
+| Gin Rummy     | 2       | Rummy        |
+| Golf (4-card) | 2       | Other        |
+| Joker         | 4       | Trick-taking |
+| Kasino        | 2       | Capture      |
+| Katko         | 2       | Trick-taking |
+| Marjapussi    | 4       | Trick-taking |
+| Pinnacola     | 4       | Rummy        |
+| Ristiseiska   | 3       | Shedding     |
+| Scopa         | 2       | Capture      |
+| Shithead      | 3       | Shedding     |
+| Skruuvi       | 4       | Trick-taking |
+
+## Playing
+
+- **Against bots, offline.** The Android app runs the engine on the phone, in
+  a Web Worker, and plays against bots without a network. Games are saved on
+  the device.
+- **With the family, online.** Family members sign in with a code sent by
+  e-mail and enter the family code once. They see who is online, open a
+  table, and join each other's tables. The server holds the game, so no one
+  sees another player's hidden cards. Online games are saved and survive a
+  server restart.
 
 ## Quick Start
 
-To get the project up and running locally, follow these steps:
+Use the Node version in `.nvmrc`.
 
 1.  **Install dependencies** for the root, backend, and frontend:
     ```bash
@@ -16,98 +59,163 @@ To get the project up and running locally, follow these steps:
     npm install --prefix backend
     npm install --prefix frontend
     ```
-2.  **Configure environment variables:** (Note: The default settings are a good starting point but make sure to adjust e.g. CORS settings, LLM configuration, and whatnot to conform to your setup.)
-
-    ```bash
-    cp backend/.env.example backend/.env
-    cp frontend/.env.example frontend/.env
-    ```
-
-3.  **Start the development server:**
+2.  **Start the development server:**
     ```bash
     npm run dev
     ```
-4.  **Play the game:**
-    Open your browser and navigate to `http://localhost:5173`.
+3.  **Play:** open `http://localhost:5173` in your browser.
+
+Without settings the server runs with sign-in off: every browser gets a guest
+identity and games stay in memory. That mode is for development and tests.
+Settings are read from `~/.config/anycard/`, outside the repository; start
+from the examples:
+
+```bash
+mkdir -p ~/.config/anycard
+cp backend/.env.example ~/.config/anycard/backend.env
+cp frontend/.env.example ~/.config/anycard/frontend.env
+```
+
+Sign-in and online saves need a Supabase project: see
+[supabase/README.md](supabase/README.md). Building the Android app:
+[frontend/android/MOBILE_ANDROID.md](frontend/android/MOBILE_ANDROID.md).
+Running a server: [docs/deploy.md](docs/deploy.md).
 
 ## Note on View Transitions
 
-The engine leverages the **browser's native CSS View Transition API** to animate card movements and state changes. These transitions are not merely "eye candy"—they are **essential for gameplay**.
+The web app uses the **browser's native
+[View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API)**
+to animate card movements and state changes. These transitions are not mere
+eye candy; they are **essential for gameplay**.
 
-By visually tracking the motion of cards as they move between the deck, players' hands, and the table, players can intuitively follow the flow of the game. Without these transitions, cards would simply "teleport" between states, making it difficult to maintain spatial awareness of the game's progress. In fact, in some cases the cards would even stay hidden if view transitions are not supported by the browser as player would not e.g. see the card being flipped face-up when it moves between piles.
+By following the cards as they move between the deck, the players' hands and
+the table, players can keep track of the game. Without the transitions, cards
+would simply teleport between states, and a player could miss, for example, a
+card being turned face up as it moves between piles.
 
-Thus, a **modern browser** that supports the View Transitions API is required.
+A **modern browser** that supports the View Transition API is therefore
+required.
 
 ## Development & Disclaimer
 
-This project was developed largely through AI-assisted coding workflows using coding agents and language models. Manual fixes and reviews were still applied, and the project is driven by a clear intuition and vision of what I wanted to create.
+This project was developed largely through AI-assisted coding workflows using
+coding agents and language models. Manual fixes and reviews were still
+applied, and the project is driven by a clear intuition and vision of what I
+wanted to create.
 
-**Important:** This project is **not production-ready**. Due to its
-experimental development nature, the codebase may contain security
-vulnerabilities. Supabase-backed guest/magic-link identity and seat ownership are
-implemented, but deployment hardening, legal review, and operational controls
-are still your responsibility.
-
-This is for **demo purposes only**. Please consult the `LICENSE.txt` file, which explicitly states that the software is provided without warranty of any kind.
+**Important:** this is a hobby project, not a hardened product. The codebase
+may contain bugs and security vulnerabilities. If you run a server for
+others, deployment hardening, legal review and operational controls are your
+responsibility. Please read [LICENSE.txt](LICENSE.txt): the software is
+provided without warranty of any kind.
 
 ## Background & Philosophy
 
-As software developers, we often assume card games are simple or even naive examples of what software can do, but they actually offer a surprising depth of features and serve as an excellent playground for **AI-assisted coding**.
+As software developers, we often assume card games are simple or even naive
+examples of what software can do, but they offer a surprising depth of
+features and serve as an excellent playground for **AI-assisted coding**.
 
 ### Scope & Mission
 
-AnyCard was designed to implement and play almost any card game, focusing on multiplayer classics such as Canasta, Bridge, and Gin Rummy. While the engine can support popular games like Poker and Blackjack, a primary motivation was to provide implementations for less common games than contributing to the oversaturation of existing clones.
+AnyCard was designed to implement and play almost any card game, focusing on
+multiplayer classics such as Canasta, Bridge and Gin Rummy, and on regional
+games such as Katko, Marjapussi, Scopa and Briscola. Rather than add one more
+clone of the most popular games, I wanted to provide implementations of less
+common ones.
 
-The engine is strictly focused on **turn-based games**. It excludes real-time games (like Spit or Speed) and those requiring copyrighted or custom decks (like Uno). While the current focus is on multiplayer mechanics, it is likely capable of supporting solitaire games with minor adjustments.
+The engine is strictly focused on **turn-based games** with standard or
+regional decks. Real-time games (like Spit or Speed) and games that need
+proprietary decks (like Uno) are out of scope.
+
+### How it works
+
+AnyCard runs on a game-agnostic, event-sourced engine. Each game is a plugin:
+a rule module that validates moves and emits events, plus configuration files
+for the deal and the table layout. The frontend draws cards, piles,
+scoreboards and buttons from data and knows nothing about any particular game.
+[ADDING_NEW_GAME.md](ADDING_NEW_GAME.md) shows how a game is added.
 
 ### Aesthetics & Look-and-Feel
 
-I have placed a strong emphasis on graphics and the overall "look and feel." Throughout development, I have tried to keep the aesthetics and gameplay as close as possible to the natural experience of playing with a physical deck.
+I have placed a strong emphasis on graphics and the overall look and feel,
+and tried to keep the game as close as possible to playing with a physical
+deck.
 
-- **High-Quality SVGs:** While many card game implementations exist, they often lack high-quality visuals. AnyCard uses high-quality SVG card sets sourced from the community—I am deeply grateful for these open-source and public-domain contributions—which work beautifully even on high-resolution mobile devices.
-- **Mobile-First & Multi-Device:** Mobile support has been a first-class priority from day one. The layout is designed to be playable on small screens, but nothing prevents using a smart TV as a spectator overview while players use tablets or phones for their hands. Naturally, involved games like Bridge and Canasta benefit from bigger screens, but I have done my best to make them fully playable on mobile.
-- **Fluid Animation:** The engine uses the CSS View Transition API to animate card movements, ensuring that players can intuitively follow the flow of the game as cards move between the deck, hands, and the table.
+- **High-quality SVGs:** many card game implementations lack good visuals.
+  AnyCard uses high-quality SVG card sets from the community, which stay sharp
+  even on high-resolution phones. I am deeply grateful for these open-source
+  and public-domain contributions.
+- **Mobile first:** AnyCard is built as a phone card game first, and the same
+  tables work on tablets and in a desktop browser. Involved games like Bridge
+  and Canasta benefit from a bigger screen, but every game is playable on a
+  phone.
+- **Fluid animation:** cards move by what they do. Deals tilt, draws lift
+  into the hand, melds settle, and legal destinations light up under a
+  dragged card.
 
 ### Rule Fidelity & Reputable Sources
 
-I have aimed to implement the games as faithfully as possible to their classical, most well-known rules, without "watering down" mechanics due to the constraints of a digital format.
+I have aimed to implement the games as faithfully as possible to their
+classical, best-known rules, without watering down the mechanics for the
+digital format.
 
-- **Authoritative Sources:** My go-to reference has been [Pagat.com](https://www.pagat.com) (edited by John McLeod). I include links to the specific rules for each game implementation and am grateful to the authors who publish these rules freely.
-- **Simplification & Constraints:** Some compromises were necessary for this prototype. Many games support a variable number of players, but since rules often change significantly based on player count (e.g., 2-player vs. 4-player Bridge), I have often fixed the number of players for specific implementations to keep the logic manageable. Adding configurable player counts and rule variations is a goal for the future.
+- **Authoritative sources:** my go-to reference has been
+  [Pagat.com](https://www.pagat.com), edited by John McLeod. Each game's
+  rules page in the app links its source and notes any deviation. I am
+  grateful to the authors who publish these rules freely.
+- **Simplifications:** many games support a varying number of players, but
+  the rules often change with the player count, so each game here has a fixed
+  number of players.
 
-### AI Opponents & LLM Integration
+### Bots
 
-The engine passes the publicly visible game state, the rules, and basic strategy advice to a **Large Language Model (LLM)**, which then decides on a move. This approach works to an extent, but it has technical trade-offs:
-
-- **Performance:** Local models may take 20–30 seconds per move in complex games, while cloud-based models are faster but incur usage costs. Smaller local models may offer lower latency, though their strategic depth varies; for example, `google/gemma-3-27b` performs reasonably, but I can't say it plays particularly well. Overall performance is highly dependent on prompt engineering, which remains an area for significant optimization.
-- **Client-Side AI:** To avoid prohibitively expensive server costs (and the risks of storing user API keys server-side), the engine allows the **browser (client) to handle LLM requests directly**. This enables users to use their own API credits—with keys stored only in session storage—while ensuring privacy. This approach requires addressing CORS and mixed-content considerations for certain providers or local LLM runners like LM Studio. While connecting to a local LM Studio is straightforward for experimentation, please remember that this software is provided without warranty; refer to the license for more details.
+Bots are deterministic code, not language models. A bot sees only what a
+person in its seat would see: it samples the cards it cannot see, plays each
+legal move forward through the real rules, and chooses the move with the best
+outcome. In offline games the bots run on the phone, so no network is
+needed.
 
 ### Project Status
 
-The project is currently at a **demo level** what comes to the engine features. Also, while I aim for completeness and fidelity, many games themselves surely have bugs left and may not be fully playable.
+AnyCard is a hobby project in active development. The games are played and
+tested, but some surely still have bugs.
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): the engine, the frontend and the bots.
+- [ADDING_NEW_GAME.md](ADDING_NEW_GAME.md): adding a game as a plugin.
+- [CONTEXT.md](CONTEXT.md) and [docs/adr/](docs/adr/): domain terms and
+  decisions.
+- [docs/agents/verification.md](docs/agents/verification.md): the checks.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to contribute.
 
 ## License & Copyright
 
-This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See the `LICENSE.txt` file for the full text.
+AnyCard is licensed under the **GNU Affero General Public License, version 3**
+or (at your option) any later version. See [LICENSE.txt](LICENSE.txt) for the
+full text.
 
 Copyright (C) 2025 JPH.
 
 ### Third-Party Licenses
 
-AnyCard includes several third-party assets with their own licenses. Thanks to the authors for making these available!
+AnyCard includes third-party material with its own licences. Thanks to the
+authors for making these available!
 
-- **Playing Card Sets** (located in `frontend/public/cards/`):
+- **Playing card sets** (in `frontend/public/cards/`):
   - **atlasnye**: CC0 1.0 Universal by Dmitry Fomin.
   - **brescia**: CC BY-SA 4.0 by ZZandro.
-  - **digitaldesignlabs**: LGPL 3.0 by Mike Hall, Warren Lockhart, Chris Aguilar, Byron Knoll.
+  - **digitaldesignlabs**: LGPL 3.0 by Mike Hall, Warren Lockhart, Chris
+    Aguilar, Byron Knoll.
   - **htdebeer**: LGPL-2.1 by Huub de Beer (htdebeer).
-  - **napoletane**: CC0 1.0 Universal by linux1306 (card set), with Jokers under CC BY by Roberto Tamburrino.
-  - **notpeter**: Public Domain / WTFPL by Peter Tripp (notpeter) and Byron Knoll.
+  - **napoletane**: CC0 1.0 Universal by linux1306 (card set), with Jokers
+    under CC BY by Roberto Tamburrino.
+  - **notpeter**: Public Domain / WTFPL by Peter Tripp (notpeter) and Byron
+    Knoll.
   - **RevK**: CC0 1.0 Universal by Adrian Kennard.
-  - **Card back and Jokers used in several sets**: GNU LGPL v3.0 by David Bellot.
-
-- **Game Rules**:
-  - Many implementations are based on the rules documented at [Pagat.com](https://www.pagat.com), edited by John McLeod.
-
-- **Software Dependencies**:
-  - Standard libraries (React, Node.js, Express, Socket.io, LangChain, etc.) are used under their respective permissive licenses (MIT, Apache-2.0, etc.).
+  - **Card back and Jokers used in several sets**: GNU LGPL v3.0 by David
+    Bellot.
+- **Game rules**: many implementations follow the rules at
+  [Pagat.com](https://www.pagat.com), edited by John McLeod.
+- **Software dependencies** (React, Node.js, Express, Socket.IO and others)
+  are used under their own licences (MIT, Apache-2.0 and others).

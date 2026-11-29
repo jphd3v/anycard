@@ -1,16 +1,27 @@
+import { collectTrick, plainTrickWinner } from "../util/tricks.js";
 import type { GameRuleModule, GamePlugin } from "../interface.js";
 import type { ValidationState } from "../../validation-state.js";
-import type { ClientIntent, Scoreboard } from "../../../../shared/schemas.js";
+import type {
+  ClientIntent,
+  GameLogEntry,
+  GameState,
+  Scoreboard,
+} from "../../../../shared/schemas.js";
 import type {
   ValidationResult,
   EngineEvent,
 } from "../../../../shared/validation.js";
-import type { AiView, AiContext } from "../../../../shared/src/ai/types.js";
-import { loadGameMeta } from "../meta.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
 import { gatherAllCards, shuffleAllCards } from "../util/dealing.js";
-
-const META = loadGameMeta("katko");
+import { points, seatNotes } from "../util/seat-status.js";
+import { cardsOf, standingFromLead } from "../util/standing.js";
+import {
+  isPhrase,
+  phrase,
+  seatRef,
+  seatText,
+  type Text,
+} from "../../../../shared/phrase.js";
 
 interface KatkoRulesState {
   hasDealt: boolean;
@@ -20,35 +31,51 @@ interface KatkoRulesState {
   dealer: string;
   leadSuit: string | null;
   trickCount: number; // 0 to 5
-  result: string | null;
-  recap: string[]; // AI context: game history summaries
+  result: Text | null;
+  recap: Text[]; // game history summaries, for the log and the AI
 }
 
 /**
  * Format a trick summary for the recap.
- * Example: "Trick 3: P1 K♠️, P2 7♠️ → P1 wins"
+ * Example: "Trick 3: P1 K♠️, P2 7♠️. P1 wins."
  */
 function formatTrickSummary(
   trickNumber: number,
   leadCard: { rank: string; suit: string; playedBy: string },
   followCard: { rank: string; suit: string; playedBy: string },
   winner: string
-): string {
-  const leadLabel = `${leadCard.playedBy} ${leadCard.rank}${getSuitSymbol(leadCard.suit)}`;
-  const followLabel = `${followCard.playedBy} ${followCard.rank}${getSuitSymbol(followCard.suit)}`;
-  return `Trick ${trickNumber}: ${leadLabel}, ${followLabel} → ${winner} wins`;
+): Text {
+  return phrase(
+    "Trick {n}: {leader} {leadCard}, {follower} {followCard}. {winner} wins.",
+    {
+      n: trickNumber,
+      leader: leadCard.playedBy,
+      leadCard: `${leadCard.rank}${getSuitSymbol(leadCard.suit)}`,
+      follower: followCard.playedBy,
+      followCard: `${followCard.rank}${getSuitSymbol(followCard.suit)}`,
+      winner,
+    }
+  );
 }
 
 /**
  * Create a hand summary that collapses trick-by-trick details.
- * Example: "Hand 2: P1 won last trick, scores P1=1 P2=1"
+ * Example: "Hand 2: P1 won the last trick. Score: P1 1, P2 1."
  */
 function formatHandSummary(
   handNumber: number,
   winner: string,
   scores: Record<string, number>
-): string {
-  return `Hand ${handNumber}: ${winner} won last trick. Scores: P1=${scores["P1"] || 0}, P2=${scores["P2"] || 0}`;
+): Text {
+  return phrase(
+    "Hand {n}: {winner} won the last trick. Score: P1 {p1}, P2 {p2}.",
+    {
+      n: handNumber,
+      winner,
+      p1: scores["P1"] || 0,
+      p2: scores["P2"] || 0,
+    }
+  );
 }
 
 function getRulesState(obj: unknown): KatkoRulesState {
@@ -80,7 +107,10 @@ function getRulesState(obj: unknown): KatkoRulesState {
     leadSuit: typeof o.leadSuit === "string" ? o.leadSuit : base.leadSuit,
     trickCount:
       typeof o.trickCount === "number" ? o.trickCount : base.trickCount,
-    result: typeof o.result === "string" ? o.result : base.result,
+    result:
+      typeof o.result === "string" || isPhrase(o.result)
+        ? o.result
+        : base.result,
     recap: Array.isArray(o.recap) ? o.recap : base.recap,
   };
 }
@@ -109,22 +139,54 @@ function getOtherPlayer(current: string): string {
   return current === "P1" ? "P2" : "P1";
 }
 
+/**
+ * The chance `seat` takes the last trick of the hand in play, guessed from
+ * the cards it still has to play against its opponent's. With one card each
+ * it is exact: the leader wins unless the follower beats it in suit.
+ */
+function lastTrickChance(state: GameState, seat: string): number {
+  const other = getOtherPlayer(seat);
+  const trick = cardsOf(state, "trick");
+  // A card in the trick is the leader's; the follower is to play.
+  const leader =
+    trick.length > 0 ? getOtherPlayer(state.currentPlayer ?? seat) : null;
+  const cardsLeft = (pid: string) => [
+    ...cardsOf(state, `${pid}-hand`),
+    ...(pid === leader ? trick : []),
+  ];
+  const mine = cardsLeft(seat);
+  const theirs = cardsLeft(other);
+  if (mine.length === 0 || theirs.length === 0) return 0.5;
+  if (mine.length === 1 && theirs.length === 1) {
+    const lead = (leader ?? state.currentPlayer) === seat;
+    const [led, follow] = lead ? [mine[0], theirs[0]] : [theirs[0], mine[0]];
+    const followerWins =
+      follow.suit === led.suit &&
+      getRankValue(follow.rank) > getRankValue(led.rank);
+    return lead === followerWins ? 0 : 1;
+  }
+  const mean = (cards: { rank: string }[]) =>
+    cards.reduce((sum, card) => sum + getRankValue(card.rank), 0) /
+    cards.length;
+  return 0.5 + 0.5 * Math.tanh((mean(mine) - mean(theirs)) / 4);
+}
+
 function buildScoreboard(rulesState: KatkoRulesState): Scoreboard[] {
   return [
     {
       id: "katko-score",
-      title: "Score",
+      title: phrase("Score"),
       rows: 2,
       cols: 2,
       cells: [
-        { row: 0, col: 0, text: "Player 1", role: "header" },
+        { row: 0, col: 0, text: seatText("P1"), role: "header" },
         {
           row: 0,
           col: 1,
           text: String(rulesState.scores["P1"] || 0),
           role: "body",
         },
-        { row: 1, col: 0, text: "Player 2", role: "header" },
+        { row: 1, col: 0, text: seatText("P2"), role: "header" },
         {
           row: 1,
           col: 1,
@@ -136,7 +198,70 @@ function buildScoreboard(rulesState: KatkoRulesState): Scoreboard[] {
   ];
 }
 
+/**
+ * The hand's result and summary are kept with the seats spelled into their
+ * keys ("Score: P1 {p1}, P2 {p2}"), which saved games fix. The log shows
+ * them through keys that name each seat.
+ */
+function namingSeats(text: Text): Text {
+  if (!isPhrase(text)) return text;
+  const params = {
+    ...text.params,
+    first: seatRef("P1"),
+    second: seatRef("P2"),
+  };
+  switch (text.key) {
+    case "Hand {n}: {player} took the last trick and wins the point. Score: P1 {p1}, P2 {p2}.":
+      return phrase(
+        "Hand {n}: {player} took the last trick and wins the point. Score: {first} {p1}, {second} {p2}.",
+        params
+      );
+    case "Hand {n}: {winner} won the last trick. Score: P1 {p1}, P2 {p2}.":
+      return phrase(
+        "Hand {n}: {winner} won the last trick. Score: {first} {p1}, {second} {p2}.",
+        params
+      );
+    default:
+      return text;
+  }
+}
+
 export const katkoRules: GameRuleModule = {
+  evaluateForSeat(state, seat) {
+    const rulesState = getRulesState(state.rulesState);
+    // Match points, plus this hand's point as the chance of taking the
+    // last trick, the only one that scores.
+    const inHand = rulesState.phase === "play" && rulesState.hasDealt;
+    const chance = inHand ? lastTrickChance(state, seat) : 0.5;
+    const lead =
+      (rulesState.scores[seat] ?? 0) -
+      (rulesState.scores[getOtherPlayer(seat)] ?? 0) +
+      (2 * chance - 1);
+    return standingFromLead(lead, 1);
+  },
+
+  formatGameLog(_initialState, _events, genericEntries): GameLogEntry[] {
+    return genericEntries.map((entry) => ({
+      ...entry,
+      message: namingSeats(entry.message),
+    }));
+  },
+
+  deriveSeatStatusForView(gameState) {
+    const { scores } = getRulesState(gameState.rulesState);
+    return seatNotes(
+      gameState.players.map((player) => player.id),
+      (seatId) => points(scores[seatId] ?? 0)
+    );
+  },
+
+  deriveDisplay(state: ValidationState) {
+    return {
+      actions: { rows: 0, cols: 0, cells: [] },
+      scoreboards: buildScoreboard(getRulesState(state.rulesState)),
+    };
+  },
+
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const engineEvents: EngineEvent[] = [];
     const rulesState = getRulesState(state.rulesState);
@@ -197,7 +322,10 @@ export const katkoRules: GameRuleModule = {
         // Add hand start message to recap
         const nextRecap = [
           ...rulesState.recap,
-          `Hand ${nextDealNumber} started (dealer ${rulesState.dealer}).`,
+          phrase("Hand {n} started, dealer {dealer}.", {
+            n: nextDealNumber,
+            dealer: rulesState.dealer,
+          }),
         ];
 
         engineEvents.push({
@@ -220,7 +348,7 @@ export const katkoRules: GameRuleModule = {
       } else {
         return {
           valid: false,
-          reason: "Waiting for the game to be dealt. Click 'Start Game'.",
+          reason: phrase("The cards haven't been dealt yet."),
           engineEvents: [],
         };
       }
@@ -229,7 +357,7 @@ export const katkoRules: GameRuleModule = {
     if (state.winner)
       return {
         valid: false,
-        reason: "The game is already over.",
+        reason: phrase("The game is over."),
         engineEvents: [],
       };
 
@@ -237,24 +365,28 @@ export const katkoRules: GameRuleModule = {
     if (intent.type !== "move")
       return {
         valid: false,
-        reason: "Katko only supports playing cards as move intents.",
+        reason: phrase("Play a card from your hand."),
         engineEvents: [],
       };
 
     if (state.currentPlayer !== intent.playerId)
-      return { valid: false, reason: "It is not your turn.", engineEvents: [] };
+      return {
+        valid: false,
+        reason: phrase("It's not your turn yet."),
+        engineEvents: [],
+      };
 
     const handId = `${intent.playerId}-hand`;
     if (intent.fromPileId !== handId)
       return {
         valid: false,
-        reason: "You must play cards from your own hand.",
+        reason: phrase("Play a card from your own hand."),
         engineEvents: [],
       };
     if (intent.toPileId !== "trick")
       return {
         valid: false,
-        reason: "You must play cards to the trick pile.",
+        reason: phrase("Play your card to the trick."),
         engineEvents: [],
       };
 
@@ -277,7 +409,12 @@ export const katkoRules: GameRuleModule = {
         if (hasSuitInHand) {
           return {
             valid: false,
-            reason: `Must follow suit (${getSuitSymbol(leadSuit)})`,
+            reason: phrase(
+              "Follow suit: you have {suit}, so play one of them.",
+              {
+                suit: getSuitSymbol(leadSuit),
+              }
+            ),
             engineEvents: [],
           };
         }
@@ -310,18 +447,21 @@ export const katkoRules: GameRuleModule = {
       // Determine who played the lead card
       const leadPlayer = getOtherPlayer(intent.playerId);
 
-      let winnerId = "";
-
-      if (c2.suit === c1.suit) {
-        if (getRankValue(c2.rank) > getRankValue(c1.rank)) {
-          winnerId = intent.playerId; // P2 (responder) wins
-        } else {
-          winnerId = leadPlayer; // P1 (leader) wins
-        }
-      } else {
-        // Followed with different suit -> Lead wins
-        winnerId = leadPlayer;
-      }
+      // The follower wins only with a higher card of the suit led.
+      const winnerId =
+        plainTrickWinner(
+          [
+            { player: leadPlayer, rank: c1.rank, suit: c1.suit, cardId: c1.id },
+            {
+              player: intent.playerId,
+              rank: c2.rank,
+              suit: c2.suit,
+              cardId: c2.id,
+            },
+          ],
+          getRankValue,
+          null
+        )?.player ?? leadPlayer;
 
       // Winner leads next
       nextPlayer = winnerId;
@@ -330,17 +470,22 @@ export const katkoRules: GameRuleModule = {
       // Announce trick winner
       engineEvents.push({
         type: "announce",
-        text: `Trick won by ${winnerId}`,
+        text: phrase("{player} takes the trick.", {
+          player: seatRef(winnerId),
+        }),
         anchor: { type: "pile", pileId: "trick" },
       });
 
       // Move trick to discard
-      engineEvents.push({
-        type: "move-cards",
-        fromPileId: "trick",
-        toPileId: "discard",
-        cardIds: [c1.id, c2.id],
-      });
+      engineEvents.push(
+        ...collectTrick({
+          state,
+          toPileId: "discard",
+          cardIds: [c1.id, c2.id],
+          captioned: false,
+          trickPileId: "trick",
+        })
+      );
 
       nextRulesState.trickCount++;
       nextRulesState.leadSuit = null;
@@ -359,13 +504,17 @@ export const katkoRules: GameRuleModule = {
         const currentScores = { ...nextRulesState.scores };
         currentScores[winnerId] = (currentScores[winnerId] || 0) + 1;
         nextRulesState.scores = currentScores;
-        nextRulesState.result = `Hand ${rulesState.dealNumber} Result: ${winnerId} won the point. Scores: P1=${currentScores["P1"] || 0}, P2=${currentScores["P2"] || 0}.`;
-
-        engineEvents.push({
-          type: "announce",
-          text: nextRulesState.result,
-          anchor: { type: "screen" },
-        });
+        // The result and recap stay in rulesState for the game log, naming
+        // seats by id so that saved games replay to the same state.
+        nextRulesState.result = phrase(
+          "Hand {n}: {player} took the last trick and wins the point. Score: P1 {p1}, P2 {p2}.",
+          {
+            n: rulesState.dealNumber,
+            player: winnerId,
+            p1: currentScores["P1"] || 0,
+            p2: currentScores["P2"] || 0,
+          }
+        );
 
         // Collapse recap to hand summary (replace trick-by-trick with summary)
         nextRulesState.recap = [
@@ -390,10 +539,6 @@ export const katkoRules: GameRuleModule = {
     }
 
     engineEvents.push({ type: "set-rules-state", rulesState: nextRulesState });
-    engineEvents.push({
-      type: "set-scoreboards",
-      scoreboards: buildScoreboard(nextRulesState),
-    });
 
     return { valid: true, engineEvents };
   },
@@ -449,34 +594,8 @@ export const katkoRules: GameRuleModule = {
 
 export const katkoPlugin: GamePlugin = {
   id: "katko",
-  gameName: META.gameName,
   ruleModule: katkoRules,
-  description: META.description,
   validationHints: {
     sharedPileIds: ["deck", "trick", "discard", "P1-hand", "P2-hand"],
-  },
-  aiSupport: {
-    buildContext: (view: AiView): AiContext => {
-      const rulesState = getRulesState(
-        (view.public as { rulesState?: unknown }).rulesState
-      );
-
-      // Build facts from game state
-      const facts: Record<string, unknown> = {
-        phase: rulesState.phase,
-        dealNumber: rulesState.dealNumber,
-        trickCount: rulesState.trickCount,
-        scores: rulesState.scores,
-      };
-
-      if (rulesState.leadSuit) {
-        facts.leadSuit = rulesState.leadSuit;
-      }
-
-      return {
-        recap: rulesState.recap.length > 0 ? rulesState.recap : undefined,
-        facts,
-      };
-    },
   },
 };

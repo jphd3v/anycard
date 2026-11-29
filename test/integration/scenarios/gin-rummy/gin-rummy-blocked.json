@@ -5,7 +5,10 @@
   "mode": "auto",
   "auto": {
     "policy": "first-legal",
-    "maxMoves": 100
+    "maxMoves": 100,
+    "stopWhen": {
+      "awaitingNextDeal": true
+    }
   },
   "expect": {
     "winner": null,
@@ -21,9 +24,18 @@
       "knockPlayer": null,
       "knockType": "blocked",
       "layoffCardIds": [],
-      "result": "Hand 1 Result: Blocked (deck empty). No points scored.",
-      "matchScores": { "P1": 0, "P2": 0 },
-      "handWins": { "P1": 0, "P2": 0 },
+      "result": {
+        "key": "Hand {n} result: blocked, the stock ran out. No points scored.",
+        "params": { "n": 1 }
+      },
+      "matchScores": {
+        "P1": 0,
+        "P2": 0
+      },
+      "handWins": {
+        "P1": 0,
+        "P2": 0
+      },
       "matchWinner": null
     }
   }

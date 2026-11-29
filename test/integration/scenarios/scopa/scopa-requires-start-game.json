@@ -6,10 +6,10 @@
     {
       "type": "move",
       "playerId": "P1",
-      "fromPileId": "P1-hand",
+      "fromPileId": "deck",
       "toPileId": "table",
       "cardId": 1,
-      "expectedError": "The game has not been dealt yet. Use the 'Start Game' action."
+      "expectedError": "The cards haven't been dealt yet. Press Start game to begin."
     }
   ]
 }

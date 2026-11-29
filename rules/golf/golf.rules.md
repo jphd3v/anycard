@@ -1,5 +1,3 @@
-# Golf (4-Card) – Two Players
-
 This implementation follows the 4-card Golf rules from Pagat.
 
 ## Setup

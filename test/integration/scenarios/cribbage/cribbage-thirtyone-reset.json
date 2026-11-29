@@ -65,7 +65,7 @@
       "type": "action",
       "playerId": "P2",
       "action": "go",
-      "expectedError": "You have a playable card."
+      "expectedError": "You have a playable card"
     }
   ]
 }

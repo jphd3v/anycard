@@ -3,11 +3,51 @@
   "rulesId": "joker",
   "seed": "JOKER-TEST-1",
   "intents": [
-    { "type": "action", "playerId": "N", "action": "start-game" },
-    { "type": "action", "playerId": "E", "action": "bid-0" },
-    { "type": "action", "playerId": "S", "action": "bid-0" },
-    { "type": "action", "playerId": "W", "action": "bid-0" },
-    { "type": "action", "playerId": "N", "action": "bid-0" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "bid-0"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "bid-0"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "bid-0"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "bid-0"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    },
     {
       "type": "move",
       "playerId": "E",
@@ -47,25 +87,68 @@
       "cardsThisHand": 1,
       "dealerSeat": 0,
       "bids": [
-        { "player": "E", "bid": 0 },
-        { "player": "S", "bid": 0 },
-        { "player": "W", "bid": 0 },
-        { "player": "N", "bid": 0 }
+        {
+          "player": "E",
+          "bid": 0
+        },
+        {
+          "player": "S",
+          "bid": 0
+        },
+        {
+          "player": "W",
+          "bid": 0
+        },
+        {
+          "player": "N",
+          "bid": 0
+        }
       ],
       "pendingJokerCardId": null,
       "currentTrick": [],
       "leadSuit": null,
       "trumpSuit": "spades",
-      "tricksWon": { "N": 1, "E": 0, "S": 0, "W": 0 },
-      "handScores": { "N": 10, "E": 50, "S": 50, "W": 50 },
-      "setScores": { "N": 10, "E": 50, "S": 50, "W": 50 },
-      "gameScores": { "N": 10, "E": 50, "S": 50, "W": 50 },
-      "setSuccesses": { "N": [], "E": [50], "S": [50], "W": [50] }
+      "tricksWon": {
+        "N": 1,
+        "E": 0,
+        "S": 0,
+        "W": 0
+      },
+      "handScores": {
+        "N": 10,
+        "E": 50,
+        "S": 50,
+        "W": 50
+      },
+      "setScores": {
+        "N": 10,
+        "E": 50,
+        "S": 50,
+        "W": 50
+      },
+      "gameScores": {
+        "N": 10,
+        "E": 50,
+        "S": 50,
+        "W": 50
+      },
+      "setSuccesses": {
+        "N": [],
+        "E": [50],
+        "S": [50],
+        "W": [50]
+      },
+      "ready": {
+        "N": true,
+        "E": true,
+        "S": true,
+        "W": true
+      }
     },
     "scoreboards": [
       {
         "id": "scores",
-        "title": "Hand 1 Complete",
+        "title": "Hand 1 complete",
         "rows": 5,
         "cols": 5,
         "cells": [
@@ -107,47 +190,127 @@
           {
             "row": 1,
             "col": 0,
-            "text": "North",
+            "text": "N",
             "role": "body",
             "align": "left"
           },
-          { "row": 1, "col": 1, "text": "0", "align": "right" },
-          { "row": 1, "col": 2, "text": "1", "align": "right" },
-          { "row": 1, "col": 3, "text": "10", "align": "right" },
-          { "row": 1, "col": 4, "text": "10", "align": "right" },
+          {
+            "row": 1,
+            "col": 1,
+            "text": "0",
+            "align": "right"
+          },
+          {
+            "row": 1,
+            "col": 2,
+            "text": "1",
+            "align": "right"
+          },
+          {
+            "row": 1,
+            "col": 3,
+            "text": "10",
+            "align": "right"
+          },
+          {
+            "row": 1,
+            "col": 4,
+            "text": "10",
+            "align": "right"
+          },
           {
             "row": 2,
             "col": 0,
-            "text": "East",
+            "text": "E",
             "role": "body",
             "align": "left"
           },
-          { "row": 2, "col": 1, "text": "0", "align": "right" },
-          { "row": 2, "col": 2, "text": "0", "align": "right" },
-          { "row": 2, "col": 3, "text": "50", "align": "right" },
-          { "row": 2, "col": 4, "text": "50", "align": "right" },
+          {
+            "row": 2,
+            "col": 1,
+            "text": "0",
+            "align": "right"
+          },
+          {
+            "row": 2,
+            "col": 2,
+            "text": "0",
+            "align": "right"
+          },
+          {
+            "row": 2,
+            "col": 3,
+            "text": "50",
+            "align": "right"
+          },
+          {
+            "row": 2,
+            "col": 4,
+            "text": "50",
+            "align": "right"
+          },
           {
             "row": 3,
             "col": 0,
-            "text": "South",
+            "text": "S",
             "role": "body",
             "align": "left"
           },
-          { "row": 3, "col": 1, "text": "0", "align": "right" },
-          { "row": 3, "col": 2, "text": "0", "align": "right" },
-          { "row": 3, "col": 3, "text": "50", "align": "right" },
-          { "row": 3, "col": 4, "text": "50", "align": "right" },
+          {
+            "row": 3,
+            "col": 1,
+            "text": "0",
+            "align": "right"
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "text": "0",
+            "align": "right"
+          },
+          {
+            "row": 3,
+            "col": 3,
+            "text": "50",
+            "align": "right"
+          },
+          {
+            "row": 3,
+            "col": 4,
+            "text": "50",
+            "align": "right"
+          },
           {
             "row": 4,
             "col": 0,
-            "text": "West",
+            "text": "W",
             "role": "body",
             "align": "left"
           },
-          { "row": 4, "col": 1, "text": "0", "align": "right" },
-          { "row": 4, "col": 2, "text": "0", "align": "right" },
-          { "row": 4, "col": 3, "text": "50", "align": "right" },
-          { "row": 4, "col": 4, "text": "50", "align": "right" }
+          {
+            "row": 4,
+            "col": 1,
+            "text": "0",
+            "align": "right"
+          },
+          {
+            "row": 4,
+            "col": 2,
+            "text": "0",
+            "align": "right"
+          },
+          {
+            "row": 4,
+            "col": 3,
+            "text": "50",
+            "align": "right"
+          },
+          {
+            "row": 4,
+            "col": 4,
+            "text": "50",
+            "align": "right"
+          }
         ]
       }
     ]

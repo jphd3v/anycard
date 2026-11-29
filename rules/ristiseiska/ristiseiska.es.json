@@ -1,0 +1,20 @@
+{
+  "Pass": "Paso",
+  "Cards in hand": "Cartas en mano",
+  "The game hasn't started yet.": "La partida aún no ha empezado.",
+  "That isn't possible right now.": "Ahora no se puede.",
+  "You can play a card, so you can't pass. Look for a 7 or a card next to one on the table.": "Puedes jugar una carta, así que no puedes pasar. Busca un 7 o una carta contigua a una de la mesa.",
+  "Play a card from your own hand.": "Juega una carta de tu mano.",
+  "Play the card onto its own suit's pile on the table.": "Juega la carta en el montón de su palo en la mesa.",
+  "That card doesn't fit yet. Play a 7, or a card next to one already on the table. A 6 comes before the 8, and the Ace comes last.": "Esa carta aún no cabe. Juega un 7 o una carta contigua a una de la mesa. El 6 va antes que el 8, y el as va al final.",
+  "The 7♣ must be played first.": "Primero hay que jugar el 7♣.",
+  "Ristiseiska": "Ristiseiska",
+  "Build each suit out from the sevens, starting with 7♣.": "Construye cada palo a partir de los sietes, empezando por el 7♣.",
+  "The classic Finnish Sevens for three players. Build suit sequences starting from the seven of clubs to empty your hand first.": "El clásico juego finlandés de los sietes para tres jugadores. Construye las escaleras de cada palo desde el siete de tréboles y quédate sin cartas el primero.",
+  "Shedding": "Descarte",
+  "Player 2": "Jugador 2",
+  "Player 3": "Jugador 3",
+  "Table": "Mesa",
+  "Player 1": "Jugador 1",
+  "By rank": "Por número"
+}

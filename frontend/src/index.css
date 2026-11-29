@@ -1,73 +1,22 @@
 @import "tailwindcss";
 
 @theme {
-  /* Warm Tabletop Theme Colors */
-  --color-surface-1: #e8e6e1;
-  --color-surface-2: #d6d3cc;
-  --color-surface-3: #c2beb5;
-  --color-dot: #d3d3d3;
+  /* The room at night: dark green surfaces, warm ink, the baize green for the
+     table and its gold for "you". */
+  --color-surface-1: #0d1a13;
+  --color-surface-2: #13251b;
+  --color-surface-3: #22392c;
+  --color-dot: #13231a;
 
-  --color-ink: #1a1a1a;
-  --color-ink-muted: #5c5c5c;
+  --color-ink: #ece6d6;
+  --color-ink-muted: #a39d8a;
 
-  --color-primary: #2f3e55;
-  --color-primary-hover: #3e4f6b;
+  --color-primary: #e0b44a;
+  --color-primary-hover: #ecc463;
 
-  /* Action Buttons (Light Theme - softer, more vibrant) */
-  --color-action-surface: #6b8ab8;
-  --color-action-surface-hover: #7b99c7;
-  --color-action-ink: #ffffff;
-
-  --color-success: #22c55e;
-  --color-success-ink: #064e3b;
-  --color-success-surface: #ecfdf3;
-
-  --color-warning: #f59e0b;
-  --color-warning-ink: #78350f;
-  --color-warning-surface: #fffbeb;
-
-  --color-error: #ef4444;
-  --color-error-ink: #7f1d1d;
-  --color-error-surface: #fef2f2;
-
-  --color-target: #60a5fa; /* Blue 400 */
-
-  --shadow-card: 0 1px 2.5px rgba(0, 0, 0, 0.1);
-  --shadow-floating: 0 5px 12px rgba(0, 0, 0, 0.1);
-
-  --font-sans: system-ui, sans-serif;
-  --font-serif: "Georgia", "Cambria", "Times New Roman", Times, serif;
-
-  /* Fluid Typography Scale (Tailwind v4) */
-  --text-2xs: clamp(0.5rem, 0.45rem + 0.25vw, 0.625rem);
-  --text-xs: clamp(0.6rem, 0.5rem + 0.5vw, 0.75rem);
-  --text-sm: clamp(0.7rem, 0.6rem + 0.5vw, 0.875rem);
-  --text-base: clamp(0.8rem, 0.7rem + 0.5vw, 1rem);
-  --text-lg: clamp(0.9rem, 0.8rem + 0.5vw, 1.125rem);
-  --text-xl: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
-  --text-2xl: clamp(1.25rem, 1.1rem + 0.75vw, 1.5rem);
-  --text-3xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);
-  --text-4xl: clamp(2rem, 1.7rem + 1.5vw, 2.5rem);
-  --text-5xl: clamp(2.5rem, 2.1rem + 2vw, 3.5rem);
-  --text-6xl: clamp(3rem, 2.5rem + 2.5vw, 4.5rem);
-}
-
-[data-theme="dark"] {
-  --color-surface-1: #0b1120;
-  --color-surface-2: #121a2f;
-  --color-surface-3: #1d2942;
-  --color-dot: #11182a;
-
-  --color-ink: #e2e8f0;
-  --color-ink-muted: #94a3b8;
-
-  --color-primary: #6ba6ff;
-  --color-primary-hover: #5a90e0;
-
-  /* Action Buttons (Dark Theme - consistent with existing blue) */
   --color-action-surface: var(--color-primary);
   --color-action-surface-hover: var(--color-primary-hover);
-  --color-action-ink: #0b1120;
+  --color-action-ink: #1b1408;
 
   --color-success: #34d399;
   --color-success-ink: #bbf7d0;
@@ -85,6 +34,38 @@
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28);
   --shadow-floating: 0 6px 14px rgba(0, 0, 0, 0.32);
+
+  /* Named widths (max-w-xl and so on). The compiler reads them from
+     --container-*, which the pinned tailwindcss theme does not define. */
+  --container-3xs: 16rem;
+  --container-2xs: 18rem;
+  --container-xs: 20rem;
+  --container-sm: 24rem;
+  --container-md: 28rem;
+  --container-lg: 32rem;
+  --container-xl: 36rem;
+  --container-2xl: 42rem;
+  --container-3xl: 48rem;
+  --container-4xl: 56rem;
+  --container-5xl: 64rem;
+  --container-6xl: 72rem;
+  --container-7xl: 80rem;
+
+  --font-sans: system-ui, sans-serif;
+  --font-serif: "Georgia", "Cambria", "Times New Roman", Times, serif;
+
+  /* Fluid Typography Scale (Tailwind v4) */
+  --text-2xs: clamp(0.5rem, 0.45rem + 0.25vw, 0.625rem);
+  --text-xs: clamp(0.6rem, 0.5rem + 0.5vw, 0.75rem);
+  --text-sm: clamp(0.7rem, 0.6rem + 0.5vw, 0.875rem);
+  --text-base: clamp(0.8rem, 0.7rem + 0.5vw, 1rem);
+  --text-lg: clamp(0.9rem, 0.8rem + 0.5vw, 1.125rem);
+  --text-xl: clamp(1rem, 0.9rem + 0.5vw, 1.25rem);
+  --text-2xl: clamp(1.25rem, 1.1rem + 0.75vw, 1.5rem);
+  --text-3xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  --text-4xl: clamp(2rem, 1.7rem + 1.5vw, 2.5rem);
+  --text-5xl: clamp(2.5rem, 2.1rem + 2vw, 3.5rem);
+  --text-6xl: clamp(3rem, 2.5rem + 2.5vw, 4.5rem);
 }
 
 /* 1. SCROLL LOCKING: Vital for mobile game feel */
@@ -177,10 +158,6 @@ dialog::backdrop {
   }
 }
 
-.turn-badge-id {
-  display: none;
-}
-
 header.game-header .header-card-anchors {
   position: absolute;
   inset: 0;
@@ -213,83 +190,6 @@ header.game-header .header-card-anchor {
     --card-height: 22dvh;
   }
 
-  .game-layout {
-    flex-direction: row !important;
-  }
-
-  header.game-header {
-    width: 3.5rem !important; /* w-14 */
-    height: 100% !important;
-    flex-direction: column !important;
-    border-b: none !important;
-    border-r: 1px solid var(--color-surface-3) !important;
-    padding: 0.75rem 0 !important;
-    justify-content: space-between !important;
-  }
-
-  header.game-header .header-left {
-    flex-direction: column !important;
-    flex: none !important;
-    margin-right: 0 !important;
-    width: 100% !important;
-    align-items: center !important;
-    gap: 0.75rem !important;
-  }
-
-  header.game-header .header-right {
-    flex-direction: column !important;
-    width: 100% !important;
-    align-items: center !important;
-    margin-bottom: 0.5rem !important;
-    gap: 0.75rem !important;
-  }
-
-  header.game-header .header-info {
-    display: none !important; /* Hide game name/deck count in tight vertical bar */
-  }
-
-  header.game-header .header-divider {
-    width: 2rem !important;
-    height: 1px !important;
-    margin: 0.5rem 0 !important;
-  }
-
-  /* Make TurnStatusBadge compact in vertical mode */
-  header.game-header .header-right > div:last-child {
-    width: 2.25rem !important; /* matching button-icon size h-9 */
-    height: 2.25rem !important;
-  }
-
-  @media (min-width: 640px) {
-    header.game-header .header-right > div:last-child {
-      width: 2.75rem !important; /* matching button-icon size h-11 */
-      height: 2.75rem !important;
-    }
-  }
-
-  header.game-header .header-right > div:last-child span {
-    display: none !important; /* Hide text and labels in tight vertical bar */
-  }
-
-  header.game-header .header-right > div:last-child span.turn-badge-id {
-    display: inline-flex !important;
-  }
-
-  header.game-header .header-right > div:last-child svg {
-    display: none !important;
-  }
-
-  header.game-header .header-right > div:last-child div.relative {
-    padding: 0 !important;
-    justify-content: center !important;
-  }
-
-  header.game-header .header-card-anchor {
-    left: 50% !important;
-    top: 1rem !important;
-    transform: translate(-50%, 0) !important;
-  }
-
   .header-floating-panel {
     top: 0.5rem !important;
     bottom: auto !important;
@@ -298,18 +198,8 @@ header.game-header .header-card-anchor {
     align-items: flex-start !important;
   }
 
-  .game-hud-wrapper {
-    top: 0.5rem !important;
-    left: 4rem !important; /* Move it to the right of the vertical bar */
-  }
-
   .header-floating-panel .header-protrude {
     transform-origin: top left !important;
-  }
-
-  .ai-log-modal {
-    top: 0.5rem !important;
-    bottom: 0.5rem !important;
   }
 }
 
@@ -320,67 +210,6 @@ header.game-header .header-card-anchor {
     --card-height: 11vh;
     --table-padding: 4px;
   }
-}
-
-@media (orientation: portrait) and (max-width: 430px) {
-  /* Use the compact turn badge when horizontal space is tight. */
-  header.game-header .header-right > div:last-child {
-    width: 2.25rem !important; /* matching button-icon size h-9 */
-    height: 2.25rem !important;
-  }
-
-  header.game-header .header-right > div:last-child span {
-    display: none !important; /* Hide text and labels in tight header */
-  }
-
-  header.game-header .header-right > div:last-child span.turn-badge-id {
-    display: inline-flex !important;
-  }
-
-  header.game-header .header-right > div:last-child svg {
-    display: none !important;
-  }
-
-  header.game-header .header-right > div:last-child div.relative {
-    padding: 0 !important;
-    justify-content: center !important;
-  }
-}
-
-.ai-log-modal .ai-log-title {
-  @apply text-sm;
-}
-
-.ai-log-modal .ai-log-meta-label {
-  @apply text-2xs;
-}
-
-.ai-log-modal .ai-log-meta-value,
-.ai-log-modal .ai-log-body,
-.ai-log-modal .ai-log-turn-title {
-  @apply text-xs;
-}
-
-.rules-modal .rules-modal-title,
-.about-modal .about-modal-title {
-  @apply text-base;
-}
-
-.rules-modal .rules-modal-meta {
-  @apply text-xs;
-}
-
-.rules-modal .rules-modal-body,
-.rules-modal .rules-modal-body *,
-.rules-modal .rules-modal-footer,
-.about-modal .about-modal-body,
-.about-modal .about-modal-body *,
-.about-modal .about-modal-footer {
-  @apply text-sm;
-}
-
-.about-modal .about-modal-version {
-  @apply text-2xs;
 }
 
 /* CALCULATION: Width is derived from height */
@@ -417,17 +246,6 @@ header.game-header .header-card-anchor {
     );
   }
 
-  .glass-panel {
-    background-color: color-mix(
-      in srgb,
-      var(--color-surface-1) 85%,
-      transparent
-    );
-    backdrop-filter: blur(12px);
-    border: 1px solid
-      color-mix(in srgb, var(--color-surface-3) 65%, transparent);
-  }
-
   .spinner {
     border-radius: 9999px;
     border-width: 4px;
@@ -435,11 +253,6 @@ header.game-header .header-card-anchor {
     border-color: var(--color-surface-3);
     border-top-color: var(--color-primary);
     animation: spin 1s linear infinite;
-  }
-
-  /* HUD Menu */
-  .hud-menu {
-    transition: transform 150ms ease;
   }
 
   .header-protrude {
@@ -543,8 +356,14 @@ header.game-header .header-card-anchor {
       box-shadow: initial !important;
     }
 
-    .button-primary:hover {
-      background-color: initial !important;
+    /* A tapped button keeps :hover; it must keep its own colour, not lose it
+       (a bid just made would turn dark on the dark bidding box). */
+    .button-primary:hover:not(:disabled) {
+      background-color: var(--color-action-surface) !important;
+      box-shadow: initial !important;
+    }
+
+    .button-primary:disabled:hover {
       box-shadow: initial !important;
     }
 
@@ -680,12 +499,6 @@ header.game-header .header-card-anchor {
     border-radius: 9999px;
   }
 
-  .button-left {
-    justify-content: flex-start;
-    align-items: flex-start;
-    text-align: left;
-  }
-
   .markdown-content h1 {
     font-size: 1.5rem;
     font-weight: bold;
@@ -693,14 +506,14 @@ header.game-header .header-card-anchor {
     margin-top: 1rem;
     color: var(--color-primary);
   }
-  .markdown-content h2 {
+  .markdown-content .rules-section {
     font-size: 1.25rem;
     font-weight: bold;
     margin-top: 1rem;
     margin-bottom: 0.5rem;
     color: var(--color-ink);
   }
-  .markdown-content h3 {
+  .markdown-content .rules-subsection {
     font-size: 1.125rem;
     font-weight: bold;
     margin-top: 0.75rem;
@@ -781,6 +594,84 @@ body,
   z-index: 9999; /* Keep animated cards above the base UI layers */
 }
 
+/* Travelling cards (Card's view-transition-class) fly above the cards that
+   only shift within their pile. */
+::view-transition-group(*.travelling) {
+  z-index: 10000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*.reflow) {
+    animation-timing-function: cubic-bezier(0.18, 0.7, 0.3, 1);
+  }
+
+  :root:active-view-transition-type(gather)::view-transition-image-pair(
+      *.travelling
+    ) {
+    animation: gather-packet var(--transition-duration) ease-in-out;
+  }
+
+  :root:active-view-transition-type(play-card)::view-transition-image-pair(
+      *.travelling
+    ) {
+    animation: card-lift var(--transition-duration) ease-in-out;
+  }
+
+  :root:active-view-transition-type(deal)::view-transition-image-pair(
+      *.travelling
+    ) {
+    animation: deal-glide var(--transition-duration) ease-out;
+  }
+
+  :root:active-view-transition-type(receive-card)::view-transition-image-pair(
+      *.travelling
+    ) {
+    animation: hand-pickup var(--transition-duration) ease-in-out;
+  }
+
+  :root:active-view-transition-type(place-packet)::view-transition-image-pair(
+      *.travelling
+    ) {
+    animation: packet-settle var(--transition-duration) ease-in-out;
+  }
+
+  @keyframes deal-glide {
+    28% {
+      rotate: 3deg;
+      translate: 0 -0.22rem;
+    }
+  }
+
+  @keyframes hand-pickup {
+    60% {
+      scale: 1.045;
+      translate: 0 -0.4rem;
+    }
+  }
+
+  @keyframes packet-settle {
+    40% {
+      rotate: -1.5deg;
+      translate: 0 -0.3rem;
+    }
+  }
+
+  @keyframes card-lift {
+    35% {
+      translate: 0 -0.35rem;
+      scale: 1.04;
+      rotate: -2deg;
+    }
+  }
+
+  @keyframes gather-packet {
+    45% {
+      translate: 0 -0.45rem;
+      rotate: -4deg;
+    }
+  }
+}
+
 ::view-transition-group(action-overlay),
 ::view-transition-old(action-overlay),
 ::view-transition-new(action-overlay) {
@@ -843,6 +734,66 @@ body,
   perspective: var(--card-flip-perspective, 900px);
 }
 
+.card-scene[data-selected="true"] {
+  translate: 0 -12px;
+}
+
+.card-scene[data-selected="true"] .card-attention-glow {
+  filter: drop-shadow(0 1px 2px rgb(233 187 77 / 0.8))
+    drop-shadow(0 7px 4px rgb(0 0 0 / 0.38));
+}
+
+.move-target-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  outline: 2px solid color-mix(in srgb, var(--color-target) 76%, transparent);
+  background: color-mix(in srgb, var(--color-target) 6%, transparent);
+}
+
+.move-target-ring[data-over] {
+  outline-color: var(--color-target);
+  background: color-mix(in srgb, var(--color-target) 16%, transparent);
+  box-shadow: inset 0 0 0 2px var(--color-target);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-scene {
+    transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .move-target-ring {
+    animation: target-appear 150ms ease-out;
+  }
+
+  @keyframes target-appear {
+    from {
+      opacity: 0.35;
+      outline-offset: 3px;
+    }
+  }
+
+  .card-face img {
+    transition: opacity var(--card-flip-duration, 320ms) var(--card-flip-ease);
+  }
+
+  .is-face-down > .card-face-front img,
+  .is-face-up > .card-face-back img {
+    opacity: 0.68;
+  }
+
+  .seat-pod-call.is-latest {
+    animation: call-placed 180ms ease-out;
+  }
+
+  @keyframes call-placed {
+    from {
+      translate: 0 -3px;
+      rotate: -3deg;
+    }
+  }
+}
+
 .card-flip {
   position: relative;
   width: 100%;
@@ -886,10 +837,6 @@ body,
 
 /* === NEW ANIMATIONS === */
 @layer utilities {
-  .animate-pulse-slow {
-    animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
   .animate-toast-pop {
     animation: toast-pop 220ms ease-out;
   }
@@ -916,95 +863,20 @@ body,
     pointer-events: none;
   }
 
-  .animate-card-shiver {
-    animation: card-shiver 4s ease-in-out infinite;
-  }
-
-  .animate-card-shiver-fast {
-    animation: card-shiver 2s ease-in-out infinite;
-  }
-
-  .animate-card-attention-wiggle {
-    animation: card-attention-wiggle 2.5s ease-in-out infinite;
-  }
-
+  /* Gold, the table's colour for what you can act on; green would vanish
+     on the cloth. */
   .card-attention-glow {
-    filter: brightness(1.1) drop-shadow(0 0 2px rgba(16, 185, 129, 0.5))
-      drop-shadow(0 0 8px rgba(16, 185, 129, 0.2));
-  }
-
-  .card-attention-sheen {
-    position: relative;
-  }
-
-  .card-attention-sheen::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      45deg,
-      transparent 35%,
-      rgba(255, 255, 255, 0) 45%,
-      rgba(255, 255, 255, 0.3) 50%,
-      rgba(255, 255, 255, 0) 55%,
-      transparent 65%
-    );
-    background-size: 300% 300%;
-    background-position: 150% 150%;
-    animation: card-sheen 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    pointer-events: none;
-    z-index: 20;
-    /* Round corners to match card faces without needing overflow:hidden on parent */
-    border-radius: 8px;
+    filter: brightness(1.08) drop-shadow(0 0 2px rgba(233, 187, 77, 0.65))
+      drop-shadow(0 0 8px rgba(233, 187, 77, 0.3));
   }
 
   .card-immovable-dim {
-    filter: brightness(0.68) saturate(0.72) contrast(0.96);
+    filter: brightness(0.86) saturate(0.85);
     transition: filter 140ms ease;
   }
 
   .font-serif-display {
     font-family: var(--font-serif);
-  }
-
-  .bg-suit-pattern {
-    background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cg font-family='serif' font-size='24' text-anchor='middle'%3E%3Ctext x='25' y='40' fill='%231a1a1a' fill-opacity='0.05'%3E%E2%99%A0%3C/text%3E%3Ctext x='75' y='40' fill='%23ef4444' fill-opacity='0.05'%3E%E2%99%A5%3C/text%3E%3Ctext x='25' y='90' fill='%231a1a1a' fill-opacity='0.05'%3E%E2%99%A3%3C/text%3E%3Ctext x='75' y='90' fill='%23ef4444' fill-opacity='0.05'%3E%E2%99%A6%3C/text%3E%3C/g%3E%3C/svg%3E");
-  }
-
-  /* Custom Scrollbar for the rules modal */
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-}
-
-@layer components {
-  .seat-selection-panel {
-    transform-origin: top center;
-    touch-action: pan-y;
-  }
-}
-
-@keyframes card-attention-wiggle {
-  0%,
-  100% {
-    transform: rotate(-1.2deg) translateY(0) scale(1.01);
-  }
-  50% {
-    transform: rotate(1.2deg) translateY(-3px) scale(1.01);
-  }
-}
-
-@keyframes card-sheen {
-  0% {
-    background-position: 150% 150%;
-  }
-  20%,
-  100% {
-    background-position: -50% -50%;
   }
 }
 
@@ -1086,41 +958,32 @@ body,
   }
 }
 
-/* Typewriter dot animation for "Thinking..." */
-.dots-loading::after {
-  content: ".";
-  animation: dots 1.5s steps(5, end) infinite;
+/* A step of a count stays where it is, centred on its place, as it comes. */
+.count-step {
+  transform: translateX(-50%);
+  animation: count-step-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-
-@keyframes dots {
-  0%,
-  20% {
-    content: ".";
-  }
-  40% {
-    content: "..";
-  }
-  60% {
-    content: "...";
-  }
-  80%,
-  100% {
-    content: "";
+@keyframes count-step-in {
+  from {
+    transform: translateX(-50%) scale(0.92);
+    opacity: 0;
   }
 }
-
+/* A callout rises into place, holds, then drifts on as it slowly fades, so
+   it is read before it goes. */
 @keyframes float-up-fade {
   0% {
     transform: translate3d(-50%, 10px, 0);
     opacity: 0;
   }
-  18% {
+  12% {
     transform: translate3d(-50%, 0, 0);
     opacity: 1;
   }
-  72% {
-    transform: translate3d(-50%, -22px, 0);
+  60% {
+    transform: translate3d(-50%, -14px, 0);
     opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
   }
   100% {
     transform: translate3d(-50%, -30px, 0);
@@ -1155,4 +1018,2892 @@ body,
 
 .animate-subtle-bounce {
   animation: subtle-bounce 2.5s ease-in-out infinite;
+}
+/* 3. THE TABLE: a baize card table. The table's areas redefine the app's
+   colour tokens, so components drawn on the felt (labels, counts, empty
+   places) take the felt palette without knowing about it. Menus, panels and
+   sheets laid on top are "paper": dark green glass (--paper-*). */
+:root {
+  color-scheme: dark;
+  --felt: #184d35;
+  --felt-light: #22603f;
+  --felt-deep: #0d2c1e;
+  --felt-ink: #f2ecdc;
+  --felt-ink-muted: rgb(242 236 220 / 0.64);
+  --felt-line: rgb(242 236 220 / 0.17);
+  --felt-glass: rgb(8 22 15 / 0.58);
+  --felt-glass-border: rgb(255 255 255 / 0.09);
+  --turn-gold: #e9bb4d;
+  --paper: #0e281b;
+  --paper-2: #163b29;
+  --paper-3: #2a5a42;
+  --paper-ink: var(--felt-ink);
+  --paper-ink-muted: var(--felt-ink-muted);
+  --paper-accent: var(--turn-gold);
+  --paper-glass: rgb(8 22 15 / 0.94);
+  /* Action buttons are bid cards: stock with an edge on the paper. */
+  --bid-card: #f4efe2;
+  --bid-card-edge: #f4efe2;
+  --felt-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* White cards glare in a dark room; they are dimmed a little. */
+.game-layout .card-face-front img {
+  filter: brightness(0.92) drop-shadow(0 4px 3px rgb(0 0 0 / 0.07))
+    drop-shadow(0 2px 2px rgb(0 0 0 / 0.06));
+}
+
+.game-layout {
+  background-color: var(--felt);
+  background-image:
+    var(--felt-fibre),
+    radial-gradient(
+      ellipse 85% 70% at 50% 46%,
+      var(--felt-light) 0%,
+      var(--felt) 55%,
+      var(--felt-deep) 100%
+    );
+}
+
+.game-layout .game-table,
+.game-layout .game-header,
+.game-layout .turn-bar {
+  --color-target: var(--turn-gold);
+  --color-ink: var(--felt-ink);
+  --color-ink-muted: var(--felt-ink-muted);
+  --color-surface: transparent;
+  --color-surface-1: var(--felt-glass);
+  --color-surface-2: rgb(0 0 0 / 0.22);
+  --color-surface-3: var(--felt-line);
+  color: var(--felt-ink);
+}
+
+/* A pile casts one soft shadow on the cloth, however many cards it holds;
+   a shadow per card would pile up under a stock into a dark smear. */
+.game-table [data-testid^="pile:"] {
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3));
+}
+
+/* Zones are areas of one cloth, not boxes. */
+.game-table [data-zone] {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* Cards a team shares (a team's laid cards) are one area under the partners'
+   names, as a seat's own cards are on a phone. */
+.game-table [data-team-area] {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px 8px;
+  border: 1px solid var(--felt-glass-border);
+  border-radius: 14px;
+  background: rgb(5 16 11 / 0.18);
+}
+.game-table [data-team-area] > [data-zone] {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.team-area-caption {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--felt-ink-muted);
+}
+
+/* Empty places read like the faint printed outlines on a card table. */
+.game-table .pile-empty-placeholder {
+  border: 1px solid var(--felt-line);
+  border-radius: 8px;
+}
+.game-table .pile-empty-label {
+  text-align: center;
+  padding-inline: 4px;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  color: var(--felt-ink-muted);
+}
+
+/* A pile's count, set on the stack's corner like a counter. It shows when
+   the game marks the count as worth knowing, or on hover or a tap. The
+   wrapper's bottom padding (1.25rem) is the space below the stack. */
+/* The viewer's hand sits at the bottom of its zone, by the turn bar, as on a
+   phone, rather than floating in the middle of a tall row. */
+.game-table [data-own-hand] [data-zone] > div:last-child {
+  align-items: flex-end;
+}
+/* A filled pile's name, small above it; its empty place names itself. */
+.pile-name {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  /* Clear of a top card that lifts to say it can be taken. */
+  margin-bottom: 6px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--felt-ink-muted);
+  pointer-events: none;
+}
+.pile-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font:
+    600 12px/1.25rem ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+  color: var(--felt-ink-muted);
+}
+.pile-count {
+  position: absolute;
+  right: -7px;
+  bottom: calc(1.25rem - 9px);
+  z-index: 70;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgb(8 22 15 / 0.86);
+  border: 1px solid var(--felt-glass-border);
+  color: var(--felt-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.pile-count.is-shown {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .group:hover > .pile-count {
+    opacity: 1;
+  }
+}
+
+.game-layout {
+  position: relative;
+}
+
+.game-layout .game-header {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  left: max(8px, env(safe-area-inset-left, 0px));
+}
+
+.game-header > button {
+  background: var(--felt-glass);
+  border: 1px solid var(--felt-glass-border);
+  backdrop-filter: blur(8px);
+}
+
+/* A player at the table. */
+.seat-pod {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px 4px 4px;
+  border-radius: 999px;
+  background: var(--felt-glass);
+  border: 1px solid var(--felt-glass-border);
+  color: var(--felt-ink);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  max-width: 100%;
+}
+.seat-pod-avatar {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgb(242 236 220 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(242 236 220 / 0.12);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1;
+}
+.seat-pod.is-turn .seat-pod-avatar {
+  box-shadow:
+    0 0 0 2px var(--felt-deep),
+    0 0 0 4px var(--turn-gold);
+}
+.seat-pod-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  line-height: 1.15;
+}
+.seat-pod-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seat-pod-status {
+  font-size: 12px;
+  color: var(--felt-ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.seat-pod.is-turn .seat-pod-status {
+  color: var(--turn-gold);
+}
+/* A person who holds the seat but is not at the table: their name and cards
+   fade, a grey dot sits on the avatar; the counts stay readable. */
+.seat-pod.is-away .seat-pod-avatar,
+.seat-pod.is-away .seat-pod-name {
+  opacity: 0.5;
+}
+.seat-pod-away {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #b9b2a0;
+  box-shadow: 0 0 0 2px var(--felt-deep);
+}
+[data-owner-away] {
+  opacity: 0.5;
+}
+/* A seat nobody has taken yet. */
+.seat-pod.is-choosable {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+.seat-pod.is-open {
+  background: transparent;
+  border-style: dashed;
+}
+.seat-pod.is-open .seat-pod-avatar {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px rgb(242 236 220 / 0.35);
+}
+
+/* The prompt and the game's actions, under the table. */
+.turn-bar {
+  position: relative;
+  flex: none;
+  /* Room for a row of buttons always, so actions coming and going never
+     change the bar's height. */
+  min-height: calc(58px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 8px max(12px, env(safe-area-inset-left, 0px))
+    calc(10px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, rgb(5 16 11 / 0.78), rgb(5 16 11 / 0.5));
+  border-top: 1px solid var(--felt-glass-border);
+  backdrop-filter: blur(8px);
+}
+.turn-prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--felt-ink-muted);
+}
+/* Under the table the buttons keep beside the prompt, whose words wrap
+   instead: a button dropping to a line of its own would change the bar's
+   height, and the table's with it, each time one comes or goes. */
+@media (orientation: portrait) {
+  .turn-bar {
+    flex-wrap: nowrap;
+    /* Two lines of prompt, so one line or two keep the same height. */
+    min-height: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+  .turn-prompt {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .turn-actions {
+    flex: 0 0 auto;
+    max-width: 60%;
+  }
+  .turn-action {
+    white-space: nowrap;
+  }
+}
+.turn-prompt.is-mine {
+  color: var(--felt-ink);
+  font-weight: 600;
+}
+.turn-prompt-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--felt-line);
+}
+.turn-prompt.is-dealing .turn-prompt-dot {
+  animation: deal-pulse 0.9s ease-in-out infinite;
+}
+@keyframes deal-pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+.turn-prompt.is-mine .turn-prompt-dot {
+  background: var(--turn-gold);
+  box-shadow: 0 0 8px var(--turn-gold);
+}
+.turn-waiting-dots {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.turn-waiting-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turn-waiting-dots span {
+    animation: turn-wait-dot 1.2s ease-in-out infinite;
+  }
+  .turn-waiting-dots span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .turn-waiting-dots span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+@keyframes turn-wait-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.turn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.turn-action {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgb(242 236 220 / 0.3);
+  background: rgb(242 236 220 / 0.1);
+  color: var(--felt-ink);
+  font-weight: 700;
+  font-size: 14px;
+}
+/* Only the plain buttons lighten under a pointer; a gold one stays gold, and
+   a touch screen, where the tapped spot keeps hover, shows no hover at all. */
+@media (hover: hover) {
+  .turn-action:not(.is-primary, :only-child):hover:not(:disabled) {
+    background: rgb(242 236 220 / 0.18);
+  }
+}
+.turn-action.is-primary,
+.turn-action:only-child {
+  background: var(--turn-gold);
+  border-color: var(--turn-gold);
+  color: #1b1408;
+}
+.turn-action:disabled {
+  opacity: 0.45;
+}
+/* A count's buttons: steps are squares, Watch the widest; their symbols
+   in the table's gold. */
+.turn-action.turn-icon {
+  min-width: 44px;
+  padding: 0 10px;
+}
+.turn-action.turn-watch {
+  min-width: 104px;
+}
+/* While counting, the prompt has a line of its own and the buttons the
+   bar's whole width under it, in one row. */
+.turn-bar.is-counting {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.turn-bar.is-counting .turn-prompt {
+  flex-basis: 100%;
+  justify-content: center;
+}
+.turn-bar.is-counting .turn-actions {
+  max-width: none;
+  flex-wrap: nowrap;
+}
+/* On a phone on its side the bar is a panel in the corner, too narrow for
+   the count's row: it grows to fit it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .turn-bar.is-counting {
+    max-width: calc(100vw - 32px);
+  }
+  .turn-bar.is-counting .turn-action.turn-watch {
+    min-width: 0;
+  }
+  .turn-bar.is-counting .turn-action.turn-icon {
+    min-width: 40px;
+    padding: 0 8px;
+  }
+}
+.turn-action:has(.turn-count-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.turn-count-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: var(--turn-gold);
+}
+.turn-action.is-primary .turn-count-icon {
+  fill: currentColor;
+}
+.turn-action:focus-visible {
+  outline: 2px solid var(--turn-gold);
+  outline-offset: 2px;
+}
+
+/* A small table arranged by pile role. */
+.role-table {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 8px 8px 4px;
+  overflow: hidden;
+}
+.role-table-others {
+  display: flex;
+  flex-wrap: wrap;
+  padding-inline: calc(52px + env(safe-area-inset-left, 0px))
+    calc(52px + env(safe-area-inset-right, 0px));
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+/* A side seat's face-up cards take the band's full width, under the seats at
+   the top and clear of the menu button. */
+.role-table-seat.is-from-side {
+  flex-basis: calc(
+    100% + 104px + env(safe-area-inset-left, 0px) +
+      env(safe-area-inset-right, 0px)
+  );
+  margin-inline: calc(-52px - env(safe-area-inset-left, 0px))
+    calc(-52px - env(safe-area-inset-right, 0px));
+  gap: 2px;
+}
+/* A seat with cards of its own on the table: its pod over them, together. */
+.role-table-seat.is-boxed {
+  padding: 6px 8px 8px;
+  border: 1px solid var(--felt-glass-border);
+  border-radius: 14px;
+  background: rgb(5 16 11 / 0.18);
+}
+.role-table-seat.is-boxed .seat-pod {
+  background: transparent;
+  border-color: transparent;
+}
+/* Your own laid cards and hand, below the table's middle. With cards of your
+   own on the table they are boxed like the others' seats. */
+.role-table-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+/* Your laid cards, with a team's beside them when it is sideways. */
+.role-table-shared {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+}
+/* Beside another team's cards, your team's take an even share of the width, so
+   neither is pushed into a corner before it has laid much. */
+.role-table-shared > .role-table-laid {
+  flex: 1 1 0;
+}
+.role-table-mine.is-boxed {
+  padding: 6px 8px 8px;
+  border: 1px solid var(--felt-glass-border);
+  border-radius: 14px;
+  background: rgb(5 16 11 / 0.18);
+}
+.role-table-mine.is-boxed:has(.role-table-hand > .role-table-pod:only-child) {
+  justify-self: center;
+  width: min(
+    100%,
+    calc(
+      100% - 104px - env(safe-area-inset-left, 0px) -
+        env(safe-area-inset-right, 0px)
+    )
+  );
+}
+.role-table-mine.is-boxed:has(.role-table-hand > .role-table-pod:only-child)
+  .role-table-my-pod {
+  margin-bottom: 0;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .role-table-mine.is-boxed:has(.role-table-hand > .role-table-pod:only-child) {
+    width: fit-content;
+    max-width: 100%;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 10px;
+  }
+}
+.role-table-mine.is-boxed .seat-pod {
+  background: transparent;
+  border-color: transparent;
+}
+/* Room under the boxes for the name over a pile of the middle. */
+.role-table-others:has(.is-boxed) {
+  padding-bottom: 16px;
+}
+/* On a phone on its side the band is wide: boxes keep to their cards. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .role-table-others > .role-table-seat.is-boxed {
+    flex: 0 1 auto;
+  }
+}
+/* Cards laid over others, card on card: the lower pile in a row of
+   places, the upper set over it a little lower, so both show. */
+.role-table-stack {
+  --fan-x: calc(var(--card-width) + 3px);
+  position: relative;
+  padding-bottom: calc(var(--card-height) * 0.3);
+}
+.role-table-over {
+  position: absolute;
+  left: 0;
+  top: calc(var(--card-height) * 0.3);
+}
+.role-table-stack .pile-frame {
+  width: max-content;
+  padding-bottom: 0;
+}
+.role-table-stack .pile-count {
+  display: none;
+}
+.role-table-caption {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--felt-ink-muted);
+}
+/* Over your team's cards, a line of its own. */
+.role-table-laid-caption {
+  flex-basis: 100%;
+  text-align: center;
+}
+/* The seats at the sides, with the middle of the table between them. */
+.role-table-ring {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(
+      0,
+      max-content
+    );
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+}
+.role-table-ring:has(.is-aside) {
+  grid-template-rows: minmax(0, 1fr);
+}
+.role-table-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+}
+.role-table-side .role-table-seat {
+  flex: none;
+}
+.role-table-side.is-left {
+  grid-column: 1;
+}
+.role-table-side.is-right {
+  grid-column: 3;
+}
+.role-table-ring > .role-table-middle {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: stretch;
+}
+.role-table-seat {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* A hand the viewer cannot see is drawn small at its seat and clipped out
+   of sight: view transitions capture each card unclipped, so a card played
+   from it grows out of the seat, and a card drawn into it shrinks there. */
+.role-table-pod {
+  position: relative;
+  max-width: 100%;
+}
+.role-table-hidden-hand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  --card-height: 2.25rem;
+  --card-width: calc(2.25rem * 5 / 7);
+  --fan-x: 0px;
+  --fan-y: 0px;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.role-table-piles,
+.role-table-laid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.role-table-laid .pile-empty-label {
+  padding-inline: 0;
+}
+.role-table-laid {
+  max-height: 34vh;
+  overflow-y: auto;
+  /* As high as a tapped card lifts (Card), which the scrolling row would
+     otherwise cut off. */
+  padding-top: 12px;
+}
+/* Upright, the middle keeps its rows (RoleTable), one under another. */
+.role-table-middle.is-split {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.role-table-middle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--middle-row-gap) var(--middle-column-gap);
+  max-width: 100%;
+}
+/* The stacks and the cards in play share one cell: the cards stay centred
+   in the whole row and the stacks stand at its left, as a column. The row
+   fills the middle, so both stay vertically centred as cards come and go. */
+.role-table-middle-row.is-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+}
+.role-table-aside-stacks {
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--middle-row-gap);
+  z-index: 1;
+}
+.role-table-middle:has(.is-aside) {
+  align-items: stretch;
+}
+.role-table-middle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--middle-row-gap) var(--middle-column-gap);
+  min-height: 0;
+}
+/* A row too long for the middle scrolls sideways; a swipe along its cards
+   scrolls it, and a fade marks the side where more cards lie. */
+.role-table-scroll {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.role-table-scroll::-webkit-scrollbar {
+  display: none;
+}
+.role-table-scroll [data-testid^="card:"] {
+  touch-action: pan-x !important;
+}
+.role-table-scroll[data-more="start"] {
+  mask-image: linear-gradient(to right, transparent, #000 28px);
+}
+.role-table-scroll[data-more="end"] {
+  mask-image: linear-gradient(to left, transparent, #000 28px);
+}
+.role-table-scroll[data-more="start end"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 28px,
+    #000 calc(100% - 28px),
+    transparent
+  );
+}
+/* Your pod over your hand, centred, taking its own room so the cards laid
+   down or in play above it never slide underneath. */
+.role-table-hand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.role-table-my-pod {
+  /* As high as a tapped card lifts (Card), so its index stays in view. */
+  margin-bottom: 12px;
+}
+/* A hand shows no count badge (its pod counts it), so it needs no room for
+   one under its cards; nor do cards kept out of sight, which then rest on
+   their pod's centre. */
+.role-table-hand .pile-frame,
+.role-table-hidden-hand .pile-frame {
+  padding-bottom: 0;
+}
+/* Three or more players share a phone's width: names and counts shorten. */
+.role-table-others .seat-pod {
+  padding-right: 12px;
+}
+@media (orientation: portrait) and (max-width: 420px) {
+  .role-table-others .is-boxed .seat-pod {
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px;
+  }
+  .role-table-others .is-boxed .seat-pod-text {
+    justify-items: center;
+    text-align: center;
+  }
+  .role-table-others .is-boxed .seat-pod-name,
+  .role-table-others .is-boxed .seat-pod-status {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+/* An upright phone leaves the side seats little width: the name and counts
+   go under the avatar and wrap rather than shorten. */
+@media (orientation: portrait) {
+  .role-table-side .seat-pod {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 8px;
+    border-radius: 14px;
+    max-width: 96px;
+  }
+  .role-table-side .seat-pod-text {
+    justify-items: center;
+    text-align: center;
+  }
+  .role-table-side .seat-pod-name,
+  .role-table-side .seat-pod-status {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* The seat's part in the deal takes its own line under the name. */
+  .role-table-side .seat-pod-name {
+    flex-direction: column;
+    gap: 0;
+  }
+  .role-table-side .seat-pod-role {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .role-table-side .seat-pod-role-dot {
+    display: none;
+  }
+}
+.seat-pod-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seat-pod-role {
+  font-weight: 500;
+  opacity: 0.8;
+}
+/* A seat's calls in the auction, as small bidding cards by its pod. */
+.seat-pod-calls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+  max-width: 100%;
+}
+.seat-pod-call {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgb(250 246 236 / 0.82);
+  color: #1b1408;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+/* A seat's calls go under its name, wrapping within the width of the pod, so
+   a long auction does not widen the pods and crowd the bidding table. */
+.seat-pod:has(.seat-pod-calls) {
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 22px;
+  row-gap: 4px;
+}
+.seat-pod-calls {
+  flex-basis: 100%;
+  width: 0;
+  min-width: 100%;
+  padding-left: 4px;
+}
+.seat-pod-call.is-latest {
+  background: var(--bid-card, #faf6ec);
+  box-shadow: 0 0 0 2px var(--turn-gold);
+}
+/* The last action's cell stays legible when it can no longer be pressed: gold
+   with dark ink, like every "you" mark. */
+.actions-grid button.is-last-action {
+  background-color: var(--turn-gold);
+  border-color: var(--turn-gold);
+  color: #1b1408;
+  opacity: 1;
+}
+
+/* On a phone held sideways, the prompt fits in the table's corner, a side
+   seat's face-up cards sit beside the seats at the top, and every pod sits
+   to the left of its cards rather than above them, to leave the middle its
+   height. Your hand keeps the middle of the table; your pod takes the room
+   to its left, close by. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .role-table-hand {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 10px;
+  }
+  .role-table-my-pod {
+    grid-column: 1;
+    justify-self: end;
+    margin-bottom: 0;
+  }
+  .role-table-hand > .pile-frame {
+    grid-column: 2;
+  }
+  /* With no hand, the pod stands in the middle. */
+  .role-table-my-pod:only-child {
+    grid-column: 2;
+    justify-self: center;
+  }
+  .role-table-others > .role-table-seat:not(.is-from-side) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .role-table-seat.is-from-side {
+    flex: 0 1 auto;
+    margin-inline: 0;
+  }
+  /* Cards from the left seat come first in the band, nearest their owner. */
+  .role-table-seat.is-from-left {
+    order: -1;
+  }
+  .game-layout {
+    position: relative;
+  }
+  .turn-bar {
+    position: absolute;
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    max-width: 34vw;
+    min-height: 52px;
+    padding: 6px 12px;
+    border: 1px solid var(--felt-glass-border);
+    border-radius: 14px;
+    background: var(--felt-glass);
+  }
+  .game-layout:has(
+      .role-table-mine.is-boxed .role-table-hand > .role-table-pod:only-child
+    )
+    .turn-bar {
+    bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  .turn-prompt {
+    font-size: 12px;
+  }
+}
+
+/* A game waits for one of the actions in the bar. */
+.turn-bar.is-attention .turn-action:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--turn-gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turn-bar.is-attention .turn-action:not(:disabled) {
+    animation: turn-action-glow 1.2s ease-in-out 3;
+  }
+}
+@keyframes turn-action-glow {
+  50% {
+    box-shadow: 0 0 0 4px rgb(233 187 77 / 0.45);
+  }
+}
+
+/* On an upright phone, panels (actions, scoreboard) open at full width just
+   under the players at the top, over the middle of the table, so the hand
+   stays in view while choosing a bid. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .game-layout .header-floating-panel {
+    top: calc(132px + env(safe-area-inset-top, 0px)) !important;
+    left: 8px !important;
+    right: 8px !important;
+    align-items: stretch !important;
+  }
+  .game-layout .header-floating-panel .header-protrude {
+    width: 100% !important;
+    /* The widget's inline 90vw cap would leave it off-centre. */
+    max-width: none !important;
+    transform-origin: top center !important;
+    --header-protrude-open-y: 0px;
+  }
+}
+
+/* Keep the action choices centered and stack any open scoreboard above them. */
+.game-layout .header-floating-panel:has(.action-panel-slot[data-open="true"]) {
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%);
+  align-items: center !important;
+}
+.game-layout .action-panel-slot .header-protrude {
+  --header-protrude-open-x: 0px;
+  transform-origin: top center !important;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .game-layout
+    .header-floating-panel:has(.action-panel-slot[data-open="true"]) {
+    width: calc(100% - 16px);
+  }
+  .game-layout .action-panel-slot {
+    width: 100%;
+  }
+}
+
+/* On a table arranged by role, the open actions (a bidding box) sit in the
+   middle's room, between the seats at the sides and above the hand, and
+   scroll there when taller (RoleTable sets the --table-middle-* room). */
+.game-layout:has(.role-table)
+  .header-floating-panel:has(.action-panel-slot[data-open="true"]) {
+  top: var(--table-middle-top) !important;
+  left: var(--table-middle-left) !important;
+  right: auto !important;
+  width: var(--table-middle-width) !important;
+  height: var(--table-middle-height);
+  justify-content: center;
+  transform: none;
+  align-items: stretch !important;
+}
+.game-layout:has(.role-table) .action-panel-slot[data-open="true"] {
+  width: 100%;
+  max-height: var(--table-middle-height);
+}
+.game-layout:has(.role-table) .action-panel-slot .header-protrude {
+  /* Never wider than the middle: the grid's buttons shrink to fit. */
+  box-sizing: border-box;
+  width: fit-content !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin-inline: auto;
+  max-height: var(--table-middle-height) !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  --header-protrude-open-x: 0px;
+  --header-protrude-open-y: 0px;
+}
+
+/* On a grid table, the open actions centre on the table's middle (the zones
+   holding no hand, which GameRoot shares as --table-middle-*), off the seats'
+   cards. */
+.game-layout:has([data-middle])
+  .header-floating-panel:has(.action-panel-slot[data-open="true"]) {
+  top: calc(
+    var(--table-middle-top) + var(--table-middle-height) / 2
+  ) !important;
+  left: calc(
+    var(--table-middle-left) + var(--table-middle-width) / 2
+  ) !important;
+  transform: translate(-50%, -50%);
+}
+
+/* A column's name over its buttons, in an action grid. */
+.action-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+/* The grid takes its own height inside the box, so the box (not the grid)
+   scrolls; buttons keep to small text, as the room is small. */
+.game-layout:has(.role-table) .action-panel-slot .actions-grid {
+  height: auto;
+  overflow: visible;
+}
+.game-layout:has(.role-table) .action-panel-slot .actions-grid button {
+  font-size: 0.8125rem !important;
+  min-height: 2rem;
+}
+/* An upright phone has least room across: buttons give up their side
+   padding and minimum width, so a bidding box's six columns fit. */
+@media (orientation: portrait) {
+  .game-layout:has(.role-table)
+    .header-floating-panel:has(.action-panel-slot[data-open="true"]):has(
+      .actions-single-row
+    ) {
+    justify-content: flex-end;
+  }
+  .game-layout:has(.role-table)
+    .action-panel-slot
+    .header-protrude:has(.actions-single-row) {
+    width: 100% !important;
+  }
+  .game-layout:has(.role-table) .action-panel-slot .actions-single-row {
+    width: 100% !important;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)) !important;
+  }
+  .game-layout:has(.role-table)
+    .action-panel-slot
+    .actions-grid
+    .actions-single-row
+    button {
+    min-height: 44px !important;
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  .game-layout:has(.role-table) .action-panel-slot .actions-grid button {
+    min-width: 0 !important;
+    min-height: 1.875rem !important;
+    padding: 0 2px !important;
+  }
+}
+
+/* Panels and sheets over the table are paper, and action buttons are light
+   like the cards of a bidding box, so red suits read on them. */
+.game-layout .header-floating-panel,
+.game-layout .felt-sheet {
+  --color-surface-1: var(--paper);
+  --color-surface-2: var(--paper-2);
+  --color-surface-3: var(--paper-3);
+  --color-ink: var(--paper-ink);
+  --color-ink-muted: var(--paper-ink-muted);
+  --color-primary: var(--paper-accent);
+  color: var(--paper-ink);
+}
+.game-layout .game-table,
+.game-layout .header-floating-panel {
+  --color-action-surface: var(--bid-card);
+  --color-action-surface-hover: #fffaf0;
+  --color-action-ink: #1b1408;
+  --color-primary-hover: #fffaf0;
+}
+
+.game-layout .header-floating-panel .actions-grid {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.game-layout .header-floating-panel .actions-grid .button-primary {
+  border-color: var(--bid-card-edge);
+}
+
+/* A sheet's main choice (Restart) in gold, the table's colour for "you". */
+.game-layout .felt-sheet .button-primary {
+  background-color: var(--turn-gold);
+  border-color: var(--turn-gold);
+  color: #1b1408;
+}
+.game-layout .felt-sheet {
+  background-color: var(--paper-glass);
+  backdrop-filter: blur(8px);
+}
+
+/* The aces of the main deck: dealt face down onto a stack, turned over
+   into a fan one after another, then a gold sheen and a glow. The resting
+   state is the final fan; the animations only lead into it. */
+.ace-fan {
+  --fan-h: clamp(7.5rem, 28vw, 10rem);
+  position: relative;
+  height: var(--fan-h);
+  margin-block: 0.25rem 0.5rem;
+}
+.ace-fan::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: calc(var(--fan-h) * 2.2);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(233 187 77 / 0.28),
+    rgb(233 187 77 / 0.08) 45%,
+    transparent 70%
+  );
+  pointer-events: none;
+  animation:
+    ace-glow-in 900ms ease-out 1.1s both,
+    ace-glow 6s ease-in-out 2s infinite;
+}
+.ace-fan-float {
+  position: absolute;
+  inset: 0;
+  animation: ace-float 6s ease-in-out 2.2s infinite;
+}
+.ace-fan-card {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 5 / 7;
+  margin-left: calc(var(--fan-h) * -0.357);
+  transform-origin: 50% 110%;
+  transform: rotate(var(--angle));
+  perspective: calc(var(--fan-h) * 6);
+  animation: ace-deal 950ms cubic-bezier(0.2, 1.3, 0.35, 1)
+    calc(380ms + var(--i) * 130ms) both;
+}
+.ace-fan-turn {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: ace-turn 700ms cubic-bezier(0.45, 0, 0.2, 1)
+    calc(660ms + var(--i) * 130ms) both;
+}
+.ace-fan-face,
+.ace-fan-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 5%/3.6%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 0.25rem 0.75rem rgb(0 0 0 / 0.38),
+    0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.ace-fan-back {
+  transform: rotateY(180deg);
+}
+.ace-fan-face img,
+.ace-fan-back img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A band of gold foil drawn across the face. */
+.ace-fan-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 42%,
+    rgb(255 236 180 / 0.18) 47%,
+    rgb(240 200 100 / 0.38) 50%,
+    rgb(255 236 180 / 0.18) 53%,
+    transparent 58%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  opacity: 0;
+  animation: ace-sheen 7s ease-in-out calc(1.75s + var(--i) * 110ms) infinite;
+}
+@keyframes ace-deal {
+  0% {
+    opacity: 0;
+    transform: translateY(-35%) rotate(0deg) scale(0.9);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) rotate(calc(var(--i) * 1.5deg - 2deg)) scale(0.94);
+  }
+  45% {
+    transform: translateY(-10%) rotate(calc(var(--angle) * 0.35)) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(var(--angle));
+  }
+}
+@keyframes ace-turn {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+@keyframes ace-sheen {
+  0% {
+    opacity: 0;
+    background-position: 100% 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 1;
+    background-position: 0% 0;
+  }
+  19%,
+  100% {
+    opacity: 0;
+    background-position: 0% 0;
+  }
+}
+@keyframes ace-glow-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes ace-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+@keyframes ace-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -0.25rem;
+  }
+}
+/* "AnyCard" in gold foil. */
+.wordmark {
+  display: inline-block;
+  background-image: linear-gradient(
+    100deg,
+    #b88a30 0%,
+    #f1d68c 20%,
+    #e9bb4d 38%,
+    #fff3c9 50%,
+    #e9bb4d 62%,
+    #c9973a 80%,
+    #f1d68c 100%
+  );
+  background-size: 260% 100%;
+  background-position: 30% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.125rem 0.375rem rgb(0 0 0 / 0.35));
+  animation: wordmark-sheen-once 1.6s ease-in-out 0.3s both;
+}
+.wordmark-sheen {
+  animation: wordmark-sheen 7s ease-in-out 1.6s infinite;
+}
+@keyframes wordmark-sheen-once {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+@keyframes wordmark-sheen {
+  0% {
+    background-position: 100% 0;
+  }
+  18%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+.logo-mark {
+  display: block;
+  flex: none;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / 0.35);
+}
+.suit-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(16rem, 70%);
+  margin: 0.5rem auto 0;
+}
+.suit-rule-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(233 187 77 / 0.7));
+}
+.suit-rule-line:last-child {
+  background: linear-gradient(90deg, rgb(233 187 77 / 0.7), transparent);
+}
+.suit-rule-suits {
+  display: flex;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  color: var(--felt-ink);
+}
+.suit-rule-suits .is-red {
+  color: #e5636b;
+}
+
+/* What follows the fan (the name, a line, the choices) rises in after it. */
+.intro-rise {
+  animation: intro-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1)
+    var(--rise-delay, 1.3s) both;
+}
+.intro-fade {
+  animation: intro-fade 600ms ease-out var(--rise-delay, 1.6s) both;
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+    letter-spacing: 0.14em;
+  }
+}
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ace-fan::before,
+  .ace-fan-float,
+  .ace-fan-card,
+  .ace-fan-turn,
+  .ace-fan-sheen,
+  .intro-rise,
+  .intro-fade,
+  .wordmark {
+    animation: none !important;
+  }
+}
+/* About: a full-screen splash on the baize, the aces fanned over the name,
+   and the credits on a sheet below. */
+dialog.about-splash-layer {
+  padding: 0;
+  background: radial-gradient(
+    ellipse 90% 70% at 50% 30%,
+    var(--felt-light),
+    var(--felt) 55%,
+    #0e2c1e
+  );
+}
+.about-splash {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.about-splash-close {
+  position: fixed;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  z-index: 1;
+}
+.about-splash-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: clamp(3.5rem, 12vh, 7rem) 1.5rem 2rem;
+  text-align: center;
+  color: var(--felt-ink);
+  animation: toast-pop 500ms ease-out;
+}
+.about-fan {
+  --fan-h: clamp(9rem, 32vw, 13rem);
+  width: 100%;
+}
+.about-wordmark {
+  margin-top: 1rem;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: clamp(2.5rem, 9vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.about-tagline {
+  color: var(--felt-ink-muted);
+  font-size: 1rem;
+}
+.about-splash-body {
+  max-width: 40rem;
+  margin: 0 auto 2rem;
+  padding: 1.5rem 1.25rem;
+  border-radius: 1.375rem;
+  background: var(--menu-sheet);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.35);
+  margin-inline: max(1rem, calc((100% - 40rem) / 2));
+}
+
+/* Suit characters (♠ ♣ in a score or a bid) as text in the surrounding
+   colour, not as emoji: a black emoji spade disappears on dark glass. */
+.game-layout {
+  font-variant-emoji: text;
+}
+
+/* What a player just did, called out over their seat: a cream slip like the
+   bid cards, readable over cards and cloth alike. */
+/* A short message over the table or a menu, as a dark snackbar: the dot's
+   colour says whether something failed, needs a look, or went well. */
+.table-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(12 26 19 / 0.94);
+  color: #f2ecdc;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(6px);
+}
+.table-toast-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+/* Level with the first line of the message. */
+.table-toast-dot {
+  margin-top: 0.4em;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #e9bb4d;
+}
+[data-tone="error"] > .table-toast-dot {
+  background: #f0705a;
+  box-shadow: 0 0 8px rgb(240 112 90 / 0.7);
+}
+[data-tone="success"] > .table-toast-dot {
+  background: #7cc77f;
+}
+
+/* At the table the turn bar carries the notice instead. */
+body:has(.turn-bar) .toast-host {
+  display: none;
+}
+.turn-notices {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 6px;
+  pointer-events: none;
+}
+/* When the game's actions are all the player can do, or a bidding table is
+   open, the cards in the
+   player's hand, which cannot be played, step back; their table cards and
+   the rest of the table stay clear, to be read for the choice. */
+[data-my-hand] {
+  transition: opacity 200ms;
+}
+body:has(.turn-bar.is-only-actions) [data-my-hand],
+body:has([data-actions-open="true"]) [data-my-hand] {
+  opacity: 0.45;
+}
+.turn-notices .table-toast {
+  pointer-events: auto;
+  animation: toast-pop 220ms ease-out;
+}
+/* A closing message goes up in a puff: it swells a little, blurs and
+   rises as it fades, rather than vanishing. */
+.table-toast[data-leaving] {
+  animation: toast-puff 600ms cubic-bezier(0.3, 0, 0.2, 1) forwards;
+  pointer-events: none;
+}
+@keyframes toast-puff {
+  35% {
+    opacity: 0.9;
+    transform: scale(1.04);
+    filter: blur(0.5px);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.12);
+    filter: blur(8px);
+  }
+}
+
+/* Suit signs in game text (SuitText): text glyphs, not emoji, so a black
+   suit takes the text's colour on the dark table and a red one stays red. */
+.suit-glyph {
+  font-variant-emoji: text;
+}
+.suit-glyph.is-red {
+  color: #e5534b;
+}
+
+/* What another player chose, said beside their seat: frosted cream with
+   the table's gold rim, so it reads at a glance against the felt and lets
+   the table show faintly through. */
+.table-callout {
+  background: rgb(251 246 232 / 0.9);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: #1b1408;
+  border: 1.5px solid rgb(233 187 77 / 0.9);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.65),
+    0 6px 18px rgb(0 0 0 / 0.3),
+    0 0 0 4px rgb(233 187 77 / 0.16);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* 4. MENUS: Home and the sheets over it. Sizes are fixed rather than fluid
+   so menu text and targets stay readable on the smallest phones. */
+:root {
+  --menu-sheet: #15231b;
+  --menu-card: #15231b;
+  --menu-line: rgb(242 236 220 / 0.09);
+}
+
+.menu-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+.menu-card {
+  background: var(--menu-card);
+  border: 1px solid var(--menu-line);
+  border-radius: 1rem;
+}
+.menu-button-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.125rem;
+  padding-inline: 1.25rem;
+  border-radius: 0.875rem;
+  font-size: 1rem;
+  font-weight: 650;
+  background-color: var(--turn-gold);
+  color: #1b1408;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.22);
+}
+@media (hover: hover) {
+  .menu-button-gold:hover:not(:disabled) {
+    background-color: #f3cb6a;
+  }
+}
+.menu-button-gold:disabled {
+  opacity: 0.6;
+}
+.menu-icon-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: var(--menu-card);
+  border: 1px solid var(--menu-line);
+  color: var(--color-ink);
+}
+
+/* While a table opens: a few words on the baize it will be laid on. */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: calc(env(safe-area-inset-top, 0px) + 2rem) 1.5rem
+    calc(env(safe-area-inset-bottom, 0px) + 2rem);
+  text-align: center;
+  background-color: var(--felt);
+  background-image:
+    var(--felt-fibre),
+    radial-gradient(
+      ellipse 85% 70% at 50% 46%,
+      var(--felt-light) 0%,
+      var(--felt) 55%,
+      var(--felt-deep) 100%
+    );
+}
+.loading-screen-back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  animation: toast-pop 300ms ease-out;
+}
+.loading-dots span {
+  animation: loading-dot 1.4s ease-in-out infinite;
+}
+.loading-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.loading-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes loading-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots span {
+    animation: none;
+  }
+}
+/* The words wait a moment, so a quick open shows only the baize. */
+.loading-screen > p {
+  animation: loading-screen-words 900ms ease-out;
+}
+@keyframes loading-screen-words {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* The first screen of a new player: the aces on the baize, the name, and
+   the two ways in at the bottom, where a thumb reaches them. */
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 2rem) 1.375rem
+    calc(env(safe-area-inset-bottom, 0px) + 1.375rem);
+  background: radial-gradient(
+    120% 60% at 50% 22%,
+    var(--felt-light),
+    var(--felt) 45%,
+    var(--color-surface-1) 85%
+  );
+}
+.welcome-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-top: auto;
+  padding-top: 1rem;
+}
+.welcome-fan {
+  width: 100%;
+}
+.welcome-wordmark {
+  margin-top: 0.75rem;
+  font-family: var(--font-serif);
+  font-size: 2.5rem;
+  line-height: 1.1;
+  color: var(--felt-ink);
+}
+.welcome-lead {
+  max-width: 22rem;
+  margin-top: 0.375rem;
+  font-size: 1rem;
+  color: var(--felt-ink-muted);
+}
+.welcome-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 26rem;
+  margin: auto auto 0;
+  padding-top: 2rem;
+}
+.welcome-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 4.5rem;
+  padding: 0.875rem 1rem;
+  border-radius: 1.125rem;
+  border: 1px solid var(--menu-line);
+  background: var(--menu-card);
+  color: var(--color-ink);
+  text-align: left;
+  font-size: 1.25rem;
+}
+.welcome-choice.is-primary {
+  border-color: var(--turn-gold);
+  background: var(--turn-gold);
+  color: #1c1406;
+}
+.welcome-choice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.welcome-choice-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.welcome-choice-sub {
+  font-size: 0.8125rem;
+  opacity: 0.78;
+}
+.welcome-note {
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+.welcome-languages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+.welcome-languages button {
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+}
+.welcome-languages button[aria-checked="true"] {
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--turn-gold);
+  text-underline-offset: 0.3em;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .welcome {
+    flex-direction: row;
+    align-items: center;
+    gap: 2rem;
+    padding-block: calc(env(safe-area-inset-top, 0px) + 1rem) 1rem;
+  }
+  .welcome-hero,
+  .welcome-choices {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* Home: one column on a phone held upright; two panes, each scrolling on
+   its own, on a phone on its side and on larger screens. */
+.home {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  background: var(--color-surface-1);
+}
+.home-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 0 1rem;
+  min-width: 0;
+}
+.home-pane-main {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+}
+.home-pane-games {
+  padding-top: 1.5rem;
+}
+.home-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 1.5rem 1rem calc(env(safe-area-inset-bottom, 0px) + 1rem);
+  font-size: 0.75rem;
+  color: var(--color-ink-muted);
+}
+.footer-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--menu-line);
+  background: var(--menu-card);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.footer-button .menu-glyph {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--turn-gold);
+}
+@media (orientation: landscape) and (min-width: 640px), (min-width: 1024px) {
+  .home {
+    overflow: hidden;
+    grid-template-columns: 21rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .home-pane {
+    overflow-y: auto;
+    padding-bottom: 1rem;
+  }
+  .home-pane-main {
+    grid-column: 1;
+    grid-row: 1;
+    border-right: 1px solid var(--menu-line);
+  }
+  .home-pane-games {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+    padding-inline: 1.5rem;
+  }
+  .home-footer {
+    grid-column: 1;
+    grid-row: 2;
+    border-right: 1px solid var(--menu-line);
+    padding-top: 0.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .home {
+    grid-template-columns: 24rem minmax(0, 1fr);
+  }
+  .home-pane-main {
+    padding-top: 1.5rem;
+  }
+  .home-pane-games {
+    padding: 1.5rem 2rem 1.5rem;
+  }
+}
+
+.profile-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem 0 0.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--menu-line);
+  background: var(--menu-card);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  border: 2px solid var(--turn-gold);
+  background: var(--felt);
+  color: var(--felt-ink);
+  font-weight: 700;
+}
+.server-status + .profile-chip,
+.server-status + .menu-icon-button {
+  margin-left: 0;
+}
+.family-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1rem;
+  border-radius: 1.125rem;
+  border: 1px solid rgb(233 187 77 / 0.4);
+  background: linear-gradient(160deg, var(--felt-deep), var(--menu-card));
+}
+.family-invite > button {
+  margin-top: 0.5rem;
+}
+
+/* Your games: cards that scroll sideways, each a table to pick up. */
+.your-games {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+}
+.your-games::-webkit-scrollbar {
+  display: none;
+}
+.your-games > li {
+  flex: none;
+  width: 10.5rem;
+  scroll-snap-align: start;
+}
+.your-game {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+}
+.your-game .game-preview {
+  width: 100%;
+  border-radius: 0;
+}
+.your-game-badge {
+  position: absolute;
+  left: 0.5rem;
+  top: 0.5rem;
+  padding: 0.1875rem 0.5625rem;
+  border-radius: 999px;
+  background: rgb(13 44 30 / 0.88);
+  color: var(--felt-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.your-game-badge.is-yours {
+  background: var(--turn-gold);
+  color: #1c1406;
+  font-weight: 700;
+}
+
+/* Home's games: filter chips that wrap, rows below. */
+.home-section-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.filter-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--menu-line);
+  background: var(--menu-card);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.filter-chip[aria-pressed="true"] {
+  background: var(--felt-ink);
+  border-color: var(--felt-ink);
+  color: var(--paper);
+}
+.filter-chip .favorite-star-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.filter-chip-count {
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+.filter-chip-x {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.game-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  text-align: left;
+  transition: border-color 150ms;
+}
+.game-grid {
+  display: grid;
+  gap: 0.625rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+}
+@media (min-width: 1024px) {
+  .game-grid {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.875rem;
+  }
+}
+.game-preview {
+  display: block;
+  position: relative;
+  container-type: size;
+  flex: none;
+  width: 6rem;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  background: radial-gradient(
+    circle at 50% 40%,
+    var(--felt-light),
+    var(--felt) 60%,
+    var(--felt-deep)
+  );
+}
+.game-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.table-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.table-picture img {
+  display: block;
+  height: var(--picture-card, 36cqh);
+  width: auto;
+  flex: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+}
+.table-picture img + img {
+  margin-left: calc(var(--picture-card, 36cqh) * -0.45);
+}
+.table-picture-mine,
+.table-picture-middle,
+.table-picture-seat {
+  position: absolute;
+  display: flex;
+}
+.table-picture-mine {
+  bottom: 6cqh;
+  left: 50%;
+  translate: -50% 0;
+}
+.table-picture-middle {
+  --picture-card: 26cqh;
+  top: 31cqh;
+  left: 50%;
+  translate: -50% 0;
+}
+.table-picture-seat {
+  --picture-card: 20cqh;
+}
+.table-picture-seat.is-top {
+  top: 5cqh;
+  left: 50%;
+  translate: -50% 0;
+}
+.table-picture-seat.is-left,
+.table-picture-seat.is-right {
+  top: 50%;
+}
+.table-picture-seat.is-left {
+  left: 3cqh;
+  translate: 0 -50%;
+  rotate: 90deg;
+}
+.table-picture-seat.is-right {
+  right: 3cqh;
+  translate: 0 -50%;
+  rotate: -90deg;
+}
+.game-preview-large {
+  width: 100%;
+  border-radius: 0.875rem;
+}
+.favorite-star {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid transparent;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+.favorite-star:active .favorite-star-icon {
+  scale: 0.85;
+}
+.favorite-star[data-popping] {
+  animation: star-glow 520ms ease-out;
+}
+.favorite-star[data-popping] .favorite-star-icon {
+  animation: star-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes star-pop {
+  0% {
+    scale: 0.6;
+    rotate: -25deg;
+  }
+  60% {
+    scale: 1.3;
+    rotate: 8deg;
+  }
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes star-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgb(233 187 77 / 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 0.75rem rgb(233 187 77 / 0);
+  }
+}
+@media (hover: hover) {
+  .favorite-star:hover {
+    background: var(--felt-deep);
+    border-color: rgb(233 187 77 / 0.35);
+  }
+  .favorite-star:hover .favorite-star-icon {
+    stroke: var(--turn-gold);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .favorite-star[data-popping],
+  .favorite-star[data-popping] .favorite-star-icon {
+    animation: none;
+  }
+}
+.favorite-star-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: var(--color-ink-muted);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  transition:
+    opacity 150ms,
+    fill 150ms,
+    stroke 150ms;
+}
+.favorite-star-icon.is-on {
+  fill: var(--turn-gold);
+  stroke: var(--turn-gold);
+  opacity: 1;
+}
+.game-row:active {
+  transform: scale(0.99);
+}
+
+/* An online table whose connection is away: the cards grey and take no
+   taps; the menu and the turn bar stay above. */
+.table-offline-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+}
+.game-table {
+  transition: filter 400ms ease-out;
+}
+.game-layout[data-connected="false"] .game-table {
+  filter: saturate(0.2) brightness(0.75);
+}
+.turn-prompt.is-offline {
+  color: #f4a08f;
+}
+
+/* Home's connection status: quiet while connecting, warm red when offline. */
+.server-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--felt-ink-muted);
+}
+.server-status:not(.server-status-offline) .menu-glyph {
+  animation: pulse-slow 2s ease-in-out infinite;
+}
+.server-status-offline {
+  color: #f4a08f;
+}
+@media (prefers-reduced-motion: reduce) {
+  .server-status .menu-glyph {
+    animation: none !important;
+  }
+}
+
+/* Sheets: from the bottom on an upright phone, a dialog on larger screens,
+   from the right on a phone on its side. */
+/* The in-game menu's quick tiles are pieces of baize: a game, not a form. */
+.game-menu-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 5.25rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--felt-ink);
+  background: radial-gradient(
+    ellipse 90% 80% at 50% 35%,
+    var(--felt-light),
+    var(--felt) 60%,
+    #133d2a
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
+    0 4px 12px rgb(0 0 0 / 0.18);
+  transition:
+    transform 120ms,
+    box-shadow 150ms;
+}
+.game-menu-tile .menu-glyph {
+  width: 1.625rem;
+  height: 1.625rem;
+  color: var(--turn-gold);
+}
+.game-menu-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+@media (hover: hover) {
+  .game-menu-tile:hover:not(:disabled) {
+    box-shadow:
+      inset 0 0 0 1px rgb(233 187 77 / 0.45),
+      0 6px 16px rgb(0 0 0 / 0.24);
+  }
+}
+.game-menu-tile:disabled {
+  opacity: 0.45;
+}
+.game-menu-tile:focus-visible {
+  outline: 2px solid var(--turn-gold);
+  outline-offset: 2px;
+}
+
+/* Menu controls (Home/menuControls.tsx): grouped rows with an icon badge,
+   switches, values to copy and sections that open in place. */
+.menu-glyph {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.menu-group {
+  display: flex;
+  flex-direction: column;
+  /* Clipped for its rounded corners, so it must not shrink in the sheet's
+     column: the sheet scrolls instead of cutting rows off. */
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--menu-card);
+  border: 1px solid var(--menu-line);
+  border-radius: 1rem;
+}
+.menu-group > * + *,
+.menu-disclosure-body > * + * {
+  border-top: 1px solid var(--menu-line);
+}
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.625rem 1rem;
+  text-align: left;
+  color: var(--color-ink);
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 150ms;
+}
+div.menu-row {
+  cursor: default;
+}
+/* A row holding a control under its title, such as a sort choice. */
+.menu-row.flex-col {
+  align-items: stretch;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+}
+@media (hover: hover) {
+  button.menu-row:hover,
+  summary.menu-row:hover {
+    background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+  }
+}
+button.menu-row:active,
+summary.menu-row:active {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+.menu-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+.menu-row-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 0.75rem;
+  background: rgb(233 187 77 / 0.12);
+  color: var(--turn-gold);
+}
+.menu-row-text {
+  display: grid;
+  gap: 0.125rem;
+  flex: 1;
+  min-width: 0;
+}
+.menu-row-title {
+  font-weight: 600;
+}
+.menu-row-sub {
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+.menu-row-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.8125rem;
+}
+.menu-pill-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex: none;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  border: 1px solid var(--menu-line);
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  transition:
+    background-color 150ms,
+    transform 120ms;
+}
+.menu-pill-button .menu-glyph {
+  width: 1rem;
+  height: 1rem;
+}
+.menu-pill-button:active {
+  transform: scale(0.95);
+}
+.menu-pill-button[data-done] {
+  color: #7cc77f;
+  border-color: color-mix(in srgb, var(--felt) 40%, transparent);
+}
+.menu-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.menu-disclosure > summary .menu-icon {
+  transition: transform 200ms;
+}
+.menu-disclosure[open] > summary {
+  border-bottom: 1px solid var(--menu-line);
+}
+.menu-disclosure[open] > summary .menu-icon {
+  transform: rotate(180deg);
+}
+.menu-disclosure[open] .menu-disclosure-body {
+  animation: toast-pop 200ms ease-out;
+}
+.menu-home-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 3.25rem;
+  border-radius: 1rem;
+  border: 1px solid var(--menu-line);
+  background: var(--menu-card);
+  /* Red, as it leaves the game. */
+  color: var(--color-error);
+  font-size: 1rem;
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+  transition:
+    background-color 150ms,
+    transform 120ms;
+}
+.menu-home-button:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .menu-home-button:hover {
+    background: var(--color-surface-2);
+  }
+}
+
+/* Trailing icons are chevrons in a soft badge, one size and stroke: a right chevron leads somewhere,
+   a down chevron expands a section and turns up when open. */
+.menu-icon {
+  box-sizing: border-box;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--color-ink);
+}
+/* What is behind a sheet steps back under a dark scrim, so the sheet reads
+   as the thing in front. No backdrop-filter on this layer: with one, the
+   table's menu closed itself when the hand under it was re-sorted. */
+dialog.menu-sheet-layer {
+  background: rgb(2 6 4 / 0.7);
+}
+/* A sheet is charcoal rather than green, so it stands apart from the felt by
+   colour as well as by light, with a lit top edge. */
+.menu-sheet {
+  --menu-sheet: #1e2320;
+  --menu-card: #272d29;
+  --menu-line: rgb(242 236 220 / 0.1);
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  background: var(--menu-sheet);
+  color: var(--color-ink);
+  border-radius: 1.625rem 1.625rem 0 0;
+  border-top: 1px solid rgb(242 236 220 / 0.16);
+  box-shadow:
+    0 -16px 48px rgb(0 0 0 / 0.5),
+    0 -1px 0 rgb(255 255 255 / 0.04);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .menu-sheet-layer[open] > .menu-sheet {
+    animation: sheet-enter 160ms ease-out;
+  }
+
+  @keyframes sheet-enter {
+    from {
+      opacity: 0.88;
+      translate: var(--sheet-entry, 0 8px);
+    }
+  }
+}
+
+/* A sheet from the bottom of an upright phone shows its grab handle. */
+@media (max-width: 639px) {
+  .menu-sheet:not(.is-centered)::before {
+    content: "";
+    align-self: center;
+    flex: none;
+    width: 2.5rem;
+    height: 0.3125rem;
+    margin-top: 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  }
+}
+.menu-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.25rem 1.125rem 0.75rem;
+}
+.menu-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  /* The body, not the sheet, scrolls: it takes the room under the title and
+     may shrink below its content. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 1.125rem 1.5rem;
+  font-size: 0.9375rem;
+}
+/* Inside a sheet, buttons are the same white card as the grouped rows. */
+.menu-sheet .button-secondary {
+  background-color: var(--menu-card);
+  border-color: var(--menu-line);
+}
+@media (hover: hover) {
+  .menu-sheet .button-secondary:hover:not(:disabled) {
+    background-color: var(--color-surface-2);
+  }
+}
+.menu-sheet-close {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--menu-line);
+  background: var(--menu-card);
+  color: var(--color-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  transition:
+    background-color 150ms,
+    transform 120ms;
+}
+.menu-sheet-close:hover {
+  background: var(--color-surface-2);
+}
+.menu-sheet-close:active {
+  transform: scale(0.94);
+}
+.menu-sheet-close:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+@media (min-width: 640px) and (min-height: 521px) {
+  .menu-sheet {
+    inset: auto;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(32.5rem, calc(100vw - 2rem));
+    border: 1px solid var(--menu-line);
+    border-radius: 1.375rem;
+    box-shadow: 0 30px 70px rgb(0 0 0 / 0.45);
+    padding: 0;
+  }
+  .menu-sheet-head {
+    padding: 1.625rem 1.625rem 0.75rem;
+  }
+  .menu-sheet-body {
+    padding: 0.25rem 1.625rem 1.625rem;
+  }
+}
+@media (min-width: 640px) and (min-height: 521px) {
+  /* From the left, where the menu button is. */
+  [data-testid="game-menu"] .menu-sheet {
+    --sheet-entry: -8px 0;
+    inset: 0 auto 0 0;
+    transform: none;
+    width: min(26rem, 100vw);
+    max-height: none;
+    border-radius: 0 1.375rem 1.375rem 0;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
+  }
+}
+/* On a phone held sideways a sheet comes in from the left, where the menu
+   button sits. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .menu-sheet {
+    --sheet-entry: -8px 0;
+    inset: 0 auto 0 0;
+    width: min(26rem, 100vw);
+    max-height: none;
+    border-radius: 0 1.375rem 1.375rem 0;
+    border-top: 0;
+    border-right: 1px solid var(--menu-line);
+    box-shadow: 10px 0 40px rgb(0 0 0 / 0.35);
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px)
+      env(safe-area-inset-left, 0px);
+  }
+}
+
+/* A sheet over the table that keeps the game in view: a light, blurred
+   scrim, and the sheet as a card in the middle at every size. */
+dialog.menu-sheet-layer.is-glass {
+  background: rgb(4 10 7 / 0.32);
+  backdrop-filter: blur(2.5px);
+}
+.menu-sheet.is-centered {
+  --sheet-entry: 0 4px;
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  border: 1px solid var(--menu-line);
+  border-radius: 1.375rem;
+  box-shadow: 0 30px 70px rgb(0 0 0 / 0.45);
+  padding: 0;
+}
+/* The scores read like the rules: their text size, with room in the cells. */
+.menu-sheet.is-centered .menu-sheet-body {
+  --scoreboard-font-normal: 0.875rem;
+  --scoreboard-font-condensed: 0.75rem;
+  --scoreboard-cell-padding: 8px;
+  /* A cell wraps rather than push the table past the screen. */
+  --scoreboard-column: auto;
+  --scoreboard-cell-wrap: normal;
+}
+/* The card's title is a heading line beside the close button, leaving the
+   room to the scores. */
+.menu-sheet.is-centered .menu-sheet-head h2 {
+  font-size: 1.125rem;
+}
+/* An upright phone gives the scores its whole width. */
+@media (orientation: portrait) and (max-width: 640px) {
+  .menu-sheet.is-centered {
+    width: 100vw;
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+/* A message or a question: a narrow card, rounded on every screen. */
+.menu-sheet.is-centered.is-compact {
+  width: min(26rem, calc(100vw - 2rem));
+  border: 1px solid var(--menu-line);
+  border-radius: 1.375rem;
+}
+.menu-sheet.is-compact .menu-sheet-head h2 {
+  font-size: 1.375rem;
+}
+/* The game log reads as a record: one line for each thing that happened,
+   with a new round or the winner set apart. */
+.game-log-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  line-height: 1.45;
+  color: var(--color-ink);
+}
+.game-log-lines > li.is-milestone {
+  margin-top: 0.625rem;
+  font-weight: 650;
+  color: var(--turn-gold);
+}
+.game-log-lines > li.is-milestone:first-child {
+  margin-top: 0;
+}
+/* Technical text to read or copy, such as an error's stack. */
+.menu-row-value.is-multiline {
+  max-height: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
+
+/* Settings: segmented radio groups, deck pictures and switches. */
+/* Options share the width equally; a long label wraps rather than widening
+   its option or running out of the control. */
+/* Sized to its labels, so a row of three choices stays beside its title on a
+   360px-wide phone. */
+.settings-segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--menu-line);
+  background: var(--color-surface-2);
+}
+.settings-segmented label {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.3125rem;
+  border-radius: 0.5625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+.menu-row:has(> .settings-segmented) {
+  gap: 0.5rem;
+}
+.settings-segmented label:has(input:checked) {
+  background: #2a4134;
+  color: var(--color-ink);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.08);
+}
+.settings-segmented label:has(input:focus-visible),
+.settings-deck-option:has(input:focus-visible) .settings-deck {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.settings-deck-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+.settings-deck-option:has(input:checked) {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.settings-deck {
+  position: relative;
+  width: 100%;
+  height: 5.5rem;
+  border-radius: 0.875rem;
+  border: 2px solid transparent;
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    var(--felt-light),
+    var(--felt-deep)
+  );
+}
+.settings-deck-option:has(input:checked) .settings-deck {
+  border-color: var(--turn-gold);
+}
+.settings-deck img {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  height: 4.25rem;
+  aspect-ratio: 5 / 7;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.35));
+}
+.settings-deck img:nth-child(1) {
+  transform: translateX(-80%) rotate(-8deg);
+}
+.settings-deck img:nth-child(2) {
+  transform: translateX(-20%) rotate(8deg);
+}
+.settings-switch {
+  position: relative;
+  flex: none;
+  width: 3.125rem;
+  height: 1.875rem;
+  border-radius: 999px;
+  border: 1px solid var(--menu-line);
+  background: var(--color-surface-3);
+  transition: background-color 150ms;
+}
+.settings-switch::after {
+  content: "";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: transform 150ms;
+}
+[aria-checked="true"] > .settings-switch {
+  background: var(--felt);
+  border-color: var(--felt);
+}
+[aria-checked="true"] > .settings-switch::after {
+  transform: translateX(1.25rem);
 }

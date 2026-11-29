@@ -177,7 +177,20 @@
       "knockPlayer": "P2",
       "knockType": "knock",
       "layoffCardIds": [],
-      "result": "Hand 1 Result: Knock by P2. Scores: P1=0, P2=57.",
+      "result": {
+        "key": "Hand {n} result: {status}. Scores: {p1}={points1}, {p2}={points2}.",
+        "params": {
+          "n": 1,
+          "status": {
+            "key": "Knock by {player}",
+            "params": { "player": "P2" }
+          },
+          "p1": "P1",
+          "p2": "P2",
+          "points1": 0,
+          "points2": 57
+        }
+      },
       "matchScores": { "P1": 0, "P2": 57 },
       "handWins": { "P1": 0, "P2": 1 },
       "matchWinner": null

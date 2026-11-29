@@ -23,8 +23,13 @@ export function MarkdownRenderer({
         components={{
           // Ensure the first header doesn't have massive top margin since our sticky headers handle titles
           h2: ({ className: h2ClassName, ...props }) => (
-            <h2 className={`${h2ClassName} mt-6 first:mt-0`} {...props} />
+            <h3
+              className={`${h2ClassName} rules-section mt-6 first:mt-0`}
+              {...props}
+            />
           ),
+          h3: (props) => <h4 className="rules-subsection" {...props} />,
+          h4: (props) => <h5 {...props} />,
           // Link override with proper styling and security attributes
           a: ({ href, children, ...props }) => (
             <a

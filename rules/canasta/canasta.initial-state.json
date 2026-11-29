@@ -129,6 +129,7 @@
       "id": "discard",
       "ownerId": null,
       "visibility": "public",
+      "role": "discard",
       "cardIds": []
     },
     "S-hand": {
@@ -159,156 +160,208 @@
       "id": "A-red3",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "B-red3": {
       "id": "B-red3",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "A-black3-out": {
       "id": "A-black3-out",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "B-black3-out": {
       "id": "B-black3-out",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "A-meld-4": {
       "id": "A-meld-4",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-5": {
       "id": "A-meld-5",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-6": {
       "id": "A-meld-6",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-7": {
       "id": "A-meld-7",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-8": {
       "id": "A-meld-8",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-9": {
       "id": "A-meld-9",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-10": {
       "id": "A-meld-10",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-J": {
       "id": "A-meld-J",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-Q": {
       "id": "A-meld-Q",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-K": {
       "id": "A-meld-K",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "A-meld-A": {
       "id": "A-meld-A",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
     "B-meld-4": {
       "id": "B-meld-4",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-5": {
       "id": "B-meld-5",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-6": {
       "id": "B-meld-6",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-7": {
       "id": "B-meld-7",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-8": {
       "id": "B-meld-8",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-9": {
       "id": "B-meld-9",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-10": {
       "id": "B-meld-10",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-J": {
       "id": "B-meld-J",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-Q": {
       "id": "B-meld-Q",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-K": {
       "id": "B-meld-K",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
     "B-meld-A": {
       "id": "B-meld-A",
       "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     }
   },

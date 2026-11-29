@@ -1,0 +1,344 @@
+{
+  "save": {
+    "format": 1,
+    "gameId": "local-3894198fa435",
+    "rulesId": "briscola",
+    "seed": "FIXTURE-BRISCOLA-1",
+    "bots": ["P1", "P2"],
+    "moves": [
+      {
+        "type": "action",
+        "playerId": "P1",
+        "action": "start-game"
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 31
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 24
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 38
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 3
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 20
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 37
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 28
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 27
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 18
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 30
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 2
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 16
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 13
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 29
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 6
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 8
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 11
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 34
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 25
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 21
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 36
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 14
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 19
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 5
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 26
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 4
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 39
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 35
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 10
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 23
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 32
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 40
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 7
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 15
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 22
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 1
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "trick",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "trick",
+        "cardId": 12
+      }
+    ],
+    "savedAt": "2026-11-22T12:05:43.968Z",
+    "finished": true
+  },
+  "applied": 41,
+  "final": {
+    "piles": {
+      "deck": [],
+      "briscola": [],
+      "P1-hand": [],
+      "P2-hand": [],
+      "trick": [],
+      "P1-won": [
+        31, 24, 38, 3, 20, 37, 28, 27, 18, 30, 6, 8, 11, 34, 36, 14, 19, 17, 5,
+        26, 4, 39, 35, 10, 23, 32, 40, 7, 15, 9, 22, 1
+      ],
+      "P2-won": [2, 16, 13, 29, 25, 21, 33, 12]
+    },
+    "currentPlayer": null,
+    "winner": "P1",
+    "rulesState": {
+      "hasDealt": false,
+      "dealNumber": 1,
+      "phase": "ended",
+      "roundNumber": 1,
+      "players": ["P1", "P2"],
+      "briscolaSuit": "diamonds",
+      "result": {
+        "key": "Hand {hand}: {first} {firstPoints}, {second} {secondPoints}.",
+        "params": {
+          "hand": 1,
+          "first": "P1",
+          "firstPoints": {
+            "key": "{n} points",
+            "params": {
+              "n": 86
+            }
+          },
+          "second": "P2",
+          "secondPoints": {
+            "key": "{n} points",
+            "params": {
+              "n": 34
+            }
+          }
+        }
+      },
+      "currentTrick": null
+    }
+  }
+}

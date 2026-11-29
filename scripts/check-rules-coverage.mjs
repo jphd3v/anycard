@@ -54,7 +54,7 @@ function coverageForRelativeFile(relativeFile) {
 
 const ruleFiles = fs
   .readdirSync(rulesDir)
-  .filter((file) => file.endsWith(".ts") && file !== "template-game.ts")
+  .filter((file) => file.endsWith(".ts"))
   .sort();
 
 const results = ruleFiles.map((file) => {

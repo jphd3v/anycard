@@ -1,0 +1,44 @@
+{
+  "id": "scopa-capture-place",
+  "rulesId": "scopa",
+  "seed": "SCOPA-TEST-1",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "table",
+      "cardId": 4,
+      "expectedError": "This card can take cards on the table, so it must: play it to Capture."
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "capture",
+      "cardId": 4
+    }
+  ],
+  "expect": {
+    "currentPlayer": "P2",
+    "rulesState": {
+      "hasDealt": true,
+      "dealNumber": 1,
+      "phase": "playing",
+      "roundNumber": 1,
+      "players": ["P1", "P2"],
+      "lastCapturer": "P1",
+      "scopas": {
+        "P1": 0,
+        "P2": 0
+      },
+      "result": null
+    }
+  },
+  "comment": "A capturing card is played to the shared capture place; the table refuses it, since a capture is required."
+}

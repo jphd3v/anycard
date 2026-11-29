@@ -73,6 +73,7 @@
       "id": "discard",
       "ownerId": null,
       "visibility": "public",
+      "role": "discard",
       "cardIds": []
     },
     "P1-hand": {

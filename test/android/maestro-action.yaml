@@ -1,0 +1,16 @@
+appId: io.github.jphd3v.anycard.local
+---
+- stopApp
+- launchApp
+- scrollUntilVisible:
+    element: ".*Bridge 4 players.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: ".*Bridge 4 players.*"
+- tapOn: "Play against bots"
+- tapOn: ".*TAP TO SKIP ANIMATIONS.*"
+- extendedWaitUntil:
+    visible: "1NT"
+    timeout: 60000
+- tapOn: "1NT"
+- assertNotVisible: "1NT"

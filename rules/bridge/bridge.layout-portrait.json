@@ -184,6 +184,6 @@
         ]
       }
     },
-    "trick": { "layout": "horizontal" }
+    "trick": { "label": "Trick", "layout": "horizontal" }
   }
 }
