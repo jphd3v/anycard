@@ -63,7 +63,8 @@ async function play(rulesId: string, seed: string): Promise<SavedGame> {
   const me = projectState(gameId)!.players[0].id;
   table.command("game:join", [{ gameId, playerId: me }]);
   // Commands keep one seat for a person; a recording needs none.
-  setSeatBot(gameId, me, true);
+  for (const player of projectState(gameId)!.players)
+    setSeatBot(gameId, player.id, true);
   maybeScheduleAiTurn(gameId);
   const deadline = Date.now() + DEADLINE_MS;
   const current = () => latest as SavedGame | null;

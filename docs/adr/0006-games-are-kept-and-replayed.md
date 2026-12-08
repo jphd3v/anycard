@@ -14,3 +14,8 @@ A save is never deleted or overwritten by a version that cannot use it in full:
 A change to the save format or to the rules that would make old moves replay differently needs a migration or a rules version kept for old games, with fixtures. Players remove games themselves; nothing is removed automatically.
 
 Data from before this decision (the old hosted games, saves and accounts) may still be discarded, as ADR 0005 says.
+
+## Breaks the owner chose
+
+Fixing a rule sometimes means old games of that game no longer replay the same. When the owner decides that old games of a game may break, the change re-records its save fixture and adds a dated line here, `- YYYY-MM-DD <rulesId>: what changed`. The guard (`scripts/check-guards.mjs`) allows a changed or deleted fixture only for a game the same change adds a line for. A game whose replay fails keeps the copy-aside behaviour above.
+

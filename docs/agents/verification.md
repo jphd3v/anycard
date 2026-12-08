@@ -38,8 +38,10 @@ all. Do not re-record it. Per
 [ADR 0006](../adr/0006-games-are-kept-and-replayed.md), decide how old games
 replay: keep the old behaviour for them (a rules version kept for old games)
 or migrate them, and keep the fixture passing. Breaking old games on purpose
-is the owner's decision, made explicitly. The guard rejects a change that
-edits or deletes a committed fixture; adding a new one is allowed.
+is the owner's decision, made explicitly: then delete the fixture, record a
+new one and add a dated line for the game under "Breaks the owner chose" in the
+ADR. The guard rejects a change that edits or deletes a committed fixture
+unless the same change adds that line; adding a new fixture is allowed.
 
 `npm run fixtures:record -- <rulesId>[:people] ...` records a new fixture: bots
 play every seat and the script starts each deal, until the game ends or 300

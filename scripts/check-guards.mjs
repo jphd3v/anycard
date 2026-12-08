@@ -130,6 +130,17 @@ const deleted = new Set(
   nameStatus.filter(([status]) => status === "D").map(([, p]) => p)
 );
 
+const savesAdr = "docs/adr/0006-games-are-kept-and-replayed.md";
+const breakLine = /^- \d{4}-\d{2}-\d{2} ([a-z0-9-]+): \S/;
+/** Games for which this change adds a dated owner-chosen break to ADR 0006. */
+const ownerBrokeOldGames = new Set(
+  after(savesAdr)
+    .split("\n")
+    .filter((line) => !before(savesAdr).split("\n").includes(line))
+    .map((line) => breakLine.exec(line)?.[1])
+    .filter(Boolean)
+);
+
 /** True when the deleted test imported or named a production module that is deleted too. */
 const testedModuleDeleted = (p) => {
   const game = /^test\/integration\/scenarios\/([^/]+)\//.exec(p)?.[1];
@@ -161,12 +172,14 @@ for (const [status, p] of nameStatus) {
     );
   if (status === "A" && /^supabase\/migrations\/.*\.sql$/.test(p))
     problems.push(...migrationRisks(p, after(p)));
-  // Committed saves are how old games replay (docs/adr/0006); only a removed game may drop its own.
+  // Committed saves are how old games replay (docs/adr/0006); only a removed game may drop its
+  // own, or one whose break the owner chose, recorded by a line the same change adds to the ADR.
   const savedGame = /^test\/fixtures\/saves\/([^/]+)\//.exec(p)?.[1];
   if (
     savedGame &&
     status !== "A" &&
-    !(status === "D" && deleted.has(`rules/${savedGame}/meta.json`))
+    !(status === "D" && deleted.has(`rules/${savedGame}/meta.json`)) &&
+    !ownerBrokeOldGames.has(savedGame)
   )
     problems.push(
       `${p}: a committed save fixture was changed or deleted; old games must replay the same (docs/adr/0006). Decide how they replay instead of re-recording it (docs/agents/verification.md, Save fixtures)`

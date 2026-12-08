@@ -265,6 +265,15 @@ test("guard rejects edited or deleted save fixtures unless their game is removed
   assertPasses((dir) =>
     write(dir, "test/fixtures/saves/demo/FIXTURE-demo-2.json", "{}\n")
   );
+  const adr = "docs/adr/0006-games-are-kept-and-replayed.md";
+  assertPasses((dir) => {
+    edit(dir, fixture, '"applied": 2', '"applied": 3');
+    write(dir, adr, "- 2026-12-08 demo: a fixed rule changes old deals.\n");
+  });
+  assertFails((dir) => {
+    edit(dir, fixture, '"applied": 2', '"applied": 3');
+    write(dir, adr, "- 2026-12-08 other: a fixed rule changes old deals.\n");
+  }, /save fixture was changed or deleted/);
   assertPasses((dir) => {
     remove(fixture)(dir);
     remove("rules/demo/meta.json")(dir);
