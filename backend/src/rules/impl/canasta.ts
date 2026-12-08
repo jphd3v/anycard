@@ -95,6 +95,21 @@ function teamFor(playerId: string): Team {
   return playerId === "S" || playerId === "N" ? "A" : "B";
 }
 
+/**
+ * The event that ends the match once a side reaches 5000, or null while it
+ * goes on. Level scores are a tie, not a win.
+ */
+function matchEndEvent(gameScore: Record<Team, number>): EngineEvent | null {
+  if (gameScore.A < 5000 && gameScore.B < 5000) return null;
+  if (gameScore.A === gameScore.B) {
+    return { type: "set-winner", winner: null, outcome: { kind: "tie" } };
+  }
+  return {
+    type: "set-winner",
+    winner: gameScore.A > gameScore.B ? "Team A (S & N)" : "Team B (W & E)",
+  };
+}
+
 function nextPlayerClockwise(current: string): string {
   const idx = PLAYERS.indexOf(current as (typeof PLAYERS)[number]);
   if (idx === -1) return "S";
@@ -1644,18 +1659,11 @@ export const canastaRules: GameRuleModule = {
           B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
         };
 
-        const winner =
-          updatedGameScore.A >= 5000 || updatedGameScore.B >= 5000
-            ? updatedGameScore.A === updatedGameScore.B
-              ? "Tie"
-              : updatedGameScore.A > updatedGameScore.B
-                ? "Team A (S & N)"
-                : "Team B (W & E)"
-            : null;
+        const matchEnd = matchEndEvent(updatedGameScore);
 
         nextRulesState = {
           ...nextRulesState,
-          phase: winner ? "ended" : "setup",
+          phase: matchEnd ? "ended" : "setup",
           hasDealt: false,
           dealerIndex: (rulesState.dealerIndex + 1) % 4,
           gameScore: updatedGameScore,
@@ -1676,9 +1684,7 @@ export const canastaRules: GameRuleModule = {
         };
 
         engineEvents.push({ type: "set-current-player", player: null });
-        if (winner) {
-          engineEvents.push({ type: "set-winner", winner });
-        }
+        if (matchEnd) engineEvents.push(matchEnd);
         recomputeDerived(state, nextRulesState, engineEvents);
         return { valid: true, engineEvents };
       }
@@ -1701,35 +1707,20 @@ export const canastaRules: GameRuleModule = {
           };
         }
 
-        const myTeam = teamFor(current);
         const discardTop = topCard(state.piles["discard"] ?? null);
-        const canTake = (() => {
-          if (!discardTop) return false;
-          if (isWild(discardTop) || isBlackThree(discardTop)) return false;
-          if (!isNaturalMeldRank(discardTop.rank)) return false;
-          const discardFrozenAgainstMe =
-            isDiscardFrozen(state) || !teamHasAnyMeld(state, myTeam);
-          if (discardFrozenAgainstMe) {
-            const hand = pileCards(state.piles[`${current}-hand`] ?? null);
-            return (
-              hand.filter((c) => !isWild(c) && c.rank === discardTop.rank)
-                .length >= 2
-            );
-          }
-          // Not frozen: can take if it matches an existing meld, or if you can build with 2 cards / 1+wild.
-          const meldPile = pileCards(
-            state.piles[meldPileId(myTeam, discardTop.rank)] ?? null
-          );
-          if (meldPile.length > 0) return true;
-          const hand = pileCards(state.piles[`${current}-hand`] ?? null);
-          const naturals = hand.filter(
-            (c) => !isWild(c) && c.rank === discardTop.rank
-          );
-          const wilds = hand.filter(isWild);
-          return (
-            naturals.length >= 2 || (naturals.length >= 1 && wilds.length >= 1)
-          );
-        })();
+        // Asks the take's own validation, so the two can never disagree: a
+        // seat refused both the take and the end of the hand could not move.
+        const canTake =
+          discardTop !== null &&
+          isNaturalMeldRank(discardTop.rank) &&
+          this.validate(state, {
+            type: "move",
+            gameId: intent.gameId,
+            playerId: current,
+            fromPileId: "discard",
+            toPileId: meldPileId(teamFor(current), discardTop.rank),
+            cardId: discardTop.id,
+          }).valid;
 
         if (canTake) {
           return {
@@ -1747,18 +1738,11 @@ export const canastaRules: GameRuleModule = {
           A: (rulesState.gameScore.A ?? 0) + (handScore.A ?? 0),
           B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
         };
-        const winner =
-          updatedGameScore.A >= 5000 || updatedGameScore.B >= 5000
-            ? updatedGameScore.A === updatedGameScore.B
-              ? "Tie"
-              : updatedGameScore.A > updatedGameScore.B
-                ? "Team A (S & N)"
-                : "Team B (W & E)"
-            : null;
+        const matchEnd = matchEndEvent(updatedGameScore);
 
         nextRulesState = {
           ...nextRulesState,
-          phase: winner ? "ended" : "setup",
+          phase: matchEnd ? "ended" : "setup",
           hasDealt: false,
           dealerIndex: (rulesState.dealerIndex + 1) % 4,
           gameScore: updatedGameScore,
@@ -1774,7 +1758,7 @@ export const canastaRules: GameRuleModule = {
         };
 
         engineEvents.push({ type: "set-current-player", player: null });
-        if (winner) engineEvents.push({ type: "set-winner", winner });
+        if (matchEnd) engineEvents.push(matchEnd);
         recomputeDerived(state, nextRulesState, engineEvents);
         return { valid: true, engineEvents };
       }
@@ -2129,6 +2113,20 @@ export const canastaRules: GameRuleModule = {
               engineEvents: [],
             };
           }
+          // The meld counts only with three or four black threes; one that
+          // can never reach three would leave the seat unable to go out.
+          const blackThreesAvailable =
+            pileCards(state.piles[to] ?? null).length +
+            hand.filter(isBlackThree).length;
+          if (blackThreesAvailable < 3) {
+            return {
+              valid: false,
+              reason: phrase(
+                "Black threes are melded three or four together, and only when going out."
+              ),
+              engineEvents: [],
+            };
+          }
           engineEvents.push({
             type: "move-cards",
             fromPileId: `${current}-hand`,
@@ -2237,14 +2235,7 @@ export const canastaRules: GameRuleModule = {
               B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
             };
 
-            const winner =
-              updatedGameScore.A >= 5000 || updatedGameScore.B >= 5000
-                ? updatedGameScore.A === updatedGameScore.B
-                  ? "Tie"
-                  : updatedGameScore.A > updatedGameScore.B
-                    ? "Team A (S & N)"
-                    : "Team B (W & E)"
-                : null;
+            const matchEnd = matchEndEvent(updatedGameScore);
 
             // Collapse recap to hand summary
             const handSummary = phrase(
@@ -2261,7 +2252,7 @@ export const canastaRules: GameRuleModule = {
 
             nextRulesState = {
               ...nextRulesState,
-              phase: winner ? "ended" : "setup",
+              phase: matchEnd ? "ended" : "setup",
               hasDealt: false,
               dealerIndex: (rulesState.dealerIndex + 1) % 4,
               gameScore: updatedGameScore,
@@ -2282,7 +2273,7 @@ export const canastaRules: GameRuleModule = {
             };
 
             engineEvents.push({ type: "set-current-player", player: null });
-            if (winner) engineEvents.push({ type: "set-winner", winner });
+            if (matchEnd) engineEvents.push(matchEnd);
             recomputeDerived(state, nextRulesState, engineEvents);
             return { valid: true, engineEvents };
           }

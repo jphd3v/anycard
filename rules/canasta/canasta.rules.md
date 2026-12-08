@@ -65,7 +65,7 @@ Going out may occur by discarding the last card or by melding the final card (if
 ### Black Threes (3♣️, 3♠️)
 
 - Cannot be melded during normal play.
-- May be melded only when going out, as a special set of 3 or 4 black threes.
+- May be melded only when going out, as a special set of 3 or 4 black threes. A black three can be laid down only if the player holds enough of them to make three.
 - Discarding a black three blocks the next player from taking the discard pile until it is covered by another discard.
 
 ## Going Out (Ending the Hand)
@@ -102,9 +102,13 @@ Scoring happens when the hand ends. The hand score is:
   - 1500–2995: 90
   - 3000+: 120
 
+### Winning
+
+The match ends after the hand in which a partnership reaches 5000 points. The higher total wins; level totals are a tie.
+
 ## End of the Stock
 
-If the stock runs out, the hand ends when the current player cannot legally take the discard pile. If the player can take it, the pile must be taken.
+If the stock runs out, the hand ends when the current player cannot legally take the discard pile, including when taking it would fall short of the initial meld requirement. If the player can take it, the pile must be taken.
 
 ## Game Strategy
 
