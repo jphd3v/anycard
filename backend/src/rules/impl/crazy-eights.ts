@@ -339,7 +339,8 @@ function resolveBlockedHand(
     if (diff !== 0) return diff;
     return a.localeCompare(b);
   });
-  const winner = sorted[0] ?? players[0] ?? null;
+  const [best, next] = sorted;
+  const level = next !== undefined && playerScores[best] === playerScores[next];
 
   const nextRulesState: CrazyEightsRulesState = {
     ...rulesState,
@@ -356,7 +357,13 @@ function resolveBlockedHand(
   };
 
   const engineEvents: EngineEvent[] = [
-    ...(winner ? [{ type: "set-winner", winner } as const] : []),
+    level
+      ? ({
+          type: "set-winner",
+          winner: null,
+          outcome: { kind: "tie" },
+        } as const)
+      : ({ type: "set-winner", winner: best ?? null } as const),
     { type: "set-current-player", player: null },
     { type: "set-rules-state", rulesState: nextRulesState },
   ];
@@ -509,7 +516,25 @@ export const crazyEightsRules: GameRuleModule = {
     return seatNotes(seatIds, (seatId) => points(scores[seatId] ?? 0));
   },
 
+  /**
+   * Bots draw only when they have no card to play: drawing at will is legal,
+   * but bots that keep doing it can grow both hands for ever.
+   */
   listLegalIntentsForPlayer(
+    state: ValidationState,
+    playerId: string
+  ): ClientIntent[] {
+    const intents = this.listLegalIntentsForView!(state, playerId);
+    const isDraw = (intent: ClientIntent) =>
+      (intent.type === "move" && intent.fromPileId === "deck") ||
+      (intent.type === "action" && intent.action === "draw");
+    const isPlay = (intent: ClientIntent) =>
+      intent.type === "move" && intent.toPileId === "discard";
+    return intents.some(isPlay)
+      ? intents.filter((intent) => !isDraw(intent))
+      : intents;
+  },
+  listLegalIntentsForView(
     state: ValidationState,
     playerId: string
   ): ClientIntent[] {
@@ -845,7 +870,25 @@ export const crazyEightsRules: GameRuleModule = {
           };
         }
 
-        return resolveBlockedHand(state, nextRulesState, projected);
+        // A stuck player passes; the hand is blocked only when nobody can play.
+        const opponent = getOtherPlayer(players, intent.playerId);
+        if (
+          !hasPlayableDiscardMove(state, nextRulesState, opponent, projected)
+        ) {
+          return resolveBlockedHand(state, nextRulesState, projected);
+        }
+        engineEvents.push(
+          {
+            type: "announce",
+            text: phrase("{player} cannot play and passes.", {
+              player: seatRef(intent.playerId),
+            }),
+            anchor: { type: "screen" },
+          },
+          { type: "set-current-player", player: opponent },
+          { type: "set-rules-state", rulesState: nextRulesState }
+        );
+        return { valid: true, engineEvents };
       }
 
       if (

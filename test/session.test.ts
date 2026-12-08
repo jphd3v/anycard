@@ -171,12 +171,14 @@ async function withNoLegalIntents(
 ): Promise<void> {
   const ruleModule =
     GAME_PLUGINS[state.projectState(gameId)!.rulesId].ruleModule;
-  const original = ruleModule.listLegalIntentsForPlayer;
+  const { listLegalIntentsForPlayer, listLegalIntentsForView } = ruleModule;
   ruleModule.listLegalIntentsForPlayer = () => [];
+  ruleModule.listLegalIntentsForView = () => [];
   try {
     await run();
   } finally {
-    ruleModule.listLegalIntentsForPlayer = original;
+    ruleModule.listLegalIntentsForPlayer = listLegalIntentsForPlayer;
+    ruleModule.listLegalIntentsForView = listLegalIntentsForView;
   }
 }
 

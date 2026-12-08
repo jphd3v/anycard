@@ -53,8 +53,9 @@ hän nostaa rangaistukseksi kaksi korttia.
 ## Kun pakka loppuu
 
 Kun pakka loppuu, poistopakka (paitsi päällimmäinen kortti) sekoitetaan
-uudeksi pakaksi. Jos nostettavaa korttia ei ole, Nosta-painike hoitaa tyhjän
-pakan tilanteen.
+uudeksi pakaksi. Jos sekoitettavaa ei ole, pelaaja, joka ei voi pelata, painaa
+Nosta ja passaa. Jos kumpikaan ei voi pelata, jako on tukossa: voittaja on se,
+jonka kädessä on vähemmän sakkopisteitä, ja tasapisteillä peli päättyy tasan.
 
 ## Pisteet ja voitto
 
