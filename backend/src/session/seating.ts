@@ -195,8 +195,9 @@ export function connectionLost(connectionId: string): {
 }
 
 /**
- * Hands a seat to a bot or back to people. A bot seat has no holder and no
- * occupant, so the holder goes and a seated person blocks the change.
+ * Hands a seat to a bot or back to people. A seated person blocks the change.
+ * The holder keeps a seat a bot plays: the bot stands in until they return
+ * (`returnToHolder`).
  */
 export async function setBot(request: {
   gameId: string;
@@ -222,13 +223,29 @@ export async function setBot(request: {
       checked.refusal = refuse(refusal);
       return false;
     }
-    if (!setSeatBot(gameId, seatId, bot)) return false;
-    if (bot) seatHolders.release(gameId, seatId);
-    return true;
+    return setSeatBot(gameId, seatId, bot);
   });
   if (checked.refusal) return checked.refusal;
   if (!updated) return refuse(phrase("Failed to update AI status"));
   return { ok: true, scheduleAi: bot };
+}
+
+/**
+ * The person who holds a seat a bot is playing takes it back. Returns whether
+ * the seat changed; anyone else is left to `takeSeat`, which refuses them.
+ */
+export async function returnToHolder(request: {
+  gameId: string;
+  seatId: string;
+  identity: SeatingIdentity;
+}): Promise<boolean> {
+  const { gameId, seatId, identity } = request;
+  if (seatHolders.seatHeldBy(gameId, identity) !== seatId) return false;
+  return runSeatControlChange(gameId, (current) => {
+    const seat = current.players.find((player) => player.id === seatId);
+    if (!seat?.bot || isOver(current)) return false;
+    return setSeatBot(gameId, seatId, false);
+  });
 }
 
 /**

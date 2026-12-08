@@ -324,7 +324,13 @@ features, read this end-to-end.
     disconnecting from seats, handing seats to bots, and
     signing out. It keeps seat holders, Presence and the bot flag consistent,
     queues runtime changes through `runSeatControlChange`, and returns
-    outcomes for the Table host to send.
+    outcomes for the Table host to send. A bot handed a held seat stands in
+    for its holder, who keeps the seat and gets it back by joining
+    (`returnToHolder`); anyone at the table may ask for one from the menu
+    (`game:set-seat-ai`) for a player who is away.
+  - `away-turns.ts` – a turn that waits for a person who is away for a
+    minute (`AWAY_TURN_MS`) goes to a stand-in bot, so the others play on;
+    a table keeps one seat for a person, and that seat waits.
   - `tables.ts` – persistence metadata, creating and hydrating games, the
     members-only game summaries, and the per-game cleanup that runs on
     `onGameClosed` whenever a game leaves memory (closed, trimmed, or failed
@@ -1497,6 +1503,14 @@ the backend appends a `fatal-error` event with
 ordered with other moves, and the frontend shows a full-screen error overlay.
 Normal invalid human moves use standard validation errors instead.
 
+A stuck table recovers without losing the match: anyone seated may send
+`game:take-back`, which takes back the last move a person made, with the bot
+moves after it (`takeBackLastPersonMove` in `session/saved-games.ts`). The
+game is rebuilt from its seed by replaying the moves before it
+(`rebuildGame` in `session/intent-pipeline.ts`), so the fatal error goes with
+them and play goes on from before that move. A `game:reset` would deal again
+and lose the match.
+
 ---
 
 ## 9. Recap: history in `rulesState`
@@ -1892,8 +1906,9 @@ have an automated winner or subsequent-deal scenario. See
     piles as the table does. A game's own notation comes from its rule
     module's `formatGameLog`.
 
-- **Fatal error overlay:** A bot's `fatal-error` shows a message at the table;
-  any other `fatal-error` (a turn deadlock) goes to the error boundary.
+- **Fatal error overlay:** A `fatal-error` (a bot that can't move, or a turn
+  deadlock) shows a message at the table whose first action takes back the
+  last move a person made (section 8.6).
 
 - **Saves:** There is no manual save export/import. Every game is kept in
   the minimal form of `SavedGameSchema` (rules, seed, bots and moves;

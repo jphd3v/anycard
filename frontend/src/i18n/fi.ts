@@ -241,6 +241,12 @@ export const fi: Readonly<Record<string, string>> = {
   You: "Sinä",
   "Open seat": "Vapaa paikka",
   Away: "Poissa",
+  "Bot playing": "Botti pelaa",
+  "Let a bot play for {name}": "Anna botin pelata pelaajan {name} puolesta",
+  "{name} gets the seat back on return":
+    "{name} saa paikkansa takaisin palatessaan",
+  "A bot plays for {player} until they are back.":
+    "Botti pelaa pelaajan {player} puolesta, kunnes hän palaa.",
   "said {calls}": "sanoi {calls}",
   playing: "vuorossa",
   "Sit here: {name}": "Istu tähän: {name}",
@@ -383,7 +389,7 @@ export const fi: Readonly<Record<string, string>> = {
     "Perheen pöydät ovat perheelle: kirjaudu sisään ja anna perhekoodi istuaksesi pöytään.",
   "This game can't be opened": "Peliä ei voi avata",
   Error: "Virhe",
-  "A bot is stuck": "Botti on jumissa",
+  "The game is stuck": "Peli on jumissa",
   "Deal new cards": "Jaa uudet kortit",
   "Play this hand again?": "Pelataanko tämä jako uudelleen?",
   "Play it again": "Pelaa uudelleen",
@@ -433,9 +439,10 @@ export const fi: Readonly<Record<string, string>> = {
   "The server is busy right now. Try again in a little while.":
     "Palvelin on juuri nyt kiireinen. Yritä hetken päästä uudelleen.",
   Player: "Pelaaja",
-  "A bot couldn't play its turn, so this hand can't go on. Deal a new hand from the menu, or go back to Home.":
-    "Botti ei pystynyt pelaamaan vuoroaan, joten tämä jako ei voi jatkua. Jaa uusi jako valikosta tai palaa alkuun.",
-  "Stay at the table": "Jää pöytään",
+  "No move can be played, so the game can't go on. Take back the last move to play on from before it, or go back to Home.":
+    "Yhtään siirtoa ei voi pelata, joten peli ei voi jatkua. Peru viimeisin siirto ja jatka siitä, tai palaa alkuun.",
+  "Take back the last move": "Peru viimeisin siirto",
+  "There is no move to take back.": "Perottavaa siirtoa ei ole.",
   "Too many requests; wait a moment.": "Liian monta pyyntöä; odota hetki.",
   "Too many new games; wait a minute.": "Liian monta uutta peliä; odota hetki.",
   "Too many restarts; wait a minute.":

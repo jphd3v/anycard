@@ -37,6 +37,7 @@ const SCRIPT: Step[] = [
   () => ["game:watch", { gameId: "no-such-game" }],
   () => ["game:join", null],
   () => ["game:start", 42],
+  (gameId) => ["game:take-back", { gameId }],
   (gameId) => ["game:fill-with-bots", { gameId }],
   () => ["game:start", "briscola", "HOST-PARITY", { bots: true }],
 ];

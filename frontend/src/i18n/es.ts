@@ -240,6 +240,11 @@ export const es: Readonly<Record<string, string>> = {
   You: "Tú",
   "Open seat": "Asiento libre",
   Away: "Ausente",
+  "Bot playing": "Juega un bot",
+  "Let a bot play for {name}": "Que un bot juegue por {name}",
+  "{name} gets the seat back on return": "{name} recupera su sitio al volver",
+  "A bot plays for {player} until they are back.":
+    "Un bot juega por {player} hasta que vuelva.",
   "said {calls}": "dijo {calls}",
   playing: "jugando",
   "Sit here: {name}": "Sentarse aquí: {name}",
@@ -383,7 +388,7 @@ export const es: Readonly<Record<string, string>> = {
     "Las mesas familiares son para la familia: inicia sesión e introduce el código familiar para sentarte.",
   "This game can't be opened": "No se puede abrir esta partida",
   Error: "Error",
-  "A bot is stuck": "Un bot se ha atascado",
+  "The game is stuck": "La partida se ha atascado",
   "Deal new cards": "Repartir cartas nuevas",
   "Play this hand again?": "¿Jugar esta mano otra vez?",
   "Play it again": "Jugar otra vez",
@@ -433,9 +438,10 @@ export const es: Readonly<Record<string, string>> = {
   "The server is busy right now. Try again in a little while.":
     "El servidor está ocupado ahora mismo. Inténtalo de nuevo dentro de un rato.",
   Player: "Jugador",
-  "A bot couldn't play its turn, so this hand can't go on. Deal a new hand from the menu, or go back to Home.":
-    "Un bot no pudo jugar su turno, así que esta mano no puede seguir. Reparte una mano nueva desde el menú o vuelve al inicio.",
-  "Stay at the table": "Quedarse en la mesa",
+  "No move can be played, so the game can't go on. Take back the last move to play on from before it, or go back to Home.":
+    "No se puede jugar ningún movimiento, así que la partida no puede seguir. Deshaz el último movimiento para seguir desde antes, o vuelve al inicio.",
+  "Take back the last move": "Deshacer el último movimiento",
+  "There is no move to take back.": "No hay ningún movimiento que deshacer.",
   "Too many requests; wait a moment.":
     "Demasiadas solicitudes; espera un momento.",
   "Too many new games; wait a minute.":

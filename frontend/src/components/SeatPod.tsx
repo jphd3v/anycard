@@ -67,7 +67,13 @@ export function SeatPod({
   // Whose turn it is shows as the gold ring, and whether a seat is a bot only
   // to assistive tech and on hover: the pod keeps to a name and the counts.
   const status = [
-    open ? t("Open seat") : away ? t("Away") : null,
+    open
+      ? t("Open seat")
+      : away
+        ? t("Away")
+        : isBot && holder && !isMine
+          ? t("Bot playing")
+          : null,
     cardCount === 1
       ? t("1 card")
       : cardCount > 1

@@ -39,8 +39,10 @@ import {
 import { createTable, onTableClosed } from "./tables.js";
 import * as seating from "./seating.js";
 import { dealWhenFull } from "./open-tables.js";
+import { takeBackLastPersonMove } from "./saved-games.js";
+import { stopAwayTurn, watchAwayTurn } from "./away-turns.js";
 import { authorizeRestart, intentAuthorizer } from "./table-actions.js";
-import { phrase, type Text } from "../../../shared/phrase.js";
+import { phrase, seatRef, type Text } from "../../../shared/phrase.js";
 
 /**
  * The Table host: what every table command and request does, for whichever
@@ -84,6 +86,8 @@ export type TableHostOptions = {
   ownerLabels?: boolean;
   /** Seats or games changed in a way that may change the open tables. */
   openTablesChanged?(): void;
+  /** How long a turn waits for a person who is away; tests shorten it. */
+  awayTurnMs?: number;
 };
 
 export type TableHost = {
@@ -112,6 +116,7 @@ export function createTableHost(options: TableHostOptions): TableHost {
     newGameId,
     ownerLabels = true,
     openTablesChanged = () => {},
+    awayTurnMs,
   } = options;
   const findGame =
     options.findGame ??
@@ -171,6 +176,28 @@ export function createTableHost(options: TableHostOptions): TableHost {
       );
     // A finished game is no longer open.
     if (isOver(state)) openTablesChanged();
+    watchAwayTurn(gameId, letBotPlayAwaySeat, awayTurnMs);
+  }
+
+  /** The turn waited too long for a person who is away: a bot plays for them. */
+  function letBotPlayAwaySeat(gameId: string, seatId: string): void {
+    void seating
+      .setBot({ gameId, seatId, bot: true })
+      .then((outcome) => {
+        if (!outcome.ok) return;
+        transport.sendToGame(gameId, "game:status", {
+          message: phrase("A bot plays for {player} until they are back.", {
+            player: seatRef(seatId),
+          }),
+          tone: "info",
+          source: "app",
+        });
+        seatsChanged(gameId);
+        maybeScheduleAiTurn(gameId);
+      })
+      .catch((error: unknown) =>
+        console.error("Failed to hand an away seat to a bot", error)
+      );
   }
 
   const seatStatus = (gameId: string) => seating.seatStatus(gameId, labels);
@@ -224,6 +251,7 @@ export function createTableHost(options: TableHostOptions): TableHost {
   });
 
   onTableClosed((gameId) => {
+    stopAwayTurn(gameId);
     errorTo(toGame(gameId), GAME_GONE, "game-not-found");
     transport.closeRoom(gameId);
     openTablesChanged();
@@ -327,6 +355,12 @@ export function createTableHost(options: TableHostOptions): TableHost {
         errorTo(send, missing.message, missing.code);
         return;
       }
+      // A bot that stood in for the person while they were away steps aside.
+      await seating.returnToHolder({
+        gameId,
+        seatId: playerId,
+        identity: identityOf(connectionId),
+      });
       const outcome = seating.takeSeat(connectionId, {
         gameId,
         seatId: playerId,
@@ -454,6 +488,26 @@ export function createTableHost(options: TableHostOptions): TableHost {
         seed,
         "Failed to reset game with new seed"
       );
+    },
+
+    async "game:take-back"(connectionId, [raw]) {
+      const send = toConnection(connectionId);
+      const parsed = GameRefRequestSchema.safeParse(raw);
+      if (!parsed.success) {
+        errorTo(send, "Invalid payload");
+        return;
+      }
+      const { gameId } = parsed.data;
+      const authorized = authorizeRestart(connectionId, gameId);
+      if (!authorized.ok) {
+        errorTo(send, authorized.message, authorized.code);
+        return;
+      }
+      if (!(await takeBackLastPersonMove(gameId))) {
+        errorTo(send, phrase("There is no move to take back."));
+        return;
+      }
+      seatsChanged(gameId);
     },
   };
 

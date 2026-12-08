@@ -83,7 +83,9 @@ export function createTablePolicy() {
         starts.record(connectionId);
       }
       if (
-        (event === "game:reset" || event === "game:reset-seed") &&
+        (event === "game:reset" ||
+          event === "game:reset-seed" ||
+          event === "game:take-back") &&
         !resets.take(connectionId)
       ) {
         return {

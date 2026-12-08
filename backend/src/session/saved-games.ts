@@ -6,8 +6,13 @@ import {
   type SavedMove,
 } from "../../../shared/schemas.js";
 import { loadAndValidateGameConfig } from "../game-config.js";
-import { getGameHistory, initGame, setSeatBot } from "../state.js";
-import { replayMoves } from "./intent-pipeline.js";
+import {
+  getGameHistory,
+  initGame,
+  projectState,
+  setSeatBot,
+} from "../state.js";
+import { rebuildGame, replayMoves } from "./intent-pipeline.js";
 
 /**
  * Saved games keep the seeded start, the bots and the moves, and are restored
@@ -70,4 +75,26 @@ export function restoreSavedGame(
     gameId: save.gameId,
   }));
   return replayMoves(save.gameId, moves);
+}
+
+/**
+ * Takes back the last move a person made, with the bot moves after it, so a
+ * table stuck after that move can go on another way: the moves before it
+ * are replayed from the seeded start. False when no person has moved.
+ */
+export async function takeBackLastPersonMove(gameId: string): Promise<boolean> {
+  const save = savedGameOf(gameId);
+  const state = projectState(gameId);
+  if (!save || !state) return false;
+  const bots = new Set(
+    state.players.filter((player) => player.bot).map((player) => player.id)
+  );
+  let cut = save.moves.length - 1;
+  while (cut >= 0 && bots.has(save.moves[cut].playerId)) cut -= 1;
+  if (cut < 0) return false;
+  const kept: ClientIntent[] = save.moves
+    .slice(0, cut)
+    .map((move) => ({ ...move, gameId }));
+  const result = await rebuildGame(gameId, kept);
+  return result !== null && result.refused === undefined;
 }

@@ -17,6 +17,7 @@ import { AdvancedSwitches } from "./Home/AdvancedSwitches";
 import { MenuIcons } from "./Home/menuIcons";
 import { t } from "../i18n";
 import { usePresentedView } from "../presenter/presented";
+import { seatName } from "../i18n/gameText";
 
 interface GameMenuProps {
   gameId: string;
@@ -29,6 +30,8 @@ interface GameMenuProps {
   onRestartHand: () => void;
   onExit: () => void;
   onSettings: () => void;
+  /** Lets a bot play an away player's seat until they come back. */
+  onLetBotPlay: (seatId: string) => void;
   displayName: string;
   isBlocked?: boolean;
 }
@@ -44,6 +47,7 @@ export function GameMenu({
   onRestartHand,
   onExit,
   onSettings,
+  onLetBotPlay,
   displayName,
   isBlocked = false,
 }: GameMenuProps) {
@@ -78,6 +82,13 @@ export function GameMenu({
       ? t("against bots")
       : t("with others")
     : "";
+  // People who hold a seat but are not at the table: a bot may play for them.
+  const awaySeats =
+    view && !isOver(view)
+      ? (view.seats ?? []).filter(
+          (seat) => seat.presence === "away" && seat.seatId !== playerId
+        )
+      : [];
   const turn =
     view && isOver(view)
       ? t("Game finished")
@@ -119,6 +130,23 @@ export function GameMenu({
             {t("Game log")}
           </button>
         </div>
+        {awaySeats.length > 0 && (
+          <MenuGroup>
+            {awaySeats.map((seat) => {
+              const name = seatName(view?.seats ?? [], seat.seatId);
+              return (
+                <MenuRow
+                  key={seat.seatId}
+                  icon={MenuIcons.play}
+                  title={t("Let a bot play for {name}", { name })}
+                  sub={t("{name} gets the seat back on return", { name })}
+                  onClick={() => openPanel(() => onLetBotPlay(seat.seatId))}
+                  testId={`menu-bot-for:${seat.seatId}`}
+                />
+              );
+            })}
+          </MenuGroup>
+        )}
         <MenuGroup>
           <MenuRow
             icon={MenuIcons.replay}

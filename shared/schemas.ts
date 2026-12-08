@@ -1087,6 +1087,7 @@ export const TABLE_COMMANDS = [
   "game:set-seat-ai",
   "game:reset",
   "game:reset-seed",
+  "game:take-back",
 ] as const;
 export type TableCommand = (typeof TABLE_COMMANDS)[number];
 

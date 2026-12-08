@@ -73,6 +73,7 @@ type CommandArgs = {
   "game:start": [rulesId: string, seed?: string, options?: StartGameOptions];
   "game:set-seat-ai": [{ gameId: string; seatId: string; bot: boolean }];
   "game:fill-with-bots": [{ gameId: string }];
+  "game:take-back": [{ gameId: string }];
 };
 
 /**

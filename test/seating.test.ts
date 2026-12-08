@@ -97,7 +97,7 @@ test("a seat stays its holder's when they leave; they are away until they come b
   assert.equal(presenceOf(gameId, "P1"), "here");
 });
 
-test("a bot seat has no presence, and handing a seat to a bot frees it", async () => {
+test("a bot seat has no presence, and a bot keeps the seat for its holder", async () => {
   const gameId = newGame();
   assert.ok(takeSeat("anna", gameId, "P1", user("user-anna")).ok);
   assert.ok(takeSeat("pekka", gameId, "P2", user("user-pekka")).ok);
@@ -105,7 +105,13 @@ test("a bot seat has no presence, and handing a seat to a bot frees it", async (
 
   assert.ok((await seating.setBot({ gameId, seatId: "P2", bot: true })).ok);
   assert.equal(presenceOf(gameId, "P2"), undefined);
-  assert.equal(holders.holderOf(gameId, "P2"), undefined);
+  assert.equal(holders.holderOf(gameId, "P2")?.userId, "user-pekka");
+  assert.equal(takeSeat("other", gameId, "P2", user("user-b")).ok, false);
+
+  const identity = user("user-pekka");
+  assert.ok(await seating.returnToHolder({ gameId, seatId: "P2", identity }));
+  assert.ok(takeSeat("pekka", gameId, "P2", identity).ok);
+  assert.equal(presenceOf(gameId, "P2"), "here");
 });
 
 test("a person holds one seat in a game: taking another frees the first", () => {

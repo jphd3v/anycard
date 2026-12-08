@@ -241,6 +241,11 @@ export const it: Readonly<Record<string, string>> = {
   You: "Tu",
   "Open seat": "Posto libero",
   Away: "Assente",
+  "Bot playing": "Gioca un bot",
+  "Let a bot play for {name}": "Fai giocare un bot per {name}",
+  "{name} gets the seat back on return": "{name} riprende il posto al ritorno",
+  "A bot plays for {player} until they are back.":
+    "Un bot gioca per {player} finché non torna.",
   "said {calls}": "ha detto {calls}",
   playing: "di turno",
   "Sit here: {name}": "Siediti qui: {name}",
@@ -385,7 +390,7 @@ export const it: Readonly<Record<string, string>> = {
     "I tavoli di famiglia sono per la famiglia: accedi e inserisci il codice di famiglia per sederti.",
   "This game can't be opened": "Impossibile aprire questa partita",
   Error: "Errore",
-  "A bot is stuck": "Un bot si è bloccato",
+  "The game is stuck": "La partita è bloccata",
   "Deal new cards": "Distribuisci nuove carte",
   "Play this hand again?": "Rigiocare questa mano?",
   "Play it again": "Rigioca",
@@ -436,9 +441,10 @@ export const it: Readonly<Record<string, string>> = {
   "The server is busy right now. Try again in a little while.":
     "Il server è occupato in questo momento. Riprova tra poco.",
   Player: "Giocatore",
-  "A bot couldn't play its turn, so this hand can't go on. Deal a new hand from the menu, or go back to Home.":
-    "Un bot non è riuscito a giocare il suo turno, quindi questa mano non può continuare. Distribuisci una nuova mano dal menu o torna all'inizio.",
-  "Stay at the table": "Resta al tavolo",
+  "No move can be played, so the game can't go on. Take back the last move to play on from before it, or go back to Home.":
+    "Non si può giocare nessuna mossa, quindi la partita non può continuare. Annulla l'ultima mossa per riprendere da prima, o torna alla home.",
+  "Take back the last move": "Annulla l'ultima mossa",
+  "There is no move to take back.": "Non c'è nessuna mossa da annullare.",
   "Too many requests; wait a moment.": "Troppe richieste; attendi un momento.",
   "Too many new games; wait a minute.":
     "Troppe partite nuove; attendi un minuto.",

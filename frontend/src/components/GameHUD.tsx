@@ -32,6 +32,7 @@ interface GameHUDProps {
   onReset: () => void;
   onResetWithSeed: (seed: string) => void;
   onSettingsClick?: () => void;
+  onLetBotPlay: (seatId: string) => void;
   identityLabel: string;
 }
 
@@ -57,6 +58,7 @@ export function GameHUD({
   onReset,
   onResetWithSeed,
   onSettingsClick,
+  onLetBotPlay,
   identityLabel,
 }: GameHUDProps) {
   const chrome = useTableChrome();
@@ -129,6 +131,7 @@ export function GameHUD({
         onRestartHand={() => setConfirmType("restartHand")}
         onExit={onExit}
         onSettings={() => onSettingsClick?.()}
+        onLetBotPlay={onLetBotPlay}
         displayName={displayName}
         isBlocked={!!confirmType || isLogVisible}
       />

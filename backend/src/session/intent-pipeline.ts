@@ -247,29 +247,53 @@ export function replayMoves(
   gameId: string,
   moves: ClientIntent[]
 ): Promise<{ applied: number; refused?: string }> {
+  return runExclusive(gameId, () => replayInQueue(gameId, moves));
+}
+
+/**
+ * Replaces the game's history with `moves` replayed from its seeded start,
+ * inside the game's queue, and shows the result to viewers as a restart.
+ * Seat control is kept. Stops at the first move the rules refuse.
+ */
+export function rebuildGame(
+  gameId: string,
+  moves: ClientIntent[]
+): Promise<{ applied: number; refused?: string } | null> {
   return runExclusive(gameId, async () => {
-    for (const [index, move] of moves.entries()) {
-      const state = projectState(gameId);
-      if (!state) return { applied: index, refused: "Game not found" };
-      const turnNumber = getHumanTurnNumber(gameId);
-      const step = await runIntentStep(state, getEvents(gameId), move, {
-        eventId: () => Date.now(),
-      });
-      if (!step.ok) {
-        return {
-          applied: index,
-          refused:
-            step.kind === "invalid" ? english(step.reason) : step.message,
-        };
-      }
-      appendEvents(
-        gameId,
-        step.applied.map((applied) => applied.event)
-      );
-      appendExecutedIntentFromClientIntent(gameId, move, turnNumber);
-    }
-    return { applied: moves.length };
+    if (!projectState(gameId)) return null;
+    resetGameState(gameId);
+    const result = await replayInQueue(gameId, moves);
+    clearDeadlockAssertForGame(gameId);
+    notifier.gameRestarted(gameId);
+    setTimeout(() => maybeScheduleAiTurn(gameId), 0);
+    return result;
   });
+}
+
+async function replayInQueue(
+  gameId: string,
+  moves: ClientIntent[]
+): Promise<{ applied: number; refused?: string }> {
+  for (const [index, move] of moves.entries()) {
+    const state = projectState(gameId);
+    if (!state) return { applied: index, refused: "Game not found" };
+    const turnNumber = getHumanTurnNumber(gameId);
+    const step = await runIntentStep(state, getEvents(gameId), move, {
+      eventId: () => Date.now(),
+    });
+    if (!step.ok) {
+      return {
+        applied: index,
+        refused: step.kind === "invalid" ? english(step.reason) : step.message,
+      };
+    }
+    appendEvents(
+      gameId,
+      step.applied.map((applied) => applied.event)
+    );
+    appendExecutedIntentFromClientIntent(gameId, move, turnNumber);
+  }
+  return { applied: moves.length };
 }
 
 /**

@@ -666,6 +666,22 @@ export function createGameSession(deps: GameSessionDeps) {
         connection.send("game:fill-with-bots", { gameId: state.gameId });
       }
     },
+    /** Takes back the last move a person made, to get a stuck table going. */
+    takeBack: () => {
+      if (state.gameId) {
+        connection.send("game:take-back", { gameId: state.gameId });
+      }
+    },
+    /** Lets a bot play a seat whose player is away until they come back. */
+    letBotPlay: (seatId: string) => {
+      if (state.gameId) {
+        connection.send("game:set-seat-ai", {
+          gameId: state.gameId,
+          seatId,
+          bot: true,
+        });
+      }
+    },
     /**
      * Starts a game with bots in every seat but the first, which this player
      * takes; it deals when its table shows.

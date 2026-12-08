@@ -14,7 +14,6 @@ import {
   statusMessageAtom,
   connectionAtom,
   rulesIdAtom,
-  fatalErrorAtom,
   gameLogVisibleAtom,
   isMenuOpenAtom,
   isScoreboardOpenAtom,
@@ -40,7 +39,6 @@ import { safeStartViewTransition } from "./utils/viewTransition";
 import { HomeScreen } from "./components/Home/HomeScreen";
 import { getGameDefinition } from "./connection/gameDefinitions";
 import { firstFreeSeat } from "./session/freeSeat";
-import { DEADLOCK_ASSERT_PREFIX } from "../../shared/schemas";
 import { MyGamesSheet } from "./components/Home/MyGamesSheet";
 import { Welcome } from "./components/Home/Welcome";
 import { listMyGames } from "./session/myGames";
@@ -75,10 +73,6 @@ import { useCardChoice } from "./table/moveGesture";
 import { usePresentedView } from "./presenter/presented";
 import { TableLinkContext } from "./presenter/tableLink";
 
-function isDeadlockAssertionMessage(message: string): boolean {
-  return message.includes(DEADLOCK_ASSERT_PREFIX);
-}
-
 export default function App() {
   const language = useLanguage();
   const view = usePresentedView();
@@ -97,34 +91,9 @@ export default function App() {
   const setBackendRuntime = useSetAtom(backendRuntimeAtom);
 
   const rulesId = useAtomValue(rulesIdAtom);
-  const [fatalError, setFatalError] = useAtom(fatalErrorAtom);
-  const [boundaryEscalationError, setBoundaryEscalationError] =
-    useState<Error | null>(null);
 
   useScreenOrientation();
   const [isEndOverlayMinimized, setIsEndOverlayMinimized] = useState(false);
-
-  // A bot that is stuck may try again; any other fatal error is a fault in
-  // the app, reported by the error boundary.
-  useEffect(() => {
-    if (!fatalError) return;
-    if (boundaryEscalationError) return;
-    const deadlock = isDeadlockAssertionMessage(fatalError.message);
-    if (!deadlock && fatalError.source === "ai") return;
-
-    setFatalError(null);
-    setBoundaryEscalationError(
-      new Error(
-        deadlock
-          ? `Runtime deadlock assertion failed.\n${fatalError.message}`
-          : fatalError.message
-      )
-    );
-  }, [boundaryEscalationError, fatalError, setFatalError]);
-
-  if (boundaryEscalationError) {
-    throw boundaryEscalationError;
-  }
 
   const activeRulesId = view?.rulesId ?? rulesId;
   setActiveGame(activeRulesId || null, view?.seats);
@@ -651,6 +620,8 @@ export default function App() {
                     onEndOverlayMinimizedChange={setIsEndOverlayMinimized}
                     identityLabel={account.identityLabel}
                     onFillWithBots={session.fillWithBots}
+                    onLetBotPlay={session.letBotPlay}
+                    onTakeBack={session.takeBack}
                     onSitAt={(seatId) =>
                       gameId &&
                       rulesId &&

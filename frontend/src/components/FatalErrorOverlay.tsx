@@ -7,13 +7,19 @@ import { t } from "../i18n";
 interface Props {
   gameId: string;
   onExitToSelection: () => void;
+  onTakeBack: () => void;
 }
 
 /**
- * A bot that could not play its turn stops the hand. Every other fatal
- * error is a fault in the app, which the error boundary reports instead.
+ * A table that can't go on: a bot found no move it may play, or nobody has a
+ * legal move. Taking back the last move a person made replays the game from
+ * before it, so the match goes on another way.
  */
-export function FatalErrorOverlay({ gameId, onExitToSelection }: Props) {
+export function FatalErrorOverlay({
+  gameId,
+  onExitToSelection,
+  onTakeBack,
+}: Props) {
   const [fatalError, setFatalError] = useAtom(fatalErrorAtom);
   if (!fatalError) return null;
   const close = () => setFatalError(null);
@@ -21,18 +27,24 @@ export function FatalErrorOverlay({ gameId, onExitToSelection }: Props) {
   return (
     <SystemMessage
       testId="fatal-error"
-      title={t("A bot is stuck")}
+      title={t("The game is stuck")}
       text={t(
-        "A bot couldn't play its turn, so this hand can't go on. Deal a new hand from the menu, or go back to Home."
+        "No move can be played, so the game can't go on. Take back the last move to play on from before it, or go back to Home."
       )}
       primary={{
+        label: t("Take back the last move"),
+        onClick: () => {
+          close();
+          onTakeBack();
+        },
+      }}
+      secondary={{
         label: t("Back to Home"),
         onClick: () => {
           close();
           onExitToSelection();
         },
       }}
-      secondary={{ label: t("Stay at the table"), onClick: close }}
       onDismiss={close}
       details={
         <>

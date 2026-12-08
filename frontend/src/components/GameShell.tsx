@@ -77,6 +77,9 @@ type GameShellProps = {
   identityLabel: string;
   /** Gives the table's open seats to bots. */
   onFillWithBots: () => void;
+  /** Lets a bot play an away player's seat until they come back. */
+  onLetBotPlay: (seatId: string) => void;
+  onTakeBack: () => void;
   /** Moves the viewer to another open seat before the deal. */
   onSitAt: (seatId: string) => void;
 };
@@ -100,6 +103,8 @@ export function GameShell({
   onEndOverlayMinimizedChange,
   identityLabel,
   onFillWithBots,
+  onLetBotPlay,
+  onTakeBack,
   onSitAt,
 }: GameShellProps) {
   const { gameId } = view;
@@ -176,6 +181,7 @@ export function GameShell({
           <FatalErrorOverlay
             gameId={gameId}
             onExitToSelection={onExitToSelection}
+            onTakeBack={onTakeBack}
           />
           <WinnerOverlay
             outcome={outcomeOf(view)}
@@ -196,6 +202,7 @@ export function GameShell({
             onReset={() => onRestart()}
             onResetWithSeed={onRestart}
             onSettingsClick={onSettingsClick}
+            onLetBotPlay={onLetBotPlay}
             identityLabel={identityLabel}
           />
           {isScoreboardOpen && view.scoreboards.length > 0 && (

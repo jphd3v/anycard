@@ -5,7 +5,7 @@ AnyCard is a persistent, event-sourced universal card-game engine. Backend rule 
 ## Language
 
 **Seat holder**:
-The person a seat belongs to: whoever sat down there first keeps it for the life of the game, through reloads, lost connections and server restarts. A signed-in family member (by user id), or a browser (by its guest id) on a server with sign-in off. Members' seats are saved with the game (`anycard.game_players`). A seat nobody holds is open; handing it to a bot frees it (`backend/src/session/seat-holders.ts`).
+The person a seat belongs to: whoever sat down there first keeps it for the life of the game, through reloads, lost connections and server restarts. A signed-in family member (by user id), or a browser (by its guest id) on a server with sign-in off. Members' seats are saved with the game (`anycard.game_players`). A seat nobody holds is open. A bot given a held seat only stands in: the holder keeps the seat and gets it back on return (`backend/src/session/seat-holders.ts`).
 _Avoid_: seat claim, host (both removed: there is no expiry and nobody owns a game)
 
 **Seat Order**:
@@ -31,7 +31,7 @@ Which live connections are in which game, as a seat occupant or a watcher choosi
 _Avoid_: player registry
 
 **Seating**:
-Who controls each seat — its **Seat holder**, whether they are connected (**Presence**), or a bot — kept consistent by one module (`backend/src/session/seating.ts`). Its operations (take a seat, leave, connection lost, give up your own seat, hand a seat to a bot, sign out) return outcomes the socket adapter turns into messages. A bot seat has neither a holder nor an occupant; changes to the bot flag run in the **Intent pipeline**'s queue.
+Who controls each seat — its **Seat holder**, whether they are connected (**Presence**), or a bot — kept consistent by one module (`backend/src/session/seating.ts`). Its operations (take a seat, leave, connection lost, give up your own seat, hand a seat to a bot, sign out) return outcomes the socket adapter turns into messages. A bot seat has no occupant, and a holder only when the bot stands in for an away player; changes to the bot flag run in the **Intent pipeline**'s queue.
 _Avoid_: seat ownership (that is the Seat holder alone)
 
 **Kept games**:
