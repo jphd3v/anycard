@@ -1146,17 +1146,13 @@ export const cribbageRuleModule: GameRuleModule = {
               currentRoundCards: [],
             };
 
-            const lastPlayerHandSize =
-              state.piles[`${lastPlayer}-hand`]?.size ?? 0;
             const otherPlayerOfLast = getOtherPlayer(lastPlayer, players);
             const otherPlayerHandSize =
               state.piles[`${otherPlayerOfLast}-hand`]?.size ?? 0;
+            // After a go the count starts again with the opponent of
+            // whoever played last, as after 31.
             const nextPlayer =
-              lastPlayerHandSize > 0
-                ? lastPlayer
-                : otherPlayerHandSize > 0
-                  ? otherPlayerOfLast
-                  : lastPlayer;
+              otherPlayerHandSize > 0 ? otherPlayerOfLast : lastPlayer;
             engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
             engineEvents.push({
               type: "set-current-player",
@@ -1309,8 +1305,6 @@ export const cribbageRuleModule: GameRuleModule = {
         (p1HandPile?.size || 0) - (fromPileId === "P1-hand" ? 1 : 0);
       const p2Remaining =
         (p2HandPile?.size || 0) - (fromPileId === "P2-hand" ? 1 : 0);
-      const actingPlayerRemaining =
-        intent.playerId === "P1" ? p1Remaining : p2Remaining;
       const otherPlayerRemaining =
         intent.playerId === "P1" ? p2Remaining : p1Remaining;
       const remainingHandCards = handPile.cards.filter((c) => c.id !== cardId);
@@ -1374,12 +1368,9 @@ export const cribbageRuleModule: GameRuleModule = {
             scores: newScores,
             currentRoundCards: [],
           };
+          // The count starts again with the opponent of whoever played last.
           const nextPlayer =
-            actingPlayerRemaining > 0
-              ? intent.playerId
-              : otherPlayerRemaining > 0
-                ? otherPlayer
-                : intent.playerId;
+            otherPlayerRemaining > 0 ? otherPlayer : intent.playerId;
 
           engineEvents.push({ type: "set-rules-state", rulesState: resetRs });
           engineEvents.push({ type: "set-current-player", player: nextPlayer });

@@ -72,19 +72,18 @@
     { "type": "action", "playerId": "P2", "action": "go" },
     {
       "type": "move",
-      "playerId": "P2",
-      "fromPileId": "P2-hand",
-      "toPileId": "play",
-      "cardId": 13
-    },
-    {
-      "type": "move",
       "playerId": "P1",
       "fromPileId": "P1-hand",
       "toPileId": "play",
       "cardId": 32
     },
-    { "type": "action", "playerId": "P2", "action": "go" },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "play",
+      "cardId": 13
+    },
     {
       "type": "move",
       "playerId": "P1",

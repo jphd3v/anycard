@@ -43,7 +43,7 @@ Players alternate playing one card at a time from their hand, face-up to the pla
 - Cards are added to the running count at their face value (Ace=1, 2-10=value, J/Q/K=10).
 - The running count **cannot exceed 31**.
 - If a player cannot play without exceeding 31, they must select the **"Go"** action to pass the turn.
-- When both players cannot play (or the count reaches exactly 31), the count resets to 0 and play continues.
+- When both players cannot play (or the count reaches exactly 31), the count resets to 0 and play continues. The opponent of the player who played the last card leads the new count (if that opponent has no cards left, the other player continues).
 - Play ends when all 8 cards (4 per player) have been played.
 
 **Scoring During Play:**
@@ -96,7 +96,7 @@ The game ends immediately when a player reaches **121 points**. Scoring is check
 - Each scoring event during the play phase.
 - Each hand and the crib during the show phase.
 
-If both players reach 121 during the same show phase, the player with the higher score wins. If tied, play continues with another hand.
+Because the hands are counted one at a time, only one player can reach 121 first: the game ends at that moment, before the next hand is counted.
 
 ## Game Strategy
 

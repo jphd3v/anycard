@@ -65,13 +65,6 @@
     { "type": "action", "playerId": "P1", "action": "go" },
     {
       "type": "move",
-      "playerId": "P1",
-      "fromPileId": "P1-hand",
-      "toPileId": "play",
-      "cardId": 25
-    },
-    {
-      "type": "move",
       "playerId": "P2",
       "fromPileId": "P2-hand",
       "toPileId": "play",
@@ -82,16 +75,23 @@
       "playerId": "P1",
       "fromPileId": "P1-hand",
       "toPileId": "play",
-      "cardId": 26
+      "cardId": 25
     },
-    { "type": "action", "playerId": "P2", "action": "go" },
-    { "type": "action", "playerId": "P1", "action": "go" },
     {
       "type": "move",
       "playerId": "P2",
       "fromPileId": "P2-hand",
       "toPileId": "play",
       "cardId": 12
+    },
+    { "type": "action", "playerId": "P1", "action": "go" },
+    { "type": "action", "playerId": "P2", "action": "go" },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 26
     },
     { "type": "action", "playerId": "P2", "action": "ready" },
     { "type": "action", "playerId": "P1", "action": "ready" }
@@ -105,7 +105,7 @@
       "dealer": "P2",
       "scores": {
         "P1": 16,
-        "P2": 10
+        "P2": 12
       },
       "playCount": 0,
       "playTotal": 0,
