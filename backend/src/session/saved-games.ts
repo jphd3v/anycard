@@ -13,6 +13,7 @@ import {
   setSeatBot,
 } from "../state.js";
 import { rebuildGame, replayMoves } from "./intent-pipeline.js";
+import { makeRoomForGame } from "./tables.js";
 
 /**
  * Saved games keep the seeded start, the bots and the moves, and are restored
@@ -68,6 +69,7 @@ export function restoreSavedGame(
   save: SavedGame
 ): Promise<{ applied: number; refused?: string }> {
   const initial = loadAndValidateGameConfig(save.rulesId, save.seed);
+  makeRoomForGame();
   initGame({ ...initial, gameId: save.gameId });
   for (const seat of save.bots) setSeatBot(save.gameId, seat, true);
   const moves: ClientIntent[] = save.moves.map((move) => ({

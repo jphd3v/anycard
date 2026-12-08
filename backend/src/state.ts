@@ -27,6 +27,8 @@ type GameRecord = {
   importedEventCount: number;
   importedExecutedIntentCount: number;
   finishedAt: number | null;
+  /** When the game last changed, for closing the one left alone longest. */
+  changedAt: number;
   derived: {
     folded: GameState;
     turnNumber: number;
@@ -135,6 +137,7 @@ function forgetGame(gameId: string): void {
 
 function changed(gameId: string, record: GameRecord): void {
   record.derived = null;
+  record.changedAt = Date.now();
   notifyPersistenceChange(gameId, "upsert");
 }
 
@@ -212,6 +215,15 @@ export function isGameFinished(gameId: string): boolean {
   return games.get(gameId)?.finishedAt != null;
 }
 
+export function isGameStoreFull(): boolean {
+  return games.size >= storeOptions.maxActiveGames;
+}
+
+/** When the game last changed, in ms; 0 for an unknown game. */
+export function lastChangedAt(gameId: string): number {
+  return games.get(gameId)?.changedAt ?? 0;
+}
+
 export function initGame(state: GameState) {
   const { maxActiveGames } = storeOptions;
   if (games.size >= maxActiveGames) {
@@ -229,6 +241,7 @@ export function initGame(state: GameState) {
     importedEventCount: 0,
     importedExecutedIntentCount: 0,
     finishedAt: null,
+    changedAt: Date.now(),
     derived: null,
   });
   notifyPersistenceChange(state.gameId, "upsert");

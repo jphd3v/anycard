@@ -334,7 +334,10 @@ features, read this end-to-end.
   - `tables.ts` – persistence metadata, creating and hydrating games, the
     members-only game summaries, and the per-game cleanup that runs on
     `onGameClosed` whenever a game leaves memory (closed, trimmed, or failed
-    to hydrate).
+    to hydrate). At the active-game limit (`MAX_ACTIVE_GAMES`) a new or
+    restored game first closes the game nobody is at that has been left
+    alone longest (`makeRoomForGame`); its save keeps it, so an abandoned or
+    stuck game never blocks new ones.
   - `table-actions.ts` – who may act in a game beyond seating: the intent
     authorizer (a player for their own seat) and restarting (anyone
     seated). A restart notifies viewers through the notifier's `gameRestarted`, the

@@ -8,6 +8,8 @@ import type {
 import {
   closeGame,
   getAllGameIds,
+  isGameStoreFull,
+  lastChangedAt,
   onGameClosed,
   projectState,
   trimFinishedGamesNow,
@@ -106,6 +108,7 @@ export function createTable(
   gameId: string = generateGameId()
 ): CreateTableResult {
   let state: GameState;
+  makeRoomForGame();
   try {
     state = createGame(rulesId, seed, gameId);
   } catch (error) {
@@ -115,6 +118,18 @@ export function createTable(
     throw error;
   }
   return { ok: true, gameId: state.gameId, state };
+}
+
+/**
+ * At the active-game limit, closes the game nobody is at that has been left
+ * alone longest, so a new or restored game fits. Its save keeps it.
+ */
+export function makeRoomForGame(): void {
+  if (!isGameStoreFull()) return;
+  const [idlest] = getAllGameIds()
+    .filter((gameId) => !hasConnectedHumans(gameId))
+    .sort((a, b) => lastChangedAt(a) - lastChangedAt(b));
+  if (idlest) closeTable(idlest);
 }
 
 /**
