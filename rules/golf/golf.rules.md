@@ -24,6 +24,7 @@ will be replaced.
 ## End of the Hand
 
 - If a player knocks, each other player takes one final normal turn.
+- If nobody has knocked, the turn that takes the last card of the stock ends the hand.
 - Then all layouts are scored.
 
 ## Scoring (per card)

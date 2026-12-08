@@ -23,6 +23,7 @@ Non puoi guardare le tue carte coperte prima di scegliere quale sostituire.
 ## Fine della mano
 
 - Se un giocatore bussa, ognuno degli altri gioca un ultimo turno normale.
+- Se nessuno ha bussato, il turno che pesca l'ultima carta del mazzo chiude la mano.
 - Poi si contano i punti di tutte le carte.
 
 ## Punti (per carta)

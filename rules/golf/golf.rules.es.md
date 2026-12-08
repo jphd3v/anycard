@@ -23,6 +23,7 @@ No puedes mirar tus cartas boca abajo antes de elegir cuál vas a cambiar.
 ## Fin de la mano
 
 - Si un jugador se planta, cada uno de los demás juega un último turno normal.
+- Si nadie se ha plantado, el turno que roba la última carta del mazo termina la mano.
 - Después se cuentan los puntos de todos los tableros.
 
 ## Puntos (por carta)

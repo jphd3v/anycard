@@ -24,6 +24,7 @@ kortin vaihdat.
 ## Jaon loppu
 
 - Kun pelaaja koputtaa, jokainen muu pelaaja pelaa vielä yhden tavallisen viimeisen vuoron.
+- Jos kukaan ei ole koputtanut, vuoro, jossa pakan viimeinen kortti nostetaan, päättää jaon.
 - Sen jälkeen kaikkien kortit lasketaan.
 
 ## Pisteet (korttia kohden)

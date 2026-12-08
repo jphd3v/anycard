@@ -22,3 +22,4 @@ Fixing a rule sometimes means old games of that game no longer replay the same. 
 - 2026-12-08 cribbage: after a go, the opponent of the player who played last leads, as the rules say.
 - 2026-12-08 skruuvi: a match holds one Bolshevik set; old moves replay unchanged and the saved final state gains `bolshevikSetPlayed`.
 - 2026-12-08 pinnacola: play goes S, W, N, E so partners alternate, and level totals at 1000 tie; old deals replay in a different order.
+- 2026-12-08 golf: the turn that empties the stock ends the hand; old hands that played on past an empty stock stop there.

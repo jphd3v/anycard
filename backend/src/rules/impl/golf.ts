@@ -957,6 +957,9 @@ export const golfRules: GameRuleModule = {
       } else {
         nextPlayer = getNextPlayer(currentPlayer, players);
       }
+    } else if ((projectedAfterMove.deck?.size ?? 0) === 0) {
+      // An empty stock ends the hand, so a hand nobody knocks in still ends.
+      endHand = true;
     } else {
       nextPlayer = getNextPlayer(currentPlayer, players);
     }

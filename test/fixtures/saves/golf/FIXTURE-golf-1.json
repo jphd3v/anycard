@@ -1,691 +1,41 @@
 {
   "save": {
     "format": 1,
-    "gameId": "local-149d21333618",
+    "gameId": "local-cfaf2dc2c4a9",
     "rulesId": "golf",
     "seed": "FIXTURE-GOLF-1",
     "bots": ["P1", "P2"],
     "moves": [
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
-      },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
       {
         "type": "move",
         "playerId": "P2",
-        "fromPileId": "deck",
+        "fromPileId": "discard",
         "toPileId": "P2-draw",
-        "cardId": 2
+        "cardId": 34
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 2
+        "toPileId": "P2-near-right",
+        "cardId": 34
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "discard",
         "toPileId": "P1-draw",
-        "cardId": 11
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 11
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 10
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 10
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 22
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-far-right",
-        "cardId": 22
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 3
+        "cardId": 35
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
         "toPileId": "P1-far-left",
-        "cardId": 3
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 50
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 50
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 16
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 16
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 11
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 11
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "knock"
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 47
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 47
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "discard",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-right",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 38
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 38
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 6
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-right",
-        "cardId": 6
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 38
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 38
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 7
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 7
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "knock"
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-far-right",
-        "cardId": 31
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 15
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-left",
-        "cardId": 15
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 37
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 37
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 33
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-right",
-        "cardId": 33
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-right",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-right",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 16
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-far-left",
-        "cardId": 16
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "knock"
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 23
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-right",
-        "cardId": 23
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-right",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 33
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-right",
-        "cardId": 33
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 1
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-right",
-        "cardId": 1
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-right",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 15
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 15
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 5
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-left",
-        "cardId": 5
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-right",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 16
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-left",
-        "cardId": 16
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 37
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-far-right",
-        "cardId": 37
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 23
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-right",
-        "cardId": 23
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "knock"
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-right",
-        "cardId": 42
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-left",
-        "cardId": 42
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "knock"
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 23
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-right",
-        "cardId": 23
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "knock"
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-right",
-        "cardId": 42
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
+        "cardId": 35
       },
       {
         "type": "move",
@@ -698,7 +48,7 @@
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
+        "toPileId": "P2-far-left",
         "cardId": 26
       },
       {
@@ -718,335 +68,128 @@
       {
         "type": "move",
         "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-far-left",
-        "cardId": 31
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
         "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 41
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-far-right",
-        "cardId": 41
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-right",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 24
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "discard",
-        "cardId": 24
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 27
+        "cardId": 10
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
         "toPileId": "P2-far-right",
-        "cardId": 27
+        "cardId": 10
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 23
+        "cardId": 22
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 23
+        "toPileId": "discard",
+        "cardId": 22
       },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "knock"
-      },
+      { "type": "action", "playerId": "P2", "action": "knock" },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 43
+        "cardId": 19
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
         "toPileId": "P1-far-left",
-        "cardId": 43
+        "cardId": 19
       },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "start-game"
-      },
-      {
-        "type": "action",
-        "playerId": "P1",
-        "action": "ready"
-      },
-      {
-        "type": "action",
-        "playerId": "P2",
-        "action": "ready"
-      },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
       {
         "type": "move",
         "playerId": "P1",
-        "fromPileId": "deck",
+        "fromPileId": "discard",
         "toPileId": "P1-draw",
-        "cardId": 27
+        "cardId": 39
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 27
+        "toPileId": "P1-near-right",
+        "cardId": 39
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 31
+        "cardId": 10
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
         "toPileId": "P2-near-left",
-        "cardId": 31
+        "cardId": 10
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 42
+        "cardId": 26
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-draw",
+        "toPileId": "P1-far-left",
+        "cardId": 26
+      },
+      { "type": "action", "playerId": "P2", "action": "knock" },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "discard",
+        "toPileId": "P1-draw",
+        "cardId": 19
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
         "toPileId": "P1-near-left",
-        "cardId": 42
+        "cardId": 19
       },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 41
+        "cardId": 16
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 41
+        "toPileId": "P2-far-right",
+        "cardId": 16
       },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 23
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 23
-      },
+      { "type": "action", "playerId": "P1", "action": "knock" },
       {
         "type": "move",
         "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 48
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 48
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 50
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 50
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 24
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 24
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 20
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 20
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 49
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 49
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 51
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 51
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 30
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 30
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 36
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 36
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 33
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 33
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 35
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 35
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
+        "fromPileId": "discard",
         "toPileId": "P2-draw",
         "cardId": 12
       },
@@ -1054,36 +197,99 @@
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
+        "toPileId": "P2-far-left",
         "cardId": 12
       },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 16
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 16
-      },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "knock" },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 37
+        "cardId": 16
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
         "toPileId": "P2-near-left",
-        "cardId": 37
+        "cardId": 16
+      },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "discard",
+        "toPileId": "P2-draw",
+        "cardId": 26
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-draw",
+        "toPileId": "P2-far-left",
+        "cardId": 26
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "discard",
+        "toPileId": "P1-draw",
+        "cardId": 23
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-draw",
+        "toPileId": "P1-far-left",
+        "cardId": 23
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "discard",
+        "toPileId": "P2-draw",
+        "cardId": 35
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-draw",
+        "toPileId": "P2-far-right",
+        "cardId": 35
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "deck",
+        "toPileId": "P1-draw",
+        "cardId": 40
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-draw",
+        "toPileId": "P1-far-right",
+        "cardId": 40
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "deck",
+        "toPileId": "P2-draw",
+        "cardId": 52
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-draw",
+        "toPileId": "P2-near-right",
+        "cardId": 52
       },
       {
         "type": "move",
@@ -1104,995 +310,295 @@
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
+        "cardId": 16
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-draw",
+        "toPileId": "P2-near-right",
+        "cardId": 16
+      },
+      { "type": "action", "playerId": "P1", "action": "knock" },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "deck",
+        "toPileId": "P2-draw",
         "cardId": 5
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
+        "toPileId": "P2-far-right",
+        "cardId": 5
+      },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "knock" },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "deck",
+        "toPileId": "P2-draw",
         "cardId": 5
       },
       {
         "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-draw",
+        "toPileId": "P2-far-left",
+        "cardId": 5
+      },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
+      { "type": "action", "playerId": "P2", "action": "knock" },
+      {
+        "type": "move",
         "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 1
+        "cardId": 2
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 1
+        "toPileId": "P1-far-left",
+        "cardId": 2
       },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "knock" },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 52
+        "cardId": 50
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 52
+        "toPileId": "P2-far-right",
+        "cardId": 50
+      },
+      { "type": "action", "playerId": "P1", "action": "start-game" },
+      { "type": "action", "playerId": "P2", "action": "ready" },
+      { "type": "action", "playerId": "P1", "action": "ready" },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "discard",
+        "toPileId": "P2-draw",
+        "cardId": 40
       },
       {
         "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
+        "playerId": "P2",
+        "fromPileId": "P2-draw",
+        "toPileId": "P2-near-right",
         "cardId": 40
       },
       {
         "type": "move",
         "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 40
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 8
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 8
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 19
+        "cardId": 50
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
+        "toPileId": "P1-near-right",
+        "cardId": 50
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "discard",
+        "toPileId": "P2-draw",
         "cardId": 19
       },
       {
         "type": "move",
         "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 38
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
         "fromPileId": "P2-draw",
         "toPileId": "P2-near-left",
-        "cardId": 38
+        "cardId": 19
       },
       {
         "type": "move",
         "playerId": "P1",
-        "fromPileId": "deck",
+        "fromPileId": "discard",
         "toPileId": "P1-draw",
-        "cardId": 7
+        "cardId": 20
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 7
+        "toPileId": "P1-far-right",
+        "cardId": 20
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 9
+        "cardId": 10
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 9
+        "toPileId": "P2-near-right",
+        "cardId": 10
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 22
+        "cardId": 47
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 22
+        "toPileId": "P1-near-right",
+        "cardId": 47
       },
       {
         "type": "move",
         "playerId": "P2",
-        "fromPileId": "deck",
+        "fromPileId": "discard",
         "toPileId": "P2-draw",
-        "cardId": 3
+        "cardId": 50
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 3
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 11
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 11
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 14
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 14
+        "toPileId": "P2-near-right",
+        "cardId": 50
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 34
+        "cardId": 46
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
         "toPileId": "P1-near-left",
-        "cardId": 34
+        "cardId": 46
       },
       {
         "type": "move",
         "playerId": "P2",
-        "fromPileId": "deck",
+        "fromPileId": "discard",
         "toPileId": "P2-draw",
-        "cardId": 21
+        "cardId": 39
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
         "toPileId": "P2-near-left",
-        "cardId": 21
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 18
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 18
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 44
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 44
+        "cardId": 39
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "deck",
         "toPileId": "P1-draw",
-        "cardId": 13
+        "cardId": 17
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 13
+        "toPileId": "P1-far-right",
+        "cardId": 17
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 25
+        "cardId": 26
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 25
+        "toPileId": "P2-near-right",
+        "cardId": 26
       },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 32
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 32
-      },
+      { "type": "action", "playerId": "P1", "action": "knock" },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "deck",
         "toPileId": "P2-draw",
-        "cardId": 45
+        "cardId": 2
       },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 45
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "deck",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "deck",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 29
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-draw",
-        "toPileId": "P1-near-left",
-        "cardId": 4
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "discard",
-        "toPileId": "P2-draw",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-draw",
-        "toPileId": "P2-near-left",
-        "cardId": 28
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "discard",
-        "toPileId": "P1-draw",
-        "cardId": 29
+        "toPileId": "P2-far-right",
+        "cardId": 2
       }
     ],
-    "savedAt": "2026-11-22T12:22:53.674Z",
-    "finished": false
+    "savedAt": "2026-12-08T17:23:17.679Z",
+    "finished": true
   },
-  "applied": 300,
+  "applied": 110,
   "final": {
     "piles": {
-      "deck": [],
-      "discard": [
-        6, 2, 46, 27, 31, 42, 41, 23, 48, 50, 24, 20, 49, 51, 30, 36, 33, 35,
-        12, 16, 37, 15, 5, 1, 52, 40, 8, 19, 38, 7, 9, 22, 3, 11, 14, 34, 21,
-        18, 44, 13, 25, 32, 45
+      "deck": [
+        29, 45, 32, 13, 44, 18, 21, 3, 7, 22, 14, 11, 34, 9, 38, 37, 42, 1, 8,
+        52, 35, 15, 12, 33, 16, 31, 23, 27, 24, 5, 48, 51, 30, 41, 6, 43
       ],
-      "P1-near-left": [4],
-      "P1-near-right": [39],
-      "P1-far-left": [26],
+      "discard": [49, 36, 40, 10, 19, 20, 50, 25],
+      "P1-near-left": [46],
+      "P1-near-right": [47],
+      "P1-far-left": [4],
       "P1-far-right": [17],
-      "P2-near-left": [28],
-      "P2-near-right": [47],
-      "P2-far-left": [10],
-      "P2-far-right": [43],
-      "P1-draw": [29],
+      "P2-near-left": [39],
+      "P2-near-right": [26],
+      "P2-far-left": [28],
+      "P2-far-right": [2],
+      "P1-draw": [],
       "P2-draw": []
     },
-    "currentPlayer": "P1",
-    "winner": null,
+    "currentPlayer": null,
+    "winner": "P2",
     "rulesState": {
       "players": ["P1", "P2"],
-      "hasDealt": true,
-      "dealNumber": 8,
-      "dealerIndex": 0,
-      "phase": "play",
-      "firstPlayer": "P1",
-      "turnPhase": "drawn",
-      "drawnFrom": "discard",
+      "hasDealt": false,
+      "dealNumber": 9,
+      "dealerIndex": 1,
+      "phase": "deal",
+      "firstPlayer": null,
+      "turnPhase": "turn",
+      "drawnFrom": null,
       "knockedBy": null,
       "finalTurnsRemaining": 0,
-      "peekReady": {
-        "P1": true,
-        "P2": true
-      },
-      "scores": {
-        "P1": 174,
-        "P2": 135
-      },
-      "lastHandScores": {
-        "P1": 20,
-        "P2": 9
-      }
+      "peekReady": { "P1": false, "P2": false },
+      "scores": { "P1": 184, "P2": 181 },
+      "lastHandScores": { "P1": 23, "P2": 4 }
     }
   }
 }
