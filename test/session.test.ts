@@ -214,6 +214,54 @@ test("a seat that only its view lets act is not a deadlock", async () => {
   assert.equal(state.getEvents(gameId).filter(isDeadlock).length, 0);
 });
 
+test("a bot seat that only its view lets act is a deadlock", async () => {
+  const created = tables.createTable("shithead", "SETUP-SWAP");
+  assert.ok(created.ok);
+  const { gameId } = created;
+  const started = await pipeline.submitIntent({
+    type: "action",
+    gameId,
+    playerId: "P1",
+    action: "start-game",
+  });
+  assert.ok(started.ok);
+  const current = state.projectState(gameId)?.currentPlayer;
+  assert.ok(current);
+  assert.ok((await pipeline.submitIntent(legalMoveFor(gameId, current))).ok);
+
+  // A person left the layout half-swapped and handed the seat to a bot,
+  // which plays only from the bot list: the table must say it is stuck.
+  await pipeline.runSeatControlChange(gameId, () =>
+    state.setSeatBot(gameId, current, true)
+  );
+  state.setSeatBot(gameId, current, false);
+  assert.equal(state.getEvents(gameId).filter(isDeadlock).length, 1);
+});
+
+test("rules that throw while listing moves are recorded as a deadlock", async () => {
+  const { gameId, current } = await startedGame();
+  const move = legalMoveFor(gameId, current);
+  const ruleModule = GAME_PLUGINS["crazy-eights"].ruleModule;
+  const { listLegalIntentsForPlayer, listLegalIntentsForView } = ruleModule;
+  const broken = () => {
+    throw new Error("broken list");
+  };
+  ruleModule.listLegalIntentsForPlayer = broken;
+  ruleModule.listLegalIntentsForView = broken;
+  try {
+    assert.ok((await pipeline.submitIntent(move)).ok);
+  } finally {
+    ruleModule.listLegalIntentsForPlayer = listLegalIntentsForPlayer;
+    ruleModule.listLegalIntentsForView = listLegalIntentsForView;
+  }
+  const deadlocks = state.getEvents(gameId).filter(isDeadlock);
+  assert.equal(deadlocks.length, 1);
+  assert.match(
+    deadlocks[0].type === "fatal-error" ? deadlocks[0].message : "",
+    /broken list/
+  );
+});
+
 test("a deadlock after an intent is recorded once and notified with it", async () => {
   const { gameId, current } = await startedGame();
   const move = legalMoveFor(gameId, current);

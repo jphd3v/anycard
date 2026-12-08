@@ -7,6 +7,7 @@ import {
 import { appendEvent, getEvents } from "./state.js";
 import { legalIntentsForPlayer, legalIntentsForView } from "./rule-engine.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
+import { describeLifecycle } from "../../shared/lifecycle.js";
 
 /**
  * A turn deadlock is an engine self-check: the current player has no legal
@@ -23,19 +24,19 @@ export function clearDeadlockAssertForGame(gameId: string): void {
 }
 
 /**
- * A seat can act if its bot list or its view offers an intent. A person may
- * pass through layouts that only the view offers, such as half-finished
- * rearrangements, while the bot list stays limited to complete steps.
+ * A person's seat can act if its bot list or its view offers an intent: a
+ * person may pass through layouts that only the view offers, such as
+ * half-finished rearrangements, while the bot list stays limited to complete
+ * steps. A bot plays only from its bot list, so that alone counts for it.
  */
 function countSeatIntents(
   state: GameState,
   events: GameEvent[],
   playerId: string
 ): number {
-  return Math.max(
-    legalIntentsForPlayer(state, events, playerId).length,
-    legalIntentsForView(state, events, playerId).length
-  );
+  const bot = legalIntentsForPlayer(state, events, playerId).length;
+  if (state.players.find((player) => player.id === playerId)?.bot) return bot;
+  return Math.max(bot, legalIntentsForView(state, events, playerId).length);
 }
 
 /**
@@ -60,20 +61,22 @@ export function checkAndRecordTurnDeadlock(
     return null;
   }
 
-  const currentPlayer = state.currentPlayer;
-  if (!currentPlayer) {
+  // Before the deal a table waits for start-game, which is not a seat's turn.
+  if (describeLifecycle(state).awaitingStart) {
     clearDeadlockAssertForGame(gameId);
     return null;
   }
 
+  const currentPlayer = state.currentPlayer;
   const events = getEvents(gameId);
   const stateVersion = events.length;
   if (deadlockAssertStateVersionByGame.get(gameId) === stateVersion) {
     return null;
   }
 
+  let detail: string;
   try {
-    if (countSeatIntents(state, events, currentPlayer) > 0) {
+    if (currentPlayer && countSeatIntents(state, events, currentPlayer) > 0) {
       clearDeadlockAssertForGame(gameId);
       return null;
     }
@@ -96,31 +99,40 @@ export function checkAndRecordTurnDeadlock(
         ? rulesState.phase
         : "unknown";
 
-    const detail =
-      otherPlayersWithIntents.length > 0
-        ? `current player "${currentPlayer}" has no legal intents while other players do (${otherPlayersWithIntents
-            .map((entry) => `${entry.playerId}:${entry.count}`)
-            .join(", ")})`
-        : `current player "${currentPlayer}" has no legal intents and no other player has legal intents`;
+    // With nobody to move, a seat that can act (a Ready press, say) keeps
+    // the table going.
+    if (!currentPlayer && otherPlayersWithIntents.length > 0) {
+      clearDeadlockAssertForGame(gameId);
+      return null;
+    }
 
-    const message = `${DEADLOCK_ASSERT_PREFIX} ${detail}. game=${gameId} rules=${state.rulesId} phase=${phase}`;
-
-    const fatalEvent: GameEvent = {
-      id: Date.now(),
-      gameId,
-      playerId: null,
-      type: "fatal-error",
-      message,
-      source: "engine",
-    };
-    appendEvent(gameId, fatalEvent);
-    deadlockAssertStateVersionByGame.set(gameId, stateVersion + 1);
-    return fatalEvent;
+    const seats = otherPlayersWithIntents
+      .map((entry) => `${entry.playerId}:${entry.count}`)
+      .join(", ");
+    detail = !currentPlayer
+      ? `no current player and no player has legal intents. phase=${phase}`
+      : otherPlayersWithIntents.length > 0
+        ? `current player "${currentPlayer}" has no legal intents while other players do (${seats}). phase=${phase}`
+        : `current player "${currentPlayer}" has no legal intents and no other player has legal intents. phase=${phase}`;
   } catch (error) {
+    // Rules that cannot list the moves leave every seat stuck as surely.
     console.error("[DEADLOCK_ASSERT] Failed to evaluate deadlock", {
       gameId,
       error,
     });
-    return null;
+    detail = `the rules failed while listing legal intents: ${error instanceof Error ? error.message : String(error)}`;
   }
+
+  const message = `${DEADLOCK_ASSERT_PREFIX} ${detail} game=${gameId} rules=${state.rulesId}`;
+  const fatalEvent: GameEvent = {
+    id: Date.now(),
+    gameId,
+    playerId: null,
+    type: "fatal-error",
+    message,
+    source: "engine",
+  };
+  appendEvent(gameId, fatalEvent);
+  deadlockAssertStateVersionByGame.set(gameId, stateVersion + 1);
+  return fatalEvent;
 }
