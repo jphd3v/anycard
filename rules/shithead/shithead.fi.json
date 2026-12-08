@@ -23,6 +23,7 @@
   "The game is not in the play phase.": "Peli ei ole pelivaiheessa.",
   "It is not your turn.": "Ei ole sinun vuorosi.",
   "You cannot pick up after playing a card this turn.": "Et voi ottaa pakkaa, kun olet jo pelannut kortin tässä vuorossa.",
+  "Play more {rank}s or end your turn.": "Pelaa lisää {rank}-kortteja tai päätä vuoro.",
   "You can only pick up while playing from your hand.": "Pakan voi ottaa vain, kun pelaat kädestä.",
   "The discard pile is empty.": "Poistopakka on tyhjä.",
   "{player}: picked up the pile ({count} cards)": "{player}: otti pakan ({count} korttia)",

@@ -1108,6 +1108,16 @@ export const shitheadRules: GameRuleModule = {
       };
     }
 
+    if (rulesState.turnRankPlayed && playedRank !== rulesState.turnRankPlayed) {
+      return {
+        valid: false,
+        reason: phrase("Play more {rank}s or end your turn.", {
+          rank: rulesState.turnRankPlayed,
+        }),
+        engineEvents: [],
+      };
+    }
+
     const topRank = getTopDiscardRank(state);
     const canPlay = isPlayable(playedRank, topRank);
 
@@ -1162,6 +1172,7 @@ export const shitheadRules: GameRuleModule = {
             { player: playerId, rank: playedRank, count: discardIds.length }
           )
         );
+        rulesState.turnRankPlayed = null;
         engineEvents.push({ type: "set-rules-state", rulesState });
 
         engineEvents.push({ type: "set-current-player", player: nextPlayer });

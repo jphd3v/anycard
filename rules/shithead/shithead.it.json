@@ -23,6 +23,7 @@
   "The game is not in the play phase.": "La partita non è nella fase di gioco.",
   "It is not your turn.": "Non è il tuo turno.",
   "You cannot pick up after playing a card this turn.": "Non puoi raccogliere il mazzo dopo aver giocato una carta in questo turno.",
+  "Play more {rank}s or end your turn.": "Gioca altri {rank} o termina il turno.",
   "You can only pick up while playing from your hand.": "Puoi raccogliere il mazzo solo mentre giochi dalla mano.",
   "The discard pile is empty.": "Il mazzo degli scarti è vuoto.",
   "{player}: picked up the pile ({count} cards)": "{player}: ha raccolto il mazzo ({count} carte)",
