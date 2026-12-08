@@ -480,6 +480,18 @@ export const ristiseiskaRules: GameRuleModule = {
             toPileId: `${intent.playerId}-hand`,
             cardIds: [penaltyCardId],
           });
+          // Giving away the last card empties that hand as surely as playing it.
+          if (nextHand.size === 1) {
+            engineEvents.push(
+              { type: "set-winner", winner: nextId },
+              {
+                type: "set-rules-state",
+                rulesState: { ...rulesState, phase: "ended", result: nextId },
+              },
+              { type: "set-current-player", player: null }
+            );
+            return { valid: true, reason: null, engineEvents };
+          }
         }
       }
 
