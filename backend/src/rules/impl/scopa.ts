@@ -618,11 +618,14 @@ const scopaRules: GameRuleModule = {
       // Gather all cards back to deck explicitly (avoid using 'any')
       engineEvents.push(...gatherAllCards(state));
 
+      // A tied hand is replayed from scratch: its scopas don't carry over.
       nextRulesState = {
         ...rulesState,
         hasDealt: true,
         dealNumber: nextDealNumber,
         phase: "playing",
+        lastCapturer: null,
+        scopas: Object.fromEntries(rulesState.players.map((p) => [p, 0])),
       };
 
       engineEvents.push({
