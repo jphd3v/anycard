@@ -7,7 +7,7 @@ import type {
 import { GameEventSchema } from "../../shared/schemas.js";
 import { phrase, type Text } from "../../shared/phrase.js";
 import type { EngineEvent } from "../../shared/validation.js";
-import { validateMove } from "./rule-engine.js";
+import { legalIntentsForPlayer, validateMove } from "./rule-engine.js";
 import { buildValidationState } from "./validation-state.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
 import { applyEvent } from "./event-application.js";
@@ -50,7 +50,7 @@ export async function runIntentStep(
   intent: ClientIntent,
   options: IntentStepOptions
 ): Promise<IntentStepResult> {
-  const preRejection = preValidateIntent(state, intent);
+  const preRejection = preValidateIntent(state, log, intent);
   if (preRejection) return { ok: false, kind: "invalid", reason: preRejection };
 
   const validation = await validateMove(state, log, intent);
@@ -143,11 +143,27 @@ export async function runIntentStep(
 }
 
 /**
+ * An action the rules list for a seat that is not to move, such as calling
+ * one's last card, is theirs to judge; moves always wait for the turn.
+ */
+function offeredOutOfTurn(
+  state: GameState,
+  log: GameEvent[],
+  intent: ClientIntent
+): boolean {
+  if (intent.type !== "action") return false;
+  return legalIntentsForPlayer(state, log, intent.playerId).some(
+    (offered) => offered.type === "action" && offered.action === intent.action
+  );
+}
+
+/**
  * Cheap checks every game shares, run before the rule module sees the
  * intent. Returns the rejection reason, or null to continue.
  */
 function preValidateIntent(
   state: GameState,
+  log: GameEvent[],
   intent: ClientIntent
 ): Text | null {
   if (isOver(state)) {
@@ -160,7 +176,8 @@ function preValidateIntent(
   if (
     !isStartGame &&
     state.currentPlayer &&
-    intent.playerId !== state.currentPlayer
+    intent.playerId !== state.currentPlayer &&
+    !offeredOutOfTurn(state, log, intent)
   ) {
     return phrase("It's not your turn yet.");
   }

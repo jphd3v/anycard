@@ -559,6 +559,8 @@ Intent pipeline (session/intent-pipeline.ts), queued per game
   ↓
 Intent step (intent-step.ts), pure: state + log + intent in, no store touched
   - run preValidateIntent (basic checks)              // ENGINE-LEVEL VALIDATIONS
+    (a seat not to move may send start-game, or an action its own legal
+     intents offer, such as calling its last card; nothing else)
   - build ValidationState from the full GameEvent[]
   - call plugin.ruleModule.validate(ValidationState, intent)
   - parse and attribute each engine event; one that fails checkEventFits

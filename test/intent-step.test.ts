@@ -166,3 +166,43 @@ test("pipeline commits a move as one change and hands viewers each event's state
   assert.equal(changes[0].statesAfter?.length, outcome.events.length);
   assert.deepEqual(changes[0].statesAfter?.at(-1), state.projectState(gameId));
 });
+
+test("an action the rules offer a seat out of turn is not refused for the turn", async () => {
+  const game = await dealt();
+  const current = game.currentPlayer!;
+  const other = game.players.find((player) => player.id !== current)!.id;
+  // The other seat has one card left and has not called it yet.
+  const waiting: GameState = {
+    ...game,
+    rulesState: {
+      ...(game.rulesState as Record<string, unknown>),
+      lastCardPending: other,
+    },
+  };
+  const call: ClientIntent = {
+    type: "action",
+    gameId: game.gameId,
+    playerId: other,
+    action: "call-last-card",
+  };
+  assert.ok(
+    legalIntentsForPlayer(waiting, [], other).some(
+      (intent) => intent.type === "action" && intent.action === call.action
+    )
+  );
+  const result = await runIntentStep(waiting, [], call, {
+    eventId: (index) => index + 1,
+  });
+  assert.ok(result.ok, JSON.stringify(result));
+
+  const move = firstMove(game, current);
+  const outOfTurn = await runIntentStep(
+    game,
+    [],
+    { ...move, playerId: other },
+    {
+      eventId: (index) => index + 1,
+    }
+  );
+  assert.equal(outOfTurn.ok, false);
+});
