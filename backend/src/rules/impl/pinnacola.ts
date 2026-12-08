@@ -88,6 +88,10 @@ interface PinnacolaRulesState {
   teamScores: Record<Team, number>;
   playersWhoDiscarded: string[];
   result: string | null;
+  /**
+   * The bot seats at the deal. Nothing reads it any more; it is still written
+   * so saved games replay to the same state (ADR 0006).
+   */
   aiPlayerIds: string[];
 }
 
@@ -172,18 +176,12 @@ function getPinnacolaRulesState(
         (playerId): playerId is string => typeof playerId === "string"
       )
     : base.playersWhoDiscarded;
-  const aiPlayerIds = Array.isArray(obj.aiPlayerIds)
-    ? obj.aiPlayerIds.filter(
-        (playerId): playerId is string => typeof playerId === "string"
-      )
-    : base.aiPlayerIds;
 
   return {
     ...base,
     ...obj,
     cardsPlayedToMeldsThisTurn,
     playersWhoDiscarded,
-    aiPlayerIds,
     teamScores,
   };
 }
@@ -663,6 +661,13 @@ function calculateScores(projected: ProjectedPiles): {
   return { scores, hasCleanPinnacola, pinnacoloneTeams };
 }
 
+/**
+ * Whether taking the discard pile down to `deepestCard` leaves a meld of that
+ * card the seat can make at once, as the move list offers it (onto a meld of
+ * three or more, or a new meld from the candidate generator in a free slot),
+ * with a card left in hand to discard. A pickup without one would leave the
+ * seat in must-meld-deepest with no move.
+ */
 function canMeldDeepestAfterPickup(
   state: ValidationState,
   playerId: string,
@@ -672,13 +677,14 @@ function canMeldDeepestAfterPickup(
   const myTeam = teamFor(playerId);
   const handCards = state.piles[`${playerId}-hand`]?.cards ?? [];
   const availableCards = [...handCards, ...pickedCards];
-  const otherCards = availableCards.filter((c) => c.id !== deepestCard.id);
 
   // Can add to existing team meld
-  for (const mid of meldPileIdsForTeam(myTeam)) {
+  for (const mid of availableCards.length >= 2
+    ? meldPileIdsForTeam(myTeam)
+    : []) {
     const existing = state.piles[mid]?.cards ?? [];
-    const newCards = [...existing, deepestCard];
-    if (newCards.length >= 3 && validateMeld(newCards).valid) return true;
+    if (existing.length >= 3 && validateMeld([...existing, deepestCard]).valid)
+      return true;
 
     // Allow joker replacement with a natural card
     const joker = existing.find((c) => c.rank === "JOKER");
@@ -689,17 +695,17 @@ function canMeldDeepestAfterPickup(
     }
   }
 
-  // Can form a new meld with two other cards
-  if (otherCards.length < 2) return false;
-  for (let i = 0; i < otherCards.length; i++) {
-    for (let j = i + 1; j < otherCards.length; j++) {
-      if (validateMeld([deepestCard, otherCards[i], otherCards[j]]).valid) {
-        return true;
-      }
-    }
-  }
-
-  return false;
+  // Can form a new meld in a free meld slot
+  const hasFreeSlot = meldPileIdsForTeam(myTeam).some(
+    (mid) => (state.piles[mid]?.size ?? 0) === 0
+  );
+  if (!hasFreeSlot) return false;
+  return generatePinnacolaMeldCandidates(availableCards).some((cardIds) => {
+    if (!cardIds.includes(deepestCard.id)) return false;
+    if (availableCards.length - cardIds.length < 1) return false;
+    const cards = cardIds.map((id) => availableCards.find((c) => c.id === id)!);
+    return validateMeld(cards).valid;
+  });
 }
 
 function teamHasPinnacolone(projected: ProjectedPiles, team: Team): boolean {
@@ -770,185 +776,188 @@ export const pinnacolaRules: GameRuleModule = {
     return seatNotes(PLAYERS, (seatId) => points(teamScores[teamFor(seatId)]));
   },
 
+  /** Whole melds only, so a bot never builds one card at a time. */
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
   ): ClientIntent[] {
-    const rs = getPinnacolaRulesState(state.rulesState, Array.from(PLAYERS));
-    const intents: ClientIntent[] = [];
+    return listPinnacolaIntents(this, state, playerId, "bot");
+  },
 
-    if (rs.phase === "dealing") {
-      if (!rs.hasDealt)
-        intents.push({
-          type: "action",
-          gameId: state.gameId,
-          playerId,
-          action: "start-game",
-        });
-      return intents;
-    }
+  /** Card-by-card melding and taking back this turn's cards, for people. */
+  listLegalIntentsForView(
+    state: ValidationState,
+    playerId: string
+  ): ClientIntent[] {
+    return listPinnacolaIntents(this, state, playerId, "person");
+  },
 
-    if (rs.phase !== "playing" || rs.turnPlayerId !== playerId) return [];
+  validate(state: ValidationState, intent: ClientIntent): ValidationResult {
+    return validatePinnacola(state, intent);
+  },
+};
 
-    const hand = state.piles[`${playerId}-hand`]?.cards ?? [];
-    const myTeam = teamFor(playerId);
-    const myMeldPiles = meldPileIdsForTeam(myTeam);
+function listPinnacolaIntents(
+  module: GameRuleModule,
+  state: ValidationState,
+  playerId: string,
+  forSeat: "bot" | "person"
+): ClientIntent[] {
+  const rs = getPinnacolaRulesState(state.rulesState, Array.from(PLAYERS));
+  const intents: ClientIntent[] = [];
 
-    if (rs.turnPhase === "must-draw") {
-      // Draw from deck
-      const deck = state.piles["deck"];
-      if (deck?.size && deck.topCard)
-        intents.push({
-          type: "move",
-          gameId: state.gameId,
-          playerId,
-          fromPileId: "deck",
-          toPileId: `${playerId}-hand`,
-          cardId: deck.topCard.id,
-        });
+  if (rs.phase === "dealing") {
+    if (!rs.hasDealt)
+      intents.push({
+        type: "action",
+        gameId: state.gameId,
+        playerId,
+        action: "start-game",
+      });
+    return intents;
+  }
 
-      // Take from discard (can pick any depth if we can meld the deepest)
-      const disc = state.piles["discard"];
-      if (disc?.size && disc.cards) {
-        for (let i = 0; i < disc.cards.length; i++) {
-          const deepest = disc.cards[i];
-          const pickedCards = disc.cards.slice(i);
-          const canMeld = canMeldDeepestAfterPickup(
-            state,
-            playerId,
-            deepest,
-            pickedCards
-          );
+  if (rs.phase !== "playing" || rs.turnPlayerId !== playerId) return [];
 
-          if (canMeld) {
-            intents.push({
-              type: "move",
-              gameId: state.gameId,
-              playerId,
-              fromPileId: "discard",
-              toPileId: `${playerId}-hand`,
-              cardId: deepest.id,
-            });
-          }
-        }
-      }
+  const hand = state.piles[`${playerId}-hand`]?.cards ?? [];
+  const myTeam = teamFor(playerId);
+  const myMeldPiles = meldPileIdsForTeam(myTeam);
 
-      const deckEmpty = (state.piles["deck"]?.size ?? 0) === 0;
-      if (deckEmpty && !canTakeAnyDiscardPickup(state, playerId)) {
-        intents.push({
-          type: "action",
-          gameId: state.gameId,
-          playerId,
-          action: "end-hand-blocked",
-        });
-      }
-    } else if (
-      rs.turnPhase === "play-or-discard" ||
-      rs.turnPhase === "must-meld-deepest" ||
-      rs.turnPhase === "must-reuse-joker"
-    ) {
-      // For AI candidate generation, only require valid melds (not order)
-      // Order is a UI concern - human players can reorder, AI just needs valid melds
-      const canDiscard = myMeldPiles.every((mid) => {
-        const pile = state.piles[mid];
-        if (!pile || pile.size === 0) return true;
-        if (pile.size < 3) return false;
-        if (!pile.cards) return true;
-        return validateMeld(pile.cards).valid;
+  if (rs.turnPhase === "must-draw") {
+    // Draw from deck
+    const deck = state.piles["deck"];
+    if (deck?.size && deck.topCard)
+      intents.push({
+        type: "move",
+        gameId: state.gameId,
+        playerId,
+        fromPileId: "deck",
+        toPileId: `${playerId}-hand`,
+        cardId: deck.topCard.id,
       });
 
-      // Check if this player is AI (stored in rulesState during start-game)
-      const isAiPlayer = rs.aiPlayerIds.includes(playerId);
+    // Take from discard (can pick any depth if we can meld the deepest)
+    const disc = state.piles["discard"];
+    if (disc?.size && disc.cards) {
+      for (let i = 0; i < disc.cards.length; i++) {
+        const deepest = disc.cards[i];
+        const pickedCards = disc.cards.slice(i);
+        const canMeld = canMeldDeepestAfterPickup(
+          state,
+          playerId,
+          deepest,
+          pickedCards
+        );
 
-      if (isAiPlayer) {
-        // AI PLAYERS: Use multi-card meld candidates only
-        // Track cards covered by multi-card meld candidates to avoid redundant single-card options
-        const cardsCoveredByMultiMeld = new Set<number>();
+        if (canMeld) {
+          intents.push({
+            type: "move",
+            gameId: state.gameId,
+            playerId,
+            fromPileId: "discard",
+            toPileId: `${playerId}-hand`,
+            cardId: deepest.id,
+          });
+        }
+      }
+    }
 
-        // Generate multi-card meld candidates from full hand
-        // For must-meld-deepest or must-reuse-joker, filter to candidates that include mandatory card
-        const mustIncludeCardId =
-          rs.turnPhase === "must-meld-deepest" ||
-          rs.turnPhase === "must-reuse-joker"
-            ? rs.mandatoryMeldCardId
-            : undefined;
+    const deckEmpty = (state.piles["deck"]?.size ?? 0) === 0;
+    if (deckEmpty && !canTakeAnyDiscardPickup(state, playerId)) {
+      intents.push({
+        type: "action",
+        gameId: state.gameId,
+        playerId,
+        action: "end-hand-blocked",
+      });
+    }
+  } else if (
+    rs.turnPhase === "play-or-discard" ||
+    rs.turnPhase === "must-meld-deepest" ||
+    rs.turnPhase === "must-reuse-joker"
+  ) {
+    // For AI candidate generation, only require valid melds (not order)
+    // Order is a UI concern - human players can reorder, AI just needs valid melds
+    const canDiscard = myMeldPiles.every((mid) => {
+      const pile = state.piles[mid];
+      if (!pile || pile.size === 0) return true;
+      if (pile.size < 3) return false;
+      if (!pile.cards) return true;
+      return validateMeld(pile.cards).valid;
+    });
 
-        const allMeldCandidates = generatePinnacolaMeldCandidates(hand);
-        const meldCandidates = mustIncludeCardId
-          ? allMeldCandidates.filter((cardIds) =>
-              cardIds.includes(mustIncludeCardId)
-            )
-          : allMeldCandidates;
-        for (const cardIds of meldCandidates) {
-          // Find first empty meld pile for this candidate
-          for (const mid of myMeldPiles) {
-            const existingSize = state.piles[mid]?.size ?? 0;
-            if (existingSize === 0) {
-              // Validate the meld
-              const meldCards = cardIds
-                .map((id) => hand.find((c) => c.id === id))
-                .filter((c): c is SimpleCard => !!c);
-              if (
-                meldCards.length === cardIds.length &&
-                validateMeld(meldCards).valid
-              ) {
-                intents.push({
-                  type: "move",
-                  gameId: state.gameId,
-                  playerId,
-                  fromPileId: `${playerId}-hand`,
-                  toPileId: mid,
-                  cardIds,
-                });
-                // Track these cards as covered
-                for (const id of cardIds) {
-                  cardsCoveredByMultiMeld.add(id);
-                }
+    if (forSeat === "bot") {
+      // AI PLAYERS: Use multi-card meld candidates only
+      // Track cards covered by multi-card meld candidates to avoid redundant single-card options
+      const cardsCoveredByMultiMeld = new Set<number>();
+
+      // Generate multi-card meld candidates from full hand
+      // For must-meld-deepest or must-reuse-joker, filter to candidates that include mandatory card
+      const mustIncludeCardId =
+        rs.turnPhase === "must-meld-deepest" ||
+        rs.turnPhase === "must-reuse-joker"
+          ? rs.mandatoryMeldCardId
+          : undefined;
+
+      const allMeldCandidates = generatePinnacolaMeldCandidates(hand);
+      const meldCandidates = mustIncludeCardId
+        ? allMeldCandidates.filter((cardIds) =>
+            cardIds.includes(mustIncludeCardId)
+          )
+        : allMeldCandidates;
+      for (const cardIds of meldCandidates) {
+        // Find first empty meld pile for this candidate
+        for (const mid of myMeldPiles) {
+          const existingSize = state.piles[mid]?.size ?? 0;
+          if (existingSize === 0) {
+            // Validate the meld
+            const meldCards = cardIds
+              .map((id) => hand.find((c) => c.id === id))
+              .filter((c): c is SimpleCard => !!c);
+            if (
+              meldCards.length === cardIds.length &&
+              validateMeld(meldCards).valid
+            ) {
+              intents.push({
+                type: "move",
+                gameId: state.gameId,
+                playerId,
+                fromPileId: `${playerId}-hand`,
+                toPileId: mid,
+                cardIds,
+              });
+              // Track these cards as covered
+              for (const id of cardIds) {
+                cardsCoveredByMultiMeld.add(id);
               }
-              break; // Only add to first empty pile
             }
+            break; // Only add to first empty pile
           }
         }
+      }
 
-        // Single-card additions to existing valid melds (3+ cards)
-        // For must-meld-deepest or must-reuse-joker, only consider the mandatory card
-        const singleCardCandidates = mustIncludeCardId
-          ? hand.filter((c) => c.id === mustIncludeCardId)
-          : hand;
+      // Single-card additions to existing valid melds (3+ cards)
+      // For must-meld-deepest or must-reuse-joker, only consider the mandatory card
+      const singleCardCandidates = mustIncludeCardId
+        ? hand.filter((c) => c.id === mustIncludeCardId)
+        : hand;
 
-        for (const c of singleCardCandidates) {
-          // Skip cards already covered by multi-card melds (unless mandatory)
-          if (cardsCoveredByMultiMeld.has(c.id) && !mustIncludeCardId) {
-            continue;
-          }
+      for (const c of singleCardCandidates) {
+        // Skip cards already covered by multi-card melds (unless mandatory)
+        if (cardsCoveredByMultiMeld.has(c.id) && !mustIncludeCardId) {
+          continue;
+        }
 
-          for (const mid of myMeldPiles) {
-            const targetPile = state.piles[mid];
-            const cards = targetPile?.cards ?? [];
+        for (const mid of myMeldPiles) {
+          const targetPile = state.piles[mid];
+          const cards = targetPile?.cards ?? [];
 
-            // Joker replacement: natural card replaces a joker in an existing meld
-            const joker = cards.find((pc) => pc.rank === "JOKER");
-            if (joker && !isWild(c)) {
-              const withoutJoker = cards.filter((pc) => pc.id !== joker.id);
-              const withNatural = [...withoutJoker, c];
-              if (validateMeld(withNatural).valid) {
-                intents.push({
-                  type: "move",
-                  gameId: state.gameId,
-                  playerId,
-                  fromPileId: `${playerId}-hand`,
-                  toPileId: mid,
-                  cardId: c.id,
-                });
-                continue;
-              }
-            }
-
-            // Only allow single-card additions to existing melds with 3+ cards
-            if (cards.length < 3) continue;
-
-            const newCards = [...cards, c];
-            if (validateMeld(newCards).valid) {
+          // Joker replacement: natural card replaces a joker in an existing meld
+          const joker = cards.find((pc) => pc.rank === "JOKER");
+          if (joker && !isWild(c)) {
+            const withoutJoker = cards.filter((pc) => pc.id !== joker.id);
+            const withNatural = [...withoutJoker, c];
+            if (validateMeld(withNatural).valid) {
               intents.push({
                 type: "move",
                 gameId: state.gameId,
@@ -957,13 +966,15 @@ export const pinnacolaRules: GameRuleModule = {
                 toPileId: mid,
                 cardId: c.id,
               });
+              continue;
             }
           }
-        }
-      } else {
-        // HUMAN PLAYERS: Single-card moves to any meld pile
-        for (const c of hand) {
-          for (const mid of myMeldPiles) {
+
+          // Only allow single-card additions to existing melds with 3+ cards
+          if (cards.length < 3) continue;
+
+          const newCards = [...cards, c];
+          if (validateMeld(newCards).valid) {
             intents.push({
               type: "move",
               gameId: state.gameId,
@@ -974,517 +985,375 @@ export const pinnacolaRules: GameRuleModule = {
             });
           }
         }
-
-        // HUMAN PLAYERS: Unmeld moves (meld pile → hand)
-        // Can take back cards played THIS turn (to fix mistakes)
-        // Cannot take back cards from previous turns (committed) or black twos (fixed)
-        for (const mid of myMeldPiles) {
-          const meldCards = state.piles[mid]?.cards ?? [];
-          for (const c of meldCards) {
-            // Can only unmeld cards played THIS turn
-            if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
-            // Can't unmeld black twos (they are fixed)
-            if (isBlackTwo(c)) continue;
-            intents.push({
-              type: "move",
-              gameId: state.gameId,
-              playerId,
-              fromPileId: mid,
-              toPileId: `${playerId}-hand`,
-              cardId: c.id,
-            });
-          }
-        }
-
-        // HUMAN PLAYERS: Move cards between melds (meld → meld)
-        // Can move cards played THIS turn to reorganize melds
-        for (const fromMid of myMeldPiles) {
-          const meldCards = state.piles[fromMid]?.cards ?? [];
-          for (const c of meldCards) {
-            // Can only move cards played THIS turn
-            if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
-            // Can't move black twos (they are fixed)
-            if (c.rank === "2" && (c.suit === "clubs" || c.suit === "spades"))
-              continue;
-            // Offer moves to other meld piles
-            for (const toMid of myMeldPiles) {
-              if (toMid === fromMid) continue;
-              intents.push({
-                type: "move",
-                gameId: state.gameId,
-                playerId,
-                fromPileId: fromMid,
-                toPileId: toMid,
-                cardId: c.id,
-              });
-            }
-          }
-        }
       }
-
-      // Discard (only in play-or-discard phase, and only with valid melds)
-      if (rs.turnPhase === "play-or-discard" && canDiscard) {
-        for (const c of hand) {
+    } else {
+      // HUMAN PLAYERS: Single-card moves to any meld pile
+      for (const c of hand) {
+        for (const mid of myMeldPiles) {
           intents.push({
             type: "move",
             gameId: state.gameId,
             playerId,
             fromPileId: `${playerId}-hand`,
-            toPileId: "discard",
+            toPileId: mid,
             cardId: c.id,
           });
         }
       }
 
-      // NOTE: AI is NOT offered unmeld or reorder moves.
-      // Human players can still do these via the UI (validate() allows them).
+      // HUMAN PLAYERS: Unmeld moves (meld pile → hand)
+      // Can take back cards played THIS turn (to fix mistakes)
+      // Cannot take back cards from previous turns (committed) or black twos (fixed)
+      for (const mid of myMeldPiles) {
+        const meldCards = state.piles[mid]?.cards ?? [];
+        for (const c of meldCards) {
+          // Can only unmeld cards played THIS turn
+          if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
+          // Can't unmeld black twos (they are fixed)
+          if (isBlackTwo(c)) continue;
+          intents.push({
+            type: "move",
+            gameId: state.gameId,
+            playerId,
+            fromPileId: mid,
+            toPileId: `${playerId}-hand`,
+            cardId: c.id,
+          });
+        }
+      }
+
+      // HUMAN PLAYERS: Move cards between melds (meld → meld)
+      // Can move cards played THIS turn to reorganize melds
+      for (const fromMid of myMeldPiles) {
+        const meldCards = state.piles[fromMid]?.cards ?? [];
+        for (const c of meldCards) {
+          // Can only move cards played THIS turn
+          if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
+          // Can't move black twos (they are fixed)
+          if (c.rank === "2" && (c.suit === "clubs" || c.suit === "spades"))
+            continue;
+          // Offer moves to other meld piles
+          for (const toMid of myMeldPiles) {
+            if (toMid === fromMid) continue;
+            intents.push({
+              type: "move",
+              gameId: state.gameId,
+              playerId,
+              fromPileId: fromMid,
+              toPileId: toMid,
+              cardId: c.id,
+            });
+          }
+        }
+      }
     }
 
-    return intents.filter((intent) => this.validate(state, intent).valid);
-  },
+    // Discard (only in play-or-discard phase, and only with valid melds)
+    if (rs.turnPhase === "play-or-discard" && canDiscard) {
+      for (const c of hand) {
+        intents.push({
+          type: "move",
+          gameId: state.gameId,
+          playerId,
+          fromPileId: `${playerId}-hand`,
+          toPileId: "discard",
+          cardId: c.id,
+        });
+      }
+    }
 
-  validate(state: ValidationState, intent: ClientIntent): ValidationResult {
-    const rs = getPinnacolaRulesState(state.rulesState, Array.from(PLAYERS));
-    const nextRS = { ...rs };
-    const engineEvents: EngineEvent[] = [];
+    // NOTE: AI is NOT offered unmeld or reorder moves.
+    // Human players can still do these via the UI (validate() allows them).
+  }
 
-    if (!rs.hasDealt) {
-      if (intent.type === "action" && intent.action === "start-game") {
-        const nextDeal = rs.dealNumber + 1;
+  return intents.filter((intent) => module.validate(state, intent).valid);
+}
 
-        engineEvents.push(...gatherAllCards(state));
+function validatePinnacola(
+  state: ValidationState,
+  intent: ClientIntent
+): ValidationResult {
+  const rs = getPinnacolaRulesState(state.rulesState, Array.from(PLAYERS));
+  const nextRS = { ...rs };
+  const engineEvents: EngineEvent[] = [];
 
-        // Shuffle all cards
-        const shuffled = shuffleAllCards(state, nextDeal, "PINNA");
+  if (!rs.hasDealt) {
+    if (intent.type === "action" && intent.action === "start-game") {
+      const nextDeal = rs.dealNumber + 1;
 
-        // Deal 19 cards each
-        const { events: dealEvents, nextIndex } = distributeRoundRobin(
-          shuffled,
-          PLAYERS.map((p) => `${p}-hand`),
-          19
-        );
-        engineEvents.push(...dealEvents);
+      engineEvents.push(...gatherAllCards(state));
 
-        // Flip one card to discard
+      // Shuffle all cards
+      const shuffled = shuffleAllCards(state, nextDeal, "PINNA");
+
+      // Deal 19 cards each
+      const { events: dealEvents, nextIndex } = distributeRoundRobin(
+        shuffled,
+        PLAYERS.map((p) => `${p}-hand`),
+        19
+      );
+      engineEvents.push(...dealEvents);
+
+      // Flip one card to discard
+      engineEvents.push({
+        type: "move-cards",
+        fromPileId: "deck",
+        toPileId: "discard",
+        cardIds: [shuffled[nextIndex]],
+      });
+
+      // Reset hand visibilities after dealing to preserve deal animation
+      for (const player of PLAYERS) {
+        engineEvents.push({
+          type: "set-pile-visibility",
+          pileId: `${player}-hand`,
+          visibility: "owner",
+        });
+      }
+
+      // Set discard pile to horizontal layout and enable reordering on meld piles
+      const pileProperties: Record<
+        string,
+        {
+          layout?: "complete" | "horizontal" | "vertical" | "spread";
+          allowReorder?: boolean;
+        }
+      > = {
+        discard: { layout: "horizontal" },
+      };
+
+      // Enable reordering for all team meld piles
+      for (const team of ["A", "B"] as const) {
+        for (let i = 0; i < 12; i++) {
+          pileProperties[`${team}-meld-${i}`] = { allowReorder: true };
+        }
+      }
+
+      engineEvents.push({
+        type: "set-pile-properties",
+        properties: pileProperties,
+      });
+
+      nextRS.hasDealt = true;
+      nextRS.dealNumber = nextDeal;
+      nextRS.phase = "playing";
+      nextRS.turnPlayerId = PLAYERS[nextDeal % PLAYERS.length];
+      nextRS.turnPhase = "must-draw";
+      nextRS.playersWhoDiscarded = [];
+      nextRS.aiPlayerIds = state.players.filter((p) => p.bot).map((p) => p.id);
+
+      engineEvents.push({
+        type: "set-current-player",
+        player: nextRS.turnPlayerId,
+      });
+      recomputeDerived(state, nextRS, engineEvents);
+      return { valid: true, engineEvents };
+    }
+    return {
+      valid: false,
+      reason: phrase("The game hasn't started yet."),
+      engineEvents: [],
+    };
+  }
+
+  if (intent.playerId !== rs.turnPlayerId)
+    return {
+      valid: false,
+      reason: phrase("It's not your turn yet."),
+      engineEvents: [],
+    };
+
+  if (rs.turnPhase === "must-draw") {
+    if (intent.type === "action" && intent.action === "end-hand-blocked") {
+      const deckEmpty = (state.piles["deck"]?.size ?? 0) === 0;
+      if (!deckEmpty) {
+        return {
+          valid: false,
+          reason: phrase("The stock is not empty."),
+          engineEvents: [],
+        };
+      }
+      if (canTakeAnyDiscardPickup(state, intent.playerId)) {
+        return {
+          valid: false,
+          reason: phrase(
+            "You must take from the discard pile if a legal pickup exists."
+          ),
+          engineEvents: [],
+        };
+      }
+
+      const projected = projectPilesAfterEvents(state, engineEvents);
+      const { scores } = calculateScores(projected);
+      nextRS.teamScores.A += scores.A;
+      nextRS.teamScores.B += scores.B;
+
+      const winner =
+        nextRS.teamScores.A >= 1000
+          ? "A"
+          : nextRS.teamScores.B >= 1000
+            ? "B"
+            : null;
+
+      if (winner) {
+        nextRS.phase = "ended";
+        engineEvents.push({
+          type: "set-winner",
+          winner: `Team ${winner}`,
+        });
+      } else {
+        nextRS.hasDealt = false;
+        nextRS.phase = "dealing";
+      }
+
+      engineEvents.push({
+        type: "announce",
+        text: phrase("Hand ended: stock empty and no legal discard pickup."),
+        anchor: { type: "screen" },
+      });
+      engineEvents.push({ type: "set-current-player", player: null });
+      engineEvents.push({
+        type: "set-scoreboards",
+        scoreboards: [
+          {
+            id: "pinnacola-score",
+            title: phrase("Score"),
+            rows: 3,
+            cols: 2,
+            cells: [
+              { row: 0, col: 0, text: phrase("Team"), role: "header" },
+              { row: 0, col: 1, text: phrase("Score"), role: "header" },
+              {
+                row: 1,
+                col: 0,
+                text: teamLabel("A"),
+                role: "body",
+              },
+              {
+                row: 1,
+                col: 1,
+                text: String(nextRS.teamScores.A),
+                role: "body",
+              },
+              {
+                row: 2,
+                col: 0,
+                text: teamLabel("B"),
+                role: "body",
+              },
+              {
+                row: 2,
+                col: 1,
+                text: String(nextRS.teamScores.B),
+                role: "body",
+              },
+            ],
+          },
+        ],
+      });
+      recomputeDerived(state, nextRS, engineEvents);
+      return { valid: true, engineEvents };
+    }
+
+    if (
+      intent.type === "move" &&
+      intent.toPileId === `${intent.playerId}-hand`
+    ) {
+      const cardId = intent.cardId!;
+
+      if (intent.fromPileId === "deck") {
         engineEvents.push({
           type: "move-cards",
           fromPileId: "deck",
-          toPileId: "discard",
-          cardIds: [shuffled[nextIndex]],
+          toPileId: `${intent.playerId}-hand`,
+          cardIds: [cardId],
         });
-
-        // Reset hand visibilities after dealing to preserve deal animation
-        for (const player of PLAYERS) {
-          engineEvents.push({
-            type: "set-pile-visibility",
-            pileId: `${player}-hand`,
-            visibility: "owner",
-          });
-        }
-
-        // Set discard pile to horizontal layout and enable reordering on meld piles
-        const pileProperties: Record<
-          string,
-          {
-            layout?: "complete" | "horizontal" | "vertical" | "spread";
-            allowReorder?: boolean;
-          }
-        > = {
-          discard: { layout: "horizontal" },
-        };
-
-        // Enable reordering for all team meld piles
-        for (const team of ["A", "B"] as const) {
-          for (let i = 0; i < 12; i++) {
-            pileProperties[`${team}-meld-${i}`] = { allowReorder: true };
-          }
-        }
-
-        engineEvents.push({
-          type: "set-pile-properties",
-          properties: pileProperties,
-        });
-
-        nextRS.hasDealt = true;
-        nextRS.dealNumber = nextDeal;
-        nextRS.phase = "playing";
-        nextRS.turnPlayerId = PLAYERS[nextDeal % PLAYERS.length];
-        nextRS.turnPhase = "must-draw";
-        nextRS.playersWhoDiscarded = [];
-        nextRS.aiPlayerIds = state.players
-          .filter((p) => p.bot)
-          .map((p) => p.id);
-
-        engineEvents.push({
-          type: "set-current-player",
-          player: nextRS.turnPlayerId,
-        });
+        nextRS.turnPhase = "play-or-discard";
+        nextRS.cardsPlayedToMeldsThisTurn = [];
         recomputeDerived(state, nextRS, engineEvents);
         return { valid: true, engineEvents };
-      }
-      return {
-        valid: false,
-        reason: phrase("The game hasn't started yet."),
-        engineEvents: [],
-      };
-    }
-
-    if (intent.playerId !== rs.turnPlayerId)
-      return {
-        valid: false,
-        reason: phrase("It's not your turn yet."),
-        engineEvents: [],
-      };
-
-    if (rs.turnPhase === "must-draw") {
-      if (intent.type === "action" && intent.action === "end-hand-blocked") {
-        const deckEmpty = (state.piles["deck"]?.size ?? 0) === 0;
-        if (!deckEmpty) {
+      } else if (intent.fromPileId === "discard") {
+        const disc = state.piles["discard"];
+        const cards = disc.cards!;
+        const deepestIndex = cards.findIndex((c) => c.id === cardId);
+        if (deepestIndex === -1)
           return {
             valid: false,
-            reason: phrase("The stock is not empty."),
+            reason: phrase("That card is not in the discard pile."),
             engineEvents: [],
           };
-        }
-        if (canTakeAnyDiscardPickup(state, intent.playerId)) {
+
+        // Take deepest and all cards after it
+        const toTake = cards.slice(deepestIndex);
+        const deepestCard = cards[deepestIndex];
+        if (
+          !canMeldDeepestAfterPickup(
+            state,
+            intent.playerId,
+            deepestCard,
+            toTake
+          )
+        ) {
           return {
             valid: false,
             reason: phrase(
-              "You must take from the discard pile if a legal pickup exists."
+              "You can only take from the discard pile if the deepest card can be melded immediately."
             ),
             engineEvents: [],
           };
         }
-
-        const projected = projectPilesAfterEvents(state, engineEvents);
-        const { scores } = calculateScores(projected);
-        nextRS.teamScores.A += scores.A;
-        nextRS.teamScores.B += scores.B;
-
-        const winner =
-          nextRS.teamScores.A >= 1000
-            ? "A"
-            : nextRS.teamScores.B >= 1000
-              ? "B"
-              : null;
-
-        if (winner) {
-          nextRS.phase = "ended";
-          engineEvents.push({
-            type: "set-winner",
-            winner: `Team ${winner}`,
-          });
-        } else {
-          nextRS.hasDealt = false;
-          nextRS.phase = "dealing";
-        }
-
         engineEvents.push({
-          type: "announce",
-          text: phrase("Hand ended: stock empty and no legal discard pickup."),
-          anchor: { type: "screen" },
+          type: "move-cards",
+          fromPileId: "discard",
+          toPileId: `${intent.playerId}-hand`,
+          cardIds: toTake.map((c) => c.id) as [number, ...number[]],
         });
-        engineEvents.push({ type: "set-current-player", player: null });
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: [
-            {
-              id: "pinnacola-score",
-              title: phrase("Score"),
-              rows: 3,
-              cols: 2,
-              cells: [
-                { row: 0, col: 0, text: phrase("Team"), role: "header" },
-                { row: 0, col: 1, text: phrase("Score"), role: "header" },
-                {
-                  row: 1,
-                  col: 0,
-                  text: teamLabel("A"),
-                  role: "body",
-                },
-                {
-                  row: 1,
-                  col: 1,
-                  text: String(nextRS.teamScores.A),
-                  role: "body",
-                },
-                {
-                  row: 2,
-                  col: 0,
-                  text: teamLabel("B"),
-                  role: "body",
-                },
-                {
-                  row: 2,
-                  col: 1,
-                  text: String(nextRS.teamScores.B),
-                  role: "body",
-                },
-              ],
-            },
-          ],
-        });
+        nextRS.turnPhase = "must-meld-deepest";
+        nextRS.mandatoryMeldCardId = cardId;
+        nextRS.cardsPlayedToMeldsThisTurn = [];
         recomputeDerived(state, nextRS, engineEvents);
         return { valid: true, engineEvents };
+      } else {
+        return {
+          valid: false,
+          reason: phrase("Draw from the deck or take from the discard pile."),
+          engineEvents: [],
+        };
       }
+    }
+  }
 
-      if (
-        intent.type === "move" &&
-        intent.toPileId === `${intent.playerId}-hand`
-      ) {
-        const cardId = intent.cardId!;
+  if (
+    rs.turnPhase === "play-or-discard" ||
+    rs.turnPhase === "must-meld-deepest" ||
+    rs.turnPhase === "must-reuse-joker"
+  ) {
+    if (intent.type === "move") {
+      const myTeam = teamFor(intent.playerId);
+      const isToOwnMeld = intent.toPileId.startsWith(`${myTeam}-meld-`);
 
-        if (intent.fromPileId === "deck") {
-          engineEvents.push({
-            type: "move-cards",
-            fromPileId: "deck",
-            toPileId: `${intent.playerId}-hand`,
-            cardIds: [cardId],
-          });
-          nextRS.turnPhase = "play-or-discard";
-          nextRS.cardsPlayedToMeldsThisTurn = [];
-          recomputeDerived(state, nextRS, engineEvents);
-          return { valid: true, engineEvents };
-        } else if (intent.fromPileId === "discard") {
-          const disc = state.piles["discard"];
-          const cards = disc.cards!;
-          const deepestIndex = cards.findIndex((c) => c.id === cardId);
-          if (deepestIndex === -1)
-            return {
-              valid: false,
-              reason: phrase("That card is not in the discard pile."),
-              engineEvents: [],
-            };
+      if (isToOwnMeld) {
+        // Allow reordering within the same meld
+        const isReordering = intent.fromPileId === intent.toPileId;
+        const isFromOwnMeld = intent.fromPileId.startsWith(`${myTeam}-meld-`);
 
-          // Take deepest and all cards after it
-          const toTake = cards.slice(deepestIndex);
-          const deepestCard = cards[deepestIndex];
-          if (
-            !canMeldDeepestAfterPickup(
-              state,
-              intent.playerId,
-              deepestCard,
-              toTake
-            )
-          ) {
-            return {
-              valid: false,
-              reason: phrase(
-                "You can only take from the discard pile if the deepest card can be melded immediately."
-              ),
-              engineEvents: [],
-            };
-          }
-          engineEvents.push({
-            type: "move-cards",
-            fromPileId: "discard",
-            toPileId: `${intent.playerId}-hand`,
-            cardIds: toTake.map((c) => c.id) as [number, ...number[]],
-          });
-          nextRS.turnPhase = "must-meld-deepest";
-          nextRS.mandatoryMeldCardId = cardId;
-          nextRS.cardsPlayedToMeldsThisTurn = [];
-          recomputeDerived(state, nextRS, engineEvents);
-          return { valid: true, engineEvents };
-        } else {
+        // Allow moving from hand, reordering within same meld, or meld-to-meld
+        if (
+          !isReordering &&
+          !isFromOwnMeld &&
+          intent.fromPileId !== `${intent.playerId}-hand`
+        ) {
           return {
             valid: false,
-            reason: phrase("Draw from the deck or take from the discard pile."),
+            reason: phrase("You can only meld cards from your hand."),
             engineEvents: [],
           };
         }
-      }
-    }
 
-    if (
-      rs.turnPhase === "play-or-discard" ||
-      rs.turnPhase === "must-meld-deepest" ||
-      rs.turnPhase === "must-reuse-joker"
-    ) {
-      if (intent.type === "move") {
-        const myTeam = teamFor(intent.playerId);
-        const isToOwnMeld = intent.toPileId.startsWith(`${myTeam}-meld-`);
-
-        if (isToOwnMeld) {
-          // Allow reordering within the same meld
-          const isReordering = intent.fromPileId === intent.toPileId;
-          const isFromOwnMeld = intent.fromPileId.startsWith(`${myTeam}-meld-`);
-
-          // Allow moving from hand, reordering within same meld, or meld-to-meld
-          if (
-            !isReordering &&
-            !isFromOwnMeld &&
-            intent.fromPileId !== `${intent.playerId}-hand`
-          ) {
-            return {
-              valid: false,
-              reason: phrase("You can only meld cards from your hand."),
-              engineEvents: [],
-            };
-          }
-
-          // Meld-to-meld: only cards played this turn, no black twos
-          if (isFromOwnMeld && !isReordering) {
-            const movingCard = state.allCards[intent.cardId!];
-            if (isBlackTwo(movingCard)) {
-              return {
-                valid: false,
-                reason: phrase(
-                  "Black twos are fixed to their meld and cannot be moved to another meld."
-                ),
-                engineEvents: [],
-              };
-            }
-            if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!)) {
-              return {
-                valid: false,
-                reason: phrase(
-                  "You can only move cards you added this turn between melds."
-                ),
-                engineEvents: [],
-              };
-            }
-          }
-
-          // If reordering, just update the card position
-          if (isReordering) {
-            // Allow repositioning cards within the same meld
-            // This is needed for jokers and black twos
-            const targetIndex =
-              "targetIndex" in intent ? intent.targetIndex : undefined;
-            if (typeof targetIndex !== "number") {
-              return {
-                valid: false,
-                reason: phrase("Reordering needs a target position."),
-                engineEvents: [],
-              };
-            }
-            engineEvents.push({
-              type: "move-cards",
-              fromPileId: intent.fromPileId,
-              toPileId: intent.toPileId,
-              cardIds: [intent.cardId!],
-              targetIndex,
-            });
-            recomputeDerived(state, nextRS, engineEvents);
-            return { valid: true, engineEvents };
-          }
-
-          // Handle both single-card and multi-card intents
-          const intentCardIds =
-            intent.cardId !== undefined ? [intent.cardId] : intent.cardIds!;
-          if (intent.fromPileId === `${intent.playerId}-hand`) {
-            const handSize = state.piles[`${intent.playerId}-hand`]?.size ?? 0;
-            if (handSize - intentCardIds.length <= 0) {
-              return {
-                valid: false,
-                reason: phrase(
-                  "Keep at least one card in hand so you can end your turn by discarding."
-                ),
-                engineEvents: [],
-              };
-            }
-          }
-
-          // For mandatory meld, check if the mandatory card is included
-          if (rs.mandatoryMeldCardId) {
-            if (!intentCardIds.includes(rs.mandatoryMeldCardId)) {
-              const mc = state.allCards[rs.mandatoryMeldCardId];
-              return {
-                valid: false,
-                reason: phrase("You must meld {card} first.", {
-                  card: formatCard(mc.rank, mc.suit),
-                }),
-                engineEvents: [],
-              };
-            }
-          }
-
-          const targetPile = state.piles[intent.toPileId];
-          const existingCards = targetPile?.cards ?? [];
-          const fromPile = state.piles[intent.fromPileId];
-          const movingCards = intentCardIds
-            .map((id) => fromPile?.cards?.find((c) => c.id === id))
-            .filter((c): c is SimpleCard => !!c);
-
-          if (movingCards.length !== intentCardIds.length) {
-            return {
-              valid: false,
-              reason: phrase("Some of those cards are not in that pile."),
-              engineEvents: [],
-            };
-          }
-
-          // Multi-card meld to empty pile
-          if (intentCardIds.length >= 3 && existingCards.length === 0) {
-            if (!validateMeld(movingCards).valid) {
-              const issue = describeMeldIssue(movingCards, {
-                skipOrderCheck: true,
-              });
-              return {
-                valid: false,
-                reason: issue ?? phrase("That isn't a valid meld."),
-                engineEvents: [],
-              };
-            }
-            engineEvents.push({
-              type: "move-cards",
-              fromPileId: intent.fromPileId,
-              toPileId: intent.toPileId,
-              cardIds: intentCardIds as [number, ...number[]],
-            });
-            nextRS.cardsPlayedToMeldsThisTurn = [
-              ...nextRS.cardsPlayedToMeldsThisTurn,
-              ...intentCardIds,
-            ];
-            if (
-              rs.turnPhase === "must-meld-deepest" ||
-              rs.turnPhase === "must-reuse-joker"
-            ) {
-              nextRS.turnPhase = "play-or-discard";
-              nextRS.mandatoryMeldCardId = null;
-            }
-            recomputeDerived(state, nextRS, engineEvents);
-            return { valid: true, engineEvents };
-          }
-
-          // Single-card path (original logic)
-          const movingCard = movingCards[0];
-
-          // Check joker replacement
-          const joker = existingCards.find((c) => c.rank === "JOKER");
-          if (joker && !isWild(movingCard)) {
-            const withoutJoker = existingCards.filter((c) => c.id !== joker.id);
-            const withNatural = [...withoutJoker, movingCard];
-            const v = validateMeld(withNatural);
-            if (v.valid) {
-              engineEvents.push({
-                type: "move-cards",
-                fromPileId: intent.fromPileId,
-                toPileId: intent.toPileId,
-                cardIds: [intent.cardId!],
-              });
-              engineEvents.push({
-                type: "move-cards",
-                fromPileId: intent.toPileId,
-                toPileId: `${intent.playerId}-hand`,
-                cardIds: [joker.id],
-              });
-              nextRS.turnPhase = "must-reuse-joker";
-              nextRS.mandatoryMeldCardId = joker.id;
-              nextRS.cardsPlayedToMeldsThisTurn = [
-                ...nextRS.cardsPlayedToMeldsThisTurn,
-                intent.cardId!,
-              ];
-              recomputeDerived(state, nextRS, engineEvents);
-              return { valid: true, engineEvents };
-            }
-          }
-
-          if (
-            isBlackTwo(movingCard) &&
-            intent.fromPileId !== `${intent.playerId}-hand`
-          ) {
+        // Meld-to-meld: only cards played this turn, no black twos
+        if (isFromOwnMeld && !isReordering) {
+          const movingCard = state.allCards[intent.cardId!];
+          if (isBlackTwo(movingCard)) {
             return {
               valid: false,
               reason: phrase(
@@ -1493,49 +1362,108 @@ export const pinnacolaRules: GameRuleModule = {
               engineEvents: [],
             };
           }
-
-          // Regular meld
-          const newCards = [...existingCards, movingCard];
-          if (
-            newCards.length >= 3
-              ? !validateMeld(newCards).valid
-              : !isPotentialMeld(newCards)
-          ) {
-            const cardLabel = formatCard(movingCard.rank, movingCard.suit);
-            const targetLabel = formatMeldLabel(intent.toPileId);
-            const issue =
-              newCards.length >= 3
-                ? describeMeldIssue(newCards, { skipOrderCheck: true })
-                : null;
-            const reason = issue
-              ? phrase("{card} doesn't fit {meld}: {issue}", {
-                  card: cardLabel,
-                  meld: targetLabel,
-                  issue,
-                })
-              : phrase("{card} doesn't fit {meld}.", {
-                  card: cardLabel,
-                  meld: targetLabel,
-                });
-            return { valid: false, reason, engineEvents: [] };
+          if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!)) {
+            return {
+              valid: false,
+              reason: phrase(
+                "You can only move cards you added this turn between melds."
+              ),
+              engineEvents: [],
+            };
           }
+        }
 
-          // For runs, compute the correct insertion position to maintain order
-          const insertIndex = computeRunInsertIndex(existingCards, movingCard);
-
+        // If reordering, just update the card position
+        if (isReordering) {
+          // Allow repositioning cards within the same meld
+          // This is needed for jokers and black twos
+          const targetIndex =
+            "targetIndex" in intent ? intent.targetIndex : undefined;
+          if (typeof targetIndex !== "number") {
+            return {
+              valid: false,
+              reason: phrase("Reordering needs a target position."),
+              engineEvents: [],
+            };
+          }
           engineEvents.push({
             type: "move-cards",
             fromPileId: intent.fromPileId,
             toPileId: intent.toPileId,
             cardIds: [intent.cardId!],
-            ...(insertIndex !== undefined ? { targetIndex: insertIndex } : {}),
+            targetIndex,
           });
-          if (!nextRS.cardsPlayedToMeldsThisTurn.includes(intent.cardId!)) {
-            nextRS.cardsPlayedToMeldsThisTurn = [
-              ...nextRS.cardsPlayedToMeldsThisTurn,
-              intent.cardId!,
-            ];
+          recomputeDerived(state, nextRS, engineEvents);
+          return { valid: true, engineEvents };
+        }
+
+        // Handle both single-card and multi-card intents
+        const intentCardIds =
+          intent.cardId !== undefined ? [intent.cardId] : intent.cardIds!;
+        if (intent.fromPileId === `${intent.playerId}-hand`) {
+          const handSize = state.piles[`${intent.playerId}-hand`]?.size ?? 0;
+          if (handSize - intentCardIds.length <= 0) {
+            return {
+              valid: false,
+              reason: phrase(
+                "Keep at least one card in hand so you can end your turn by discarding."
+              ),
+              engineEvents: [],
+            };
           }
+        }
+
+        // For mandatory meld, check if the mandatory card is included
+        if (rs.mandatoryMeldCardId) {
+          if (!intentCardIds.includes(rs.mandatoryMeldCardId)) {
+            const mc = state.allCards[rs.mandatoryMeldCardId];
+            return {
+              valid: false,
+              reason: phrase("You must meld {card} first.", {
+                card: formatCard(mc.rank, mc.suit),
+              }),
+              engineEvents: [],
+            };
+          }
+        }
+
+        const targetPile = state.piles[intent.toPileId];
+        const existingCards = targetPile?.cards ?? [];
+        const fromPile = state.piles[intent.fromPileId];
+        const movingCards = intentCardIds
+          .map((id) => fromPile?.cards?.find((c) => c.id === id))
+          .filter((c): c is SimpleCard => !!c);
+
+        if (movingCards.length !== intentCardIds.length) {
+          return {
+            valid: false,
+            reason: phrase("Some of those cards are not in that pile."),
+            engineEvents: [],
+          };
+        }
+
+        // Multi-card meld to empty pile
+        if (intentCardIds.length >= 3 && existingCards.length === 0) {
+          if (!validateMeld(movingCards).valid) {
+            const issue = describeMeldIssue(movingCards, {
+              skipOrderCheck: true,
+            });
+            return {
+              valid: false,
+              reason: issue ?? phrase("That isn't a valid meld."),
+              engineEvents: [],
+            };
+          }
+          engineEvents.push({
+            type: "move-cards",
+            fromPileId: intent.fromPileId,
+            toPileId: intent.toPileId,
+            cardIds: intentCardIds as [number, ...number[]],
+          });
+          nextRS.cardsPlayedToMeldsThisTurn = [
+            ...nextRS.cardsPlayedToMeldsThisTurn,
+            ...intentCardIds,
+          ];
           if (
             rs.turnPhase === "must-meld-deepest" ||
             rs.turnPhase === "must-reuse-joker"
@@ -1547,197 +1475,295 @@ export const pinnacolaRules: GameRuleModule = {
           return { valid: true, engineEvents };
         }
 
-        if (intent.toPileId === "discard") {
-          if (rs.turnPhase !== "play-or-discard") {
-            return {
-              valid: false,
-              reason: phrase("Complete the mandatory meld first."),
-              engineEvents: [],
-            };
-          }
+        // Single-card path (original logic)
+        const movingCard = movingCards[0];
 
-          // Validate all team melds
-          const myTeam = teamFor(intent.playerId);
-          const myMeldPiles = meldPileIdsForTeam(myTeam);
-          for (const mid of myMeldPiles) {
-            const p = state.piles[mid];
-            if (p?.size > 0 && p.size < 3) {
-              return {
-                valid: false,
-                reason: phrase(
-                  "{meld} must have at least 3 cards before discarding.",
-                  { meld: formatMeldLabel(mid) }
-                ),
-                engineEvents: [],
-              };
-            }
-            if (p?.size >= 3 && p.cards) {
-              // Skip order check - AI auto-orders cards, humans can manually reorder
-              const issue = describeMeldIssue(p.cards, {
-                skipOrderCheck: true,
-              });
-              if (issue) {
-                return {
-                  valid: false,
-                  reason: phrase("{meld}: {issue}", {
-                    meld: formatMeldLabel(mid),
-                    issue,
-                  }),
-                  engineEvents: [],
-                };
-              }
-            }
-          }
-
-          engineEvents.push({
-            type: "move-cards",
-            fromPileId: intent.fromPileId,
-            toPileId: "discard",
-            cardIds: [intent.cardId!],
-          });
-
-          const projected = projectPilesAfterEvents(state, engineEvents);
-          const hand = projected[`${intent.playerId}-hand`];
-          const wentOut = hand.size === 0;
-
-          const teamWithPinnacolone = teamHasPinnacolone(projected, "A")
-            ? "A"
-            : teamHasPinnacolone(projected, "B")
-              ? "B"
-              : null;
-
-          if (teamWithPinnacolone) {
-            nextRS.phase = "ended";
+        // Check joker replacement
+        const joker = existingCards.find((c) => c.rank === "JOKER");
+        if (joker && !isWild(movingCard)) {
+          const withoutJoker = existingCards.filter((c) => c.id !== joker.id);
+          const withNatural = [...withoutJoker, movingCard];
+          const v = validateMeld(withNatural);
+          if (v.valid) {
             engineEvents.push({
-              type: "set-winner",
-              winner: `Team ${teamWithPinnacolone}`,
+              type: "move-cards",
+              fromPileId: intent.fromPileId,
+              toPileId: intent.toPileId,
+              cardIds: [intent.cardId!],
             });
-          } else if (wentOut) {
             engineEvents.push({
-              type: "announce",
-              text: phrase("{player} goes out!", {
-                player: seatRef(intent.playerId),
-              }),
-              anchor: { type: "pile", pileId: "discard" },
+              type: "move-cards",
+              fromPileId: intent.toPileId,
+              toPileId: `${intent.playerId}-hand`,
+              cardIds: [joker.id],
             });
-
-            const { scores } = calculateScores(projected);
-
-            // Update scores
-            nextRS.teamScores.A += scores.A;
-            nextRS.teamScores.B += scores.B;
-
-            // Check for 1000 point win
-            const winner =
-              nextRS.teamScores.A >= 1000
-                ? "A"
-                : nextRS.teamScores.B >= 1000
-                  ? "B"
-                  : null;
-            if (winner) {
-              nextRS.phase = "ended";
-              engineEvents.push({
-                type: "set-winner",
-                winner: `Team ${winner}`,
-              });
-            } else {
-              nextRS.hasDealt = false;
-              nextRS.phase = "dealing";
-            }
-          } else {
-            nextRS.turnPlayerId = getOtherPlayer(intent.playerId);
-            nextRS.turnPhase = "must-draw";
-            if (!nextRS.playersWhoDiscarded.includes(intent.playerId)) {
-              nextRS.playersWhoDiscarded = [
-                ...nextRS.playersWhoDiscarded,
-                intent.playerId,
-              ];
-            }
-            engineEvents.push({
-              type: "set-current-player",
-              player: nextRS.turnPlayerId,
-            });
+            nextRS.turnPhase = "must-reuse-joker";
+            nextRS.mandatoryMeldCardId = joker.id;
+            nextRS.cardsPlayedToMeldsThisTurn = [
+              ...nextRS.cardsPlayedToMeldsThisTurn,
+              intent.cardId!,
+            ];
+            recomputeDerived(state, nextRS, engineEvents);
+            return { valid: true, engineEvents };
           }
-
-          // Update scoreboard
-          const cells: ScoreboardCell[] = [
-            { row: 0, col: 0, text: phrase("Team"), role: "header" },
-            { row: 0, col: 1, text: phrase("Score"), role: "header" },
-            {
-              row: 1,
-              col: 0,
-              text: teamLabel("A"),
-              role: "body",
-            },
-            { row: 1, col: 1, text: String(nextRS.teamScores.A), role: "body" },
-            {
-              row: 2,
-              col: 0,
-              text: teamLabel("B"),
-              role: "body",
-            },
-            { row: 2, col: 1, text: String(nextRS.teamScores.B), role: "body" },
-          ];
-          engineEvents.push({
-            type: "set-scoreboards",
-            scoreboards: [
-              {
-                id: "pinnacola-score",
-                title: phrase("Score"),
-                rows: 3,
-                cols: 2,
-                cells,
-              },
-            ],
-          });
-          recomputeDerived(state, nextRS, engineEvents);
-          return { valid: true, engineEvents };
         }
 
-        // Unmeld
         if (
-          intent.toPileId === `${intent.playerId}-hand` &&
-          intent.fromPileId.startsWith(`${teamFor(intent.playerId)}-meld-`)
+          isBlackTwo(movingCard) &&
+          intent.fromPileId !== `${intent.playerId}-hand`
         ) {
-          const movingCard = state.allCards[intent.cardId!];
-          if (isBlackTwo(movingCard)) {
+          return {
+            valid: false,
+            reason: phrase(
+              "Black twos are fixed to their meld and cannot be moved to another meld."
+            ),
+            engineEvents: [],
+          };
+        }
+
+        // Regular meld
+        const newCards = [...existingCards, movingCard];
+        if (
+          newCards.length >= 3
+            ? !validateMeld(newCards).valid
+            : !isPotentialMeld(newCards)
+        ) {
+          const cardLabel = formatCard(movingCard.rank, movingCard.suit);
+          const targetLabel = formatMeldLabel(intent.toPileId);
+          const issue =
+            newCards.length >= 3
+              ? describeMeldIssue(newCards, { skipOrderCheck: true })
+              : null;
+          const reason = issue
+            ? phrase("{card} doesn't fit {meld}: {issue}", {
+                card: cardLabel,
+                meld: targetLabel,
+                issue,
+              })
+            : phrase("{card} doesn't fit {meld}.", {
+                card: cardLabel,
+                meld: targetLabel,
+              });
+          return { valid: false, reason, engineEvents: [] };
+        }
+
+        // For runs, compute the correct insertion position to maintain order
+        const insertIndex = computeRunInsertIndex(existingCards, movingCard);
+
+        engineEvents.push({
+          type: "move-cards",
+          fromPileId: intent.fromPileId,
+          toPileId: intent.toPileId,
+          cardIds: [intent.cardId!],
+          ...(insertIndex !== undefined ? { targetIndex: insertIndex } : {}),
+        });
+        if (!nextRS.cardsPlayedToMeldsThisTurn.includes(intent.cardId!)) {
+          nextRS.cardsPlayedToMeldsThisTurn = [
+            ...nextRS.cardsPlayedToMeldsThisTurn,
+            intent.cardId!,
+          ];
+        }
+        if (
+          rs.turnPhase === "must-meld-deepest" ||
+          rs.turnPhase === "must-reuse-joker"
+        ) {
+          nextRS.turnPhase = "play-or-discard";
+          nextRS.mandatoryMeldCardId = null;
+        }
+        recomputeDerived(state, nextRS, engineEvents);
+        return { valid: true, engineEvents };
+      }
+
+      if (intent.toPileId === "discard") {
+        if (rs.turnPhase !== "play-or-discard") {
+          return {
+            valid: false,
+            reason: phrase("Complete the mandatory meld first."),
+            engineEvents: [],
+          };
+        }
+
+        // Validate all team melds
+        const myTeam = teamFor(intent.playerId);
+        const myMeldPiles = meldPileIdsForTeam(myTeam);
+        for (const mid of myMeldPiles) {
+          const p = state.piles[mid];
+          if (p?.size > 0 && p.size < 3) {
             return {
               valid: false,
               reason: phrase(
-                "Black twos are fixed to their meld and cannot be removed."
+                "{meld} must have at least 3 cards before discarding.",
+                { meld: formatMeldLabel(mid) }
               ),
               engineEvents: [],
             };
           }
-          if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!))
-            return {
-              valid: false,
-              reason: phrase("You can only unmeld cards added this turn."),
-              engineEvents: [],
-            };
-          engineEvents.push({
-            type: "move-cards",
-            fromPileId: intent.fromPileId,
-            toPileId: intent.toPileId,
-            cardIds: [intent.cardId!],
-          });
-          nextRS.cardsPlayedToMeldsThisTurn =
-            nextRS.cardsPlayedToMeldsThisTurn.filter(
-              (id) => id !== intent.cardId
-            );
-          recomputeDerived(state, nextRS, engineEvents);
-          return { valid: true, engineEvents };
+          if (p?.size >= 3 && p.cards) {
+            // Skip order check - AI auto-orders cards, humans can manually reorder
+            const issue = describeMeldIssue(p.cards, {
+              skipOrderCheck: true,
+            });
+            if (issue) {
+              return {
+                valid: false,
+                reason: phrase("{meld}: {issue}", {
+                  meld: formatMeldLabel(mid),
+                  issue,
+                }),
+                engineEvents: [],
+              };
+            }
+          }
         }
+
+        engineEvents.push({
+          type: "move-cards",
+          fromPileId: intent.fromPileId,
+          toPileId: "discard",
+          cardIds: [intent.cardId!],
+        });
+
+        const projected = projectPilesAfterEvents(state, engineEvents);
+        const hand = projected[`${intent.playerId}-hand`];
+        const wentOut = hand.size === 0;
+
+        const teamWithPinnacolone = teamHasPinnacolone(projected, "A")
+          ? "A"
+          : teamHasPinnacolone(projected, "B")
+            ? "B"
+            : null;
+
+        if (teamWithPinnacolone) {
+          nextRS.phase = "ended";
+          engineEvents.push({
+            type: "set-winner",
+            winner: `Team ${teamWithPinnacolone}`,
+          });
+        } else if (wentOut) {
+          engineEvents.push({
+            type: "announce",
+            text: phrase("{player} goes out!", {
+              player: seatRef(intent.playerId),
+            }),
+            anchor: { type: "pile", pileId: "discard" },
+          });
+
+          const { scores } = calculateScores(projected);
+
+          // Update scores
+          nextRS.teamScores.A += scores.A;
+          nextRS.teamScores.B += scores.B;
+
+          // Check for 1000 point win
+          const winner =
+            nextRS.teamScores.A >= 1000
+              ? "A"
+              : nextRS.teamScores.B >= 1000
+                ? "B"
+                : null;
+          if (winner) {
+            nextRS.phase = "ended";
+            engineEvents.push({
+              type: "set-winner",
+              winner: `Team ${winner}`,
+            });
+          } else {
+            nextRS.hasDealt = false;
+            nextRS.phase = "dealing";
+          }
+        } else {
+          nextRS.turnPlayerId = getOtherPlayer(intent.playerId);
+          nextRS.turnPhase = "must-draw";
+          if (!nextRS.playersWhoDiscarded.includes(intent.playerId)) {
+            nextRS.playersWhoDiscarded = [
+              ...nextRS.playersWhoDiscarded,
+              intent.playerId,
+            ];
+          }
+          engineEvents.push({
+            type: "set-current-player",
+            player: nextRS.turnPlayerId,
+          });
+        }
+
+        // Update scoreboard
+        const cells: ScoreboardCell[] = [
+          { row: 0, col: 0, text: phrase("Team"), role: "header" },
+          { row: 0, col: 1, text: phrase("Score"), role: "header" },
+          {
+            row: 1,
+            col: 0,
+            text: teamLabel("A"),
+            role: "body",
+          },
+          { row: 1, col: 1, text: String(nextRS.teamScores.A), role: "body" },
+          {
+            row: 2,
+            col: 0,
+            text: teamLabel("B"),
+            role: "body",
+          },
+          { row: 2, col: 1, text: String(nextRS.teamScores.B), role: "body" },
+        ];
+        engineEvents.push({
+          type: "set-scoreboards",
+          scoreboards: [
+            {
+              id: "pinnacola-score",
+              title: phrase("Score"),
+              rows: 3,
+              cols: 2,
+              cells,
+            },
+          ],
+        });
+        recomputeDerived(state, nextRS, engineEvents);
+        return { valid: true, engineEvents };
+      }
+
+      // Unmeld
+      if (
+        intent.toPileId === `${intent.playerId}-hand` &&
+        intent.fromPileId.startsWith(`${teamFor(intent.playerId)}-meld-`)
+      ) {
+        const movingCard = state.allCards[intent.cardId!];
+        if (isBlackTwo(movingCard)) {
+          return {
+            valid: false,
+            reason: phrase(
+              "Black twos are fixed to their meld and cannot be removed."
+            ),
+            engineEvents: [],
+          };
+        }
+        if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!))
+          return {
+            valid: false,
+            reason: phrase("You can only unmeld cards added this turn."),
+            engineEvents: [],
+          };
+        engineEvents.push({
+          type: "move-cards",
+          fromPileId: intent.fromPileId,
+          toPileId: intent.toPileId,
+          cardIds: [intent.cardId!],
+        });
+        nextRS.cardsPlayedToMeldsThisTurn =
+          nextRS.cardsPlayedToMeldsThisTurn.filter(
+            (id) => id !== intent.cardId
+          );
+        recomputeDerived(state, nextRS, engineEvents);
+        return { valid: true, engineEvents };
       }
     }
+  }
 
-    return {
-      valid: false,
-      reason: getTurnPhaseGuidance(rs.turnPhase),
-      engineEvents: [],
-    };
-  },
-};
+  return {
+    valid: false,
+    reason: getTurnPhaseGuidance(rs.turnPhase),
+    engineEvents: [],
+  };
+}
 
 const pinnacolaAiSupport: AiSupport = {
   /** Announces a hand-to-meld move the AI is left to make after melding. */
