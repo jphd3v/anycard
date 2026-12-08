@@ -162,6 +162,8 @@ interface SkruuviRulesState {
   };
   allPassDoublingPasses: number;
   bolshevik: BolshevikSetState;
+  /** A match holds at most one Bolshevik set, so it always reaches its last deal. */
+  bolshevikSetPlayed: boolean;
   penalties: Record<Seat, number>;
   ready?: Record<string, boolean>;
   readyLeader?: Seat;
@@ -394,6 +396,7 @@ function buildBaseRulesState(): SkruuviRulesState {
     },
     allPassDoublingPasses: 0,
     bolshevik: buildEmptyBolshevikSet(),
+    bolshevikSetPlayed: false,
     penalties: buildEmptyPenaltyMap(),
   };
 }
@@ -853,17 +856,19 @@ function buildStartActions(
       ],
     };
   }
+  const startDeal = {
+    id: "start-game",
+    label: phrase("Start deal"),
+    enabled: true,
+    row: 0,
+    col: 0,
+  };
+  if (rs.bolshevikSetPlayed) return { rows: 1, cols: 1, cells: [startDeal] };
   return {
     rows: 1,
     cols: 2,
     cells: [
-      {
-        id: "start-game",
-        label: phrase("Start deal"),
-        enabled: true,
-        row: 0,
-        col: 0,
-      },
+      startDeal,
       {
         id: "start-bolshevik-set",
         label: phrase("Start Bolshevik set"),
@@ -2115,9 +2120,17 @@ const validate: GameRuleModule["validate"] = (
       return buildDealStart(state, rs, "kitty");
     }
     if (intent.action === "start-bolshevik-set") {
+      if (rs.bolshevik.active || rs.bolshevikSetPlayed) {
+        return {
+          valid: false,
+          reason: phrase("A match has only one Bolshevik set."),
+          engineEvents: [],
+        };
+      }
       const nextRulesState: SkruuviRulesState = {
         ...rs,
         bolshevik: buildEmptyBolshevikSet(),
+        bolshevikSetPlayed: true,
       };
       nextRulesState.bolshevik.active = true;
       return buildDealStart(state, nextRulesState, "bolshevik");

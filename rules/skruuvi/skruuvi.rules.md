@@ -138,6 +138,7 @@ Bolshevik is supported as an optional separate session flow.
 
 ### Session Rules
 
+- A match holds at most one Bolshevik set; it is offered between deals until one has been started.
 - Up to 8 Bolshevik deals in a set.
 - A player should not declare Bolshevik twice within same set.
 - Auction round includes only players who have not yet declared in the set.

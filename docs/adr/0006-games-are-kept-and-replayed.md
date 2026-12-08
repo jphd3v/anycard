@@ -20,3 +20,4 @@ Data from before this decision (the old hosted games, saves and accounts) may st
 Fixing a rule sometimes means old games of that game no longer replay the same. When the owner decides that old games of a game may break, the change re-records its save fixture and adds a dated line here, `- YYYY-MM-DD <rulesId>: what changed`. The guard (`scripts/check-guards.mjs`) allows a changed or deleted fixture only for a game the same change adds a line for. A game whose replay fails keeps the copy-aside behaviour above.
 
 - 2026-12-08 cribbage: after a go, the opponent of the player who played last leads, as the rules say.
+- 2026-12-08 skruuvi: a match holds one Bolshevik set; old moves replay unchanged and the saved final state gains `bolshevikSetPlayed`.

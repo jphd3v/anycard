@@ -1152,6 +1152,7 @@
         "declarersPlayed": [],
         "rawScores": { "N": 0, "E": 0, "S": 0, "W": 0 }
       },
+      "bolshevikSetPlayed": false,
       "penalties": { "N": 0, "E": 0, "S": 0, "W": 0 }
     }
   }
