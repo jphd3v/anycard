@@ -445,8 +445,13 @@ export const durakRules: GameRuleModule = {
             engineEvents: [],
           };
         }
+        // Unbeaten attacks may not outnumber the defender's cards; beaten
+        // ones already left the hand, so they don't count against it.
         const defenderHandSize = state.piles[`${defenderId}-hand`].size;
-        if (nextRulesState.bout.length >= defenderHandSize) {
+        const unbeaten = nextRulesState.bout.filter(
+          (attack) => attack.defenseCardId === null
+        ).length;
+        if (unbeaten >= defenderHandSize) {
           return {
             valid: false,
             reason: phrase(

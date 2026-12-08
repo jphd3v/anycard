@@ -17,7 +17,7 @@ The game consists of a series of "bouts." In each bout, one player is the **atta
 
 - The attacker plays any card from their hand to the table.
 - Subsequent cards played in the same bout (by either player) must match the rank of at least one card already on the table.
-- A maximum of 6 attacks can be made in a single bout, and the attacker cannot play more cards than the defender has in their hand.
+- A maximum of 6 attacks can be made in a single bout, and the unbeaten attack cards on the table may never outnumber the cards in the defender's hand (so a defender who started the bout with 6 cards can face all 6 attacks).
 
 ### Phase 2: Defense
 
