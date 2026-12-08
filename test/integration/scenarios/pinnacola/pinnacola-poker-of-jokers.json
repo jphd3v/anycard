@@ -10,6 +10,6 @@
   ],
   "intents": [{ "type": "action", "playerId": "S", "action": "start-game" }],
   "expect": {
-    "currentPlayer": "N"
+    "currentPlayer": "W"
   }
 }

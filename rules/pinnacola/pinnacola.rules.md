@@ -14,6 +14,8 @@ Pinnacola (Pinella-style partnership variant) is played with **four players in t
 
 ## Turn Structure
 
+Play goes round the table, South, West, North, East, so the partners of a team never play back to back.
+
 Each turn consists of three phases:
 
 ### Phase 1: The Draw
@@ -95,6 +97,7 @@ The hand score for each team is calculated as:
 ### Match Target
 
 - The match is played until a team reaches **1000 points** (table target for this variant).
+- When a hand takes a team to 1000 or more, the team with the higher total wins; level totals are a tie.
 
 ## Game Strategy
 

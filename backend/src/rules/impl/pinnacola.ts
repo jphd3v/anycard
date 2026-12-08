@@ -37,6 +37,8 @@ type TurnPhase =
   "must-draw" | "play-or-discard" | "must-meld-deepest" | "must-reuse-joker";
 
 const PLAYERS = ["S", "N", "W", "E"] as const;
+/** Play goes round the table, so partners never move back to back. */
+const TURN_ORDER = ["S", "W", "N", "E"] as const;
 
 function teamFor(playerId: string): Team {
   return playerId === "S" || playerId === "N" ? "A" : "B";
@@ -52,8 +54,19 @@ function teamLabel(team: Team): Text {
 }
 
 function getOtherPlayer(current: string): string {
-  const idx = PLAYERS.indexOf(current as (typeof PLAYERS)[number]);
-  return PLAYERS[(idx + 1) % PLAYERS.length];
+  const idx = TURN_ORDER.indexOf(current as (typeof TURN_ORDER)[number]);
+  return TURN_ORDER[(idx + 1) % TURN_ORDER.length];
+}
+
+/** The match ends once a team has 1000; the higher total wins, level totals tie. */
+function matchEndEvent(scores: Record<Team, number>): EngineEvent | null {
+  if (scores.A < 1000 && scores.B < 1000) return null;
+  if (scores.A === scores.B)
+    return { type: "set-winner", winner: null, outcome: { kind: "tie" } };
+  return {
+    type: "set-winner",
+    winner: `Team ${scores.A > scores.B ? "A" : "B"}`,
+  };
 }
 
 function getTurnPhaseGuidance(turnPhase: TurnPhase): Phrase {
@@ -88,11 +101,6 @@ interface PinnacolaRulesState {
   teamScores: Record<Team, number>;
   playersWhoDiscarded: string[];
   result: string | null;
-  /**
-   * The bot seats at the deal. Nothing reads it any more; it is still written
-   * so saved games replay to the same state (ADR 0006).
-   */
-  aiPlayerIds: string[];
 }
 
 // Card values per the new rules
@@ -144,7 +152,6 @@ function getPinnacolaRulesState(
     teamScores: { A: 0, B: 0 },
     playersWhoDiscarded: [],
     result: null,
-    aiPlayerIds: [],
   };
 
   if (!raw || typeof raw !== "object") return base;
@@ -1137,10 +1144,9 @@ function validatePinnacola(
       nextRS.hasDealt = true;
       nextRS.dealNumber = nextDeal;
       nextRS.phase = "playing";
-      nextRS.turnPlayerId = PLAYERS[nextDeal % PLAYERS.length];
+      nextRS.turnPlayerId = TURN_ORDER[nextDeal % TURN_ORDER.length];
       nextRS.turnPhase = "must-draw";
       nextRS.playersWhoDiscarded = [];
-      nextRS.aiPlayerIds = state.players.filter((p) => p.bot).map((p) => p.id);
 
       engineEvents.push({
         type: "set-current-player",
@@ -1188,19 +1194,10 @@ function validatePinnacola(
       nextRS.teamScores.A += scores.A;
       nextRS.teamScores.B += scores.B;
 
-      const winner =
-        nextRS.teamScores.A >= 1000
-          ? "A"
-          : nextRS.teamScores.B >= 1000
-            ? "B"
-            : null;
-
-      if (winner) {
+      const matchEnd = matchEndEvent(nextRS.teamScores);
+      if (matchEnd) {
         nextRS.phase = "ended";
-        engineEvents.push({
-          type: "set-winner",
-          winner: `Team ${winner}`,
-        });
+        engineEvents.push(matchEnd);
       } else {
         nextRS.hasDealt = false;
         nextRS.phase = "dealing";
@@ -1654,19 +1651,10 @@ function validatePinnacola(
           nextRS.teamScores.A += scores.A;
           nextRS.teamScores.B += scores.B;
 
-          // Check for 1000 point win
-          const winner =
-            nextRS.teamScores.A >= 1000
-              ? "A"
-              : nextRS.teamScores.B >= 1000
-                ? "B"
-                : null;
-          if (winner) {
+          const matchEnd = matchEndEvent(nextRS.teamScores);
+          if (matchEnd) {
             nextRS.phase = "ended";
-            engineEvents.push({
-              type: "set-winner",
-              winner: `Team ${winner}`,
-            });
+            engineEvents.push(matchEnd);
           } else {
             nextRS.hasDealt = false;
             nextRS.phase = "dealing";

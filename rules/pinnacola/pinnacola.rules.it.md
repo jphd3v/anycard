@@ -14,6 +14,8 @@ La Pinnacola (variante a coppie in stile pinella) si gioca in **quattro giocator
 
 ## Struttura del turno
 
+Si gioca in giro per il tavolo, Sud, Ovest, Nord, Est, così i compagni di coppia non giocano mai uno dopo l'altro.
+
 Ogni turno è composto da tre fasi:
 
 ### Fase 1: Pescare
@@ -95,6 +97,7 @@ Il punteggio della mano di ogni coppia si calcola così:
 ### Obiettivo della partita
 
 - Si gioca finché una coppia raggiunge **1000 punti** (obiettivo di tavolo di questa variante).
+- Quando una mano porta una coppia a 1000 o più, vince la coppia con il totale più alto; a parità di totale è pareggio.
 
 ## Strategia
 

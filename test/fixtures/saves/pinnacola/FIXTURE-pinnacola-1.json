@@ -1,15 +1,53 @@
 {
   "save": {
     "format": 1,
-    "gameId": "local-342981a6a028",
+    "gameId": "local-acdcf5b64699",
     "rulesId": "pinnacola",
     "seed": "FIXTURE-PINNACOLA-1",
     "bots": ["S", "N", "W", "E"],
     "moves": [
+      { "type": "action", "playerId": "S", "action": "start-game" },
       {
-        "type": "action",
-        "playerId": "S",
-        "action": "start-game"
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 102
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-0",
+        "cardIds": [102, 108, 104]
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-1",
+        "cardIds": [100, 35, 105]
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-2",
+        "cardIds": [8, 106, 10]
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-3",
+        "cardIds": [26, 39, 13]
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 65
       },
       {
         "type": "move",
@@ -23,131 +61,222 @@
         "playerId": "N",
         "fromPileId": "N-hand",
         "toPileId": "A-meld-0",
-        "cardIds": [84, 6, 45]
+        "cardIds": [40, 14, 41]
       },
       {
         "type": "move",
         "playerId": "N",
         "fromPileId": "N-hand",
         "toPileId": "A-meld-1",
-        "cardIds": [12, 77, 41]
-      },
-      {
-        "type": "move",
-        "playerId": "N",
-        "fromPileId": "N-hand",
-        "toPileId": "A-meld-2",
-        "cardIds": [40, 14, 79]
-      },
-      {
-        "type": "move",
-        "playerId": "N",
-        "fromPileId": "N-hand",
-        "toPileId": "A-meld-3",
         "cardIds": [92, 27, 53]
       },
       {
         "type": "move",
         "playerId": "N",
         "fromPileId": "N-hand",
+        "toPileId": "A-meld-0",
+        "cardId": 79
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
         "toPileId": "discard",
-        "cardId": 44
-      },
-      {
-        "type": "move",
-        "playerId": "W",
-        "fromPileId": "deck",
-        "toPileId": "W-hand",
-        "cardId": 24
-      },
-      {
-        "type": "move",
-        "playerId": "W",
-        "fromPileId": "W-hand",
-        "toPileId": "B-meld-0",
-        "cardIds": [65, 26, 39]
-      },
-      {
-        "type": "move",
-        "playerId": "W",
-        "fromPileId": "W-hand",
-        "toPileId": "B-meld-1",
-        "cardIds": [8, 73, 108]
-      },
-      {
-        "type": "move",
-        "playerId": "W",
-        "fromPileId": "W-hand",
-        "toPileId": "B-meld-2",
-        "cardIds": [67, 28, 105]
-      },
-      {
-        "type": "move",
-        "playerId": "W",
-        "fromPileId": "W-hand",
-        "toPileId": "B-meld-3",
-        "cardIds": [13, 104, 106]
-      },
-      {
-        "type": "move",
-        "playerId": "W",
-        "fromPileId": "W-hand",
-        "toPileId": "discard",
-        "cardId": 10
+        "cardId": 43
       },
       {
         "type": "move",
         "playerId": "E",
-        "fromPileId": "deck",
+        "fromPileId": "discard",
         "toPileId": "E-hand",
-        "cardId": 88
+        "cardId": 43
       },
       {
         "type": "move",
         "playerId": "E",
         "fromPileId": "E-hand",
         "toPileId": "B-meld-4",
-        "cardIds": [103, 64, 38]
-      },
-      {
-        "type": "move",
-        "playerId": "E",
-        "fromPileId": "E-hand",
-        "toPileId": "B-meld-5",
-        "cardIds": [81, 68, 94]
+        "cardIds": [4, 82, 43]
       },
       {
         "type": "move",
         "playerId": "E",
         "fromPileId": "E-hand",
         "toPileId": "B-meld-3",
-        "cardId": 91
-      },
-      {
-        "type": "move",
-        "playerId": "E",
-        "fromPileId": "E-hand",
-        "toPileId": "B-meld-6",
-        "cardIds": [85, 72, 106]
-      },
-      {
-        "type": "move",
-        "playerId": "E",
-        "fromPileId": "E-hand",
-        "toPileId": "B-meld-0",
         "cardId": 52
       },
       {
         "type": "move",
         "playerId": "E",
         "fromPileId": "E-hand",
+        "toPileId": "B-meld-5",
+        "cardIds": [64, 38, 51]
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-0",
+        "cardId": 103
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-6",
+        "cardIds": [68, 94, 108]
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-2",
+        "cardId": 11
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-1",
+        "cardId": 22
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-0",
+        "cardId": 105
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-6",
+        "cardId": 81
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-7",
+        "cardIds": [71, 72, 108]
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
         "toPileId": "discard",
-        "cardId": 4
+        "cardId": 57
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 24
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "A-meld-2",
+        "cardIds": [23, 49, 93]
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "A-meld-3",
+        "cardIds": [19, 97, 58]
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 34
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "deck",
+        "toPileId": "W-hand",
+        "cardId": 88
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-5",
+        "cardId": 25
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-7",
+        "cardId": 70
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-0",
+        "cardId": 108
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 1
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "discard",
+        "toPileId": "N-hand",
+        "cardId": 57
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-4",
+        "cardIds": [44, 18, 57]
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-5",
+        "cardIds": [84, 6, 45]
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 101
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 63
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 63
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "discard",
         "toPileId": "S-hand",
         "cardId": 63
       },
@@ -155,2015 +284,922 @@
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
-        "toPileId": "A-meld-4",
-        "cardId": 55
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-4",
-        "cardId": 42
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-5",
-        "cardId": 23
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 93
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
         "toPileId": "A-meld-6",
-        "cardId": 7
+        "cardIds": [89, 24, 63]
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
-        "toPileId": "A-meld-5",
-        "cardId": 69
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-7",
-        "cardId": 30
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-8",
+        "toPileId": "discard",
         "cardId": 15
       },
       {
         "type": "move",
+        "playerId": "W",
+        "fromPileId": "deck",
+        "toPileId": "W-hand",
+        "cardId": 95
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 73
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "deck",
+        "toPileId": "N-hand",
+        "cardId": 107
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-7",
+        "cardIds": [34, 87, 107]
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 86
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "discard",
+        "toPileId": "E-hand",
+        "cardId": 73
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-7",
+        "cardId": 73
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 85
+      },
+      {
+        "type": "move",
         "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-8",
-        "cardId": 75
+        "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 36
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
-        "toPileId": "A-meld-6",
+        "toPileId": "A-meld-8",
+        "cardIds": [69, 30, 56]
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
         "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-2",
+        "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-4",
+        "cardId": 106
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 95
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "discard",
+        "toPileId": "N-hand",
+        "cardId": 95
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-8",
+        "cardId": 95
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-0",
+        "cardId": 1
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 59
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 54
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-4",
+        "cardId": 54
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 80
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 61
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 55
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 55
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-6",
+        "cardId": 55
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 88
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "deck",
+        "toPileId": "N-hand",
+        "cardId": 37
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-7",
+        "cardId": 37
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 12
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "discard",
+        "toPileId": "E-hand",
+        "cardId": 59
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-2",
+        "cardId": 59
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 91
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "discard",
+        "toPileId": "S-hand",
+        "cardId": 101
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
         "toPileId": "A-meld-9",
+        "cardIds": [75, 36, 101]
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "A-meld-10",
+        "cardIds": [7, 20, 85]
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
         "cardId": 99
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 99
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-0",
+        "cardId": 99
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 28
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "deck",
+        "toPileId": "N-hand",
+        "cardId": 29
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 77
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 66
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-2",
+        "cardId": 12
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 86
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 42
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 65
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-2",
+        "cardId": 65
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 67
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "deck",
+        "toPileId": "N-hand",
+        "cardId": 21
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 21
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 98
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "deck",
+        "toPileId": "W-hand",
+        "cardId": 50
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 42
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "discard",
+        "toPileId": "N-hand",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-7",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 29
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 96
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 96
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 60
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 91
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "deck",
+        "toPileId": "W-hand",
+        "cardId": 47
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 47
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "discard",
+        "toPileId": "N-hand",
+        "cardId": 29
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-11",
+        "cardIds": [3, 42, 29]
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 46
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "B-meld-0",
+        "cardId": 46
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 66
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "discard",
+        "toPileId": "S-hand",
+        "cardId": 66
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "A-meld-1",
+        "cardId": 66
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "A-meld-10",
+        "cardId": 98
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 60
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 21
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-8",
+        "cardIds": [86, 21, 60]
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 77
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "deck",
+        "toPileId": "N-hand",
+        "cardId": 76
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 76
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 62
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 88
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-0",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-1",
+        "cardId": 105
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 17
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "discard",
+        "toPileId": "N-hand",
+        "cardId": 88
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "A-meld-2",
+        "cardId": 88
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 91
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 2
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 2
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "deck",
+        "toPileId": "S-hand",
+        "cardId": 78
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "S-hand",
+        "toPileId": "discard",
+        "cardId": 78
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 91
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-9",
+        "cardIds": [91, 78, 2]
+      },
+      {
+        "type": "move",
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 90
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "deck",
+        "toPileId": "N-hand",
+        "cardId": 83
+      },
+      {
+        "type": "move",
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 83
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 31
+      },
+      {
+        "type": "move",
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 62
+      },
+      {
+        "type": "move",
+        "playerId": "S",
+        "fromPileId": "discard",
+        "toPileId": "S-hand",
+        "cardId": 90
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
         "toPileId": "A-meld-7",
-        "cardId": 56
+        "cardId": 90
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
         "toPileId": "A-meld-9",
-        "cardId": 49
+        "cardId": 62
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
-        "toPileId": "A-meld-10",
-        "cardId": 34
+        "toPileId": "discard",
+        "cardId": 15
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-11",
-        "cardId": 97
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-11",
-        "cardId": 58
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-10",
-        "cardId": 89
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
+        "playerId": "W",
+        "fromPileId": "deck",
+        "toPileId": "W-hand",
+        "cardId": 16
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 50
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
+        "playerId": "N",
+        "fromPileId": "deck",
+        "toPileId": "N-hand",
+        "cardId": 32
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
+        "playerId": "N",
+        "fromPileId": "N-hand",
+        "toPileId": "discard",
+        "cardId": 47
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
+        "playerId": "E",
+        "fromPileId": "deck",
+        "toPileId": "E-hand",
+        "cardId": 74
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
+        "playerId": "E",
+        "fromPileId": "E-hand",
+        "toPileId": "discard",
+        "cardId": 5
       },
       {
         "type": "move",
         "playerId": "S",
-        "fromPileId": "A-meld-11",
+        "fromPileId": "discard",
         "toPileId": "S-hand",
-        "cardId": 19
+        "cardId": 50
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
+        "toPileId": "A-meld-6",
+        "cardId": 50
       },
       {
         "type": "move",
         "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
         "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
+        "toPileId": "A-meld-4",
+        "cardId": 83
       },
       {
         "type": "move",
         "playerId": "S",
         "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
+        "toPileId": "discard",
+        "cardId": 61
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
+        "playerId": "W",
+        "fromPileId": "discard",
+        "toPileId": "W-hand",
+        "cardId": 61
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-1",
+        "cardId": 61
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-0",
-        "toPileId": "A-meld-11",
-        "cardId": 19
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "B-meld-5",
+        "cardId": 105
       },
       {
         "type": "move",
-        "playerId": "S",
-        "fromPileId": "A-meld-11",
-        "toPileId": "S-hand",
-        "cardId": 19
+        "playerId": "W",
+        "fromPileId": "W-hand",
+        "toPileId": "discard",
+        "cardId": 28
       },
-      {
-        "type": "move",
-        "playerId": "S",
-        "fromPileId": "S-hand",
-        "toPileId": "A-meld-0",
-        "cardId": 19
-      }
+      { "type": "action", "playerId": "N", "action": "end-hand-blocked" }
     ],
-    "savedAt": "2026-11-22T12:08:03.351Z",
-    "finished": false
+    "savedAt": "2026-12-08T17:50:26.465Z",
+    "finished": true
   },
-  "applied": 300,
+  "applied": 165,
   "final": {
     "piles": {
-      "deck": [
-        74, 32, 16, 31, 83, 78, 2, 48, 62, 76, 46, 47, 60, 96, 50, 98, 33, 21,
-        17, 66, 29, 37, 61, 54, 36, 107, 95
-      ],
-      "discard": [102, 44, 10, 4],
-      "S-hand": [20, 63],
-      "N-hand": [3, 59, 101, 18, 43, 86, 87],
-      "W-hand": [25, 1, 100, 70, 90, 35, 24],
-      "E-hand": [22, 5, 82, 11, 71, 51, 57, 80, 88],
-      "A-meld-0": [84, 6, 45, 93, 19],
-      "A-meld-1": [12, 41, 77],
-      "A-meld-2": [40, 14, 79],
-      "A-meld-3": [92, 27, 53],
-      "A-meld-4": [55, 42],
-      "A-meld-5": [23, 69],
-      "A-meld-6": [7, 9],
-      "A-meld-7": [30, 56],
-      "A-meld-8": [15, 75],
-      "A-meld-9": [99, 49],
-      "A-meld-10": [34, 89],
-      "A-meld-11": [97, 58],
-      "B-meld-0": [65, 26, 39, 52],
-      "B-meld-1": [8, 108, 73],
-      "B-meld-2": [67, 105, 28],
-      "B-meld-3": [13, 104, 91],
-      "B-meld-4": [103, 64, 38],
-      "B-meld-5": [81, 68, 94],
-      "B-meld-6": [85, 72, 106],
-      "B-meld-7": [],
-      "B-meld-8": [],
-      "B-meld-9": [],
+      "deck": [],
+      "discard": [67, 77, 76, 15, 28],
+      "S-hand": [47, 5],
+      "N-hand": [96, 17, 32],
+      "W-hand": [16],
+      "E-hand": [80, 31, 74],
+      "A-meld-0": [40, 14, 41, 79, 1],
+      "A-meld-1": [92, 27, 53, 66],
+      "A-meld-2": [23, 93, 49, 88],
+      "A-meld-3": [19, 97, 58],
+      "A-meld-4": [44, 18, 57, 83],
+      "A-meld-5": [84, 6, 45],
+      "A-meld-6": [89, 24, 63, 50],
+      "A-meld-7": [87, 34, 107, 37, 33, 90],
+      "A-meld-8": [69, 30, 56, 95],
+      "A-meld-9": [75, 36, 101, 62],
+      "A-meld-10": [7, 20, 85, 98],
+      "A-meld-11": [3, 42, 29],
+      "B-meld-0": [104, 102, 103, 108, 99, 46, 48],
+      "B-meld-1": [100, 35, 22, 61],
+      "B-meld-2": [10, 8, 11, 9, 59, 12, 65],
+      "B-meld-3": [26, 39, 13, 52],
+      "B-meld-4": [4, 82, 43, 106, 54],
+      "B-meld-5": [64, 38, 51, 25, 105],
+      "B-meld-6": [68, 94, 81, 55],
+      "B-meld-7": [71, 72, 70, 73],
+      "B-meld-8": [86, 21, 60],
+      "B-meld-9": [91, 2, 78],
       "B-meld-10": [],
       "B-meld-11": []
     },
-    "currentPlayer": "S",
-    "winner": null,
+    "currentPlayer": null,
+    "winner": "Team B",
     "rulesState": {
-      "phase": "playing",
+      "phase": "ended",
       "hasDealt": true,
       "dealNumber": 1,
-      "turnPhase": "play-or-discard",
-      "turnPlayerId": "S",
-      "cardsPlayedToMeldsThisTurn": [
-        55, 42, 23, 93, 7, 69, 30, 15, 75, 9, 99, 56, 49, 34, 97, 58, 89, 19
-      ],
+      "turnPhase": "must-draw",
+      "turnPlayerId": "N",
+      "cardsPlayedToMeldsThisTurn": [61, 105],
       "mandatoryMeldCardId": null,
-      "teamScores": {
-        "A": 0,
-        "B": 0
-      },
-      "playersWhoDiscarded": ["N", "W", "E"],
-      "result": null,
-      "aiPlayerIds": ["S", "N", "W", "E"]
+      "teamScores": { "A": 910, "B": 1175 },
+      "playersWhoDiscarded": ["W", "N", "E", "S"],
+      "result": null
     }
   }
 }

@@ -28,7 +28,7 @@ async function northToMeld(handSize: number): Promise<GameState> {
   });
   assert.ok(started.valid, "the deal starts");
   const state = structuredClone(started.state);
-  assert.equal(state.currentPlayer, "N");
+  state.currentPlayer = "N";
 
   const sevens = Object.values(state.cards)
     .filter((card) => card.rank === "7" && card.suit !== "red")
@@ -53,6 +53,7 @@ async function northToMeld(handSize: number): Promise<GameState> {
   state.piles.deck.cardIds = returned;
   state.rulesState = {
     ...(state.rulesState as Record<string, unknown>),
+    turnPlayerId: "N",
     turnPhase: "play-or-discard",
   };
   return state;

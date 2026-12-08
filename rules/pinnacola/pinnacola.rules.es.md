@@ -14,6 +14,8 @@ La Pinnacola (variante de parejas al estilo de la pinella) se juega con **cuatro
 
 ## Estructura del turno
 
+Se juega en el orden de la mesa, Sur, Oeste, Norte, Este, así que los compañeros de pareja nunca juegan seguidos.
+
 Cada turno consta de tres fases:
 
 ### Fase 1: Robar
@@ -95,6 +97,7 @@ La puntuación de la mano de cada pareja se calcula así:
 ### Objetivo de la partida
 
 - Se juega hasta que una pareja llegue a **1000 puntos** (objetivo de mesa de esta variante).
+- Cuando una mano lleva a una pareja a 1000 o más, gana la pareja con más puntos; con el mismo total es empate.
 
 ## Estrategia
 

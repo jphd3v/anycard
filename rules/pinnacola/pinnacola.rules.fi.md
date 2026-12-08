@@ -14,6 +14,8 @@ Pinnacola (pinella-tyylinen paripelimuunnelma) pelataan **neljän pelaajan keske
 
 ## Vuoron kulku
 
+Vuoro kiertää pöydän ympäri, etelä, länsi, pohjoinen, itä, joten parin pelaajat eivät koskaan pelaa peräkkäin.
+
 Vuoro koostuu kolmesta vaiheesta:
 
 ### Vaihe 1: Nosto
@@ -95,6 +97,7 @@ Parin jaon pisteet lasketaan näin:
 ### Ottelun tavoite
 
 - Ottelua pelataan, kunnes jokin pari saavuttaa **1000 pistettä** (tämän muunnelman pöytätavoite).
+- Kun jako vie parin 1000 pisteeseen tai yli, voittaa pari, jolla on enemmän pisteitä; tasapisteillä peli päättyy tasan.
 
 ## Pelistrategia
 
