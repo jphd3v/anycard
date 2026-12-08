@@ -1,8 +1,8 @@
 /**
  * Marjapussi (original scoring, 4-player partnerships).
  *
- * Implements marriages/trump declarations, compulsory overtake rules,
- * and game-point scoring to exactly 10.
+ * Implements marriages and trump declarations, following suit and
+ * trumping, and game points to 12.
  */
 import type {
   GameRuleModule,
