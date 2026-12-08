@@ -36,6 +36,7 @@ const steps = [
   ["test:contracts", "the failing tests above"],
   ["build", "the build output above"],
   ["test:integration", "the reproduction command printed above"],
+  ["test:completion", "the failing game, seed and reproduction command above"],
   [
     "test:ui-smoke",
     "test-artifacts/playwright-report and test-artifacts/test-results (screenshots, video, traces)",

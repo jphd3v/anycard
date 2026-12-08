@@ -129,8 +129,13 @@ single-hand game must finish within the budget.
 seat a bot through the live turn code (`runAiTurn`: the seat's projection, the
 simulation policy, the intent pipeline), pressing start-game and later deals
 for the table. It fails on a fatal error, an engine warning, a bot turn that
-changes nothing, a missing current player, or a match not finished within the
-budget.
+changes nothing, a missing current player, 600 bot moves without a new deal,
+or a match not finished within the budget. Bots search with a small budget so
+every game fits in a verify run; `LIVENESS_BOT_BUDGET=live` uses the live
+search budget instead, which is much slower.
+
+`npm run test:completion`, a step of `npm run verify`, runs both sweeps: three
+random seeds and one bot seed per game.
 
 Useful env vars:
 

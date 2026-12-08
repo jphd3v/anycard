@@ -4,8 +4,14 @@ import * as state from "../../../backend/src/state.js";
 import * as tables from "../../../backend/src/session/tables.js";
 import { submitIntent } from "../../../backend/src/session/intent-pipeline.js";
 import { setSessionNotifier } from "../../../backend/src/session/notifier.js";
-import { runAiTurn } from "../../../backend/src/ai/ai-turn.js";
+import {
+  AI_BUDGET,
+  runAiTurn,
+  type AiTurnPolicy,
+} from "../../../backend/src/ai/ai-turn.js";
+import { chooseBySimulation } from "../../../backend/src/ai/ai-policy.js";
 import { english, type Text } from "../../../shared/phrase.js";
+import type { GameEvent } from "../../../shared/schemas.js";
 
 export type BotRunFailure = {
   kind:
@@ -14,6 +20,7 @@ export type BotRunFailure = {
     | "stalled"
     | "no-current-player"
     | "start-refused"
+    | "no-deal-progress"
     | "move-budget-exhausted";
   step: number;
   message: string;
@@ -33,6 +40,54 @@ setSessionNotifier({
   workFailed: (_gameId, message) => warnings.push(message),
   status: () => {},
 });
+
+/**
+ * The sweep's search budget: the live policy and turn code with a fraction of
+ * the search, so every game's match fits in a verify run. The live budget
+ * (`LIVENESS_BOT_BUDGET=live`) plays the matches people meet, slowly.
+ */
+const SWEEP_BUDGET = { samples: 4, playoutMoves: 40, maxSteps: 40 };
+const policy: AiTurnPolicy = (input, report) =>
+  chooseBySimulation(
+    input,
+    report,
+    process.env.LIVENESS_BOT_BUDGET === "live" ? AI_BUDGET : SWEEP_BUDGET
+  );
+
+/**
+ * Which deal of a match the table is in, for games that count deals; null for
+ * single-hand games.
+ */
+export function dealMarker(game: { rulesState?: unknown }): string | null {
+  const rulesState =
+    game.rulesState && typeof game.rulesState === "object"
+      ? (game.rulesState as Record<string, unknown>)
+      : {};
+  const counters = [
+    rulesState.dealNumber,
+    rulesState.roundNumber,
+    rulesState.handNumber,
+  ];
+  return counters.every((value) => value === undefined)
+    ? null
+    : JSON.stringify(counters);
+}
+
+/** Bot moves allowed without a new deal. */
+const DEAL_MOVES = 600;
+
+/** What a turn did, for a failure's trace. */
+function describeTurn(events: GameEvent[]): string {
+  return events
+    .flatMap((event) =>
+      event.type === "move-cards"
+        ? [
+            `${event.fromPileId} -> ${event.toPileId} [${event.cardIds.join(",")}]`,
+          ]
+        : []
+    )
+    .join("; ");
+}
 
 const text = (value: Text | string) =>
   typeof value === "string" ? value : english(value);
@@ -57,6 +112,9 @@ export async function runBotMatch(
     state.setSeatBot(gameId, player.id, true);
   }
 
+  const recent: string[] = [];
+  let lastDeal = dealMarker(initial);
+  let lastDealStep = 0;
   const summary = () => {
     const game = state.projectState(gameId)!;
     const rulesState = (game.rulesState ?? {}) as Record<string, unknown>;
@@ -73,13 +131,28 @@ export async function runBotMatch(
   ): BotRunResult => ({
     ok: false,
     steps: step,
-    failure: { kind, step, message: `${message} state=${summary()}` },
+    failure: {
+      kind,
+      step,
+      message: `${message} state=${summary()}\n  last turns:\n    ${recent.join("\n    ")}`,
+    },
   });
 
   try {
     for (let step = 0; step < maxMoves; step += 1) {
       const game = state.projectState(gameId)!;
       if (isOver(game)) return { ok: true, steps: step };
+      const deal = dealMarker(game);
+      if (deal !== lastDeal) {
+        lastDeal = deal;
+        lastDealStep = step;
+      } else if (deal !== null && step - lastDealStep > DEAL_MOVES) {
+        return fail(
+          "no-deal-progress",
+          step,
+          `no new deal in ${DEAL_MOVES} bot moves`
+        );
+      }
 
       const before = state.getEvents(gameId).length;
       if (describeLifecycle(game).awaitingStart) {
@@ -101,10 +174,12 @@ export async function runBotMatch(
           "no current player while the game is neither over nor waiting for start-game, so no bot is scheduled"
         );
       } else {
-        await runAiTurn(gameId, game.currentPlayer, undefined, 0);
+        await runAiTurn(gameId, game.currentPlayer, policy, 0);
       }
 
       const added = state.getEvents(gameId).slice(before);
+      recent.push(`${game.currentPlayer ?? "table"}: ${describeTurn(added)}`);
+      if (recent.length > 12) recent.shift();
       const fatal = added.find((event) => event.type === "fatal-error");
       if (fatal) {
         return fail(

@@ -23,7 +23,7 @@ import {
   assertGlobalStateInvariants,
 } from "./invariants.js";
 import "../../../backend/src/game-data-fs.js";
-import { runBotMatch } from "./bot-completion.js";
+import { dealMarker, runBotMatch } from "./bot-completion.js";
 
 type LivenessFailure = {
   kind:
@@ -59,7 +59,10 @@ type LivenessRunResult = {
  * Games whose matches outlast the default budget while still progressing
  * under random play.
  */
-const MAX_MOVES_BY_RULES: Record<string, number> = { "gin-rummy": 5000 };
+const MAX_MOVES_BY_RULES: Record<string, number> = {
+  "gin-rummy": 5000,
+  skruuvi: 3000,
+};
 
 function parseIntegerEnv(name: string, fallback: number): number {
   const raw = process.env[name];
@@ -79,25 +82,6 @@ function stateFingerprint(state: GameState): string {
     pileSummary,
     JSON.stringify(state.rulesState ?? null),
   ].join("::");
-}
-
-/**
- * Which deal of a match the table is in, for games that count deals; null for
- * single-hand games.
- */
-function dealMarker(state: GameState): string | null {
-  const rulesState =
-    state.rulesState && typeof state.rulesState === "object"
-      ? (state.rulesState as Record<string, unknown>)
-      : {};
-  const counters = [
-    rulesState.dealNumber,
-    rulesState.roundNumber,
-    rulesState.handNumber,
-  ];
-  return counters.every((value) => value === undefined)
-    ? null
-    : JSON.stringify(counters);
 }
 
 function summarizeState(state: GameState): string {

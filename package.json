@@ -20,6 +20,7 @@
     "test:ui-report": "playwright show-report test-artifacts/playwright-report",
     "check:online": "playwright test --config=test/online/playwright.config.ts",
     "test:integration": "npm --prefix backend exec -- tsx ./test/integration/runner/run.ts",
+    "test:completion": "LIVENESS_VARIANTS=3 npm run test:integration:liveness && LIVENESS_VARIANTS=1 npm run test:integration:bots",
     "test:integration:liveness": "npm --prefix backend exec -- tsx ./test/integration/runner/liveness.ts",
     "test:integration:bots": "LIVENESS_POLICY=bot npm --prefix backend exec -- tsx ./test/integration/runner/liveness.ts",
     "test:integration:coverage:explore": "npm --prefix backend exec -- tsx ./test/integration/runner/coverage-explore.ts",
