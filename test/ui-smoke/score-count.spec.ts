@@ -15,8 +15,8 @@ test.use({
 test("Cribbage's show is counted part by part, and the board opens when asked", async ({
   page,
 }) => {
-  // Thirty-two moves in, the hands are ready to show.
-  await openSavedGame(page, await playedGame("cribbage", 32));
+  // Thirty-one moves in, the hands are ready to show.
+  await openSavedGame(page, await playedGame("cribbage", 31));
   await waitForSettledTable(page);
   // Each seat presses Ready before the count; a bot seat does it by itself.
   await page.getByTestId("bar-action:ready").click();

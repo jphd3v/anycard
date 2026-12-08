@@ -94,7 +94,7 @@ for (const rulesId of ["cribbage"]) {
     );
     await openSavedGame(
       page,
-      await playedGame(rulesId, 15, `STATUS-${rulesId}`)
+      await playedGame(rulesId, 11, `STATUS-${rulesId}-3`)
     );
     await waitForSettledTable(page);
     await page.evaluate(() => {

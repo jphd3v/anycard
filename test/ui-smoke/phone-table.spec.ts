@@ -284,11 +284,11 @@ for (const phone of phones) {
       }
     });
 
-    // Ten moves into Cribbage the first seat can only say Go; 53 into Crazy
+    // Ten moves into Cribbage the first seat can only say Go; 19 into Crazy
     // Eights it chooses one of four suits.
     for (const [rulesId, moves] of [
       ["cribbage", 10],
-      ["crazy-eights", 53],
+      ["crazy-eights", 19],
     ] as const) {
       test(`when actions are all you can do, your hand steps back (${rulesId})`, async ({
         page,
