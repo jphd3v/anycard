@@ -466,23 +466,18 @@ function pointsText(n: number): Text {
   return n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
 }
 
+/**
+ * The player who has won: the only one with the highest score once anyone
+ * reaches 16. Level leaders play on (another hand if the hand is over).
+ */
 function checkVictory(totalPoints: Record<string, number>): string | null {
-  // Game ends when a player reaches 16 points.
   const TARGET = 16;
-  let winner: string | null = null;
-  let maxScore = -1;
-
-  for (const [pid, score] of Object.entries(totalPoints)) {
-    if (score >= TARGET) {
-      if (score > maxScore) {
-        maxScore = score;
-        winner = pid;
-      } else if (score === maxScore) {
-        winner = "Tie"; // Will handle tie later
-      }
-    }
-  }
-  return winner;
+  const best = Math.max(...Object.values(totalPoints));
+  if (best < TARGET) return null;
+  const leaders = Object.keys(totalPoints).filter(
+    (pid) => totalPoints[pid] === best
+  );
+  return leaders.length === 1 ? leaders[0] : null;
 }
 
 export const kasinoRules: GameRuleModule = {

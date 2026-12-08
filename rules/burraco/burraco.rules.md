@@ -85,7 +85,7 @@ Closing (going out) requires:
 
 A hand also ends when a player draws the third-last card of the deck: after that player discards, the hand ends immediately.
 
-The match ends when a player exceeds 2000 total points. Higher total wins.
+The match ends when a player exceeds 2000 total points. Higher total wins; level totals are a tie.
 
 ## Game Strategy
 

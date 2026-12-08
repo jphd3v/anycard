@@ -1007,10 +1007,14 @@ function scoreForPlayer(
   );
 }
 
-function determineWinner(
+/**
+ * The event that ends the match once a player passes 2000, or null while it
+ * goes on. Level scores are a tie, not a win.
+ */
+function matchEndEvent(
   totalScores: Record<string, number>,
   players: string[]
-): string | null {
+): EngineEvent | null {
   const scoreA = totalScores[players[0] ?? "P1"] ?? 0;
   const scoreB = totalScores[players[1] ?? "P2"] ?? 0;
 
@@ -1019,10 +1023,13 @@ function determineWinner(
   }
 
   if (scoreA === scoreB) {
-    return "Tie";
+    return { type: "set-winner", winner: null, outcome: { kind: "tie" } };
   }
 
-  return scoreA > scoreB ? (players[0] ?? "P1") : (players[1] ?? "P2");
+  return {
+    type: "set-winner",
+    winner: scoreA > scoreB ? (players[0] ?? "P1") : (players[1] ?? "P2"),
+  };
 }
 
 function finishHand(
@@ -1048,7 +1055,7 @@ function finishHand(
     totalScores[player] = (rulesState.totalScores[player] ?? 0) + handScore;
   }
 
-  const winner = determineWinner(totalScores, players);
+  const matchEnd = matchEndEvent(totalScores, players);
   const handNumber = rulesState.dealNumber + 1;
   const [p1 = "P1", p2 = "P2"] = players;
   const scoreParams = {
@@ -1064,7 +1071,7 @@ function finishHand(
 
   const nextRulesState: BurracoRulesState = {
     ...rulesState,
-    phase: winner ? "ended" : "dealing",
+    phase: matchEnd ? "ended" : "dealing",
     hasDealt: false,
     dealNumber: rulesState.dealNumber + 1,
     dealerIndex: (rulesState.dealerIndex + 1) % players.length,
@@ -1102,8 +1109,8 @@ function finishHand(
   };
 
   events.push({ type: "set-current-player", player: null });
-  if (winner) {
-    events.push({ type: "set-winner", winner });
+  if (matchEnd) {
+    events.push(matchEnd);
   }
   pushDerivedEvents(state, nextRulesState, events);
 
