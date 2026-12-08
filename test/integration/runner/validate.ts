@@ -41,8 +41,8 @@ function deepFreeze(value: unknown): void {
 
 /**
  * Runs `intent` through the engine's intent step, exactly as a live game
- * does. Events that the engine would skip or fail to apply are rule-module
- * bugs, so they fail the scenario instead of being ignored. The inputs are
+ * does. Events that the engine refuses or fails to apply are rule-module
+ * bugs, so they fail the scenario instead of refusing the move. The inputs are
  * frozen first: the engine must never mutate them.
  */
 export async function stepIntent(
@@ -70,11 +70,6 @@ export async function stepIntent(
       );
     }
     return { valid: false, reason: result.reason, engineEvents: [] };
-  }
-  if (result.warnings.length > 0) {
-    throw new Error(
-      `${state.rulesId}: ${result.warnings.join("; ")} for ${JSON.stringify(intent)}`
-    );
   }
   return {
     valid: true,

@@ -153,9 +153,9 @@ export async function runAiTurn(
     }
     const reason = result.kind === "invalid" ? result.reason : result.message;
     console.error("AI turn: intent rejected", { gameId, playerId, reason });
-    // Only a refused move is worth retrying; an engine failure is already
-    // reported and anything else means the turn is no longer the bot's.
-    if (result.kind !== "invalid") return;
+    // A refused move or one the engine could not apply leaves the turn to
+    // the bot; any other error means it is no longer the bot's turn.
+    if (result.kind === "error") return;
   }
 
   if (!applied) {

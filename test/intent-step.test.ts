@@ -94,7 +94,7 @@ test("intent step returns each event with the state right after it, leaving its 
   }
 });
 
-test("intent step skips an engine event that doesn't fit, with a warning", async () => {
+test("an engine event that doesn't fit refuses the whole move", async () => {
   const game = await dealt();
   const intent = firstMove(game, game.currentPlayer!);
   const ruleModule = GAME_PLUGINS["crazy-eights"].ruleModule;
@@ -118,15 +118,11 @@ test("intent step skips an engine event that doesn't fit, with a warning", async
     const result = await runIntentStep(game, [], intent, {
       eventId: (index) => index + 1,
     });
-    assert.ok(result.ok);
-    assert.equal(result.warnings.length, 1);
-    assert.match(result.warnings[0], /not present/);
-    assert.ok(
-      result.applied.every(
-        (applied) =>
-          applied.engineEvent.type !== "move-cards" ||
-          !applied.engineEvent.cardIds.includes(987_654)
-      )
+    assert.equal(result.ok, false);
+    assert.equal(!result.ok && result.kind, "engine");
+    assert.match(
+      !result.ok && result.kind === "engine" ? result.message : "",
+      /not present/
     );
   } finally {
     ruleModule.validate = validate;

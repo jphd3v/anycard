@@ -171,10 +171,6 @@ async function processIntent(
     };
   }
   if (!step.ok && step.kind === "invalid") return step;
-  for (const warning of step.warnings) {
-    console.error(warning);
-    notifier.engineWarning(gameId, warning);
-  }
   if (!step.ok) {
     console.error("Engine failed to apply event", step.message);
     notifier.engineWarning(gameId, step.message);

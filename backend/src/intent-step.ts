@@ -33,11 +33,11 @@ export type AppliedEvent = {
 };
 
 export type IntentStepResult =
-  | { ok: true; applied: AppliedEvent[]; warnings: string[] }
+  | { ok: true; applied: AppliedEvent[] }
   /** Pre-validation or the rule module refused the intent. */
   | { ok: false; kind: "invalid"; reason: Text }
   /** An accepted intent's events could not be applied; nothing is kept. */
-  | { ok: false; kind: "engine"; message: string; warnings: string[] };
+  | { ok: false; kind: "engine"; message: string };
 
 export type IntentStepOptions = {
   /** Id for the `index`-th event of the batch. */
@@ -65,7 +65,6 @@ export async function runIntentStep(
   const { eventId } = options;
   const attributionContext = { directMoveAssigned: false };
   const applied: AppliedEvent[] = [];
-  const warnings: string[] = [];
   let workingState = state;
   let nextIndex = 0;
 
@@ -83,14 +82,22 @@ export async function runIntentStep(
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Invalid dealer event";
-      warnings.push(`Engine ignored invalid engine event: ${message}`);
-      return null;
+      return {
+        ok: false,
+        kind: "engine",
+        message: `Engine refused the move: invalid engine event: ${message}`,
+      };
     }
 
+    // Committing the rest of a batch without this event would leave the
+    // rules' state disagreeing with the piles, so the whole move is refused.
     const fit = checkEventFits(workingState, event);
     if (fit) {
-      warnings.push(`Engine ignored logic-invalid engine event: ${fit}`);
-      return null;
+      return {
+        ok: false,
+        kind: "engine",
+        message: `Engine refused the move: engine event doesn't fit: ${fit}`,
+      };
     }
 
     try {
@@ -99,7 +106,7 @@ export async function runIntentStep(
       const message = `Engine error applying ${engineEvent.type}: ${
         error instanceof Error ? error.message : String(error)
       }`;
-      return { ok: false, kind: "engine", message, warnings };
+      return { ok: false, kind: "engine", message };
     }
     applied.push({ engineEvent, event, stateAfter: workingState });
     return null;
@@ -132,7 +139,7 @@ export async function runIntentStep(
     }
   }
 
-  return { ok: true, applied, warnings };
+  return { ok: true, applied };
 }
 
 /**

@@ -561,7 +561,8 @@ Intent step (intent-step.ts), pure: state + log + intent in, no store touched
   - run preValidateIntent (basic checks)              // ENGINE-LEVEL VALIDATIONS
   - build ValidationState from the full GameEvent[]
   - call plugin.ruleModule.validate(ValidationState, intent)
-  - parse and attribute each engine event, skip ones that fail checkEventFits
+  - parse and attribute each engine event; one that fails checkEventFits
+    refuses the whole move (an engine failure, nothing is committed)
   - fold each into the working state via applyEvent
   ↓
 Rejection, or applied events with the state after each
@@ -570,7 +571,10 @@ Intent pipeline commits the result
   - if invalid: emit validation + "game:invalid"
   - if valid:
       • append the whole batch to the event log in one change
-      • turn-deadlock self-check (records a fatal-error if no seat can act)
+      • turn-deadlock self-check (records a fatal-error if the seat to move,
+        or with nobody to move every seat, has no legal intent: a bot seat
+        by its bot list alone, a person's by the bot list or the view; or if
+        the rules throw while listing them)
       • notify viewers with the events and their per-event states
   ↓
 Derive GameView
