@@ -173,7 +173,8 @@ export async function chooseBySimulation(
       ),
     table.events,
     playerId,
-    (pair) => pair.engine
+    (pair) => pair.engine,
+    (pileId) => table.state.piles[pileId]?.ownerId === playerId
   );
   // Without the moves undoing its own, the bot chooses among the rest.
   const choosing =

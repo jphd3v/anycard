@@ -1377,9 +1377,12 @@ a world sampled as above, so it knows only what the seat knows.
 A bot never undoes its own move: a move sending a card straight back to the
 pile the seat's own move took it from this turn (taking back a card just
 laid on a meld) is left out of its choice and of every seat's random
-playout moves, unless it is all there is (`backend/src/ai/undo.ts`). In a
-long match the playouts cannot tell such moves apart, and a bot that lays a
-card down and takes it back would do so forever.
+playout moves (`backend/src/ai/undo.ts`). In a long match the playouts
+cannot tell such moves apart, and a bot that lays a card down and takes it
+back would do so forever. When every legal move undoes one, as after melding
+short of an initial-meld minimum, the bot takes cards back into its own piles
+(by `ownerId`) until other moves, such as a discard, are open again; only if
+no move takes a card back does it choose among them all.
 
 `chooseAiIntent` remains the fallback:
 
@@ -1471,16 +1474,19 @@ When it's an AI seat's turn:
 2. It sorts the intents and assigns opaque `cX` ids; `start-game` is never a
    candidate.
 3. The policy picks one candidate (section 7).
-4. The intent goes through normal validation. Any rejection is a fatal AI
-   error.
+4. The intent goes through normal validation. If the rules refuse it, or the
+   policy threw, the seat's other candidates are tried in candidate order and
+   the first one validation accepts is played; only when none is accepted is
+   it a fatal AI error.
 
 `listLegalIntentsForPlayer` is required by the `GameRuleModule` interface. AI seats
 choose only from it; there is no view-based fallback.
 
 ### 8.6 Fatal AI failures
 
-If an AI move fails (no legal intent, an intent the rules reject, or an error
-in the policy), the backend appends a `fatal-error` event with
+If an AI turn cannot move (no legal intent, no candidate the rules accept, or
+an error in the rule module while projecting the seat or listing its moves),
+the backend appends a `fatal-error` event with
 `source: "ai"` through the intent pipeline's `reportFatalError`, so it is
 ordered with other moves, and the frontend shows a full-screen error overlay.
 Normal invalid human moves use standard validation errors instead.
@@ -1543,7 +1549,8 @@ are assigned, so the same position always gives the same ids.
 1. **Project the seat**: its view and legal intents (`projectSeat`)
 2. **List candidates**: sort the intents and assign `cX` ids
 3. **Choose**: the policy returns one candidate's intent
-4. **Execute**: the intent goes through normal rule validation
+4. **Execute**: the intent goes through normal rule validation; if it is
+   refused, the seat's other candidates are tried in candidate order
 
 #### 10.2.2 Multi-Card Move Intents and AI Candidate Constraints
 

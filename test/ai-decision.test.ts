@@ -185,26 +185,57 @@ test("an AI turn submits the policy's intent and reports through the notifier", 
   );
 });
 
-test("a failed AI policy becomes a fatal error delivered through the notifier", async () => {
+const fatalErrors = (gameId: string) =>
+  state.getEvents(gameId).filter((event) => event.type === "fatal-error");
+
+const lastMove = (gameId: string, current: string) =>
+  notices.some(
+    (n) =>
+      n.kind === "state" &&
+      n.gameId === gameId &&
+      n.lastAction?.playerId === current
+  );
+
+test("a failed AI policy falls back to the seat's first candidate", async () => {
   const { gameId, current } = await runBackendTurn(async () => {
     throw new Error("No move chosen.");
   });
 
-  const fatal = notices.find(
-    (n) =>
-      n.kind === "state" &&
-      n.gameId === gameId &&
-      n.events?.some((event) => event.type === "fatal-error")
-  );
-  assert.ok(fatal, "viewers see the fatal error");
-  assert.ok(
-    state
-      .getEvents(gameId)
-      .some(
-        (event) =>
-          event.type === "fatal-error" &&
-          event.message ===
-            `AI for player ${current} failed unexpectedly while choosing a move.`
-      )
-  );
+  assert.deepEqual(fatalErrors(gameId), []);
+  assert.ok(lastMove(gameId, current), "a move was played for the seat");
+});
+
+test("a refused AI move falls back to the seat's next candidate", async () => {
+  const { gameId, current } = await runBackendTurn(async (input) => ({
+    type: "action",
+    gameId: input.gameId,
+    playerId: input.playerId,
+    action: "no-such-action",
+  }));
+
+  assert.deepEqual(fatalErrors(gameId), []);
+  assert.ok(lastMove(gameId, current), "a move was played for the seat");
+});
+
+test("an AI seat whose rules throw while listing moves gets a fatal error", async () => {
+  const { gameId, current } = await startedGame();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(state.setSeatBot(gameId, current, true));
+  const module = GAME_PLUGINS["crazy-eights"].ruleModule;
+  const list = module.listLegalIntentsForPlayer;
+  module.listLegalIntentsForPlayer = () => {
+    throw new Error("broken list");
+  };
+  try {
+    await runAiTurn(
+      gameId,
+      current,
+      async (input) => input.candidates[0].intent,
+      0
+    );
+  } finally {
+    module.listLegalIntentsForPlayer = list;
+    state.setSeatBot(gameId, current, false);
+  }
+  assert.equal(fatalErrors(gameId).length, 1);
 });

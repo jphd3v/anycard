@@ -78,41 +78,51 @@ export async function runAiTurn(
   console.log(`AI turn starting for player ${playerId} in game ${gameId}`);
 
   // The seat's own view and legal moves, as a human in the seat would get.
-  const inputs = projectionInputs(game);
-  const seatProjection = projectSeat(game, inputs, playerId);
-  const { view } = seatProjection;
-  const { candidates } = getAiDecisionContext(seatProjection);
-
-  const policyInput: AiPolicyInput = {
-    gameId,
-    rulesId: game.rulesId,
-    playerId,
-    view,
-    candidates,
-    turnNumber,
-    table: { state: game, events: inputs.events, viewSalt: inputs.viewSalt },
-  };
+  let policyInput: AiPolicyInput;
+  try {
+    const inputs = projectionInputs(game);
+    const seatProjection = projectSeat(game, inputs, playerId);
+    const { candidates } = getAiDecisionContext(seatProjection);
+    policyInput = {
+      gameId,
+      rulesId: game.rulesId,
+      playerId,
+      view: seatProjection.view,
+      candidates,
+      turnNumber,
+      table: { state: game, events: inputs.events, viewSalt: inputs.viewSalt },
+    };
+  } catch (err) {
+    console.error("AI turn: the rules failed to list the seat's moves", err);
+    await reportFatalError(
+      gameId,
+      `The rules failed while listing the moves of player ${playerId}.`,
+      "ai"
+    );
+    return;
+  }
   const report: AiDecisionReport = {
     status: (message, tone, source) =>
       notifier.status(gameId, message, tone, source),
   };
 
-  let chosenIntent: ClientIntent | null;
+  let chosenIntent: ClientIntent | null = null;
   try {
     chosenIntent = await policy(policyInput, report);
   } catch (err) {
     console.error("Unexpected error while choosing AI intent", err);
-    await reportFatalError(
-      gameId,
-      `AI for player ${playerId} failed unexpectedly while choosing a move.`,
-      "ai"
-    );
-    return;
   }
 
-  if (!chosenIntent) {
+  // The policy's choice first, then the seat's other candidates in order: a
+  // bad choice must not stop the table while a legal move exists.
+  const attempts = [
+    ...(chosenIntent ? [chosenIntent] : []),
+    ...policyInput.candidates
+      .map((candidate) => candidate.intent)
+      .filter((intent) => intent !== chosenIntent),
+  ];
+  if (attempts.length === 0) {
     console.error("AI turn: no legal intent", { gameId, playerId });
-    // No intent = AI completely stuck → treat as fatal for now.
     await reportFatalError(
       gameId,
       `AI for player ${playerId} could not find any legal moves.`,
@@ -121,32 +131,39 @@ export async function runAiTurn(
     return;
   }
 
-  console.log("AI turn: executing intent", { playerId, intent: chosenIntent });
-
-  // Feed into the normal intent pipeline as if this player sent it
-  const result = await submitIntent(chosenIntent, (state, intent) => {
-    const actingSeat = state.players.find((s) => s.id === playerId);
-    if (
-      actingSeat &&
-      actingSeat.bot &&
-      intent.type === "action" &&
-      intent.action === "start-game"
-    ) {
-      return { ok: false, message: "AI seats cannot start the game" };
+  let applied = false;
+  for (const intent of attempts) {
+    console.log("AI turn: executing intent", { playerId, intent });
+    // Feed into the normal intent pipeline as if this player sent it
+    const result = await submitIntent(intent, (state, intent) => {
+      const actingSeat = state.players.find((s) => s.id === playerId);
+      if (
+        actingSeat &&
+        actingSeat.bot &&
+        intent.type === "action" &&
+        intent.action === "start-game"
+      ) {
+        return { ok: false, message: "AI seats cannot start the game" };
+      }
+      return { ok: true, intent };
+    });
+    if (result.ok) {
+      applied = true;
+      break;
     }
-    return { ok: true, intent };
-  });
-
-  if (!result.ok) {
     const reason = result.kind === "invalid" ? result.reason : result.message;
     console.error("AI turn: intent rejected", { gameId, playerId, reason });
+    // Only a refused move is worth retrying; an engine failure is already
+    // reported and anything else means the turn is no longer the bot's.
+    if (result.kind !== "invalid") return;
+  }
 
+  if (!applied) {
     await reportFatalError(
       gameId,
-      `AI for player ${playerId} produced an invalid move that was rejected by game validation.`,
+      `AI for player ${playerId} found no move that game validation accepts.`,
       "ai"
     );
-
     return;
   }
 

@@ -32,15 +32,33 @@ function undoesOwnMove(
   return false;
 }
 
-/** `intents` but those undoing the seat's own move, unless that is all. */
+/**
+ * `items` but those undoing the seat's own move. When every item undoes one,
+ * those taking cards back into a pile the seat owns (`ownsPile`), if any: a
+ * seat left only undoing moves, as after melding short of a requirement,
+ * would otherwise lay cards down and take them back for ever, while taking
+ * back unwinds the turn to where other moves are open again.
+ */
 export function withoutUndos<T>(
   items: readonly T[],
   events: readonly GameEvent[],
   seat: string,
-  intentOf: (item: T) => ClientIntent
+  intentOf: (item: T) => ClientIntent,
+  ownsPile?: (pileId: string) => boolean
 ): T[] {
   const kept = items.filter(
     (item) => !undoesOwnMove(events, seat, intentOf(item))
   );
-  return kept.length > 0 ? kept : [...items];
+  if (kept.length > 0) return kept;
+  const takingBack = ownsPile
+    ? items.filter((item) => {
+        const intent = intentOf(item);
+        return (
+          intent.type === "move" &&
+          ownsPile(intent.toPileId) &&
+          !ownsPile(intent.fromPileId)
+        );
+      })
+    : [];
+  return takingBack.length > 0 ? takingBack : [...items];
 }

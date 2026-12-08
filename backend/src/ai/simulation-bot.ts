@@ -200,7 +200,8 @@ async function playout(
       actor.intents,
       events,
       actor.seat,
-      (intent) => intent
+      (intent) => intent,
+      (pileId) => state.piles[pileId]?.ownerId === actor.seat
     );
     const plausible = GAME_PLUGINS[state.rulesId]?.ruleModule.playoutIntent?.(
       state,

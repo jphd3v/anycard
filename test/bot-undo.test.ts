@@ -46,3 +46,61 @@ test("a bot playing its first move does not lay down and take back forever", asy
   }
   assert.ok(turnsPassed >= 12, `the turn passed ${turnsPassed} times`);
 });
+
+/**
+ * A bot that melds short of a requirement may be left only moves that undo
+ * its own: taking cards back and laying them down again. Choosing among those
+ * freely cycles for ever (a Canasta bot did); taking back unwinds the turn to
+ * where other moves, such as a discard, are open again.
+ */
+test("a bot with only undoing moves takes cards back rather than laying them down again", () => {
+  const move = (
+    fromPileId: string,
+    toPileId: string,
+    cardIds: [number, ...number[]]
+  ): ClientIntent => ({
+    type: "move",
+    gameId: "g",
+    playerId: "W",
+    fromPileId,
+    toPileId,
+    cardIds,
+  });
+  const events: GameEvent[] = [
+    {
+      id: 1,
+      gameId: "g",
+      playerId: null,
+      type: "set-current-player",
+      player: "W",
+    },
+    {
+      id: 2,
+      gameId: "g",
+      playerId: null,
+      type: "move-cards",
+      fromPileId: "W-hand",
+      toPileId: "meld",
+      cardIds: [1, 2, 3],
+    },
+    {
+      id: 3,
+      gameId: "g",
+      playerId: null,
+      type: "move-cards",
+      fromPileId: "meld",
+      toPileId: "W-hand",
+      cardIds: [1],
+    },
+  ];
+  const takeBack = move("meld", "W-hand", [2]);
+  const layAgain = move("W-hand", "meld", [1]);
+  const kept = withoutUndos(
+    [layAgain, takeBack],
+    events,
+    "W",
+    (intent) => intent,
+    (pileId) => pileId === "W-hand"
+  );
+  assert.deepEqual(kept, [takeBack]);
+});
