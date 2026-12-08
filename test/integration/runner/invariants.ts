@@ -1,4 +1,4 @@
-import { isOver } from "../../../shared/outcome.js";
+import { isOver, outcomeOf } from "../../../shared/outcome.js";
 import assert from "node:assert/strict";
 
 import type {
@@ -27,11 +27,23 @@ export function assertEngineEventPayloads(
   context: string
 ): void {
   for (let index = 0; index < events.length; index += 1) {
-    const parsed = GameEventPayloadSchema.safeParse(events[index]);
+    const event = events[index];
+    const parsed = GameEventPayloadSchema.safeParse(event);
     assert.ok(
       parsed.success,
       `[integration] ${context}: invalid engine event payload at index ${index}: ${parsed.error?.message ?? "unknown schema error"}`
     );
+    // A tie named as a winner ("Tie") would count as a win by a seat of that name.
+    if (
+      event.type === "set-winner" &&
+      /\b(tie|draw)\b/i.test(event.winner ?? "")
+    ) {
+      assert.equal(
+        outcomeOf(event)?.kind,
+        "tie",
+        `[integration] ${context}: set-winner names '${event.winner}' but its outcome is not a tie`
+      );
+    }
   }
 }
 

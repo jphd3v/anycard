@@ -21,6 +21,7 @@
     "check:online": "playwright test --config=test/online/playwright.config.ts",
     "test:integration": "npm --prefix backend exec -- tsx ./test/integration/runner/run.ts",
     "test:integration:liveness": "npm --prefix backend exec -- tsx ./test/integration/runner/liveness.ts",
+    "test:integration:bots": "LIVENESS_POLICY=bot npm --prefix backend exec -- tsx ./test/integration/runner/liveness.ts",
     "test:integration:coverage:explore": "npm --prefix backend exec -- tsx ./test/integration/runner/coverage-explore.ts",
     "test:integration:coverage": "c8 --all --include \"backend/src/rules/impl/*.ts\" --reporter=text-summary --reporter=json-summary --report-dir test-artifacts/integration-coverage sh -c \"npm run test:integration && npm run test:integration:coverage:explore\"",
     "test:integration:coverage:verify": "npm run test:integration:coverage && node scripts/check-rules-coverage.mjs",

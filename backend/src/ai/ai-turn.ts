@@ -43,7 +43,8 @@ const simulationPolicy: AiTurnPolicy = (input, report) =>
 export async function runAiTurn(
   gameId: string,
   playerId: string,
-  policy: AiTurnPolicy = simulationPolicy
+  policy: AiTurnPolicy = simulationPolicy,
+  minTurnMs: number = AI_MIN_TURN_MS
 ): Promise<void> {
   const turnNumber = getHumanTurnNumber(gameId);
   const startedAt = Date.now();
@@ -151,7 +152,7 @@ export async function runAiTurn(
 
   console.log("AI turn: intent applied", { playerId });
 
-  const remaining = AI_MIN_TURN_MS - (Date.now() - startedAt);
+  const remaining = minTurnMs - (Date.now() - startedAt);
   if (remaining > 0) {
     await new Promise((resolve) => setTimeout(resolve, remaining));
   }

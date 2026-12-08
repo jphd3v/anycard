@@ -1,4 +1,9 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { isOver } from "../../../shared/outcome.js";
+import { describeLifecycle } from "../../../shared/lifecycle.js";
 import { english } from "../../../shared/phrase.js";
 import type {
   ClientIntent,
@@ -6,22 +11,33 @@ import type {
   GameState,
 } from "../../../shared/schemas.js";
 import { loadAndValidateGameConfig } from "../../../backend/src/game-config.js";
+import { legalIntentsForView } from "../../../backend/src/rule-engine.js";
+import {
+  createRandom,
+  stringToSeed,
+} from "../../../backend/src/util/random.js";
 import { legalIntentsForPlayer, stepIntent } from "./validate.js";
 import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
 import {
-  assertCardConservation,
   assertEngineEventPayloads,
+  assertGlobalStateInvariants,
 } from "./invariants.js";
 import "../../../backend/src/game-data-fs.js";
+import { runBotMatch } from "./bot-completion.js";
 
 type LivenessFailure = {
   kind:
     | "no-legal-intents"
     | "current-player-stuck"
+    | "no-current-player"
+    | "bot-view-mismatch"
     | "loop-detected"
-    | "no-valid-legal-intent"
+    | "listed-intent-invalid"
+    | "view-intent-invalid"
     | "apply-events-failed"
     | "invariant-failed"
+    | "no-deal-progress"
+    | "turn-without-exit"
     | "move-budget-exhausted";
   step: number;
   message: string;
@@ -34,13 +50,14 @@ type LivenessRunResult = {
   ok: boolean;
   winner: string | null;
   steps: number;
+  /** The budget ran out while deals were still being played. */
+  unfinished?: boolean;
   failure?: LivenessFailure;
 };
 
 /**
- * Games whose matches outlast the default budget while still progressing.
- * Gin rummy under this policy plays many blocked hands before anyone knocks
- * (the slowest of 12 seeds wins after about 3900 moves).
+ * Games whose matches outlast the default budget while still progressing
+ * under random play.
  */
 const MAX_MOVES_BY_RULES: Record<string, number> = { "gin-rummy": 5000 };
 
@@ -57,18 +74,30 @@ function stateFingerprint(state: GameState): string {
     .sort((a, b) => a.id.localeCompare(b.id))
     .map((pile) => `${pile.id}:${pile.cardIds.join(",")}`)
     .join("|");
-  const actionsSummary = state.actions.cells
-    .map((action) => `${action.id}:${action.enabled ? "1" : "0"}`)
-    .sort()
-    .join("|");
-  const rulesStateSummary = JSON.stringify(state.rulesState ?? null);
   return [
     state.currentPlayer ?? "none",
-    state.winner ?? "none",
     pileSummary,
-    actionsSummary,
-    rulesStateSummary,
+    JSON.stringify(state.rulesState ?? null),
   ].join("::");
+}
+
+/**
+ * Which deal of a match the table is in, for games that count deals; null for
+ * single-hand games.
+ */
+function dealMarker(state: GameState): string | null {
+  const rulesState =
+    state.rulesState && typeof state.rulesState === "object"
+      ? (state.rulesState as Record<string, unknown>)
+      : {};
+  const counters = [
+    rulesState.dealNumber,
+    rulesState.roundNumber,
+    rulesState.handNumber,
+  ];
+  return counters.every((value) => value === undefined)
+    ? null
+    : JSON.stringify(counters);
 }
 
 function summarizeState(state: GameState): string {
@@ -76,162 +105,244 @@ function summarizeState(state: GameState): string {
     state.rulesState && typeof state.rulesState === "object"
       ? (state.rulesState as Record<string, unknown>)
       : {};
-  const hands = state.players.map((player) => ({
-    playerId: player.id,
-    handSize: state.piles[`${player.id}-hand`]?.cardIds.length ?? null,
-  }));
-  const enabledActions = state.actions.cells
-    .filter((cell) => cell.enabled)
-    .map((cell) => cell.id);
-  const summary = {
+  const simpleRulesState = Object.fromEntries(
+    Object.entries(rulesState).filter(
+      ([, value]) => value === null || typeof value !== "object"
+    )
+  );
+  return JSON.stringify({
     currentPlayer: state.currentPlayer,
     winner: state.winner,
-    phase: rulesState.phase ?? null,
-    dealNumber: rulesState.dealNumber ?? null,
-    roundNumber: rulesState.roundNumber ?? null,
-    handNumber: rulesState.handNumber ?? null,
-    deckSize: state.piles.deck?.cardIds.length ?? null,
-    discardSize: state.piles.discard?.cardIds.length ?? null,
-    tableSize: state.piles.table?.cardIds.length ?? null,
-    enabledActions,
-    hands,
-  };
-  return JSON.stringify(summary);
+    rulesState: simpleRulesState,
+    enabledActions: state.actions.cells
+      .filter((cell) => cell.enabled)
+      .map((cell) => cell.id),
+    piles: Object.fromEntries(
+      Object.values(state.piles).map((pile) => [pile.id, pile.cardIds.length])
+    ),
+  });
 }
 
+/** Some rule modules read `bot`, so each seed runs one of three seatings. */
 function withAiProfile(state: GameState, variant: number): GameState {
   const profile = variant % 3;
-  if (profile === 0) {
-    return {
-      ...state,
-      players: state.players.map((player) => ({ ...player, bot: false })),
-    };
-  }
-  if (profile === 1) {
-    return {
-      ...state,
-      players: state.players.map((player, index) => ({
-        ...player,
-        bot: index !== 0,
-      })),
-    };
-  }
   return {
     ...state,
-    players: state.players.map((player) => ({ ...player, bot: true })),
+    players: state.players.map((player, index) => ({
+      ...player,
+      bot: profile === 2 || (profile === 1 && index !== 0),
+    })),
   };
 }
 
-function collectAllCandidates(
-  state: GameState,
-  events: GameEvent[]
-): ClientIntent[] {
-  const all: ClientIntent[] = [];
-  for (const player of state.players) {
-    all.push(...legalIntentsForPlayer(state, events, player.id));
+/**
+ * Who may act now, as the live table sees it: the current player, or anyone
+ * while the table waits for start-game. Any other state with no current
+ * player would leave bots unscheduled (the scheduler only plays the current
+ * player), so it fails.
+ */
+function actingSeats(state: GameState): string[] | null {
+  if (state.currentPlayer) return [state.currentPlayer];
+  if (describeLifecycle(state).awaitingStart) {
+    return state.players.map((player) => player.id);
   }
-  return all;
+  return null;
 }
 
-function collectCandidates(
+/**
+ * Mostly plays a card away from the acting seat, otherwise any candidate.
+ * Uniform play wanders where drawing is always allowed (a crazy eights hand
+ * can outlast any budget), while the bias still reaches every kind of move.
+ */
+function pickCandidate(
   state: GameState,
-  events: GameEvent[]
-): {
-  candidates: ClientIntent[];
-  source: string;
-  currentPlayerCandidates: ClientIntent[];
-} {
-  const currentPlayer = state.currentPlayer;
-  if (currentPlayer) {
-    const currentPlayerCandidates = legalIntentsForPlayer(
-      state,
-      events,
-      currentPlayer
-    );
-    if (currentPlayerCandidates.length > 0) {
-      return {
-        candidates: currentPlayerCandidates,
-        source: `current:${currentPlayer}`,
-        currentPlayerCandidates,
-      };
-    }
+  candidates: ClientIntent[],
+  random: () => number
+): ClientIntent {
+  const shedding = candidates.filter((intent) => {
+    if (intent.type !== "move") return false;
+    const from = state.piles[intent.fromPileId]?.ownerId;
+    const to = state.piles[intent.toPileId]?.ownerId;
+    return from != null && from === intent.playerId && to !== from;
+  });
+  const pool = shedding.length > 0 && random() < 0.7 ? shedding : candidates;
+  return pool[Math.floor(random() * pool.length)];
+}
 
-    return {
-      candidates: [],
-      source: `current:${currentPlayer}`,
-      currentPlayerCandidates,
+function describeIntent(intent: ClientIntent): string {
+  if (intent.type === "action") return `${intent.playerId} ${intent.action}`;
+  if (intent.type === "move") {
+    const cards = intent.cardIds ?? [intent.cardId];
+    return `${intent.playerId} ${intent.fromPileId} -> ${intent.toPileId} [${cards.join(",")}]`;
+  }
+  return JSON.stringify(intent);
+}
+
+/** A seat acting this many times in a row triggers the exit search. */
+const LONG_TURN = 20;
+const EXIT_SEARCH_NODES = 2000;
+
+/**
+ * Searches for intents by `seat` that end its turn (another seat to act, a
+ * new deal or the end of the game). Random play can wander in a turn that
+ * allows rearranging (melds built card by card); the search tells a long turn
+ * from one with no way out. It first takes back every card it can (moves into
+ * the seat's own piles), which undoes a rearranged turn, then searches breadth
+ * first from there. "limit" means the search gave up.
+ */
+async function findTurnExit(
+  start: GameState,
+  history: GameEvent[],
+  seat: string
+): Promise<ClientIntent[] | "none" | "limit"> {
+  const startDeal = dealMarker(start);
+  let origin = {
+    state: start,
+    added: [] as GameEvent[],
+    path: [] as ClientIntent[],
+  };
+  for (let taken = 0; taken < 200; taken += 1) {
+    const events = [...history, ...origin.added];
+    const takeBack = legalIntentsForPlayer(origin.state, events, seat).find(
+      (intent) =>
+        intent.type === "move" &&
+        origin.state.piles[intent.toPileId]?.ownerId === seat &&
+        origin.state.piles[intent.fromPileId]?.ownerId !== seat
+    );
+    if (!takeBack) break;
+    const intent = { ...takeBack, gameId: start.gameId } as ClientIntent;
+    const stepped = await stepIntent(origin.state, events, intent);
+    if (!stepped.valid || stepped.state.currentPlayer !== seat) break;
+    origin = {
+      state: stepped.state,
+      added: [...origin.added, ...stepped.engineEvents],
+      path: [...origin.path, intent],
     };
   }
-
-  const allCandidates = collectAllCandidates(state, events);
-  return {
-    candidates: allCandidates,
-    source: "all-players",
-    currentPlayerCandidates: [],
-  };
+  const queue = [origin];
+  const visited = new Set([stateFingerprint(origin.state)]);
+  let nodes = 0;
+  for (let head = 0; head < queue.length; head += 1) {
+    const node = queue[head];
+    const events = [...history, ...node.added];
+    for (const candidate of legalIntentsForPlayer(node.state, events, seat)) {
+      const intent = { ...candidate, gameId: start.gameId } as ClientIntent;
+      const stepped = await stepIntent(node.state, events, intent);
+      if (!stepped.valid) continue;
+      const path = [...node.path, intent];
+      const next = stepped.state;
+      if (
+        isOver(next) ||
+        next.currentPlayer !== seat ||
+        dealMarker(next) !== startDeal
+      ) {
+        return path;
+      }
+      const fingerprint = stateFingerprint(next);
+      if (visited.has(fingerprint)) continue;
+      visited.add(fingerprint);
+      nodes += 1;
+      if (nodes > EXIT_SEARCH_NODES) return "limit";
+      queue.push({
+        state: next,
+        added: [...node.added, ...stepped.engineEvents],
+        path,
+      });
+    }
+  }
+  return "none";
 }
 
 async function runSingleVariant(
   rulesId: string,
   variant: number,
   maxMoves: number,
+  dealMoves: number,
   repeatLimit: number,
   logEvery: number
 ): Promise<LivenessRunResult> {
   const seed = `LIVENESS-${rulesId}-${variant}`;
+  const random = createRandom(stringToSeed(seed));
   let state = loadAndValidateGameConfig(rulesId, seed);
   state = withAiProfile(state, variant);
   state = { ...state, gameId: `${rulesId}-liveness-${variant}` };
   const events: GameEvent[] = [];
   const seenStates = new Map<string, number>();
+  const recent: string[] = [];
+  let lastDeal = dealMarker(state);
+  let lastDealStep = 0;
+  let plan: ClientIntent[] = [];
+  let streakSeat: string | null = null;
+  let streak = 0;
 
-  try {
-    assertCardConservation(state, `liveness ${rulesId}/${seed}: initial`);
-  } catch (err) {
-    return {
-      rulesId,
-      seed,
-      variant,
-      ok: false,
-      winner: state.winner,
-      steps: 0,
-      failure: {
-        kind: "invariant-failed",
-        step: 0,
-        message: `${String(err)} state=${summarizeState(state)}`,
-      },
-    };
-  }
+  const result = (
+    ok: boolean,
+    steps: number,
+    failure?: LivenessFailure
+  ): LivenessRunResult => ({
+    rulesId,
+    seed,
+    variant,
+    ok,
+    winner: state.winner,
+    steps,
+    failure,
+  });
+  const fail = (
+    kind: LivenessFailure["kind"],
+    step: number,
+    message: string
+  ) => {
+    const dumpDir = process.env.LIVENESS_DUMP;
+    if (dumpDir) {
+      fs.mkdirSync(dumpDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dumpDir, `${rulesId}-${variant}.json`),
+        JSON.stringify({ state, events })
+      );
+    }
+    return result(false, step, {
+      kind,
+      step,
+      message: `${message} state=${summarizeState(state)}\n  last intents:\n    ${recent.join("\n    ")}`,
+    });
+  };
 
   for (let step = 0; step < maxMoves; step += 1) {
-    if (isOver(state)) {
-      return {
-        rulesId,
-        seed,
-        variant,
-        ok: true,
-        winner: state.winner,
-        steps: step,
-      };
+    try {
+      assertGlobalStateInvariants(
+        state,
+        events,
+        legalIntentsForPlayer,
+        `liveness ${rulesId}/${seed}: step ${step}`
+      );
+    } catch (err) {
+      return fail("invariant-failed", step, String(err));
+    }
+
+    if (isOver(state)) return result(true, step);
+
+    const deal = dealMarker(state);
+    if (deal !== lastDeal) {
+      lastDeal = deal;
+      lastDealStep = step;
+    } else if (deal !== null && step - lastDealStep > dealMoves) {
+      return fail(
+        "no-deal-progress",
+        step,
+        `no new deal in ${dealMoves} moves`
+      );
     }
 
     const fingerprint = stateFingerprint(state);
     const seenCount = (seenStates.get(fingerprint) ?? 0) + 1;
     seenStates.set(fingerprint, seenCount);
     if (seenCount > repeatLimit) {
-      return {
-        rulesId,
-        seed,
-        variant,
-        ok: false,
-        winner: state.winner,
-        steps: step,
-        failure: {
-          kind: "loop-detected",
-          step,
-          message: `state repeated ${seenCount} times (limit ${repeatLimit}) state=${summarizeState(state)}`,
-        },
-      };
+      return fail(
+        "loop-detected",
+        step,
+        `state repeated ${seenCount} times (limit ${repeatLimit})`
+      );
     }
 
     if (logEvery > 0 && step % logEvery === 0) {
@@ -240,167 +351,139 @@ async function runSingleVariant(
       );
     }
 
-    let candidates: ClientIntent[] = [];
-    let source = "";
-    let currentPlayerCandidates: ClientIntent[] = [];
+    const seats = actingSeats(state);
+    if (!seats) {
+      return fail(
+        "no-current-player",
+        step,
+        "no current player while the game is neither over nor waiting for start-game"
+      );
+    }
+
+    let candidates: ClientIntent[];
     try {
-      const collected = collectCandidates(state, events);
-      candidates = collected.candidates;
-      source = collected.source;
-      currentPlayerCandidates = collected.currentPlayerCandidates;
-    } catch (err) {
-      return {
-        rulesId,
-        seed,
-        variant,
-        ok: false,
-        winner: state.winner,
-        steps: step,
-        failure: {
-          kind: "invariant-failed",
-          step,
-          message: `list legal intents failed: ${String(err)} state=${summarizeState(state)}`,
-        },
-      };
-    }
-
-    if (state.currentPlayer && currentPlayerCandidates.length === 0) {
-      const allCandidates = collectAllCandidates(state, events);
-      if (allCandidates.length > 0) {
-        return {
-          rulesId,
-          seed,
-          variant,
-          ok: false,
-          winner: state.winner,
-          steps: step,
-          failure: {
-            kind: "current-player-stuck",
+      candidates = seats.flatMap((seat) =>
+        legalIntentsForPlayer(state, events, seat)
+      );
+      if (candidates.length === 0) {
+        const viewOnly = seats.flatMap((seat) =>
+          legalIntentsForView(state, events, seat)
+        );
+        if (viewOnly.length > 0) {
+          return fail(
+            "bot-view-mismatch",
             step,
-            message: `current player ${state.currentPlayer} has no legal intents while other players do (${allCandidates.length}) state=${summarizeState(state)}`,
-          },
-        };
+            `${seats.join(",")} has ${viewOnly.length} view intents but no bot intents, so a bot seat could not move`
+          );
+        }
+        const others = state.players
+          .filter((player) => !seats.includes(player.id))
+          .flatMap((player) => legalIntentsForPlayer(state, events, player.id));
+        if (others.length > 0) {
+          return fail(
+            "current-player-stuck",
+            step,
+            `current player ${state.currentPlayer} has no legal intents while other players have ${others.length}`
+          );
+        }
+        return fail("no-legal-intents", step, "no seat has a legal intent");
       }
+    } catch (err) {
+      return fail(
+        "invariant-failed",
+        step,
+        `listing legal intents failed: ${String(err)}`
+      );
     }
 
-    if (candidates.length === 0) {
-      return {
-        rulesId,
-        seed,
-        variant,
-        ok: false,
-        winner: state.winner,
-        steps: step,
-        failure: {
-          kind: "no-legal-intents",
+    if (plan.length === 0 && streak >= LONG_TURN && streakSeat) {
+      const exit = await findTurnExit(state, events, streakSeat);
+      if (exit === "none") {
+        return fail(
+          "turn-without-exit",
           step,
-          message: `no legal intents (${source}) state=${summarizeState(state)}`,
-        },
-      };
+          `${streakSeat} has moves left but none of them can ever end the turn`
+        );
+      }
+      if (exit !== "limit") plan = exit;
+      streak = 0;
     }
-
-    const offset =
-      candidates.length > 1 ? (seenCount - 1) % candidates.length : 0;
-    const ranked =
-      offset === 0
-        ? candidates
-        : [...candidates.slice(offset), ...candidates.slice(0, offset)];
-    const invalidReasons: string[] = [];
-    let advanced = false;
-
-    for (const candidate of ranked) {
-      const intent = {
-        ...candidate,
+    // What a person's view offers must be legal too; one sample per step.
+    const viewSeat = seats[Math.floor(random() * seats.length)];
+    const viewIntents = legalIntentsForView(state, events, viewSeat);
+    if (viewIntents.length > 0) {
+      const sample = {
+        ...viewIntents[Math.floor(random() * viewIntents.length)],
         gameId: state.gameId,
       } as ClientIntent;
-
-      let result;
-      try {
-        result = await stepIntent(state, events, intent);
-      } catch (err) {
-        return {
-          rulesId,
-          seed,
-          variant,
-          ok: false,
-          winner: state.winner,
-          steps: step,
-          failure: {
-            kind: "apply-events-failed",
-            step,
-            message: `intent step failed: ${String(err)} intent=${JSON.stringify(intent)} state=${summarizeState(state)}`,
-          },
-        };
-      }
-      if (!result.valid) {
-        invalidReasons.push(english(result.reason));
-        continue;
-      }
-
-      assertEngineEventPayloads(
-        result.engineEvents,
-        `liveness ${rulesId}/${seed}: step ${step}`
+      const checked = await stepIntent(state, events, sample).catch(
+        (err: unknown) => ({ valid: false as const, reason: String(err) })
       );
-
-      events.push(...result.engineEvents);
-      const nextState = result.state;
-      state = nextState;
-
-      try {
-        assertCardConservation(
-          state,
-          `liveness ${rulesId}/${seed}: step ${step}`
+      if (!checked.valid) {
+        const reason =
+          typeof checked.reason === "string"
+            ? checked.reason
+            : english(checked.reason);
+        return fail(
+          "view-intent-invalid",
+          step,
+          `a view intent was refused (${reason}) intent=${JSON.stringify(sample)}`
         );
-      } catch (err) {
-        return {
-          rulesId,
-          seed,
-          variant,
-          ok: false,
-          winner: state.winner,
-          steps: step,
-          failure: {
-            kind: "invariant-failed",
-            step,
-            message: `${String(err)} state=${summarizeState(state)}`,
-          },
-        };
       }
-
-      advanced = true;
-      break;
     }
 
-    if (!advanced) {
-      return {
-        rulesId,
-        seed,
-        variant,
-        ok: false,
-        winner: state.winner,
-        steps: step,
-        failure: {
-          kind: "no-valid-legal-intent",
-          step,
-          message: `all legal intents were invalid (${invalidReasons.slice(0, 3).join(" | ")}) state=${summarizeState(state)}`,
-        },
-      };
+    const chosen = plan.shift() ?? pickCandidate(state, candidates, random);
+    const intent = { ...chosen, gameId: state.gameId } as ClientIntent;
+    recent.push(describeIntent(intent));
+    if (recent.length > 12) recent.shift();
+
+    let stepped;
+    try {
+      stepped = await stepIntent(state, events, intent);
+    } catch (err) {
+      return fail(
+        "apply-events-failed",
+        step,
+        `intent step failed: ${String(err)} intent=${JSON.stringify(intent)}`
+      );
+    }
+    if (!stepped.valid) {
+      return fail(
+        "listed-intent-invalid",
+        step,
+        `a listed intent was refused (${english(stepped.reason)}) intent=${JSON.stringify(intent)}`
+      );
+    }
+
+    try {
+      assertEngineEventPayloads(
+        stepped.engineEvents,
+        `liveness ${rulesId}/${seed}: step ${step}`
+      );
+    } catch (err) {
+      return fail("invariant-failed", step, String(err));
+    }
+    events.push(...stepped.engineEvents);
+    const actor = intent.playerId;
+    state = stepped.state;
+    if (state.currentPlayer === actor && actor === streakSeat) {
+      streak += 1;
+    } else {
+      streakSeat = state.currentPlayer === actor ? actor : null;
+      streak = streakSeat ? 1 : 0;
     }
   }
 
-  return {
-    rulesId,
-    seed,
-    variant,
-    ok: false,
-    winner: state.winner,
-    steps: maxMoves,
-    failure: {
-      kind: "move-budget-exhausted",
-      step: maxMoves,
-      message: `No terminal state reached within ${maxMoves} moves. ${summarizeState(state)}`,
-    },
-  };
+  // Random play need not finish a long match (a bridge rubber, a gin match);
+  // a match that keeps dealing is alive. The bot sweep plays matches out.
+  if (lastDeal !== null) {
+    return { ...result(true, maxMoves), unfinished: true };
+  }
+  return fail(
+    "move-budget-exhausted",
+    maxMoves,
+    `no terminal state within ${maxMoves} moves`
+  );
 }
 
 function parseRuleFilterFromArgsAndEnv(): string[] {
@@ -419,77 +502,125 @@ function parseRuleFilterFromArgsAndEnv(): string[] {
     .sort();
 }
 
+const reproduce = (rulesId: string, variant: number) =>
+  `LIVENESS_RULES=${rulesId} LIVENESS_VARIANT_START=${variant} LIVENESS_VARIANTS=1 npm run test:integration:liveness`;
+
+/** Runs the given seeds in this process and prints one line per seed. */
+async function runInProcess(
+  rulesIds: string[],
+  variants: number[]
+): Promise<boolean> {
+  const explicitMaxMoves = process.env.LIVENESS_MAX_MOVES
+    ? Math.max(50, parseIntegerEnv("LIVENESS_MAX_MOVES", 2200))
+    : null;
+  const repeatLimit = Math.max(2, parseIntegerEnv("LIVENESS_REPEAT_LIMIT", 12));
+  const logEvery = Math.max(0, parseIntegerEnv("LIVENESS_LOG_EVERY", 0));
+  const dealMoves = Math.max(50, parseIntegerEnv("LIVENESS_DEAL_MOVES", 1500));
+  const botPolicy = process.env.LIVENESS_POLICY === "bot";
+  if (botPolicy) {
+    // The bot's turn code narrates every move; keep the report readable.
+    console.log = () => {};
+  }
+  let ok = true;
+  for (const rulesId of rulesIds) {
+    if (!GAME_PLUGINS[rulesId]) {
+      throw new Error(`[integration] liveness: unknown rulesId '${rulesId}'`);
+    }
+    for (const variant of variants) {
+      const started = Date.now();
+      const maxMoves = explicitMaxMoves ?? MAX_MOVES_BY_RULES[rulesId] ?? 2200;
+      const run = botPolicy
+        ? await runBotMatch(rulesId, `LIVENESS-${rulesId}-${variant}`, maxMoves)
+        : await runSingleVariant(
+            rulesId,
+            variant,
+            maxMoves,
+            dealMoves,
+            repeatLimit,
+            logEvery
+          );
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      if (run.ok) {
+        console.info(
+          `[integration] liveness ok ${rulesId} variant=${variant} steps=${run.steps}${"unfinished" in run && run.unfinished ? " (still dealing)" : ""} ${seconds}s`
+        );
+      } else {
+        ok = false;
+        console.error(
+          `[integration] liveness FAIL ${rulesId} variant=${variant} step=${run.failure?.step} kind=${run.failure?.kind} ${seconds}s ${run.failure?.message ?? ""}\n  reproduce: ${reproduce(rulesId, variant)}`
+        );
+      }
+    }
+  }
+  return ok;
+}
+
+/**
+ * Runs every (game, seed) pair in its own child process, as many at a time as
+ * the machine has cores, so the sweep takes about as long as its slowest seed.
+ */
+async function runInChildren(
+  rulesIds: string[],
+  variants: number[]
+): Promise<boolean> {
+  const jobs = rulesIds.flatMap((rulesId) =>
+    variants.map((variant) => ({ rulesId, variant }))
+  );
+  const concurrency = Math.max(
+    1,
+    parseIntegerEnv("LIVENESS_JOBS", os.availableParallelism())
+  );
+  let next = 0;
+  let failed = 0;
+  const runJob = (job: { rulesId: string; variant: number }) =>
+    new Promise<void>((resolve) => {
+      const child = spawn(
+        process.execPath,
+        [...process.execArgv, process.argv[1]],
+        {
+          env: {
+            ...process.env,
+            LIVENESS_CHILD: "1",
+            LIVENESS_RULES: job.rulesId,
+            LIVENESS_VARIANT_START: String(job.variant),
+            LIVENESS_VARIANTS: "1",
+          },
+          stdio: "inherit",
+        }
+      );
+      child.on("exit", (code) => {
+        if (code !== 0) failed += 1;
+        resolve();
+      });
+    });
+  const worker = async () => {
+    while (next < jobs.length) {
+      const job = jobs[next];
+      next += 1;
+      await runJob(job);
+    }
+  };
+  await Promise.all(Array.from({ length: concurrency }, worker));
+  console.log(
+    `[integration] liveness summary: ${jobs.length - failed}/${jobs.length} runs passed`
+  );
+  return failed === 0;
+}
+
 async function main() {
   const rulesIds = parseRuleFilterFromArgsAndEnv();
   const variantStart = Math.max(
     0,
     parseIntegerEnv("LIVENESS_VARIANT_START", 0)
   );
-  const variants = Math.max(1, parseIntegerEnv("LIVENESS_VARIANTS", 12));
-  const explicitMaxMoves = process.env.LIVENESS_MAX_MOVES
-    ? Math.max(50, parseIntegerEnv("LIVENESS_MAX_MOVES", 2200))
-    : null;
-  const repeatLimit = Math.max(2, parseIntegerEnv("LIVENESS_REPEAT_LIMIT", 12));
-  const logEvery = Math.max(0, parseIntegerEnv("LIVENESS_LOG_EVERY", 0));
-  const failFast = process.env.LIVENESS_FAIL_FAST === "1";
-
-  const failures: LivenessRunResult[] = [];
-  let successCount = 0;
-  let totalRuns = 0;
-
-  for (const rulesId of rulesIds) {
-    if (!GAME_PLUGINS[rulesId]) {
-      throw new Error(`[integration] liveness: unknown rulesId '${rulesId}'`);
-    }
-    let rulePass = 0;
-    let ruleFail = 0;
-
-    for (
-      let variant = variantStart;
-      variant < variantStart + variants;
-      variant += 1
-    ) {
-      totalRuns += 1;
-      const result = await runSingleVariant(
-        rulesId,
-        variant,
-        explicitMaxMoves ?? MAX_MOVES_BY_RULES[rulesId] ?? 2200,
-        repeatLimit,
-        logEvery
-      );
-      if (result.ok) {
-        successCount += 1;
-        rulePass += 1;
-      } else {
-        ruleFail += 1;
-        failures.push(result);
-        console.error(
-          `[integration] liveness FAIL ${rulesId} seed=${result.seed} variant=${variant} step=${result.failure?.step} kind=${result.failure?.kind} ${result.failure?.message ?? ""}`
-        );
-        if (failFast) {
-          throw new Error("[integration] liveness fail-fast triggered");
-        }
-      }
-    }
-
-    console.log(
-      `[integration] liveness ${rulesId}: ${rulePass}/${rulePass + ruleFail} seeds passed`
-    );
-  }
-
-  console.log(
-    `[integration] liveness summary: ${successCount}/${totalRuns} runs passed`
-  );
-
-  if (failures.length > 0) {
-    console.error("[integration] liveness reproduction commands:");
-    for (const failure of failures) {
-      console.error(
-        `  LIVENESS_RULES=${failure.rulesId} LIVENESS_VARIANT_START=${failure.variant} LIVENESS_VARIANTS=1 npm run test:integration:liveness`
-      );
-    }
-    process.exitCode = 1;
-  }
+  const count = Math.max(1, parseIntegerEnv("LIVENESS_VARIANTS", 12));
+  const variants = Array.from({ length: count }, (_, i) => variantStart + i);
+  const single = rulesIds.length === 1 && variants.length === 1;
+  const ok =
+    process.env.LIVENESS_CHILD === "1" || single
+      ? await runInProcess(rulesIds, variants)
+      : await runInChildren(rulesIds, variants);
+  if (!ok) process.exitCode = 1;
 }
 
 main().catch((err) => {

@@ -105,25 +105,45 @@ Set `COVERAGE_EXPLORE_PROBE_EVERY` (>0) to add periodic invalid-intent probes.
 
 ### Liveness/deadlock sweep tuning
 
-`test:integration:liveness` runs deterministic auto-play across all games and
-fails on:
+`test:integration:liveness` plays seeded matches of every game, each seed in
+its own process (`LIVENESS_JOBS` at a time, default the core count). Random
+play mostly sheds a card from the acting seat and otherwise picks any legal
+intent. Every step it checks the global invariants below, validates one
+sampled view intent, and fails on:
 
-- no legal intents (while winner is not set),
-- current player has no legal intents while a different player does,
-- repeated state loops,
-- max-move stalls,
-- invalid intents returned by legal-intent listing.
+- no seat with a legal intent while the game is not over,
+- a current player with no legal intents while another seat has some,
+- a current player with view intents but no bot intents (a bot seat could not move),
+- no current player while the game is neither over nor waiting for start-game
+  (no bot would be scheduled),
+- a listed bot or view intent that the engine refuses,
+- a repeated state, or no new deal within `LIVENESS_DEAL_MOVES` moves,
+- a turn that can never end. After 20 actions in a row by one seat the runner
+  takes back what it can and searches for a sequence that passes the turn.
+
+Random play need not finish a long match (a bridge rubber, a gin match): a
+match still dealing when the budget runs out passes as "still dealing". A
+single-hand game must finish within the budget.
+
+`test:integration:bots` (`LIVENESS_POLICY=bot`) plays whole matches with every
+seat a bot through the live turn code (`runAiTurn`: the seat's projection, the
+simulation policy, the intent pipeline), pressing start-game and later deals
+for the table. It fails on a fatal error, an engine warning, a bot turn that
+changes nothing, a missing current player, or a match not finished within the
+budget.
 
 Useful env vars:
 
 - `LIVENESS_RULES` comma-separated rules IDs (e.g. `crazy-eights,cribbage`)
 - `LIVENESS_VARIANTS` number of seeds per game (default `12`)
 - `LIVENESS_VARIANT_START` seed offset (default `0`)
-- `LIVENESS_MAX_MOVES` move budget per seed (default `2200`; gin-rummy `5000`, since its matches run many blocked hands before a knock under this policy)
+- `LIVENESS_MAX_MOVES` move budget per seed (default `2200`; gin-rummy `5000`)
+- `LIVENESS_DEAL_MOVES` moves allowed without a new deal (default `1500`)
 - `LIVENESS_REPEAT_LIMIT` repeated-fingerprint limit before loop fail
-- `LIVENESS_FAIL_FAST=1` stop on first failing seed
+- `LIVENESS_JOBS` processes at a time
+- `LIVENESS_DUMP=<dir>` writes a failing seed's state and events to `<dir>`
 
-Reproduce one failing seed:
+Reproduce one failing seed (add `LIVENESS_POLICY=bot` for the bot sweep):
 
 ```bash
 LIVENESS_RULES=<rulesId> LIVENESS_VARIANT_START=<variant> LIVENESS_VARIANTS=1 npm run test:integration:liveness
@@ -277,7 +297,8 @@ Auto mode supports `policy: "seeded"` to select legal intents with the scenario
 seed. Use `players` with `bot: true` when testing AI-specific candidate generation.
 A move cap without a winner or the requested milestone fails. Each scenario's final
 state must equal a replay of its JSON-serialized event log. Every validated move
-must leave its inputs unchanged; rejected moves must emit no events.
+must leave its inputs unchanged (the runner freezes them, so a mutation throws
+where it happens); rejected moves must emit no events.
 
 ## Built-in runner invariants
 

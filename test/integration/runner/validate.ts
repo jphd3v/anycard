@@ -27,20 +27,41 @@ function assertUnmutated(
 }
 
 /**
+ * Freezes `value` and everything reachable from it, so code that mutates its
+ * inputs throws at the offending line. Already-frozen subtrees are skipped,
+ * which keeps refreezing a growing event history cheap.
+ */
+function deepFreeze(value: unknown): void {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) {
+    return;
+  }
+  Object.freeze(value);
+  for (const child of Object.values(value)) deepFreeze(child);
+}
+
+/**
  * Runs `intent` through the engine's intent step, exactly as a live game
  * does. Events that the engine would skip or fail to apply are rule-module
- * bugs, so they fail the scenario instead of being ignored.
+ * bugs, so they fail the scenario instead of being ignored. The inputs are
+ * frozen first: the engine must never mutate them.
  */
 export async function stepIntent(
   state: GameState,
   events: GameEvent[],
   intent: ClientIntent
 ): Promise<StepResult> {
-  const before = JSON.stringify({ state, events, intent });
+  deepFreeze(state);
+  for (const event of events) deepFreeze(event);
+  deepFreeze(intent);
+  const eventCount = events.length;
   const result = await runIntentStep(state, events, intent, {
     eventId: (index) => events.length + index + 1,
   });
-  assertUnmutated("intent step", { state, events, intent }, before);
+  assert.equal(
+    events.length,
+    eventCount,
+    `${state.rulesId}: intent step changed the event history for ${JSON.stringify(intent)}`
+  );
 
   if (!result.ok) {
     if (result.kind === "engine") {
