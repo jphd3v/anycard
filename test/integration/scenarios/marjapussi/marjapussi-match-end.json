@@ -1,0 +1,11 @@
+{
+  "id": "marjapussi-match-end",
+  "tags": ["auto-playthrough"],
+  "rulesId": "marjapussi",
+  "seed": "MARJAPUSSI-MATCH-END-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "seeded",
+    "maxMoves": 20000
+  }
+}

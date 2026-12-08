@@ -1,0 +1,11 @@
+{
+  "id": "pinnacola-match-end",
+  "tags": ["auto-playthrough"],
+  "rulesId": "pinnacola",
+  "seed": "PINNACOLA-MATCH-END-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "seeded",
+    "maxMoves": 20000
+  }
+}

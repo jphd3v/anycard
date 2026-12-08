@@ -1,0 +1,11 @@
+{
+  "id": "skruuvi-match-end",
+  "tags": ["auto-playthrough"],
+  "rulesId": "skruuvi",
+  "seed": "SKRUUVI-MATCH-END-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "seeded",
+    "maxMoves": 20000
+  }
+}
