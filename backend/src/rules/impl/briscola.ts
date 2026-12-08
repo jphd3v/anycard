@@ -662,14 +662,13 @@ export const briscolaRules: GameRuleModule = {
         nextRulesState.phase = "ended";
         nextRulesState.hasDealt = false; // trigger next round overlay
 
+        // 60 each is a draw, not a reason to deal again.
         const winnerId = determineWinner(projected, nextRulesState);
-
-        if (winnerId) {
-          engineEvents.push({
-            type: "set-winner",
-            winner: winnerId,
-          });
-        }
+        engineEvents.push(
+          winnerId
+            ? { type: "set-winner", winner: winnerId }
+            : { type: "set-winner", winner: null, outcome: { kind: "tie" } }
+        );
       } else {
         // Continue playing
         engineEvents.push({
