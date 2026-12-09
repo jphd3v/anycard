@@ -24,6 +24,12 @@ import {
 } from "./invariants.js";
 import "../../../backend/src/game-data-fs.js";
 import { dealMarker, runBotMatch } from "./bot-completion.js";
+import {
+  checkHiddenCards,
+  checkOfferedIntents,
+  checkSaveReplay,
+  stateFingerprint,
+} from "./step-checks.js";
 
 type LivenessFailure = {
   kind:
@@ -33,7 +39,9 @@ type LivenessFailure = {
     | "bot-view-mismatch"
     | "loop-detected"
     | "listed-intent-invalid"
-    | "view-intent-invalid"
+    | "offered-intent-invalid"
+    | "hidden-card-shown"
+    | "replay-differs"
     | "apply-events-failed"
     | "invariant-failed"
     | "no-deal-progress"
@@ -70,18 +78,6 @@ function parseIntegerEnv(name: string, fallback: number): number {
   const value = Number(raw);
   if (!Number.isFinite(value)) return fallback;
   return Math.trunc(value);
-}
-
-function stateFingerprint(state: GameState): string {
-  const pileSummary = Object.values(state.piles)
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map((pile) => `${pile.id}:${pile.cardIds.join(",")}`)
-    .join("|");
-  return [
-    state.currentPlayer ?? "none",
-    pileSummary,
-    JSON.stringify(state.rulesState ?? null),
-  ].join("::");
 }
 
 function summarizeState(state: GameState): string {
@@ -247,6 +243,8 @@ async function runSingleVariant(
 ): Promise<LivenessRunResult> {
   const seed = `LIVENESS-${rulesId}-${variant}`;
   const random = createRandom(stringToSeed(seed));
+  // Its own stream, so sampling doesn't change which moves are played.
+  const sampling = createRandom(stringToSeed(`${seed}-offered`));
   let state = loadAndValidateGameConfig(rulesId, seed);
   state = withAiProfile(state, variant);
   state = { ...state, gameId: `${rulesId}-liveness-${variant}` };
@@ -258,6 +256,26 @@ async function runSingleVariant(
   let plan: ClientIntent[] = [];
   let streakSeat: string | null = null;
   let streak = 0;
+  const viewSalt = `salt-${seed}`;
+  const moves: ClientIntent[] = [];
+  const fingerprints = [stateFingerprint(state)];
+  const replayed = async (
+    steps: number,
+    unfinished: boolean
+  ): Promise<LivenessRunResult> => {
+    const problem = await checkSaveReplay({
+      rulesId,
+      seed,
+      gameId: state.gameId,
+      bots: state.players.filter((p) => p.bot).map((p) => p.id),
+      moves,
+      fingerprints,
+    });
+    if (problem) return fail("replay-differs", steps, problem);
+    return unfinished
+      ? { ...result(true, steps), unfinished: true }
+      : result(true, steps);
+  };
 
   const result = (
     ok: boolean,
@@ -304,7 +322,7 @@ async function runSingleVariant(
       return fail("invariant-failed", step, String(err));
     }
 
-    if (isOver(state)) return result(true, step);
+    if (isOver(state)) return replayed(step, false);
 
     const deal = dealMarker(state);
     if (deal !== lastDeal) {
@@ -392,29 +410,8 @@ async function runSingleVariant(
       if (exit !== "limit") plan = exit;
       streak = 0;
     }
-    // What a person's view offers must be legal too; one sample per step.
-    const viewSeat = seats[Math.floor(random() * seats.length)];
-    const viewIntents = legalIntentsForView(state, events, viewSeat);
-    if (viewIntents.length > 0) {
-      const sample = {
-        ...viewIntents[Math.floor(random() * viewIntents.length)],
-        gameId: state.gameId,
-      } as ClientIntent;
-      const checked = await stepIntent(state, events, sample).catch(
-        (err: unknown) => ({ valid: false as const, reason: String(err) })
-      );
-      if (!checked.valid) {
-        const reason =
-          typeof checked.reason === "string"
-            ? checked.reason
-            : english(checked.reason);
-        return fail(
-          "view-intent-invalid",
-          step,
-          `a view intent was refused (${reason}) intent=${JSON.stringify(sample)}`
-        );
-      }
-    }
+    const offered = await checkOfferedIntents(state, events, seats, sampling);
+    if (offered) return fail("offered-intent-invalid", step, offered);
 
     const chosen = plan.shift() ?? pickCandidate(state, candidates, random);
     const intent = { ...chosen, gameId: state.gameId } as ClientIntent;
@@ -448,8 +445,21 @@ async function runSingleVariant(
       return fail("invariant-failed", step, String(err));
     }
     events.push(...stepped.engineEvents);
+    const before = state;
     const actor = intent.playerId;
     state = stepped.state;
+    moves.push(intent);
+    fingerprints.push(stateFingerprint(state));
+    const shown = checkHiddenCards(
+      before,
+      state,
+      events,
+      stepped.engineEvents,
+      stepped.statesAfter,
+      intent,
+      viewSalt
+    );
+    if (shown) return fail("hidden-card-shown", step, shown);
     if (state.currentPlayer === actor && actor === streakSeat) {
       streak += 1;
     } else {
@@ -460,9 +470,7 @@ async function runSingleVariant(
 
   // Random play need not finish a long match (a bridge rubber, a gin match);
   // a match that keeps dealing is alive. The bot sweep plays matches out.
-  if (lastDeal !== null) {
-    return { ...result(true, maxMoves), unfinished: true };
-  }
+  if (lastDeal !== null) return replayed(maxMoves, true);
   return fail(
     "move-budget-exhausted",
     maxMoves,

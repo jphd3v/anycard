@@ -108,18 +108,30 @@ Set `COVERAGE_EXPLORE_PROBE_EVERY` (>0) to add periodic invalid-intent probes.
 `test:integration:liveness` plays seeded matches of every game, each seed in
 its own process (`LIVENESS_JOBS` at a time, default the core count). Random
 play mostly sheds a card from the acting seat and otherwise picks any legal
-intent. Every step it checks the global invariants below, validates one
-sampled view intent, and fails on:
+intent. Every step it checks the global invariants below and fails on:
 
 - no seat with a legal intent while the game is not over,
 - a current player with no legal intents while another seat has some,
 - a current player with view intents but no bot intents (a bot seat could not move),
 - no current player while the game is neither over nor waiting for start-game
   (no bot would be scheduled),
-- a listed bot or view intent that the engine refuses,
+- an offered intent the engine refuses: every button in the acting seat's bot
+  and view lists and four card moves from each, picked at random (all of them
+  would take minutes in the rummy games), or bot and view lists that offer
+  different buttons,
+- a card shown to a viewer who may not see it: every seat's and the
+  spectator's view after the move, built by the live projection, may carry no
+  engine card id, and no rank, suit or label of a card in a pile hidden from
+  that viewer, in the piles, the move's events or the move's label,
 - a repeated state, or no new deal within `LIVENESS_DEAL_MOVES` moves,
 - a turn that can never end. After 20 actions in a row by one seat the runner
   takes back what it can and searches for a sequence that passes the turn.
+
+When the run ends, it is saved as a device or the server saves it, restored
+through `restoreSavedGame` and replayed move by move; every step must equal the
+live game. At a table with no bots (every third seed), the last three moves
+are then taken back one at a time (`game:take-back`), each landing on the state
+before that move, and played again to the same end.
 
 Random play need not finish a long match (a bridge rubber, a gin match): a
 match still dealing when the budget runs out passes as "still dealing". A

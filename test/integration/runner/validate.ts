@@ -11,7 +11,13 @@ import type {
 export { legalIntentsForPlayer } from "../../../backend/src/rule-engine.js";
 
 export type StepResult =
-  | { valid: true; engineEvents: GameEvent[]; state: GameState }
+  | {
+      valid: true;
+      engineEvents: GameEvent[];
+      state: GameState;
+      /** The state right after each engine event. */
+      statesAfter: GameState[];
+    }
   | { valid: false; reason: Text; engineEvents: [] };
 
 function assertUnmutated(
@@ -75,6 +81,7 @@ export async function stepIntent(
     valid: true,
     engineEvents: result.applied.map((applied) => applied.event),
     state: result.applied.at(-1)?.stateAfter ?? state,
+    statesAfter: result.applied.map((applied) => applied.stateAfter),
   };
 }
 
