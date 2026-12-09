@@ -654,14 +654,6 @@ function validateMeldPileContents(
   }
   if (wildCount > 3) return phrase("A meld can hold at most three wild cards.");
 
-  // Wild cards must be less than natural cards
-  if (cards.length > 0 && wildCount >= naturalCount) {
-    return phrase(
-      "A meld needs more natural cards than wild cards ({natural} natural, {wild} wild).",
-      { natural: naturalCount, wild: wildCount }
-    );
-  }
-
   return null;
 }
 
@@ -2381,17 +2373,6 @@ export const canastaRules: GameRuleModule = {
                 engineEvents: [],
               };
             }
-          }
-
-          // Wilds must be less than naturals
-          if (wilds.length >= naturals.length) {
-            return {
-              valid: false,
-              reason: phrase(
-                "A meld needs more natural cards than wild cards."
-              ),
-              engineEvents: [],
-            };
           }
 
           // Check if starting a new meld: need at least 2 naturals
