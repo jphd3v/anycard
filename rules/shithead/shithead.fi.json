@@ -37,6 +37,7 @@
   "You can only play from your hand or face-up cards.": "Voit pelata vain kädestäsi tai näkyvistä korteistasi.",
   "All played cards must be the same rank.": "Kaikkien pelattujen korttien täytyy olla samanarvoisia.",
   "You must play from your hand while you have hand cards.": "Sinun täytyy pelata kädestä, kunnes kädessäsi ei ole kortteja.",
+  "Face-up cards are played only once the stock is empty.": "Näkyviä kortteja pelataan vasta, kun pakka on tyhjä.",
   "Choose a single face-up card to pick up the pile.": "Valitse yksi näkyvä kortti ja ota pakka.",
   "{player}: played {rank} from face-up, can't beat the pile, picks it up ({count} cards)": "{player}: pelasi näkyvän kortin {rank}, ei voi lyödä pakkaa ja ottaa sen ({count} korttia)",
   "You must beat the pile or pick it up.": "Sinun täytyy lyödä pakka tai ottaa se.",

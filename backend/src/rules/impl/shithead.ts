@@ -498,7 +498,9 @@ function resolveAfterPlay(
   const upPile = `${playerId}-up`;
   const handCards = projectedForChecks[handPile]?.cards ?? [];
   const upCards = projectedForChecks[upPile]?.cards ?? [];
-  const availableCards = handCards.length > 0 ? handCards : upCards;
+  const stockEmpty = getPileSize(projectedForChecks, "deck") === 0;
+  const availableCards =
+    handCards.length > 0 ? handCards : stockEmpty ? upCards : [];
 
   const hasMoreOfSameRank = availableCards.some((c) => c.rank === playedRank);
 
@@ -1134,6 +1136,15 @@ export const shitheadRules: GameRuleModule = {
           engineEvents: [],
         };
       }
+      if ((state.piles["deck"]?.size ?? 0) > 0) {
+        return {
+          valid: false,
+          reason: phrase(
+            "Face-up cards are played only once the stock is empty."
+          ),
+          engineEvents: [],
+        };
+      }
 
       if (!canPlay) {
         if (cardIds.length !== 1) {
@@ -1315,7 +1326,7 @@ export const shitheadRules: GameRuleModule = {
       return intents;
     }
 
-    if (upCards.length > 0) {
+    if (upCards.length > 0 && (state.piles["deck"]?.size ?? 0) === 0) {
       const turnRank = rulesState.turnRankPlayed;
 
       if (turnRank) {
