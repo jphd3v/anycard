@@ -2887,9 +2887,10 @@ const validate: GameRuleModule["validate"] = (
         };
       }
       const declarer = rs.contract.declarer;
-      const partner =
-        rs.mainPlayers?.partner ?? partnerOfForDeal(rs.dealNumber, declarer);
-      const bidder = rs.mainPlayers?.bidder ?? declarer;
+      // The main pair is the declarer and their partner; after extended
+      // bidding the declarer may be the original bidder's partner.
+      const partner = partnerOfForDeal(rs.dealNumber, declarer);
+      const bidder = declarer;
       const [firstDefender, secondDefender] = defendersClockwiseFrom(
         declarer,
         partner
@@ -2958,9 +2959,10 @@ const validate: GameRuleModule["validate"] = (
         };
       }
       const declarer = rs.contract.declarer;
-      const partner =
-        rs.mainPlayers?.partner ?? partnerOfForDeal(rs.dealNumber, declarer);
-      const bidder = rs.mainPlayers?.bidder ?? declarer;
+      // The main pair is the declarer and their partner; after extended
+      // bidding the declarer may be the original bidder's partner.
+      const partner = partnerOfForDeal(rs.dealNumber, declarer);
+      const bidder = declarer;
       const [openingLeader] = defendersClockwiseFrom(declarer, partner);
       if (intent.action === "redouble") {
         const redoubled: SkruuviRulesState = {

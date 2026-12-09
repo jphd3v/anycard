@@ -75,3 +75,69 @@ for (const deal of [1, 9, 17]) {
     });
   });
 }
+
+/**
+ * Plays seeded random moves until the first defender may double, then sets
+ * the main players as extended bidding leaves them when the bidder's partner
+ * outbids them and declares.
+ */
+async function doublingAfterPartnerDeclares() {
+  const { createRandom, stringToSeed } =
+    await import("../backend/src/util/random.js");
+  const random = createRandom(stringToSeed("SKRUUVI-DOUBLING"));
+  let state: GameState = {
+    ...loadAndValidateGameConfig("skruuvi", "SKRUUVI-DOUBLING"),
+    gameId: "doubling",
+  };
+  const events: GameEvent[] = [];
+  for (let step = 0; step < 2000; step += 1) {
+    if (phaseOf(state) === "doubling-def-left") break;
+    const seats = state.currentPlayer ? [state.currentPlayer] : SEATS;
+    const intents = seats.flatMap((seat) =>
+      legalIntentsForPlayer(state, events, seat)
+    );
+    const intent = intents[Math.floor(random() * intents.length)];
+    const stepped = await stepIntent(state, events, {
+      ...intent,
+      gameId: state.gameId,
+    } as ClientIntent);
+    assert.ok(stepped.valid);
+    events.push(...stepped.engineEvents);
+    state = stepped.state;
+  }
+  assert.equal(phaseOf(state), "doubling-def-left", "a doubling phase");
+  const rs = state.rulesState as {
+    contract: { declarer: string };
+    mainPlayers: { bidder: string; partner: string } | null;
+  };
+  const declarer = rs.contract.declarer;
+  const declarerPartner = SEATS[(SEATS.indexOf(declarer) + 2) % 4];
+  state = {
+    ...state,
+    rulesState: {
+      ...rs,
+      mainPlayers: { bidder: declarerPartner, partner: declarer },
+    },
+  };
+  return { state, events, declarer, declarerPartner };
+}
+
+test("Skruuvi: when the partner declares after extended bidding, only defenders may double", async () => {
+  const { state, events, declarer, declarerPartner } =
+    await doublingAfterPartnerDeclares();
+  const firstDefender = state.currentPlayer!;
+  assert.notEqual(firstDefender, declarer);
+  assert.notEqual(firstDefender, declarerPartner);
+  const passed = await stepIntent(state, events, {
+    type: "action",
+    gameId: state.gameId,
+    playerId: firstDefender,
+    action: "pass",
+  });
+  assert.ok(passed.valid);
+  const next = passed.state.currentPlayer;
+  assert.ok(
+    next !== declarer && next !== declarerPartner,
+    `the second chance to double goes to a defender, not ${next}`
+  );
+});
