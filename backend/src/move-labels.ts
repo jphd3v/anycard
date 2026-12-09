@@ -32,7 +32,11 @@ export function findMoveLabel(
 
   if (viewerId) {
     const fromPile = state.piles[intent.fromPileId];
-    const toPile = state.piles[intent.toPileId];
+    // Where the card lies now, not where the intent sent it: the rules may
+    // have moved it elsewhere, such as into another seat's hand.
+    const toPile = Object.values(state.piles).find((pile) =>
+      pile.cardIds.includes(card.id)
+    );
     const visibleBefore = fromPile
       ? isPileVisibleToPlayer(fromPile, viewerId)
       : false;
