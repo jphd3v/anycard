@@ -1494,7 +1494,9 @@ When it's an AI seat's turn:
 4. The intent goes through normal validation. If the rules refuse it, or the
    policy threw, the seat's other candidates are tried in candidate order and
    the first one validation accepts is played; only when none is accepted is
-   it a fatal AI error.
+   it a fatal AI error. If the table changed while the policy chose (a
+   take-back, the seat's person back), the turn ends without a move: the
+   choice no longer applies, and the change schedules the next turn.
 
 `listLegalIntentsForPlayer` is required by the `GameRuleModule` interface. AI seats
 choose only from it; there is no view-based fallback.

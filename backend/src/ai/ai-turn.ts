@@ -136,6 +136,16 @@ export async function runAiTurn(
     console.log("AI turn: executing intent", { playerId, intent });
     // Feed into the normal intent pipeline as if this player sent it
     const result = await submitIntent(intent, (state, intent) => {
+      // The store hands out one state object until anything changes. A
+      // different one means the table moved on while the bot chose (a
+      // take-back, its person back in the seat): the choice no longer
+      // applies, and whatever changed the table schedules the next turn.
+      if (state !== game) {
+        return {
+          ok: false,
+          message: "The table changed while the bot was choosing.",
+        };
+      }
       const actingSeat = state.players.find((s) => s.id === playerId);
       if (
         actingSeat &&
