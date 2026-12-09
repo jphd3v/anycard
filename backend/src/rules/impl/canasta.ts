@@ -1644,6 +1644,11 @@ export const canastaRules: GameRuleModule = {
             engineEvents: [],
           };
         }
+        // Going out ends the turn as a discard does, with the same checks.
+        const boardError = checkBoardValidity(state, team, rulesState, current);
+        if (boardError) {
+          return { valid: false, reason: boardError, engineEvents: [] };
+        }
 
         // Score and end the hand.
         const projected = projectPilesAfterEvents(state, engineEvents);

@@ -150,3 +150,38 @@ test("a Canasta seat facing an empty stock always has a move when it can't take 
   });
   assert.ok(end.valid, JSON.stringify(end));
 });
+
+/**
+ * Going out by melding the last card ends the turn like a discard does, so
+ * the table must pass the same checks: here a two-card meld beside a canasta.
+ */
+test("a Canasta seat may not go out leaving a meld of two cards", async () => {
+  const state = await westToDraw(0);
+  const ofRank = (rank: string) =>
+    Object.values(state.cards)
+      .filter((card) => card.rank === rank)
+      .map((card) => card.id);
+  const kings = ofRank("K").slice(0, 7);
+  const eights = ofRank("8").slice(0, 2);
+  const moved = new Set([...kings, ...eights]);
+  for (const pile of Object.values(state.piles)) {
+    pile.cardIds = pile.cardIds.filter((id) => !moved.has(id));
+  }
+  state.piles["B-meld-K"].cardIds = kings;
+  state.piles["B-meld-8"].cardIds = eights;
+  const rulesState = state.rulesState as {
+    turnPhase: string;
+    turnStartTeamHadMeld: Record<string, boolean>;
+  };
+  rulesState.turnPhase = "meld-or-discard";
+  rulesState.turnStartTeamHadMeld = { A: false, B: true };
+
+  const result = await stepIntent(state, [], {
+    type: "action",
+    gameId: state.gameId,
+    playerId: "W",
+    action: "go-out",
+  });
+  assert.equal(result.valid, false);
+  assert.match(english(result.reason), /at least three cards/);
+});
