@@ -1209,6 +1209,7 @@ function handlePlay(
     if (nextState.currentTrickNumber > 13) {
       const dealSummary = calculateDealScore(nextState);
       if (nextState.rubberFinished) {
+        nextState.recap = [...nextState.recap, dealSummary];
         engineEvents.push({
           type: "set-winner",
           winner: nextState.gamesNS === 2 ? "NS" : "EW",
