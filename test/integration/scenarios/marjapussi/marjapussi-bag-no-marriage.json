@@ -1,0 +1,47 @@
+{
+  "id": "marjapussi-bag-no-marriage",
+  "tags": ["illegal"],
+  "description": "EW starts the hand in the bag. E leads holding the diamond and spade marriages, yet no declaration is offered and declaring one is refused.",
+  "rulesId": "marjapussi",
+  "seed": "MARJAPUSSI-MARRIAGE-142",
+  "initialRulesState": {
+    "inTheBag": { "NS": false, "EW": true }
+  },
+  "intents": [
+    { "type": "action", "playerId": "N", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "declare-marriage-self-diamonds",
+      "expectedError": "Your team is in the bag this hand"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "declare-marriage-self-spades",
+      "expectedError": "Your team is in the bag this hand"
+    }
+  ],
+  "expect": {
+    "winner": null,
+    "currentPlayer": "E",
+    "actions": { "rows": 0, "cols": 0, "cells": [] },
+    "rulesState": {
+      "hasDealt": true,
+      "phase": "play",
+      "dealNumber": 1,
+      "dealerIndex": 0,
+      "trickNumber": 1,
+      "trickLeader": "E",
+      "currentTrick": { "cards": [], "leadSuit": null },
+      "trumpSuit": null,
+      "marriages": [],
+      "gamePoints": { "NS": 0, "EW": 0 },
+      "marriagePoints": { "NS": 0, "EW": 0 },
+      "inTheBag": { "NS": false, "EW": true },
+      "lastTrickWinner": null,
+      "canDeclare": true,
+      "result": null
+    }
+  }
+}

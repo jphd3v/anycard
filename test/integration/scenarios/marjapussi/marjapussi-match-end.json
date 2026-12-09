@@ -1,11 +1,45 @@
 {
   "id": "marjapussi-match-end",
   "tags": ["auto-playthrough"],
+  "description": "Seeded play to the end of the match: EW goes from 11 to 13 game points, 2 for holding NS under 20, and wins.",
   "rulesId": "marjapussi",
   "seed": "MARJAPUSSI-MATCH-END-1",
   "mode": "auto",
   "auto": {
     "policy": "seeded",
     "maxMoves": 20000
+  },
+  "expect": {
+    "winner": "Team EW (East & West)",
+    "currentPlayer": null,
+    "rulesState": {
+      "hasDealt": false,
+      "phase": "game-over",
+      "dealNumber": 21,
+      "dealerIndex": 1,
+      "trickNumber": 1,
+      "trickLeader": null,
+      "currentTrick": {
+        "cards": [],
+        "leadSuit": null
+      },
+      "trumpSuit": null,
+      "marriages": [],
+      "gamePoints": {
+        "NS": 10,
+        "EW": 13
+      },
+      "marriagePoints": {
+        "NS": 0,
+        "EW": 0
+      },
+      "inTheBag": {
+        "NS": false,
+        "EW": false
+      },
+      "lastTrickWinner": "W",
+      "canDeclare": false,
+      "result": "Hand 21 result: Team NS 2 points, Team EW 128 points."
+    }
   }
 }
