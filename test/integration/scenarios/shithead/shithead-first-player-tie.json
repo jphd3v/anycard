@@ -1,0 +1,29 @@
+{
+  "id": "shithead-first-player-tie",
+  "description": "No 3 is dealt face up and no hand holds a 3 or 4. P1 (first in deal order) and P2 (last) both hold a 5; P2's 5 was dealt in an earlier round, but the earliest player in deal order starts.",
+  "rulesId": "shithead",
+  "seed": "SHITHEAD-FIRST-55",
+  "intents": [
+    { "type": "action", "playerId": "P1", "action": "start-game" },
+    { "type": "action", "playerId": "P1", "action": "ready" },
+    { "type": "action", "playerId": "P3", "action": "ready" },
+    { "type": "action", "playerId": "P2", "action": "ready" }
+  ],
+  "expect": {
+    "currentPlayer": "P1",
+    "rulesState": {
+      "players": ["P1", "P2", "P3"],
+      "hasDealt": true,
+      "dealNumber": 1,
+      "phase": "play",
+      "dealerIndex": 1,
+      "firstPlayerId": "P1",
+      "ready": { "P1": true, "P2": true, "P3": true },
+      "turnRankPlayed": null
+    },
+    "piles": {
+      "P1-hand": { "cardIds": [24, 35, 17] },
+      "P2-hand": { "cardIds": [6, 30, 33] }
+    }
+  }
+}

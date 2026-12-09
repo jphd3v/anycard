@@ -556,11 +556,13 @@ function findFirstPlayerFromDeal(
     if (rank === "3") return dealOrder[i % dealOrder.length];
   }
 
+  // Hand cards are dealt round by round, so a seat's cards sit at every
+  // dealOrder.length-th index; ties go to the earliest seat, not the earliest card.
   for (const rank of RANK_ORDER) {
-    for (let i = 0; i < handCards.length; i++) {
-      const cardId = handCards[i];
-      const cardRank = state.allCards[cardId]?.rank;
-      if (cardRank === rank) return dealOrder[i % dealOrder.length];
+    for (let seat = 0; seat < dealOrder.length; seat++) {
+      for (let i = seat; i < handCards.length; i += dealOrder.length) {
+        if (state.allCards[handCards[i]]?.rank === rank) return dealOrder[seat];
+      }
     }
   }
 
