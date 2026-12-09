@@ -567,6 +567,17 @@ const validate: GameRuleModule["validate"] = (
         };
       }
 
+      const bidText = intent.action.substring(4);
+      if (!/^\d+$/.test(bidText) || bidValue > rs.cardsThisHand) {
+        return {
+          valid: false,
+          reason: phrase("A bid is a whole number from 0 to {cards}.", {
+            cards: rs.cardsThisHand,
+          }),
+          engineEvents: [],
+        };
+      }
+
       // Dealer restriction: total bids cannot equal cards dealt
       const isDealer = state.players.indexOf(player) === rs.dealerSeat;
       if (isDealer) {

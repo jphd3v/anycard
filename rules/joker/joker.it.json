@@ -64,5 +64,6 @@
   "Native order": "Ordine originale",
   "Trick": "Presa",
   "{n} trick": "{n} presa",
-  "{n} tricks": "{n} prese"
+  "{n} tricks": "{n} prese",
+  "A bid is a whole number from 0 to {cards}.": "Una dichiarazione è un numero intero da 0 a {cards}."
 }

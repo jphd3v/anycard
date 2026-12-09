@@ -64,5 +64,6 @@
   "Native order": "Orden de reparto",
   "Trick": "Baza",
   "{n} trick": "{n} baza",
-  "{n} tricks": "{n} bazas"
+  "{n} tricks": "{n} bazas",
+  "A bid is a whole number from 0 to {cards}.": "Una apuesta es un número entero de 0 a {cards}."
 }

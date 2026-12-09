@@ -64,5 +64,6 @@
   "Native order": "Jakojärjestys",
   "Trick": "Tikki",
   "{n} trick": "{n} tikki",
-  "{n} tricks": "{n} tikkiä"
+  "{n} tricks": "{n} tikkiä",
+  "A bid is a whole number from 0 to {cards}.": "Tarjous on kokonaisluku väliltä 0–{cards}."
 }

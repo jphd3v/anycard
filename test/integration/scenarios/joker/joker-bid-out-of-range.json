@@ -1,0 +1,31 @@
+{
+  "id": "joker-bid-out-of-range",
+  "tags": ["illegal"],
+  "rulesId": "joker",
+  "seed": "JOKER-TEST-1",
+  "intents": [
+    { "type": "action", "playerId": "N", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "bid-7",
+      "expectedError": "A bid is a whole number from 0 to"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "bid--1",
+      "expectedError": "A bid is a whole number from 0 to"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "bid-x",
+      "expectedError": "A bid is a whole number from 0 to"
+    },
+    { "type": "action", "playerId": "E", "action": "bid-1" }
+  ],
+  "expect": {
+    "currentPlayer": "S"
+  }
+}
