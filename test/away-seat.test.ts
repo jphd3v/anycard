@@ -8,6 +8,7 @@ process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
 
 const state = await import("../backend/src/state.js");
 const seatHolders = await import("../backend/src/session/seat-holders.js");
+const seating = await import("../backend/src/session/seating.js");
 const { createTableHost } =
   await import("../backend/src/session/table-host.js");
 
@@ -114,3 +115,27 @@ test("anyone at the table may let a bot play for a player who is away", async ()
   ]);
   assert.equal(seat(gameId, other).bot, true);
 });
+
+for (const handOverFirst of [false, true]) {
+  test(`a player who returns as their turn is handed to a bot keeps their seat (hand-over ${handOverFirst ? "first" : "second"})`, async () => {
+    const { gameId, ann, bob } = await tableForTwo(
+      `AWAY-RACE-${handOverFirst}`
+    );
+    const current = state.projectState(gameId)!.currentPlayer!;
+    const away = current === "P1" ? ann : bob;
+    host.connectionLost(away);
+
+    // The away timer fires in the same moment the player comes back.
+    const handOver = () =>
+      seating.setBot({ gameId, seatId: current, bot: true });
+    const rejoin = () =>
+      host.command(away, "game:join", [{ gameId, playerId: current }]);
+    await Promise.all(
+      handOverFirst ? [handOver(), rejoin()] : [rejoin(), handOver()]
+    );
+    await pause(AWAY_TURN_MS * 4);
+
+    assert.equal(seat(gameId, current).bot, false, "no bot in their seat");
+    assert.equal(state.projectState(gameId)!.currentPlayer, current);
+  });
+}
