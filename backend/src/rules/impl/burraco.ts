@@ -724,44 +724,65 @@ function analyzeSequence(cards: SimpleCard[]): SequenceAnalysis {
   };
 }
 
+/**
+ * The ranks the wild may stand for in an interpretation. A wild beside a
+ * consecutive run of naturals sits at one of its ends; the floating 13/14
+ * interpretations then say only that it is at an end, so both ends count.
+ */
+function wildRanks(interpretation: SequenceInterpretation): number[] {
+  if (interpretation.representedRank === null) return [];
+  const ranks = Object.values(interpretation.naturalRanksByCardId);
+  const min = Math.min(...ranks);
+  const max = Math.max(...ranks);
+  if (max - min + 1 !== ranks.length) return [interpretation.representedRank];
+  return [min - 1, max + 1].filter((rank) => rank >= 1 && rank <= 14);
+}
+
+/**
+ * The rank the wild stands for as the meld lies on the table: an end wild
+ * stands for the rank on its side of the run.
+ */
+function standingRank(
+  interpretation: SequenceInterpretation,
+  cardsInOrder: SimpleCard[]
+): number | null {
+  const ranks = wildRanks(interpretation);
+  if (ranks.length < 2) return ranks[0] ?? interpretation.representedRank;
+  const wildIndex = cardsInOrder.findIndex(
+    (card) => card.id === interpretation.wildCardId
+  );
+  return wildIndex === 0 ? ranks[0] : ranks[1];
+}
+
 function sequenceTransitionIsLegal(
   before: SequenceInterpretation,
   after: SequenceInterpretation,
   movingCards: SimpleCard[],
-  beforeCardsById: Record<number, SimpleCard>
+  beforeCards: SimpleCard[]
 ): boolean {
   if (before.wildCardId === null) {
     return true;
   }
 
-  const priorWildCard = beforeCardsById[before.wildCardId];
-  if (
-    priorWildCard &&
-    priorWildCard.rank === "JOKER" &&
-    after.wildCardId === before.wildCardId &&
-    after.representedRank !== before.representedRank
-  ) {
-    return false;
-  }
-
-  const representedRank = before.representedRank;
-  if (representedRank === null) {
+  if (before.representedRank === null) {
     return after.wildCardId === before.wildCardId;
   }
 
-  const representedCardWasAdded = movingCards.some((card) =>
-    sequenceRankMatchesCard(card, before.suit, representedRank)
-  );
-
-  if (after.wildCardId !== before.wildCardId) {
-    return representedCardWasAdded;
-  }
-
-  if (after.representedRank === before.representedRank) {
+  const stood = standingRank(before, beforeCards);
+  if (
+    stood !== null &&
+    movingCards.some((card) =>
+      sequenceRankMatchesCard(card, before.suit, stood)
+    )
+  ) {
     return true;
   }
 
-  return representedCardWasAdded;
+  return (
+    after.wildCardId === before.wildCardId &&
+    stood !== null &&
+    wildRanks(after).includes(stood)
+  );
 }
 
 function validateSequenceExtension(
@@ -775,16 +796,9 @@ function validateSequenceExtension(
     return phrase("Those cards don't make a run (same suit, in order).");
   }
 
-  const beforeCardsById: Record<number, SimpleCard> = {};
-  for (const card of beforeCards) {
-    beforeCardsById[card.id] = card;
-  }
-
   for (const before of beforeAnalysis.interpretations) {
     for (const after of afterAnalysis.interpretations) {
-      if (
-        sequenceTransitionIsLegal(before, after, movingCards, beforeCardsById)
-      ) {
+      if (sequenceTransitionIsLegal(before, after, movingCards, beforeCards)) {
         return null;
       }
     }
