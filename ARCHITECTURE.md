@@ -269,8 +269,10 @@ features, read this end-to-end.
   laying seat control over the players. Applying and folding events is pure
   engine code in `event-application.ts`, which checks card conservation after
   every event. The store itself is platform-free: the host passes its limits
-  and logger to `configureGameStore`. The fold is cached until the log or
-  initial state changes; a seat control change reuses it. The result is shared
+  and logger to `configureGameStore`. The fold is cached: appended events are
+  folded onto it, so a move costs the same late in a long match as early, and
+  any other change to the log or initial state drops it; a seat control
+  change reuses it. The result is shared
   by all callers, so it is frozen; the human turn number is derived from the
   same log, so a live game and its restored save agree.
 - Saves keep backend-AI seats.

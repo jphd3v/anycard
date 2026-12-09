@@ -5,7 +5,7 @@ import type {
   GameState,
 } from "../../shared/schemas.js";
 import { applyShuffleToState } from "./shuffler.js";
-import { foldEvents } from "./event-application.js";
+import { applyEvent, foldEvents } from "./event-application.js";
 
 /** Who runs a seat right now. Live session state, never part of the log. */
 type SeatControl = {
@@ -14,8 +14,9 @@ type SeatControl = {
 
 /**
  * Everything the server holds about one game in memory. `derived` caches what
- * is computed from `initial` and `events` (any change to either drops it);
- * seat control is laid over the folded state, so changing it refolds nothing.
+ * is computed from `initial` and `events`: appending events folds only them
+ * onto it, any other change drops it. Seat control is laid over the folded
+ * state, so changing it refolds nothing.
  */
 type GameRecord = {
   initial: GameState;
@@ -31,7 +32,7 @@ type GameRecord = {
   changedAt: number;
   derived: {
     folded: GameState;
-    turnNumber: number;
+    turn: TurnCount;
     /** `folded` with seat control applied; dropped when seat control changes. */
     state: GameState | null;
   } | null;
@@ -141,13 +142,15 @@ function changed(gameId: string, record: GameRecord): void {
   notifyPersistenceChange(gameId, "upsert");
 }
 
-function deriveHumanTurnFromHistory(
-  initialState: GameState,
-  events: GameEvent[]
-): { currentPlayerId: string | null; turnNumber: number } {
-  let currentPlayerId = initialState.currentPlayer ?? null;
-  let turnNumber = currentPlayerId ? 1 : 0;
+type TurnCount = { currentPlayerId: string | null; turnNumber: number };
 
+function startingTurn(initialState: GameState): TurnCount {
+  const currentPlayerId = initialState.currentPlayer ?? null;
+  return { currentPlayerId, turnNumber: currentPlayerId ? 1 : 0 };
+}
+
+function countTurns(from: TurnCount, events: GameEvent[]): TurnCount {
+  let { currentPlayerId, turnNumber } = from;
   for (const event of events) {
     if (event.type !== "set-current-player") continue;
     if (event.player === currentPlayerId) continue;
@@ -189,14 +192,16 @@ function withSeatControl(
 function derive(record: GameRecord): { state: GameState; turnNumber: number } {
   record.derived ??= {
     folded: freezeProjection(foldEvents(record.initial, record.events)),
-    turnNumber: deriveHumanTurnFromHistory(record.initial, record.events)
-      .turnNumber,
+    turn: countTurns(startingTurn(record.initial), record.events),
     state: null,
   };
   record.derived.state ??= freezeProjection(
     withSeatControl(record.derived.folded, record.seatControl)
   );
-  return { state: record.derived.state, turnNumber: record.derived.turnNumber };
+  return {
+    state: record.derived.state,
+    turnNumber: record.derived.turn.turnNumber,
+  };
 }
 
 export function getViewSalt(gameId: string): string {
@@ -277,7 +282,17 @@ export function appendEvents(gameId: string, events: GameEvent[]) {
   if (events.some((event) => event.type === "set-winner")) {
     record.finishedAt = Date.now();
   }
+  // Folding only the new events keeps a move's cost independent of how long
+  // the game has run; refolding the whole log made long matches quadratic.
+  const before = record.derived;
   changed(gameId, record);
+  if (before) {
+    record.derived = {
+      folded: freezeProjection(events.reduce(applyEvent, before.folded)),
+      turn: countTurns(before.turn, events),
+      state: null,
+    };
+  }
 }
 
 function appendExecutedIntent(
