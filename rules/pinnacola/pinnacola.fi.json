@@ -49,5 +49,6 @@
   "{card} doesn't fit {meld}: {issue}": "{card} ei sovi sarjaan {meld}: {issue}",
   "{meld} must have at least 3 cards before discarding.": "{meld} tarvitsee vähintään 3 korttia ennen poistoa.",
   "{meld}: {issue}": "{meld}: {issue}",
-  "{player} goes out!": "{player} pääsee ulos!"
+  "{player} goes out!": "{player} pääsee ulos!",
+  "The card you had to meld stays in its meld.": "Kortti, joka sinun piti laittaa esille, pysyy yhdistelmässään."
 }

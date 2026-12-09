@@ -84,3 +84,43 @@ test("a Pinnacola seat that keeps a card may meld", async () => {
   const result = await meldTheSeven(await northToMeld(2));
   assert.ok(result.valid, JSON.stringify(result));
 });
+
+/**
+ * A seat that took the discard pile must meld its deepest card, and one given
+ * back a joker must meld it again: taking that card back to hand afterwards
+ * would let the seat discard it and skip the obligation.
+ */
+for (const phase of ["must-meld-deepest", "must-reuse-joker"]) {
+  test(`a Pinnacola seat may not take back the card it had to meld (${phase})`, async () => {
+    const state = await northToMeld(3);
+    const seven = state.piles["N-hand"].cardIds[0];
+    state.rulesState = {
+      ...(state.rulesState as Record<string, unknown>),
+      turnPhase: phase,
+      mandatoryMeldCardId: seven,
+    };
+    const melded = await meldTheSeven(state);
+    assert.ok(melded.valid, JSON.stringify(melded));
+    const after = melded.state;
+    const { legalIntentsForPlayer } =
+      await import("../backend/src/rule-engine.js");
+    assert.ok(
+      !legalIntentsForPlayer(after, [], "N").some(
+        (intent) =>
+          intent.type === "move" &&
+          intent.cardId === seven &&
+          intent.toPileId === "N-hand"
+      ),
+      "taking it back is not offered"
+    );
+    const back = await stepIntent(after, [] as GameEvent[], {
+      type: "move",
+      gameId: after.gameId,
+      playerId: "N",
+      fromPileId: "A-meld-0",
+      toPileId: "N-hand",
+      cardId: seven,
+    });
+    assert.equal(back.valid, false);
+  });
+}

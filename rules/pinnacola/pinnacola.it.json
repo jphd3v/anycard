@@ -49,5 +49,6 @@
   "{card} doesn't fit {meld}: {issue}": "{card} non sta in {meld}: {issue}",
   "{meld} must have at least 3 cards before discarding.": "{meld} deve avere almeno 3 carte prima di scartare.",
   "{meld}: {issue}": "{meld}: {issue}",
-  "{player} goes out!": "{player} chiude!"
+  "{player} goes out!": "{player} chiude!",
+  "The card you had to meld stays in its meld.": "La carta che dovevi calare resta nella sua combinazione."
 }

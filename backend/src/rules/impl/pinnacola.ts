@@ -1016,6 +1016,7 @@ function listPinnacolaIntents(
         for (const c of meldCards) {
           // Can only unmeld cards played THIS turn
           if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
+          if (c.id === rs.mandatoryMeldCardId) continue;
           // Can't unmeld black twos (they are fixed)
           if (isBlackTwo(c)) continue;
           intents.push({
@@ -1411,7 +1412,7 @@ function validatePinnacola(
         }
 
         // For mandatory meld, check if the mandatory card is included
-        if (rs.mandatoryMeldCardId) {
+        if (rs.mandatoryMeldCardId && rs.turnPhase !== "play-or-discard") {
           if (!intentCardIds.includes(rs.mandatoryMeldCardId)) {
             const mc = state.allCards[rs.mandatoryMeldCardId];
             return {
@@ -1466,7 +1467,6 @@ function validatePinnacola(
             rs.turnPhase === "must-reuse-joker"
           ) {
             nextRS.turnPhase = "play-or-discard";
-            nextRS.mandatoryMeldCardId = null;
           }
           recomputeDerived(state, nextRS, engineEvents);
           return { valid: true, engineEvents };
@@ -1565,7 +1565,6 @@ function validatePinnacola(
           rs.turnPhase === "must-reuse-joker"
         ) {
           nextRS.turnPhase = "play-or-discard";
-          nextRS.mandatoryMeldCardId = null;
         }
         recomputeDerived(state, nextRS, engineEvents);
         return { valid: true, engineEvents };
@@ -1619,6 +1618,7 @@ function validatePinnacola(
           toPileId: "discard",
           cardIds: [intent.cardId!],
         });
+        nextRS.mandatoryMeldCardId = null;
 
         const projected = projectPilesAfterEvents(state, engineEvents);
         const hand = projected[`${intent.playerId}-hand`];
@@ -1730,6 +1730,15 @@ function validatePinnacola(
             reason: phrase("You can only unmeld cards added this turn."),
             engineEvents: [],
           };
+        // The card a pile pickup or a joker swap obliged the seat to meld
+        // stays melded for the turn.
+        if (intent.cardId === rs.mandatoryMeldCardId) {
+          return {
+            valid: false,
+            reason: phrase("The card you had to meld stays in its meld."),
+            engineEvents: [],
+          };
+        }
         engineEvents.push({
           type: "move-cards",
           fromPileId: intent.fromPileId,
