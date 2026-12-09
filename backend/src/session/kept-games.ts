@@ -70,26 +70,31 @@ export function keepGames(
   // A replay changes the game move by move; nothing is written until it is
   // done, so a partial replay never overwrites the full record.
   const restoring = new Set<string>();
-  // One write per game at a time, each reading the game when it runs.
+  // One write per game at a time. A change during a write is read at once
+  // and written next: the game may have left memory by the time the write
+  // ends (closed to make room), and its last moves must not go with it.
   const writing = new Set<string>();
-  const again = new Set<string>();
+  const next = new Map<string, SavedGame>();
 
   const save = async (gameId: string): Promise<void> => {
     if (restoring.has(gameId)) return;
     if (writing.has(gameId)) {
-      again.add(gameId);
+      const record = savedGameOf(gameId);
+      if (record) next.set(gameId, record);
       return;
     }
+    let record: SavedGame | undefined = savedGameOf(gameId) ?? undefined;
+    if (!record) return;
     writing.add(gameId);
     try {
-      do {
-        again.delete(gameId);
-        const record = savedGameOf(gameId);
-        if (!record) return;
+      while (record) {
         await store.put(record);
         onSaved?.(gameId, record.savedAt);
-      } while (again.has(gameId));
+        record = next.get(gameId);
+        next.delete(gameId);
+      }
     } catch (error) {
+      next.delete(gameId);
       onSaveFailed?.(gameId, error);
     } finally {
       writing.delete(gameId);

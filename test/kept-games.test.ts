@@ -233,3 +233,37 @@ test("a failed write is reported and the next change writes again", async () => 
     keeper.stop();
   }
 });
+
+test("a game closed while it is being written keeps the moves made during the write", async () => {
+  const store = memoryStore();
+  let release = () => {};
+  let holding = false;
+  const keeper = keepGames({
+    put: async (save) => {
+      if (holding) {
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      await store.put(save);
+    },
+    keep: store.keep,
+  });
+  try {
+    const gameId = await playedGame("KEPT-CLOSED-MID-WRITE");
+    await flush();
+    holding = true;
+    await playOneMove(gameId);
+    holding = false;
+    // A move during the slow write, then the game leaves memory (eviction).
+    await playOneMove(gameId);
+    state.closeGame(gameId);
+    release();
+    await flush();
+    assert.equal(
+      store.puts.filter((save) => save.gameId === gameId).at(-1)?.moves.length,
+      4,
+      "the deal and three cards"
+    );
+  } finally {
+    keeper.stop();
+  }
+});
