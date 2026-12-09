@@ -728,7 +728,7 @@ function resolveTrickWinner(
   return winner?.player ?? "";
 }
 
-function calculateDealScore(nextState: BridgeRulesState): Text {
+export function calculateDealScore(nextState: BridgeRulesState): Text {
   const c = nextState.contract;
   if (!c) return phrase("Everyone passed.");
 

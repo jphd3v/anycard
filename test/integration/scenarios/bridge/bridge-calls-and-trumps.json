@@ -1,0 +1,315 @@
+{
+  "id": "bridge-calls-and-trumps",
+  "tags": ["illegal", "basic"],
+  "rulesId": "bridge",
+  "seed": "BRIDGE-TEST-1",
+  "description": "A bid must outrank the last; a double needs an opponent's bid and a redouble a double; a new bid clears the double. In play the dummy's turn takes a dummy card that follows suit, and a trump beats a higher card of the suit led.",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "1H"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "1C",
+      "expectedError": "Bid higher than 1♥️, or pass."
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "double"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "2C"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "redouble",
+      "expectedError": "That call isn't possible right now."
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "double",
+      "expectedError": "That call isn't possible right now."
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "ready"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ready"
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 26
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 21,
+      "expectedError": "Dummy (N) plays now: play a card from dummy's hand."
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 13,
+      "expectedError": "Follow suit: play a ♦️ card."
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 14
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 22
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 21
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 51
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 41
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 50
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 52
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 48
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 40
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 47
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 44
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 45
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 49
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 1
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 43
+    }
+  ],
+  "expect": {
+    "currentPlayer": "S",
+    "rulesState": {
+      "hasDealt": true,
+      "dealNumber": 1,
+      "dealerSeat": "N",
+      "phase": "play",
+      "bidding": {
+        "history": [
+          {
+            "player": "N",
+            "call": "1H"
+          },
+          {
+            "player": "E",
+            "call": "double"
+          },
+          {
+            "player": "S",
+            "call": "2C"
+          },
+          {
+            "player": "W",
+            "call": "pass"
+          },
+          {
+            "player": "N",
+            "call": "pass"
+          },
+          {
+            "player": "E",
+            "call": "pass"
+          }
+        ],
+        "highestBid": {
+          "level": 2,
+          "denomination": "clubs",
+          "bidder": "S"
+        },
+        "passesInRow": 3
+      },
+      "contract": {
+        "level": 2,
+        "trumpSuit": "clubs",
+        "declarer": "S",
+        "declarerSide": "NS",
+        "targetTricks": 8,
+        "doubled": false,
+        "redoubled": false
+      },
+      "play": {
+        "dummySeat": "N",
+        "turnSeat": "N",
+        "dummyRevealed": true
+      },
+      "currentTrick": {
+        "cards": [],
+        "leadSuit": null
+      },
+      "currentTrickNumber": 5,
+      "tricksNS": 3,
+      "tricksEW": 1,
+      "aboveNS": 0,
+      "belowNS": 0,
+      "aboveEW": 0,
+      "belowEW": 0,
+      "gamesNS": 0,
+      "gamesEW": 0,
+      "rubberFinished": false,
+      "result": null,
+      "ready": {
+        "N": true,
+        "E": true,
+        "S": true,
+        "W": true
+      },
+      "trickLeader": "N"
+    },
+    "piles": {
+      "N-won": {
+        "cardIds": [45, 49, 1, 43]
+      },
+      "S-won": {
+        "size": 8
+      },
+      "W-won": {
+        "cardIds": [26, 14, 22, 21]
+      },
+      "E-won": {
+        "size": 0
+      },
+      "N-hand": {
+        "size": 9
+      },
+      "E-hand": {
+        "size": 9
+      },
+      "S-hand": {
+        "size": 9
+      },
+      "W-hand": {
+        "size": 9
+      }
+    }
+  }
+}
