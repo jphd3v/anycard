@@ -91,5 +91,6 @@
   "Target": "Objetivo",
   "Phase": "Fase",
   "Canasta – Score": "Canasta: puntuación",
-  "{a} & {b}": "{a} & {b}"
+  "{a} & {b}": "{a} & {b}",
+  "The cards that took the discard pile stay in their meld.": "Las cartas con las que tomaste el montón de descartes se quedan en su combinación."
 }

@@ -84,6 +84,8 @@ interface CanastaRulesState {
   tookDiscardThisTurn: boolean;
   pickedUpFromDiscardCardIds: number[];
   cardsPlayedToMeldsThisTurn: number[];
+  /** The top discard and the hand cards that took the pile with it. */
+  pileTakeMeldCardIds: number[];
   meldHistory: Record<string, MeldHistoryEntry>;
   gameScore: Record<Team, number>;
   lastHandScore: Record<Team, number>;
@@ -140,6 +142,7 @@ function getRulesState(raw: unknown): CanastaRulesState {
     tookDiscardThisTurn: false,
     pickedUpFromDiscardCardIds: [],
     cardsPlayedToMeldsThisTurn: [],
+    pileTakeMeldCardIds: [],
     meldHistory: {},
     gameScore: { A: 0, B: 0 },
     lastHandScore: { A: 0, B: 0 },
@@ -205,6 +208,11 @@ function getRulesState(raw: unknown): CanastaRulesState {
       : [],
     cardsPlayedToMeldsThisTurn: Array.isArray(obj.cardsPlayedToMeldsThisTurn)
       ? obj.cardsPlayedToMeldsThisTurn.filter(
+          (n): n is number => typeof n === "number"
+        )
+      : [],
+    pileTakeMeldCardIds: Array.isArray(obj.pileTakeMeldCardIds)
+      ? obj.pileTakeMeldCardIds.filter(
           (n): n is number => typeof n === "number"
         )
       : [],
@@ -1455,7 +1463,7 @@ export const canastaRules: GameRuleModule = {
       if (allowUnmeld) {
         const playedThisTurn = Array.from(
           new Set(rulesState.cardsPlayedToMeldsThisTurn ?? [])
-        );
+        ).filter((id) => !rulesState.pileTakeMeldCardIds.includes(id));
         for (const cardId of playedThisTurn) {
           const sourcePileId = meldPiles.find((mid) =>
             (state.piles[mid]?.cards ?? []).some((c) => c.id === cardId)
@@ -1523,6 +1531,7 @@ export const canastaRules: GameRuleModule = {
         tookDiscardThisTurn: false,
         pickedUpFromDiscardCardIds: [],
         cardsPlayedToMeldsThisTurn: [],
+        pileTakeMeldCardIds: [],
       };
 
       // Deal 11 cards each, clockwise from left of dealer
@@ -1664,6 +1673,7 @@ export const canastaRules: GameRuleModule = {
           tookDiscardThisTurn: false,
           pickedUpFromDiscardCardIds: [],
           cardsPlayedToMeldsThisTurn: [],
+          pileTakeMeldCardIds: [],
           result: phrase(
             "Hand {n}: {player} went out. Team A: {a}, Team B: {b}.",
             {
@@ -1743,6 +1753,7 @@ export const canastaRules: GameRuleModule = {
           tookDiscardThisTurn: false,
           pickedUpFromDiscardCardIds: [],
           cardsPlayedToMeldsThisTurn: [],
+          pileTakeMeldCardIds: [],
           result: phrase(
             "Hand {n}: the stock ran out. Team A: {a}, Team B: {b}.",
             { n: rulesState.dealNumber, a: handScore.A, b: handScore.B }
@@ -1815,6 +1826,7 @@ export const canastaRules: GameRuleModule = {
           tookDiscardThisTurn: false,
           pickedUpFromDiscardCardIds: [],
           cardsPlayedToMeldsThisTurn: [],
+          pileTakeMeldCardIds: [],
         };
 
         recomputeDerived(state, nextRulesState, engineEvents);
@@ -2001,6 +2013,7 @@ export const canastaRules: GameRuleModule = {
             top.id,
             ...neededFromHand.map((c) => c.id),
           ],
+          pileTakeMeldCardIds: [top.id, ...neededFromHand.map((c) => c.id)],
           meldHistory: {
             ...nextRulesState.meldHistory,
             [current]: {
@@ -2025,6 +2038,16 @@ export const canastaRules: GameRuleModule = {
           return {
             valid: false,
             reason: "Unmeld requires single cardId.",
+            engineEvents: [],
+          };
+        }
+        // The top discard must stay melded, with the cards that took it.
+        if (rulesState.pileTakeMeldCardIds.includes(intent.cardId!)) {
+          return {
+            valid: false,
+            reason: phrase(
+              "The cards that took the discard pile stay in their meld."
+            ),
             engineEvents: [],
           };
         }
@@ -2281,6 +2304,7 @@ export const canastaRules: GameRuleModule = {
             tookDiscardThisTurn: false,
             pickedUpFromDiscardCardIds: [],
             cardsPlayedToMeldsThisTurn: [],
+            pileTakeMeldCardIds: [],
             turnStartTeamHadMeld: {
               A: teamHasAnyMeld(finalHandStateAfterDiscard, "A"),
               B: teamHasAnyMeld(finalHandStateAfterDiscard, "B"),

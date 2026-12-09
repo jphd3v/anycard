@@ -91,5 +91,6 @@
   "Target": "Tavoite",
   "Phase": "Vaihe",
   "Canasta – Score": "Kanastan pisteet",
-  "{a} & {b}": "{a} & {b}"
+  "{a} & {b}": "{a} & {b}",
+  "The cards that took the discard pile stay in their meld.": "Poistopakan nostaneet kortit jäävät sarjaansa."
 }

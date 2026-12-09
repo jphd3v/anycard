@@ -101,6 +101,7 @@
       "tookDiscardThisTurn": true,
       "pickedUpFromDiscardCardIds": [59, 2, 57, 42, 13],
       "cardsPlayedToMeldsThisTurn": [71, 30, 84],
+      "pileTakeMeldCardIds": [71, 30, 84],
       "meldHistory": {
         "N": {
           "hasMeldedEver": true,

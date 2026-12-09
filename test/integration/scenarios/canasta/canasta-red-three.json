@@ -16,6 +16,7 @@
       "tookDiscardThisTurn": false,
       "pickedUpFromDiscardCardIds": [],
       "cardsPlayedToMeldsThisTurn": [],
+      "pileTakeMeldCardIds": [],
       "meldHistory": {},
       "gameScore": { "A": 0, "B": 0 },
       "lastHandScore": { "A": 0, "B": 0 },

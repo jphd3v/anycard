@@ -111,6 +111,7 @@
       "cardsPlayedToMeldsThisTurn": [
         71, 58, 84, 30, 97, 41, 28, 26, 52, 93, 107
       ],
+      "pileTakeMeldCardIds": [],
       "meldHistory": {
         "W": {
           "hasMeldedEver": true,

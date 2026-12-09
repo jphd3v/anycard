@@ -2150,6 +2150,7 @@
       "tookDiscardThisTurn": false,
       "pickedUpFromDiscardCardIds": [],
       "cardsPlayedToMeldsThisTurn": [58],
+      "pileTakeMeldCardIds": [],
       "meldHistory": {
         "N": { "hasMeldedEver": true, "hasAddedToExistingMeldEver": true },
         "W": { "hasMeldedEver": true, "hasAddedToExistingMeldEver": true },
