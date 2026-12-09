@@ -1,0 +1,124 @@
+{
+  "id": "cribbage-play-double-pair-royal",
+  "tags": ["scoring"],
+  "rulesId": "cribbage",
+  "seed": "CRIB-S-123",
+  "description": "Play: the fourth 4 in a row is a double pair royal (12) and makes 31 (2). P1 has no cards left, so P2 leads the new count.",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "crib",
+      "cardId": 32
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "crib",
+      "cardId": 8
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "crib",
+      "cardId": 14
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "crib",
+      "cardId": 36
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "play",
+      "cardId": 9
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 45
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "play",
+      "cardId": 17
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 4
+    },
+    {
+      "type": "action",
+      "playerId": "P2",
+      "action": "go"
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 30
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 43
+    }
+  ],
+  "expect": {
+    "winner": null,
+    "currentPlayer": "P2",
+    "piles": {
+      "play": {
+        "cardIds": [9, 45, 17, 4, 30, 43]
+      },
+      "P1-hand": {
+        "size": 0
+      },
+      "P2-hand": {
+        "cardIds": [37, 24]
+      }
+    },
+    "rulesState": {
+      "phase": "play",
+      "hasDealt": true,
+      "dealNumber": 0,
+      "dealer": "P1",
+      "scores": {
+        "P1": 24,
+        "P2": 0
+      },
+      "playCount": 6,
+      "playTotal": 0,
+      "lastPlayedBy": null,
+      "cannotPlay": [],
+      "starterSuit": "hearts",
+      "currentRoundCards": [],
+      "playedCardsByPlayer": {
+        "P1": [45, 4, 30, 43],
+        "P2": [9, 17]
+      }
+    }
+  }
+}

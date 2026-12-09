@@ -1,0 +1,147 @@
+{
+  "id": "cribbage-last-card-thirtyone",
+  "tags": ["scoring"],
+  "rulesId": "cribbage",
+  "seed": "CRIB-S-0",
+  "description": "Both say Go at 30: P2 played last and scores the go point (1), P1 leads the next count. The hand's last card makes 31: P1 scores 2 for thirty-one and no last-card point.",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "crib",
+      "cardId": 5
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "crib",
+      "cardId": 2
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "crib",
+      "cardId": 3
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "crib",
+      "cardId": 25
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "play",
+      "cardId": 38
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 52
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "play",
+      "cardId": 13
+    },
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "go"
+    },
+    {
+      "type": "action",
+      "playerId": "P2",
+      "action": "go"
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 22
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "play",
+      "cardId": 31
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 29
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "play",
+      "cardId": 30
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "play",
+      "cardId": 26
+    }
+  ],
+  "expect": {
+    "winner": null,
+    "currentPlayer": "P2",
+    "piles": {
+      "P1-hand": {
+        "size": 0
+      },
+      "P2-hand": {
+        "size": 0
+      },
+      "play": {
+        "cardIds": [38, 52, 13, 22, 31, 29, 30, 26]
+      }
+    },
+    "rulesState": {
+      "phase": "show",
+      "hasDealt": true,
+      "dealNumber": 0,
+      "dealer": "P1",
+      "scores": {
+        "P1": 2,
+        "P2": 6
+      },
+      "playCount": 8,
+      "playTotal": 0,
+      "lastPlayedBy": null,
+      "cannotPlay": [],
+      "starterSuit": "spades",
+      "currentRoundCards": [],
+      "playedCardsByPlayer": {
+        "P1": [52, 22, 29, 26],
+        "P2": [38, 13, 31, 30]
+      },
+      "ready": {
+        "P1": false,
+        "P2": false
+      }
+    }
+  }
+}
