@@ -870,10 +870,22 @@ export const crazyEightsRules: GameRuleModule = {
           };
         }
 
-        // A stuck player passes; the hand is blocked only when nobody can play.
+        // A stuck player passes; the hand is blocked only when nobody can
+        // play. A Two's penalty that can't be drawn lapses with the pass.
+        nextRulesState = {
+          ...nextRulesState,
+          drawPenalty: 0,
+          drawPenaltySuit: null,
+        };
         const opponent = getOtherPlayer(players, intent.playerId);
         if (
-          !hasPlayableDiscardMove(state, nextRulesState, opponent, projected)
+          !hasPlayableDiscardMove(state, nextRulesState, opponent, projected) &&
+          !hasPlayableDiscardMove(
+            state,
+            nextRulesState,
+            intent.playerId,
+            projected
+          )
         ) {
           return resolveBlockedHand(state, nextRulesState, projected);
         }
