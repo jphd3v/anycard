@@ -1919,6 +1919,33 @@ export const burracoRules: GameRuleModule = {
           nextRulesState.pendingPozzettoPickup[current] = true;
           nextRulesState.pozzettoPileByPlayer[current] = pozzettoPile;
 
+          // The third-last card was drawn: the hand ends at this discard,
+          // with the pozzetto still waiting (scored as such).
+          if (nextRulesState.terminalAfterDiscard) {
+            return finishHand(
+              state,
+              {
+                ...nextRulesState,
+                recap: trimRecap([
+                  ...nextRulesState.recap,
+                  createTurnRecap(
+                    current,
+                    rulesState,
+                    {
+                      id: discardCard.id,
+                      rank: discardCard.rank,
+                      suit: discardCard.suit,
+                    },
+                    "none"
+                  ),
+                ]),
+              },
+              players,
+              events,
+              null
+            );
+          }
+
           const nextPlayer = getOtherPlayer(current, players);
           nextRulesState = {
             ...nextRulesState,

@@ -125,3 +125,45 @@ test("a Burraco seat may not meld down to the single card it took from the disca
   assert.equal(result.valid, false);
   assert.match(english(result.reason), /took from the discard pile/);
 });
+
+/**
+ * Drawing the third-last card ends the hand at that seat's discard, also
+ * when the discard empties a hand whose pozzetto is still to come: the deck
+ * no longer reaches three cards, so nothing else would end the hand.
+ */
+test("a Burraco discard after the third-last card ends the hand even when it empties the hand", async () => {
+  const { state, seat } = await aboutToMeldNines(0, false);
+  const [last] = state.piles[`${seat}-hand`].cardIds;
+  const rest = state.piles[`${seat}-hand`].cardIds.slice(1);
+  state.piles[`${seat}-hand`].cardIds = [last];
+  state.piles.deck.cardIds.push(...rest);
+  const spare = state.piles.deck.cardIds.splice(2);
+  state.piles["pozzetto-1"].cardIds = spare.splice(0, 11);
+  state.piles["pozzetto-2"].cardIds = spare.splice(0, 11);
+  state.piles["discard"].cardIds.push(...spare);
+  const rulesState = state.rulesState as {
+    hasTakenPozzetto: Record<string, boolean>;
+    terminalAfterDiscard: boolean;
+    dealNumber: number;
+  };
+  rulesState.hasTakenPozzetto = {
+    ...rulesState.hasTakenPozzetto,
+    [seat]: false,
+  };
+  rulesState.terminalAfterDiscard = true;
+  const result = await stepIntent(state, [], {
+    type: "move",
+    gameId: state.gameId,
+    playerId: seat,
+    fromPileId: `${seat}-hand`,
+    toPileId: "discard",
+    cardId: last,
+  });
+  assert.ok(result.valid, JSON.stringify(result));
+  const after = result.state.rulesState as {
+    hasDealt: boolean;
+    dealNumber: number;
+  };
+  assert.equal(after.hasDealt, false, "the hand is over");
+  assert.equal(after.dealNumber, rulesState.dealNumber + 1);
+});
