@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { ClientIntent, GameView } from "../shared/schemas.js";
+import type { ClientIntent, GameView, SavedGame } from "../shared/schemas.js";
 import "../backend/src/game-data-fs.js";
 import { createLocalTable } from "../frontend/src/worker/localTable.js";
+import type { LocalSaveStore } from "../frontend/src/worker/saveStore.js";
+import { closeGame } from "../backend/src/state.js";
 import {
   parseAck,
   parseServerEvent,
@@ -16,15 +18,18 @@ import {
  * make.
  */
 
-function openTable() {
+function openTable(saves?: LocalSaveStore) {
   const events: ServerEvent[] = [];
   const waiters: Array<() => void> = [];
-  const table = createLocalTable((name, payload) => {
-    const event = parseServerEvent(name, payload);
-    assert.ok(event, `${name} passes the client's validation`);
-    events.push(event);
-    for (const wake of waiters.splice(0)) wake();
-  });
+  const table = createLocalTable(
+    (name, payload) => {
+      const event = parseServerEvent(name, payload);
+      assert.ok(event, `${name} passes the client's validation`);
+      events.push(event);
+      for (const wake of waiters.splice(0)) wake();
+    },
+    { saves }
+  );
   const next = <K extends ServerEvent["name"]>(
     name: K,
     timeoutMs = 5000
@@ -55,8 +60,8 @@ function openTable() {
   return { table, events, next };
 }
 
-async function startedGame(rulesId: string) {
-  const local = openTable();
+async function startedGame(rulesId: string, saves?: LocalSaveStore) {
+  const local = openTable(saves);
   const started = local.next("game:start:success");
   const seatsSent = local.next("game:seats");
   local.table.command("game:start", [
@@ -77,24 +82,51 @@ async function startedGame(rulesId: string) {
 const isPass = (intent: ClientIntent) =>
   intent.type === "action" && /pass/i.test(intent.action);
 
-test("a game against bots plays to the end on the local table", async () => {
-  const { table, events, next, gameId, humanSeat } =
-    await startedGame("briscola");
-
+/**
+ * Plays the human's seat until the game is won, or until `stopAfter` of the
+ * human's moves when given. Returns the last view.
+ */
+async function playHuman(
+  local: ReturnType<typeof openTable>,
+  gameId: string,
+  humanSeat: string,
+  stopAfter = Infinity
+): Promise<GameView> {
+  const { table, next } = local;
   const joined = next("game:state");
   table.command("game:join", [{ gameId, playerId: humanSeat }]);
   let view: GameView = (await joined).payload;
-
+  let moves = 0;
   const deadline = Date.now() + 60000;
-  while (!view.winner) {
+  while (!view.winner && moves < stopAfter) {
     assert.ok(Date.now() < deadline, "the game finishes within a minute");
     const legal = view.legalIntents ?? [];
     const pending = next("game:state");
     if (legal.length > 0) {
       table.command("game:intent", [legal.find((i) => !isPass(i)) ?? legal[0]]);
+      moves += 1;
     }
     view = (await pending).payload;
   }
+  return view;
+}
+
+function memorySaves(): LocalSaveStore & { records: Map<string, SavedGame> } {
+  const records = new Map<string, SavedGame>();
+  return {
+    records,
+    get: async (gameId) => structuredClone(records.get(gameId)),
+    put: async (save) => {
+      records.set(save.gameId, structuredClone(save));
+    },
+    keep: async () => {},
+  };
+}
+
+test("a game against bots plays to the end on the local table", async () => {
+  const local = await startedGame("briscola");
+  const { table, events, gameId, humanSeat } = local;
+  await playHuman(local, gameId, humanSeat);
   assert.equal(
     events.filter((event) => event.name === "game:error").length,
     0,
@@ -138,4 +170,25 @@ test("the last seat a person can take stays with people", async () => {
   assert.deepEqual((await refusal).payload.message, {
     key: "At least one seat needs a person.",
   });
+});
+
+test("a game reopened from the device's save after a restart plays on to the end", async () => {
+  const saves = memorySaves();
+  const first = await startedGame("briscola", saves);
+  const { gameId, humanSeat } = first;
+  await playHuman(first, gameId, humanSeat, 5);
+  const before = saves.records.get(gameId)?.moves.length ?? 0;
+  assert.ok(before > 5, "the bots' moves are saved too");
+
+  // The app restarts: the game is only on the device.
+  closeGame(gameId);
+  const second = openTable(saves);
+  const view = await playHuman(second, gameId, humanSeat);
+  assert.ok(view.winner || view.outcome, "the reopened game finished");
+  assert.equal(
+    second.events.filter((event) => event.name === "game:error").length,
+    0,
+    "no errors after reopening"
+  );
+  assert.ok(saves.records.get(gameId)!.moves.length > before);
 });
