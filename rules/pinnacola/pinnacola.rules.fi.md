@@ -38,6 +38,7 @@ Laskemisvaiheessa voi tehdä mitä tahansa seuraavista missä tahansa järjestyk
 - **Jokerin vaihto (liikkuva jokeri)**:
   - Sarjassa olevan jokerin saa vaihtaa siihen luonnolliseen korttiin, jota se edustaa.
   - Jos jokeri vaihdetaan pois, se on **käytettävä heti uudelleen** jossakin sarjassa (jokeri voi näin siirtyä sarjasta toiseen).
+  - Jokerin saa siksi vaihtaa vain, jos sen voi heti lisätä toiseen oman parin sarjaan tai uuteen sarjaan kahden käden kortin kanssa niin, että käteen jää vielä kortti poistettavaksi.
 
 - **Mustan kakkosen (”pinella/mattino”) siirtorajoitus**:
   - Villinä käytettyä mustaa kakkosta **ei saa ottaa pois sarjastaan** (sitä ei voi siirtää toiseen sarjaan).

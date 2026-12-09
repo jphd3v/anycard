@@ -38,6 +38,7 @@ Nella fase di calata si può fare una qualsiasi di queste cose, in qualsiasi ord
 - **Sostituzione del jolly (regola del jolly mobile)**:
   - Un jolly usato in una combinazione si può sostituire con la carta naturale che rappresenta.
   - Se un jolly viene sostituito, va **riusato subito** in una combinazione (così può spostarsi da una combinazione all'altra).
+  - Per questo un jolly si può sostituire solo se può andare subito in un'altra combinazione della coppia, o in una nuova con due carte della mano, lasciando ancora una carta da scartare.
 
 - **Restrizione di movimento del due nero («pinella/mattino»)**:
   - Un due nero usato come matta **non si può togliere dalla combinazione in cui si trova** (non si può spostare in un'altra combinazione).

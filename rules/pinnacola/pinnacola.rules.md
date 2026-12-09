@@ -38,6 +38,7 @@ During the melding phase, any combination of the following may be performed, in 
 - **Joker replacement (mobile joker rule)**:
   - A Joker currently used in a meld is permitted to be replaced with the natural card it represents.
   - If a Joker is replaced, it is required to be **reused immediately** in a meld (which allows it to effectively move between melds).
+  - So a Joker may be replaced only when it can go straight into another of the team's melds, or into a new meld with two cards from hand, with a card still left to discard.
 
 - **Black two (“pinella/mattino”) movement restriction**:
   - A black two used as a wild card **may not be removed from the meld it is in** (it cannot be moved to another meld).

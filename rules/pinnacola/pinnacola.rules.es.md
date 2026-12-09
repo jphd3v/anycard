@@ -38,6 +38,7 @@ Durante la fase de combinar se puede hacer cualquiera de estas cosas, en cualqui
 - **Sustitución del joker (regla del joker móvil)**:
   - Un joker que esté en una combinación se puede sustituir por la carta natural a la que representa.
   - Si se sustituye un joker, hay que **volver a usarlo de inmediato** en una combinación (así puede pasar de una combinación a otra).
+  - Por eso un joker solo se puede sustituir si puede ir enseguida a otra combinación de la pareja, o a una nueva con dos cartas de la mano, dejando aún una carta para descartar.
 
 - **Restricción de movimiento del dos negro («pinella/mattino»)**:
   - Un dos negro usado como comodín **no se puede sacar de la combinación en la que está** (no se puede pasar a otra combinación).

@@ -493,6 +493,35 @@ function computeRunInsertIndex(
  * - Run (Scala): 3+ consecutive cards of same suit
  * - Wilds (Jokers and black twos) can substitute for any card
  */
+/**
+ * Whether a joker swapped out of `fromMeldId` could be melded again at once,
+ * as the mobile joker rule demands: added to another of the team's melds, or
+ * melded with two cards of `handAfter` (the hand holding it), each time with
+ * a card left over to discard.
+ */
+function jokerCanBeReused(
+  state: ValidationState,
+  team: Team,
+  fromMeldId: string,
+  joker: SimpleCard,
+  handAfter: SimpleCard[]
+): boolean {
+  const others = handAfter.filter((card) => card.id !== joker.id);
+  if (others.length >= 1) {
+    for (const mid of meldPileIdsForTeam(team)) {
+      if (mid === fromMeldId) continue;
+      const cards = state.piles[mid]?.cards ?? [];
+      if (cards.length >= 3 && validateMeld([...cards, joker]).valid) {
+        return true;
+      }
+    }
+  }
+  if (others.length < 3) return false;
+  return others.some((a, i) =>
+    others.slice(i + 1).some((b) => validateMeld([a, b, joker]).valid)
+  );
+}
+
 function generatePinnacolaMeldCandidates(hand: SimpleCard[]): number[][] {
   if (hand.length < 3) return [];
 
@@ -698,7 +727,16 @@ function canMeldDeepestAfterPickup(
     if (joker && !isWild(deepestCard)) {
       const withoutJoker = existing.filter((c) => c.id !== joker.id);
       const withNatural = [...withoutJoker, deepestCard];
-      if (validateMeld(withNatural).valid) return true;
+      const handAfter = [
+        ...availableCards.filter((c) => c.id !== deepestCard.id),
+        joker,
+      ];
+      if (
+        validateMeld(withNatural).valid &&
+        jokerCanBeReused(state, myTeam, mid, joker, handAfter)
+      ) {
+        return true;
+      }
     }
   }
 
@@ -964,7 +1002,11 @@ function listPinnacolaIntents(
           if (joker && !isWild(c)) {
             const withoutJoker = cards.filter((pc) => pc.id !== joker.id);
             const withNatural = [...withoutJoker, c];
-            if (validateMeld(withNatural).valid) {
+            const handAfter = [...hand.filter((h) => h.id !== c.id), joker];
+            if (
+              validateMeld(withNatural).valid &&
+              jokerCanBeReused(state, myTeam, mid, joker, handAfter)
+            ) {
               intents.push({
                 type: "move",
                 gameId: state.gameId,
@@ -1481,7 +1523,16 @@ function validatePinnacola(
           const withoutJoker = existingCards.filter((c) => c.id !== joker.id);
           const withNatural = [...withoutJoker, movingCard];
           const v = validateMeld(withNatural);
-          if (v.valid) {
+          const handAfter = [
+            ...(state.piles[`${intent.playerId}-hand`]?.cards ?? []).filter(
+              (c) => c.id !== movingCard.id
+            ),
+            joker,
+          ];
+          if (
+            v.valid &&
+            jokerCanBeReused(state, myTeam, intent.toPileId, joker, handAfter)
+          ) {
             engineEvents.push({
               type: "move-cards",
               fromPileId: intent.fromPileId,

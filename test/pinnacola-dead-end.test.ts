@@ -124,3 +124,117 @@ for (const phase of ["must-meld-deepest", "must-reuse-joker"]) {
     assert.equal(back.valid, false);
   });
 }
+
+/**
+ * North, past the draw, with a set of sevens holding a joker in A-meld-0, the
+ * seven that replaces it in hand, and a king that fits nothing. With
+ * `kingsMelded`, A-meld-1 holds three kings the joker could join.
+ */
+async function northWithJokerInMeld(kingsMelded: boolean) {
+  const state = await northToMeld(1);
+  const find = (rank: string, suit: string, skip: number[] = []) =>
+    Object.values(state.cards).find(
+      (card) =>
+        card.rank === rank && card.suit === suit && !skip.includes(card.id)
+    )!.id;
+  const joker = Object.values(state.cards).find(
+    (card) => card.rank === "JOKER"
+  )!.id;
+  const meld = [find("7", "♥"), find("7", "♠"), joker];
+  const kings = [find("K", "♥"), find("K", "♠"), find("K", "♦")];
+  const hand = [find("7", "♣"), find("K", "♣")];
+  const placed = new Set([...meld, ...hand, ...(kingsMelded ? kings : [])]);
+  const rest: number[] = [];
+  for (const pile of Object.values(state.piles)) {
+    rest.push(...pile.cardIds.filter((id) => !placed.has(id)));
+    pile.cardIds = [];
+  }
+  state.piles["A-meld-0"].cardIds = meld;
+  if (kingsMelded) state.piles["A-meld-1"].cardIds = kings;
+  state.piles["N-hand"].cardIds = hand;
+  state.piles.deck.cardIds = rest;
+  return { state, joker, seven: hand[0] };
+}
+
+const playSeven = (state: GameState, seven: number) =>
+  stepIntent(state, [] as GameEvent[], {
+    type: "move",
+    gameId: state.gameId,
+    playerId: "N",
+    fromPileId: "N-hand",
+    toPileId: "A-meld-0",
+    cardId: seven,
+  });
+
+/**
+ * A joker swapped out of a meld must be melded again at once. A seat whose
+ * hand and other melds give it nowhere to go may not take it: the seven
+ * joins the meld beside the joker instead.
+ */
+test("a Pinnacola joker is swapped out only when it can be melded again", async () => {
+  const stuck = await northWithJokerInMeld(false);
+  const kept = await playSeven(stuck.state, stuck.seven);
+  assert.ok(kept.valid, JSON.stringify(kept));
+  assert.ok(
+    kept.state.piles["A-meld-0"].cardIds.includes(stuck.joker),
+    "the joker stays in its meld"
+  );
+
+  const free = await northWithJokerInMeld(true);
+  const swapped = await playSeven(free.state, free.seven);
+  assert.ok(swapped.valid, JSON.stringify(swapped));
+  assert.ok(
+    swapped.state.piles["N-hand"].cardIds.includes(free.joker),
+    "the joker comes back to hand"
+  );
+});
+
+/**
+ * North, to draw, holding `hand` with the discard pile ending in two sevens:
+ * taking the deeper one takes both.
+ */
+async function northToPickUp(hand: string[]) {
+  const state = await northToMeld(1);
+  const used: number[] = [];
+  const take = (label: string) => {
+    const id = Object.values(state.cards).find(
+      (card) => `${card.rank}${card.suit}` === label && !used.includes(card.id)
+    )!.id;
+    used.push(id);
+    return id;
+  };
+  const discard = [take("7♥"), take("7♠")];
+  const held = hand.map(take);
+  const rest: number[] = [];
+  for (const pile of Object.values(state.piles)) {
+    rest.push(...pile.cardIds.filter((id) => !used.includes(id)));
+    pile.cardIds = [];
+  }
+  state.piles.discard.cardIds = discard;
+  state.piles["N-hand"].cardIds = held;
+  state.piles.deck.cardIds = rest;
+  state.rulesState = {
+    ...(state.rulesState as Record<string, unknown>),
+    turnPhase: "must-draw",
+  };
+  return stepIntent(state, [] as GameEvent[], {
+    type: "move",
+    gameId: state.gameId,
+    playerId: "N",
+    fromPileId: "discard",
+    toPileId: "N-hand",
+    cardId: discard[0],
+  });
+}
+
+/**
+ * The deepest card taken from the discard pile must be melded at once, and
+ * the turn ends with a discard: a pickup whose only meld uses every card in
+ * hand would leave the seat stuck, so it is refused.
+ */
+test("a Pinnacola seat may not take a discard pile it could only meld whole", async () => {
+  const stuck = await northToPickUp(["7♣"]);
+  assert.equal(stuck.valid, false);
+  const free = await northToPickUp(["7♣", "K♣"]);
+  assert.ok(free.valid, JSON.stringify(free));
+});
