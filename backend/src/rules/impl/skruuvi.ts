@@ -640,12 +640,14 @@ function getAllPassExchangeSteps(
   const left = nextSeat(dealer);
   const right = prevSeat(dealer);
   const dealerPartner = partnerOfForDeal(dealNumber, dealer);
-  return [
-    { actor: left, target: partnerOfForDeal(dealNumber, left) },
-    { actor: dealerPartner, target: dealer },
-    { actor: dealer, target: dealerPartner },
-    { actor: right, target: partnerOfForDeal(dealNumber, right) },
-  ];
+  // Every seat gives one card to its partner: left of the dealer, the
+  // dealer's partner, the dealer, then the seat left over. Partners sit next
+  // to each other after deal 8, where the dealer's partner may be the left
+  // seat, so each seat is listed once.
+  const order = [left, dealerPartner, dealer, right, nextSeat(left)];
+  return order
+    .filter((seat, index) => order.indexOf(seat) === index)
+    .map((actor) => ({ actor, target: partnerOfForDeal(dealNumber, actor) }));
 }
 
 function formatDealMode(mode: GameMode | null): Text {
