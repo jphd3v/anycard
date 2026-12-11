@@ -1,0 +1,151 @@
+{
+  "id": "ristiseiska-placement",
+  "tags": ["illegal", "basic"],
+  "rulesId": "ristiseiska",
+  "seed": "RISTISEISKA-TEST",
+  "players": [
+    {
+      "id": "P1"
+    },
+    {
+      "id": "P2"
+    },
+    {
+      "id": "P3"
+    }
+  ],
+  "description": "The 7♣ goes first and only to its own pile; no pass while a card fits; no gaps, the 6 before the 8 and the Ace last. A player who cannot play passes and takes a card from the next player's hand (P3 takes 10♦ from P2, P1 takes 9♠ from P3).",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "clubs-table",
+      "cardId": 7,
+      "expectedError": "The 7♣ must be played first."
+    },
+    {
+      "type": "action",
+      "playerId": "P3",
+      "action": "pass",
+      "expectedError": "You can play a card, so you can't pass."
+    },
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "diamonds-table",
+      "cardId": 6,
+      "expectedError": "Play the card onto its own suit's pile on the table."
+    },
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "clubs-table",
+      "cardId": 6
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "diamonds-table",
+      "cardId": 19
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "clubs-table",
+      "cardId": 3,
+      "expectedError": "That card doesn't fit yet."
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "clubs-table",
+      "cardId": 13,
+      "expectedError": "That card doesn't fit yet."
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "hearts-table",
+      "cardId": 32
+    },
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "clubs-table",
+      "cardId": 7,
+      "expectedError": "That card doesn't fit yet."
+    },
+    {
+      "type": "action",
+      "playerId": "P3",
+      "action": "pass"
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "clubs-table",
+      "cardId": 5
+    },
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "pass"
+    },
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "clubs-table",
+      "cardId": 7
+    }
+  ],
+  "expect": {
+    "currentPlayer": "P2",
+    "winner": null,
+    "rulesState": {
+      "hasDealt": true,
+      "phase": "playing",
+      "starter": "P3",
+      "result": null
+    },
+    "piles": {
+      "P1-hand": {
+        "cardIds": [
+          40, 12, 27, 42, 2, 13, 36, 24, 34, 29, 35, 50, 25, 3, 11, 14, 16, 47
+        ]
+      },
+      "P2-hand": {
+        "cardIds": [20, 18, 45, 52, 31, 39, 49, 44, 28, 8, 1, 10, 33, 23]
+      },
+      "P3-hand": {
+        "cardIds": [21, 30, 51, 43, 41, 15, 37, 48, 4, 9, 38, 17, 26, 46, 22]
+      },
+      "clubs-table": {
+        "cardIds": [6, 5, 7]
+      },
+      "diamonds-table": {
+        "cardIds": [19]
+      },
+      "hearts-table": {
+        "cardIds": [32]
+      },
+      "spades-table": {
+        "size": 0
+      }
+    }
+  }
+}
