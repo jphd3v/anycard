@@ -1,0 +1,33 @@
+{
+  "id": "skruuvi-kitty-bid-order",
+  "tags": ["illegal"],
+  "description": "In a Kitty deal any level opens, and at one level misere < spades < clubs < diamonds < hearts < grand.",
+  "rulesId": "skruuvi",
+  "seed": "SKRUUVI-ILLEGAL-1",
+  "intents": [
+    { "type": "action", "playerId": "N", "action": "start-game" },
+    { "type": "action", "playerId": "N", "action": "bid:3:misere" },
+    { "type": "action", "playerId": "E", "action": "bid:3:spades" },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "bid:3:misere",
+      "expectedError": "Your bid must be higher than the last one."
+    },
+    { "type": "action", "playerId": "S", "action": "bid:3:hearts" },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "bid:3:diamonds",
+      "expectedError": "Your bid must be higher than the last one."
+    },
+    { "type": "action", "playerId": "W", "action": "bid:3:grand" }
+  ],
+  "expect": {
+    "currentPlayer": "N",
+    "piles": {
+      "N-hand": { "size": 12 },
+      "deck": { "size": 4 }
+    }
+  }
+}

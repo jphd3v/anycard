@@ -1,0 +1,43 @@
+{
+  "id": "skruuvi-kotka-bid-order",
+  "tags": ["basic", "illegal"],
+  "description": "Deal 5 is Kotka: 13 cards each and no kitty. The opening bid must be level 6 or more, and the suit order is spades < clubs < diamonds < hearts < misere < grand.",
+  "rulesId": "skruuvi",
+  "seed": "SKRUUVI-KOTKA-1",
+  "initialRulesState": { "dealNumber": 4 },
+  "intents": [
+    { "type": "action", "playerId": "N", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "bid:5:grand",
+      "expectedError": "That choice isn't open to you now."
+    },
+    { "type": "action", "playerId": "N", "action": "bid:6:spades" },
+    { "type": "action", "playerId": "E", "action": "bid:6:clubs" },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "bid:6:spades",
+      "expectedError": "Your bid must be higher than the last one."
+    },
+    { "type": "action", "playerId": "S", "action": "bid:6:misere" },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "bid:6:hearts",
+      "expectedError": "Your bid must be higher than the last one."
+    },
+    { "type": "action", "playerId": "W", "action": "bid:6:grand" }
+  ],
+  "expect": {
+    "currentPlayer": "N",
+    "piles": {
+      "N-hand": { "size": 13 },
+      "E-hand": { "size": 13 },
+      "S-hand": { "size": 13 },
+      "W-hand": { "size": 13 },
+      "deck": { "size": 0 }
+    }
+  }
+}
