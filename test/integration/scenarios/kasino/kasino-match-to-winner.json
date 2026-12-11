@@ -1,0 +1,29 @@
+{
+  "id": "kasino-match-to-winner",
+  "description": "A whole match played hand after hand until P2, at 11 after two hands, passes 16 during the third and wins at once.",
+  "tags": ["scoring"],
+  "rulesId": "kasino",
+  "seed": "KASINO-COMPLETE-1",
+  "mode": "auto",
+  "auto": {
+    "policy": "first-legal",
+    "maxMoves": 1000
+  },
+  "expect": {
+    "winner": "P2",
+    "currentPlayer": null,
+    "rulesState": {
+      "dealNumber": 3,
+      "handPoints": { "P1": 4, "P2": 3 },
+      "hasDealt": true,
+      "isLastDeal": true,
+      "lastCapturer": "P1",
+      "phase": "ended",
+      "players": ["P1", "P2"],
+      "result": "Hand 2 result: P1 2 points (total 9), P2 8 points (total 11).",
+      "roundNumber": 6,
+      "scores": { "P1": 9, "P2": 11 },
+      "sweeps": {}
+    }
+  }
+}
