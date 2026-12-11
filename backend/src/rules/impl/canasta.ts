@@ -789,7 +789,8 @@ function canMeetInitialMeldMinimum(
   state: ValidationState,
   rulesState: CanastaRulesState,
   playerId: string,
-  movingCard: SimpleCard | null
+  movingCard: SimpleCard | null,
+  movingCardMustMeld = false
 ): boolean {
   const team = teamFor(playerId);
   const hadMeldBefore = rulesState.turnStartTeamHadMeld?.[team] ?? false;
@@ -801,41 +802,23 @@ function canMeetInitialMeldMinimum(
   if (hasMeldNow) return true;
 
   const min = initialMeldMinForScore(rulesState.gameScore[team] ?? 0);
+  // The team had no meld when the turn began, so every card on its meld
+  // piles was laid this turn and still counts towards the first meld.
+  const laid = allMeldPileIdsForTeam(team).flatMap((id) =>
+    pileCards(state.piles[id] ?? null)
+  );
   const hand = pileCards(state.piles[`${playerId}-hand`] ?? null);
+  const held = [...hand, ...laid];
   const cards =
-    movingCard && !hand.some((c) => c.id === movingCard.id)
-      ? [...hand, movingCard]
-      : hand;
+    movingCard && !held.some((c) => c.id === movingCard.id)
+      ? [...held, movingCard]
+      : held;
 
-  let totalPoints = 0;
-  let wildCount = 0;
-  const naturalsByRank: Record<string, number> = {};
-  for (const c of cards) {
-    if (isRedThree(c) || isBlackThree(c)) continue;
-    totalPoints += cardPointValue(c);
-    if (isWild(c)) {
-      wildCount += 1;
-    } else if (isNaturalMeldRank(c.rank)) {
-      naturalsByRank[c.rank] = (naturalsByRank[c.rank] ?? 0) + 1;
-    }
-  }
-
-  if (totalPoints < min) {
-    return canGoOutWithoutInitialMeldMinimum(
-      state,
-      rulesState,
-      playerId,
-      movingCard
-    );
-  }
-
-  for (const rank of Object.keys(naturalsByRank)) {
-    const naturalCount = naturalsByRank[rank] ?? 0;
-    if (naturalCount < 2) continue;
-    if (naturalCount + Math.min(wildCount, 3) >= 3) {
-      return true;
-    }
-  }
+  const best = bestFirstMeldPoints(
+    cards,
+    movingCardMustMeld ? movingCard : null
+  );
+  if (best !== null && best >= min) return true;
 
   return canGoOutWithoutInitialMeldMinimum(
     state,
@@ -843,6 +826,69 @@ function canMeetInitialMeldMinimum(
     playerId,
     movingCard
   );
+}
+
+/**
+ * The most points `cards` can lay down as melds (each with two or more
+ * naturals of a rank, at most three wild cards and three or more cards), with
+ * `mustMeld`'s rank among them when given; null when no such meld exists.
+ */
+function bestFirstMeldPoints(
+  cards: SimpleCard[],
+  mustMeld: SimpleCard | null
+): number | null {
+  const wildPoints = cards
+    .filter(isWild)
+    .map(cardPointValue)
+    .sort((x, y) => y - x);
+  const byRank = new Map<string, number[]>();
+  for (const c of cards) {
+    if (isWild(c) || !isNaturalMeldRank(c.rank)) continue;
+    byRank.set(c.rank, [...(byRank.get(c.rank) ?? []), cardPointValue(c)]);
+  }
+  const sum = (values: number[]) => values.reduce((t, v) => t + v, 0);
+  const mustRank =
+    mustMeld && !isWild(mustMeld) && isNaturalMeldRank(mustMeld.rank)
+      ? mustMeld.rank
+      : null;
+
+  // Ranks with three naturals meld alone; a pair needs one wild card.
+  let fullPoints = 0;
+  let fullMelds = 0;
+  const pairs: { rank: string; points: number }[] = [];
+  for (const [rank, values] of byRank) {
+    if (values.length >= 3) {
+      fullPoints += sum(values);
+      fullMelds += 1;
+    } else if (values.length === 2) {
+      pairs.push({ rank, points: sum(values) });
+    }
+  }
+  pairs.sort((x, y) => y.points - x.points);
+  const mustPair = pairs.find((pair) => pair.rank === mustRank);
+  if (mustRank && (byRank.get(mustRank)?.length ?? 0) < 3 && !mustPair) {
+    return null;
+  }
+  const otherPairs = pairs.filter((pair) => pair !== mustPair);
+
+  let best: number | null = null;
+  const forced = mustPair ? 1 : 0;
+  for (
+    let k = 0;
+    k + forced <= Math.min(pairs.length, wildPoints.length);
+    k++
+  ) {
+    const melds = fullMelds + forced + k;
+    if (melds === 0) continue;
+    const wildsUsed = Math.min(wildPoints.length, 3 * melds);
+    const points =
+      fullPoints +
+      (mustPair?.points ?? 0) +
+      sum(otherPairs.slice(0, k).map((pair) => pair.points)) +
+      sum(wildPoints.slice(0, wildsUsed));
+    if (best === null || points > best) best = points;
+  }
+  return best;
 }
 
 function sumMeldCardValues(
@@ -1904,14 +1950,6 @@ export const canastaRules: GameRuleModule = {
         const meldPileBefore = pileCards(state.piles[expectedMeldPile]);
         const hasExistingMeld = meldPileBefore.length > 0;
 
-        if (!canMeetInitialMeldMinimum(state, rulesState, current, top)) {
-          return {
-            valid: false,
-            reason: initialMeldShort(rulesState, current),
-            engineEvents: [],
-          };
-        }
-
         let neededFromHand: SimpleCard[] = [];
         if (frozenAgainstMe) {
           if (naturals.length < 2) {
@@ -1944,6 +1982,14 @@ export const canastaRules: GameRuleModule = {
               engineEvents: [],
             };
           }
+        }
+
+        if (!canMeetInitialMeldMinimum(state, rulesState, current, top, true)) {
+          return {
+            valid: false,
+            reason: initialMeldShort(rulesState, current),
+            engineEvents: [],
+          };
         }
 
         // As with a meld: without a canasta, a take must leave two cards in

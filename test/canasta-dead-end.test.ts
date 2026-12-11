@@ -185,3 +185,61 @@ test("a Canasta seat may not go out leaving a meld of two cards", async () => {
   assert.equal(result.valid, false);
   assert.match(english(result.reason), /at least three cards/);
 });
+
+/**
+ * West, to draw, for team B with 3500 points and nothing melded (a first
+ * meld must reach 120), holding `hand` with a single king as the whole
+ * discard pile.
+ */
+async function westToTakeKingAt3500(hand: string[]): Promise<GameState> {
+  const state = await westToDraw(0);
+  const used = new Set<number>();
+  const take = (rank: string) => {
+    const card = Object.values(state.cards).find(
+      (c) => c.rank === rank && !used.has(c.id)
+    )!;
+    used.add(card.id);
+    return card.id;
+  };
+  const king = take("K");
+  const held = hand.map(take);
+  const rest: number[] = [];
+  for (const pile of Object.values(state.piles)) {
+    rest.push(...pile.cardIds.filter((id) => !used.has(id)));
+    pile.cardIds = [];
+  }
+  state.piles.discard.cardIds = [king];
+  state.piles["W-hand"].cardIds = held;
+  state.piles.deck.cardIds = rest;
+  state.rulesState = {
+    ...(state.rulesState as Record<string, unknown>),
+    gameScore: { A: 0, B: 3500 },
+  };
+  return state;
+}
+
+const takeTheKing = (state: GameState) =>
+  stepIntent(state, [] as GameEvent[], {
+    type: "move",
+    gameId: state.gameId,
+    playerId: "W",
+    fromPileId: "discard",
+    toPileId: "B-meld-K",
+    cardId: state.piles.discard.cardIds[0],
+  });
+
+/**
+ * A side that has not melded takes the pile only with a first meld it can
+ * lay down: points in hand that fit no meld don't count. Otherwise the seat
+ * holds the pile, can't reach the minimum and can't discard either.
+ */
+test("a Canasta first meld from the discard pile counts only cards that can be melded", async () => {
+  const loose = ["K", "K", "A", "Q", "J", "10", "9", "8", "7", "6", "5", "4"];
+  const refused = await takeTheKing(await westToTakeKingAt3500(loose));
+  assert.equal(refused.valid, false);
+  assert.match(english(refused.reason), /at least 120 points/);
+
+  const melds = ["K", "K", "A", "A", "A", "Q", "Q", "Q", "J", "J", "J", "4"];
+  const taken = await takeTheKing(await westToTakeKingAt3500(melds));
+  assert.ok(taken.valid, JSON.stringify(taken));
+});
