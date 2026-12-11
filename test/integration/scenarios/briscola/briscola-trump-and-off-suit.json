@@ -1,0 +1,90 @@
+{
+  "id": "briscola-trump-and-off-suit",
+  "tags": ["scoring"],
+  "rulesId": "briscola",
+  "seed": "BRISCOLA-AUTO-1",
+  "description": "Hearts are trump. Trick 1: P2's 6 of hearts takes P1's led ace of clubs (no duty to follow suit). Trick 2: P1's 5 of hearts takes the led king of diamonds. Trick 3: P2's 3 of spades is neither the lead suit nor trump, so P1's led queen of diamonds wins. Each winner draws first and leads next.",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "trick",
+      "cardId": 1
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "trick",
+      "cardId": 26
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "trick",
+      "cardId": 20
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "trick",
+      "cardId": 25
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "trick",
+      "cardId": 19
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "trick",
+      "cardId": 33
+    }
+  ],
+  "expect": {
+    "winner": null,
+    "currentPlayer": "P1",
+    "piles": {
+      "P1-won": {
+        "cardIds": [20, 25, 19, 33]
+      },
+      "P2-won": {
+        "cardIds": [1, 26]
+      },
+      "P1-hand": {
+        "cardIds": [31, 39, 32]
+      },
+      "P2-hand": {
+        "cardIds": [35, 12, 13]
+      },
+      "briscola": {
+        "cardIds": [21]
+      },
+      "deck": {
+        "size": 27
+      }
+    },
+    "rulesState": {
+      "hasDealt": true,
+      "dealNumber": 1,
+      "phase": "playing",
+      "roundNumber": 1,
+      "players": ["P1", "P2"],
+      "briscolaSuit": "hearts",
+      "result": null,
+      "currentTrick": null
+    }
+  }
+}
