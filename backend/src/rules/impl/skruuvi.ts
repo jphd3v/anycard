@@ -3238,6 +3238,7 @@ const validate: GameRuleModule["validate"] = (
 
     if (
       rs.mode !== "bolshevik" &&
+      rs.round.trickNumber === 1 &&
       currentTrick.length === 0 &&
       rs.contract?.doubledBy &&
       partnerOfForDeal(rs.dealNumber, actor) === rs.contract.doubledBy

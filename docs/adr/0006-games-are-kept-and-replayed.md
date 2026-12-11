@@ -24,3 +24,4 @@ Fixing a rule sometimes means old games of that game no longer replay the same. 
 - 2026-12-08 pinnacola: play goes S, W, N, E so partners alternate, and level totals at 1000 tie; old deals replay in a different order.
 - 2026-12-08 golf: the turn that empties the stock ends the hand; old hands that played on past an empty stock stop there.
 - 2026-12-09 canasta: the cards that took the discard pile stay in their meld; old moves replay unchanged and the saved final state gains `pileTakeMeldCardIds`.
+- 2026-12-09 skruuvi: the doubling partner's signal binds only the opening lead, so later leads in another suit cost nothing; old deals with such a lead score 5 more.
