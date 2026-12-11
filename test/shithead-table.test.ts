@@ -121,7 +121,8 @@ async function play(state: GameState, move: Move): Promise<GameState> {
 async function refused(state: GameState, move: Move, reason: string) {
   const result = await stepIntent(state, [], intentFor(state, move));
   assert.equal(result.valid, false, JSON.stringify(move));
-  assert.match(JSON.stringify(result.reason), new RegExp(reason));
+  const said = JSON.stringify(result.reason);
+  assert.ok(said.includes(reason), `${said} names ${reason}`);
 }
 
 const pile = (state: GameState, pileId: string) => state.piles[pileId].cardIds;

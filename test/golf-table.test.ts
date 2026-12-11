@@ -141,7 +141,8 @@ async function play(state: GameState, intent: ClientIntent) {
 async function refused(state: GameState, intent: ClientIntent, reason: string) {
   const result = await stepIntent(state, [], intent);
   assert.equal(result.valid, false, JSON.stringify(intent));
-  assert.match(JSON.stringify(result.reason), new RegExp(reason));
+  const said = JSON.stringify(result.reason);
+  assert.ok(said.includes(reason), `${said} names ${reason}`);
 }
 
 const LAYOUTS = { P1: "Ac Kc Jc Qc", P2: "2d 5d 9d 10d" };
