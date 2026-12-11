@@ -1,10 +1,75 @@
 {
   "id": "joker-trump-joker-no-trump",
   "rulesId": "joker",
-  "seed": "JOKER-NOTRUMP-1",
-  "intents": [{ "type": "action", "playerId": "N", "action": "start-game" }],
+  "seed": "JOKER-NO-TRUMP-1",
+  "intents": [
+    { "type": "action", "playerId": "N", "action": "start-game" },
+    { "type": "action", "playerId": "E", "action": "bid-0" },
+    { "type": "action", "playerId": "S", "action": "bid-0" },
+    { "type": "action", "playerId": "W", "action": "bid-1" },
+    { "type": "action", "playerId": "N", "action": "bid-1" },
+    { "type": "action", "playerId": "E", "action": "ready" },
+    { "type": "action", "playerId": "S", "action": "ready" },
+    { "type": "action", "playerId": "W", "action": "ready" },
+    { "type": "action", "playerId": "N", "action": "ready" },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "hand-E",
+      "toPileId": "trick",
+      "cardId": 31
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "hand-S",
+      "toPileId": "trick",
+      "cardId": 33
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "hand-W",
+      "toPileId": "trick",
+      "cardId": 15
+    },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "hand-N",
+      "toPileId": "trick",
+      "cardId": 17
+    }
+  ],
   "expect": {
-    "currentPlayer": "E"
+    "currentPlayer": "E",
+    "piles": {
+      "tricks-E": { "cardIds": [31, 33, 15, 17] }
+    },
+    "rulesState": {
+      "phase": "hand-ended",
+      "hasDealt": true,
+      "currentSet": 1,
+      "currentHandInSet": 1,
+      "cardsThisHand": 1,
+      "dealerSeat": 0,
+      "bids": [
+        { "player": "E", "bid": 0 },
+        { "player": "S", "bid": 0 },
+        { "player": "W", "bid": 1 },
+        { "player": "N", "bid": 1 }
+      ],
+      "pendingJokerCardId": null,
+      "currentTrick": [],
+      "leadSuit": null,
+      "trumpSuit": null,
+      "tricksWon": { "N": 0, "E": 1, "S": 0, "W": 0 },
+      "handScores": { "N": 0, "E": 10, "S": 50, "W": 0 },
+      "setScores": { "N": 0, "E": 10, "S": 50, "W": 0 },
+      "gameScores": { "N": 0, "E": 10, "S": 50, "W": 0 },
+      "setSuccesses": { "N": [], "E": [], "S": [50], "W": [] },
+      "ready": { "N": true, "E": true, "S": true, "W": true }
+    }
   },
-  "description": "Test that when a Joker is turned up as trump, there is no trump suit"
+  "description": "A Joker is turned up for trump in hand 1, so there is no trump: E leads J spades, S follows with 9 spades, W and N play diamonds, and the highest spade (E) takes the trick. E bid 0 and fails; W bid 1 and fails."
 }

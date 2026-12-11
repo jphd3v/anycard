@@ -6,5 +6,6 @@
   "auto": {
     "policy": "first-legal",
     "maxMoves": 10000
-  }
+  },
+  "expect": { "winner": "N", "currentPlayer": null }
 }

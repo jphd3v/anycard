@@ -7,5 +7,6 @@
   "auto": {
     "policy": "seeded",
     "maxMoves": 20000
-  }
+  },
+  "expect": { "winner": "N", "currentPlayer": null }
 }
