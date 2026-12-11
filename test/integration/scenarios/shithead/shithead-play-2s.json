@@ -1,28 +1,43 @@
 {
   "id": "shithead-play-2s",
+  "description": "P3 opens with a queen; P2 cannot play a 4 on it but may play a 2.",
   "rulesId": "shithead",
-  "seed": "SHITHEAD-INTEGRATION-1",
+  "seed": "SHITHEAD-INTEGRATION-2",
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },
+    { "type": "action", "playerId": "P3", "action": "ready" },
     { "type": "action", "playerId": "P2", "action": "ready" },
     { "type": "action", "playerId": "P1", "action": "ready" },
-    { "type": "action", "playerId": "P3", "action": "ready" }
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "discard",
+      "cardId": 24
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 16,
+      "expectedError": "You must beat the pile or pick it up."
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 1
+    }
   ],
   "expect": {
-    "rulesState": {
-      "players": ["P1", "P2", "P3"],
-      "hasDealt": true,
-      "dealNumber": 1,
-      "phase": "play",
-      "dealerIndex": 2,
-      "firstPlayerId": "P3",
-      "ready": {
-        "P1": true,
-        "P2": true,
-        "P3": true
-      },
-      "recap": [],
-      "turnRankPlayed": null
+    "currentPlayer": "P1",
+    "piles": {
+      "discard": { "cardIds": [24, 1] },
+      "P2-hand": { "cardIds": [16, 35, 8] },
+      "P3-hand": { "cardIds": [15, 45, 20] },
+      "deck": { "size": 23 }
     }
   }
 }

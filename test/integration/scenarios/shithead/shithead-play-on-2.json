@@ -1,28 +1,41 @@
 {
   "id": "shithead-play-on-2",
+  "description": "After a 2 goes on a queen, P1 plays a 5 on the 2.",
   "rulesId": "shithead",
-  "seed": "SHITHEAD-INTEGRATION-1",
+  "seed": "SHITHEAD-INTEGRATION-2",
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },
+    { "type": "action", "playerId": "P3", "action": "ready" },
     { "type": "action", "playerId": "P2", "action": "ready" },
     { "type": "action", "playerId": "P1", "action": "ready" },
-    { "type": "action", "playerId": "P3", "action": "ready" }
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "discard",
+      "cardId": 24
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 1
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 43
+    }
   ],
   "expect": {
-    "rulesState": {
-      "players": ["P1", "P2", "P3"],
-      "hasDealt": true,
-      "dealNumber": 1,
-      "phase": "play",
-      "dealerIndex": 2,
-      "firstPlayerId": "P3",
-      "ready": {
-        "P1": true,
-        "P2": true,
-        "P3": true
-      },
-      "recap": [],
-      "turnRankPlayed": null
+    "currentPlayer": "P3",
+    "piles": {
+      "discard": { "cardIds": [24, 1, 43] },
+      "P1-hand": { "cardIds": [38, 13, 42] },
+      "deck": { "size": 22 }
     }
   }
 }
