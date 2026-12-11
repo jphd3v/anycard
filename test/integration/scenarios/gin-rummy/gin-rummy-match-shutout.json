@@ -1,0 +1,723 @@
+{
+  "id": "gin-rummy-match-shutout",
+  "tags": ["scoring"],
+  "rulesId": "gin-rummy",
+  "seed": "GIN-G-0",
+  "initialRulesState": {
+    "matchScores": {
+      "P1": 0,
+      "P2": 80
+    }
+  },
+  "description": "P2 at 80 goes Gin for 26 and wins the match with 106. P1 won no hand, so the Game bonus (200) and Box bonus (2 x 25 per hand won = 50) are doubled: 356.",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "P2",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "pass"
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 20
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 49
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 15
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 51
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 26
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 10
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 47
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 36
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 21
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 26
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 38
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 47
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "discard",
+      "toPileId": "P2-hand",
+      "cardId": 47
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 9
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 24
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 24
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 16
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 34
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 29
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 46
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "discard",
+      "toPileId": "P2-hand",
+      "cardId": 46
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 47
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 23
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 23
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "discard",
+      "toPileId": "P2-hand",
+      "cardId": 23
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 46
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 8
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 8
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 33
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 33
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 35
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 35
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 42
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 4
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 28
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 43
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "discard",
+      "toPileId": "P2-hand",
+      "cardId": 43
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 16
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "discard",
+      "toPileId": "P1-hand",
+      "cardId": 16
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 15
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 44
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 2
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 40
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 28
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 52
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 52
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 17
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 17
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 27
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 14
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 45
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 45
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "discard",
+      "toPileId": "P2-hand",
+      "cardId": 45
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "P2-meld-1",
+      "cardIds": [41, 42, 43, 44, 45]
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "P2-meld-2",
+      "cardIds": [19, 20, 21, 22, 23]
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 27
+    }
+  ],
+  "expect": {
+    "winner": "P2",
+    "currentPlayer": null,
+    "scoreboards": [
+      {
+        "id": "gin-rummy-hand",
+        "title": {
+          "key": "This hand"
+        },
+        "rows": 4,
+        "cols": 3,
+        "cells": [
+          {
+            "row": 0,
+            "col": 0,
+            "text": {
+              "key": "Category"
+            },
+            "role": "header"
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "text": {
+              "key": "{seat}",
+              "params": {
+                "seat": {
+                  "seat": "P1"
+                }
+              }
+            },
+            "role": "header",
+            "align": "center"
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "text": {
+              "key": "{seat}",
+              "params": {
+                "seat": {
+                  "seat": "P2"
+                }
+              }
+            },
+            "role": "header",
+            "align": "center"
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "text": {
+              "key": "Deadwood"
+            },
+            "role": "body"
+          },
+          {
+            "row": 1,
+            "col": 1,
+            "text": "1",
+            "role": "body",
+            "align": "center"
+          },
+          {
+            "row": 1,
+            "col": 2,
+            "text": "0",
+            "role": "body",
+            "align": "center"
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "text": {
+              "key": "Points"
+            },
+            "role": "total"
+          },
+          {
+            "row": 2,
+            "col": 1,
+            "text": "0",
+            "role": "total",
+            "align": "center"
+          },
+          {
+            "row": 2,
+            "col": 2,
+            "text": "26",
+            "role": "total",
+            "align": "center"
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "text": {
+              "key": "Status"
+            },
+            "role": "body"
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "colspan": 2,
+            "text": {
+              "key": "Gin by {player}",
+              "params": {
+                "player": {
+                  "seat": "P2"
+                }
+              }
+            },
+            "role": "body",
+            "align": "left"
+          }
+        ]
+      },
+      {
+        "id": "gin-rummy-match",
+        "title": {
+          "key": "Match score (goal: {goal})",
+          "params": {
+            "goal": 100
+          }
+        },
+        "rows": 4,
+        "cols": 3,
+        "cells": [
+          {
+            "row": 0,
+            "col": 0,
+            "text": {
+              "key": "Player"
+            },
+            "role": "header"
+          },
+          {
+            "row": 0,
+            "col": 1,
+            "text": {
+              "key": "{seat}",
+              "params": {
+                "seat": {
+                  "seat": "P1"
+                }
+              }
+            },
+            "role": "header",
+            "align": "center"
+          },
+          {
+            "row": 0,
+            "col": 2,
+            "text": {
+              "key": "{seat}",
+              "params": {
+                "seat": {
+                  "seat": "P2"
+                }
+              }
+            },
+            "role": "header",
+            "align": "center"
+          },
+          {
+            "row": 1,
+            "col": 0,
+            "text": {
+              "key": "Base Score"
+            },
+            "role": "body"
+          },
+          {
+            "row": 1,
+            "col": 1,
+            "text": "0",
+            "role": "body",
+            "align": "center"
+          },
+          {
+            "row": 1,
+            "col": 2,
+            "text": "106",
+            "role": "body",
+            "align": "center"
+          },
+          {
+            "row": 2,
+            "col": 0,
+            "text": {
+              "key": "Bonuses"
+            },
+            "role": "body"
+          },
+          {
+            "row": 2,
+            "col": 1,
+            "text": {
+              "key": "Boxes +{boxes}",
+              "params": {
+                "boxes": 0
+              }
+            },
+            "role": "body",
+            "align": "center"
+          },
+          {
+            "row": 2,
+            "col": 2,
+            "text": {
+              "key": "Shutout! Game +{game}, Boxes +{boxes}",
+              "params": {
+                "game": 200,
+                "boxes": 50
+              }
+            },
+            "role": "body",
+            "align": "center"
+          },
+          {
+            "row": 3,
+            "col": 0,
+            "text": {
+              "key": "Total"
+            },
+            "role": "total"
+          },
+          {
+            "row": 3,
+            "col": 1,
+            "text": "0",
+            "role": "total",
+            "align": "center"
+          },
+          {
+            "row": 3,
+            "col": 2,
+            "text": "356",
+            "role": "total",
+            "align": "center"
+          }
+        ]
+      }
+    ],
+    "rulesState": {
+      "phase": "ended",
+      "hasDealt": false,
+      "dealNumber": 1,
+      "players": ["P1", "P2"],
+      "dealer": "P1",
+      "turnPhase": "must-discard",
+      "lastDrawnCardId": null,
+      "lastDrawSource": "discard",
+      "knockPlayer": "P2",
+      "knockType": "gin",
+      "layoffCardIds": [],
+      "result": {
+        "key": "Hand {n} result: {status}. Scores: {p1}={points1}, {p2}={points2}.",
+        "params": {
+          "n": 1,
+          "status": {
+            "key": "Gin by {player}",
+            "params": {
+              "player": "P2"
+            }
+          },
+          "p1": "P1",
+          "p2": "P2",
+          "points1": 0,
+          "points2": 26
+        }
+      },
+      "matchScores": {
+        "P1": 0,
+        "P2": 106
+      },
+      "handWins": {
+        "P1": 0,
+        "P2": 1
+      },
+      "matchWinner": "P2",
+      "recap": [
+        {
+          "key": "Hand {n}: {status}. Points: {p1}={points1}, {p2}={points2}.",
+          "params": {
+            "n": 1,
+            "status": {
+              "key": "Gin by {player}",
+              "params": {
+                "player": "P2"
+              }
+            },
+            "p1": "P1",
+            "p2": "P2",
+            "points1": 0,
+            "points2": 26
+          }
+        }
+      ]
+    }
+  }
+}

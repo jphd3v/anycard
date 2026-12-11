@@ -1,0 +1,305 @@
+{
+  "id": "gin-rummy-undercut",
+  "tags": ["scoring"],
+  "rulesId": "gin-rummy",
+  "seed": "GIN-U-3",
+  "description": "P1 knocks with 9 deadwood; P2 lays two sets and finishes with 7. The defender has less deadwood, so P2 scores the undercut: the difference 2 plus 25.",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "P2",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "pass"
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 44
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 52
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 20
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 25
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 1
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 23
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 14
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 39
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 18
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 33
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "discard",
+      "toPileId": "P1-hand",
+      "cardId": 33
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 49
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 43
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 32
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "discard",
+      "toPileId": "P1-hand",
+      "cardId": 32
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 9
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 8
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 8
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "discard",
+      "toPileId": "P1-hand",
+      "cardId": 8
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 22
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "deck",
+      "toPileId": "P2-hand",
+      "cardId": 4
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "discard",
+      "cardId": 6
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "deck",
+      "toPileId": "P1-hand",
+      "cardId": 29
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "P1-meld-1",
+      "cardIds": [47, 34, 8]
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "P1-meld-2",
+      "cardIds": [7, 20, 33]
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "P1-hand",
+      "toPileId": "discard",
+      "cardId": 32
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "P2-meld-1",
+      "cardIds": [5, 44, 18]
+    },
+    {
+      "type": "move",
+      "playerId": "P2",
+      "fromPileId": "P2-hand",
+      "toPileId": "P2-meld-2",
+      "cardIds": [30, 43, 4]
+    },
+    {
+      "type": "action",
+      "playerId": "P2",
+      "action": "finish"
+    }
+  ],
+  "expect": {
+    "winner": null,
+    "currentPlayer": null,
+    "piles": {
+      "P1-hand": {
+        "cardIds": [16, 41, 14, 29]
+      },
+      "P2-hand": {
+        "cardIds": [15, 40, 42, 1]
+      },
+      "P1-meld-1": {
+        "cardIds": [47, 34, 8]
+      },
+      "P1-meld-2": {
+        "cardIds": [7, 20, 33]
+      },
+      "P2-meld-1": {
+        "cardIds": [5, 44, 18]
+      },
+      "P2-meld-2": {
+        "cardIds": [30, 43, 4]
+      }
+    },
+    "rulesState": {
+      "phase": "ended",
+      "hasDealt": false,
+      "dealNumber": 1,
+      "players": ["P1", "P2"],
+      "dealer": "P1",
+      "turnPhase": "must-discard",
+      "lastDrawnCardId": null,
+      "lastDrawSource": "deck",
+      "knockPlayer": "P1",
+      "knockType": "knock",
+      "layoffCardIds": [],
+      "result": {
+        "key": "Hand {n} result: {status}. Scores: {p1}={points1}, {p2}={points2}.",
+        "params": {
+          "n": 1,
+          "status": {
+            "key": "Undercut by {player}",
+            "params": {
+              "player": "P2"
+            }
+          },
+          "p1": "P1",
+          "p2": "P2",
+          "points1": 0,
+          "points2": 27
+        }
+      },
+      "matchScores": {
+        "P1": 0,
+        "P2": 27
+      },
+      "handWins": {
+        "P1": 0,
+        "P2": 1
+      },
+      "matchWinner": null,
+      "recap": [
+        {
+          "key": "Hand {n}: {status}. Points: {p1}={points1}, {p2}={points2}.",
+          "params": {
+            "n": 1,
+            "status": {
+              "key": "Undercut by {player}",
+              "params": {
+                "player": "P2"
+              }
+            },
+            "p1": "P1",
+            "p2": "P2",
+            "points1": 0,
+            "points2": 27
+          }
+        }
+      ]
+    }
+  }
+}
