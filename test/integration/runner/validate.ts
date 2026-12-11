@@ -20,18 +20,6 @@ export type StepResult =
     }
   | { valid: false; reason: Text; engineEvents: [] };
 
-function assertUnmutated(
-  label: string,
-  inputs: { state: GameState; events: GameEvent[]; intent: ClientIntent },
-  before: string
-) {
-  assert.equal(
-    JSON.stringify(inputs),
-    before,
-    `${inputs.state.rulesId}: ${label} mutated its inputs for ${JSON.stringify(inputs.intent)}`
-  );
-}
-
 /**
  * Freezes `value` and everything reachable from it, so code that mutates its
  * inputs throws at the offending line. Already-frozen subtrees are skipped,
@@ -88,16 +76,18 @@ export async function stepIntent(
 /**
  * Asks only the rule module, skipping the engine's shared pre-validation.
  * For coverage probes that deliberately reach rule branches the engine
- * would short-circuit; never use it to advance a game.
+ * would short-circuit; never use it to advance a game. Its inputs are
+ * frozen like those of `stepIntent`.
  */
 export async function probeRules(
   state: GameState,
   events: GameEvent[],
   intent: ClientIntent
 ) {
-  const before = JSON.stringify({ state, events, intent });
+  deepFreeze(state);
+  for (const event of events) deepFreeze(event);
+  deepFreeze(intent);
   const result = await validateEngineMove(state, events, intent);
-  assertUnmutated("rule validation", { state, events, intent }, before);
   if (!result.valid) {
     assert.deepEqual(
       result.engineEvents,
