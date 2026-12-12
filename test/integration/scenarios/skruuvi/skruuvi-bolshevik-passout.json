@@ -1,40 +1,13 @@
 {
   "id": "skruuvi-bolshevik-passout",
-  "tags": ["bolshevik"],
+  "tags": ["basic"],
+  "description": "Deal 9 opens the second set of 8 with a Kitty deal again: 12 cards each and a 4-card kitty.",
   "rulesId": "skruuvi",
   "seed": "SKRUUVI-BOLSHEVIK-PASSOUT-1",
-  "intents": [
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "start-bolshevik-set"
-    },
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "W",
-      "action": "pass",
-      "expectEvents": {
-        "includeTypes": ["set-rules-state", "set-current-player", "set-actions"]
-      }
-    }
-  ],
+  "initialRulesState": { "dealNumber": 8 },
+  "intents": [{ "type": "action", "playerId": "N", "action": "start-game" }],
   "expect": {
-    "currentPlayer": "E",
+    "currentPlayer": "N",
     "piles": {
       "deck": { "size": 4, "visibility": "hidden" },
       "table": { "size": 0, "visibility": "public" },
@@ -42,19 +15,6 @@
       "E-hand": { "size": 12, "visibility": "owner" },
       "S-hand": { "size": 12, "visibility": "owner" },
       "W-hand": { "size": 12, "visibility": "owner" }
-    },
-    "actions": {
-      "rows": 1,
-      "cols": 1,
-      "cells": [
-        {
-          "id": "start-bolshevik-deal",
-          "label": "Start Bolshevik deal",
-          "enabled": true,
-          "row": 0,
-          "col": 0
-        }
-      ]
     }
   }
 }

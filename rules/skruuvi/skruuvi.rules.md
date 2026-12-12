@@ -5,7 +5,7 @@ Skruuvi is a four-player auction trick-taking game played with a standard 52-car
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-Normal match play uses 24 deals with rotating partnerships. The game supports both main normal modes (Kitty and Kotka) and an optional Bolshevik session flow.
+Normal match play uses 24 deals in three sets of 8 with rotating partnerships, in both normal modes (Kitty and Kotka). Bolshevik sets, which Pagat lists as an optional extra, are not played.
 
 ## Components and Terms
 
@@ -84,7 +84,7 @@ After main-player exchange:
 
 ### Defender Exchange (Kitty only)
 
-If first bid level was below 6, defenders exchange one card with each other before doubling phase.
+If the main players' first bid in the auction was below level 6, the defenders exchange one card with each other before the doubling phase. A low bid by a defender does not count.
 
 ### All-pass Exchange
 
@@ -132,54 +132,6 @@ For level 5/6/7 contracts:
 - All-pass doubling/redoubling window occurs.
 - Then normal trick play starts with leader at dealer's left.
 
-## Bolshevik Session
-
-Bolshevik is supported as an optional separate session flow.
-
-### Session Rules
-
-- A match holds at most one Bolshevik set; it is offered between deals until one has been started.
-- Up to 8 Bolshevik deals in a set.
-- A player should not declare Bolshevik twice within same set.
-- Auction round includes only players who have not yet declared in the set.
-
-### Bolshevik Auction
-
-- Eligible players act once in clockwise order starting from dealer.
-- Each chooses pass or bolshevik.
-- If one bidder remains, that player is declarer.
-- If several bid, bidders resolve in bid order:
-  - bolshevik = keep declaration
-  - pass = withdraw
-- If all pass on a non-forced deal, deal is annulled and dealer rotates.
-- **Forced rule**: when remaining deals equal remaining undeclared players, last eligible player cannot pass if no bid exists.
-
-### Bolshevik Deal Flow
-
-- Declarer takes revealed kitty (4 cards).
-- Declarer returns one card to each defender.
-- Declarer chooses contract: 7 misere or 7-level suit/grand.
-- Defender doubling and declarer redoubling follow.
-- Opening lead is by declarer's right-hand opponent.
-
-### Bolshevik Scoring
-
-- Declarer scores against three defenders individually.
-- Defenders split opposite value equally.
-- Set keeps raw totals; when set closes, totals are normalized by dividing by 3 before adding to match totals.
-
-## Deterministic Convention Enforcement
-
-This implementation enforces strict deterministic signaling/infraction rules:
-
-- 4-card exchange packets (Kitty and Kotka) must be either:
-  - one suit (4), or
-  - a 3+1 (or 1+3) suit split in sending order,
-    with descending rank order inside each suit run.
-- Partner suit signaling is recorded from defender and all-pass exchanges.
-- In non-Bolshevik play, if opener's partner doubled and opener has recorded signal suit, opening another suit triggers deterministic penalty.
-- Infractions are scored as fixed point penalties (`-5`) to offending seat.
-
 ## Game Strategy
 
 - In Kitty and Kotka, protect information in 4-card exchanges by keeping suit-grouped packets and clean high-to-low order.
@@ -188,5 +140,4 @@ This implementation enforces strict deterministic signaling/infraction rules:
 - In misere contracts, track aces aggressively because ace penalties scale by trick number and can swing the deal.
 - In all-pass branch, use the mandatory exchange to shape safe exits and reduce forced trick wins later.
 - In defender doubling decisions, focus on whether declarer likely misses target by at least one trick, not just on raw high-card count.
-- In Bolshevik, conserve your one declaration per session and avoid early commitment unless the kitty upside is strong.
 - Across 24 deals, manage variance by avoiding high-multiplier contracts without clear trick path, since rotating partnerships amplify swings.

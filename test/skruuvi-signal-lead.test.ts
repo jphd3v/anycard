@@ -8,115 +8,171 @@ const { loadAndValidateGameConfig } =
   await import("../backend/src/game-config.js");
 const { legalIntentsForPlayer } = await import("../backend/src/rule-engine.js");
 const { stepIntent } = await import("./integration/runner/validate.js");
-const { createRandom, stringToSeed } =
-  await import("../backend/src/util/random.js");
 
 configureGameData(fsGameData);
 
-const SEATS = ["N", "E", "S", "W"];
-
 interface Rs {
   phase: string;
-  mode: string;
   dealNumber: number;
+  scores: Record<string, number>;
   contract: { doubledBy: string | null } & Record<string, unknown>;
-  round: { trickNumber: number; currentTrick: unknown[] } & Record<
-    string,
-    unknown
-  >;
-  exchange: { partnerSignalSuit: Record<string, string | null> } & Record<
-    string,
-    unknown
-  >;
-  penalties: Record<string, number>;
+  mainPlayers: { bidder: string; partner: string } | null;
 }
 
-/** Plays seeded random moves of deal 1 until its first trick is led. */
-async function firstLeadOfDealOne() {
-  const random = createRandom(stringToSeed("SKRUUVI-SIGNAL-LEAD"));
-  let state: GameState = {
-    ...loadAndValidateGameConfig("skruuvi", "SKRUUVI-SIGNAL-LEAD"),
-    gameId: "signal-lead",
+const rsOf = (state: GameState) => state.rulesState as Rs;
+
+/** A table of deal 1 (a Kitty deal, dealer N, partners opposite) and its events. */
+async function dealOne() {
+  const table = {
+    state: {
+      ...loadAndValidateGameConfig("skruuvi", "SKRUUVI-EXCHANGE"),
+      gameId: "skruuvi-exchange",
+    } as GameState,
+    events: [] as GameEvent[],
+    /** Every event each accepted step produced, newest last. */
+    steps: [] as GameEvent[][],
   };
-  const events: GameEvent[] = [];
-  for (let step = 0; step < 500; step += 1) {
-    const rs = state.rulesState as Rs;
-    if (rs.phase === "play") break;
-    const seats = state.currentPlayer ? [state.currentPlayer] : SEATS;
-    const intents = seats.flatMap((seat) =>
-      legalIntentsForPlayer(state, events, seat)
-    );
-    const intent = intents[Math.floor(random() * intents.length)];
-    const stepped = await stepIntent(state, events, {
-      ...intent,
-      gameId: state.gameId,
-    } as ClientIntent);
-    assert.ok(stepped.valid);
-    events.push(...stepped.engineEvents);
-    state = stepped.state;
+  await act(table, "N", "start-game");
+  return table;
+}
+
+type Table = Awaited<ReturnType<typeof dealOne>>;
+
+async function step(table: Table, intent: ClientIntent) {
+  const stepped = await stepIntent(table.state, table.events, intent);
+  assert.ok(stepped.valid, `refused: ${JSON.stringify(intent)}`);
+  table.events.push(...stepped.engineEvents);
+  table.steps.push(stepped.engineEvents as GameEvent[]);
+  table.state = stepped.state;
+}
+
+const act = (table: Table, playerId: string, action: string) =>
+  step(table, { type: "action", gameId: table.state.gameId, playerId, action });
+
+/** Everyone presses Ready while the table waits for it. */
+async function allReady(table: Table) {
+  while (rsOf(table.state).phase.startsWith("ready-")) {
+    const seat = table.state.currentPlayer!;
+    await act(table, seat, "ready");
   }
-  const rs = state.rulesState as Rs;
-  assert.equal(rs.phase, "play");
-  assert.equal(rs.dealNumber, 1, "deal 1, partners sit opposite");
-  assert.equal(rs.round.currentTrick.length, 0);
-  return { state, events };
+}
+
+/** The current player gives cards, each the one `pick` chooses, while `phase` lasts. */
+async function giveWhile(
+  table: Table,
+  phase: string,
+  pick: (cardIds: number[]) => number = (ids) => ids[0]
+) {
+  while (rsOf(table.state).phase === phase) {
+    const seat = table.state.currentPlayer!;
+    const moves = legalIntentsForPlayer(table.state, table.events, seat).filter(
+      (intent) => intent.type === "move"
+    );
+    const cardId = pick(
+      moves.map((intent) => (intent as { cardId: number }).cardId)
+    );
+    const move = moves.find(
+      (intent) => (intent as { cardId: number }).cardId === cardId
+    )!;
+    await step(table, { ...move, gameId: table.state.gameId } as ClientIntent);
+  }
 }
 
 /**
- * Sets the leader's partner as the doubler, with a signal in a suit the
- * leader holds, at trick `trickNumber`, then leads a card of another suit
- * (or of the signal suit) and returns the leader's penalty points.
+ * N opens 1♠; E outbids at `eastLevel` hearts and everyone passes twice, so
+ * E and W are the main players and the kitty goes to E.
  */
-async function leadAfterSignal(trickNumber: number, followSignal: boolean) {
-  const { state: base, events } = await firstLeadOfDealOne();
-  const leader = base.currentPlayer!;
-  const partner = SEATS[(SEATS.indexOf(leader) + 2) % 4];
-  const hand = base.piles[`${leader}-hand`].cardIds.map((id) => ({
-    id,
-    suit: base.cards[id].suit,
-  }));
-  const signalSuit = hand[0].suit;
-  const card = hand.find((c) =>
-    followSignal ? c.suit === signalSuit : c.suit !== signalSuit
-  );
-  assert.ok(card, "the leader holds a card to lead");
-  const rs = base.rulesState as Rs;
-  const state: GameState = {
-    ...base,
-    rulesState: {
-      ...rs,
-      contract: { ...rs.contract, doubledBy: partner },
-      round: { ...rs.round, trickNumber },
-      exchange: {
-        ...rs.exchange,
-        partnerSignalSuit: {
-          ...rs.exchange.partnerSignalSuit,
-          [leader]: signalSuit,
-        },
-      },
-    },
-  };
-  const before = rs.penalties[leader] ?? 0;
-  const stepped = await stepIntent(state, events, {
-    type: "move",
-    gameId: state.gameId,
-    playerId: leader,
-    fromPileId: `${leader}-hand`,
-    toPileId: "table",
-    cardId: card.id,
-  });
-  assert.ok(stepped.valid, "the lead is accepted");
-  return ((stepped.state.rulesState as Rs).penalties[leader] ?? 0) - before;
+async function eastTakesTheKitty(table: Table, eastLevel: number) {
+  await act(table, "N", "bid:1:spades");
+  await act(table, "E", `bid:${eastLevel}:hearts`);
+  for (let i = 0; i < 8; i++) {
+    await act(table, table.state.currentPlayer!, "pass");
+  }
+  await allReady(table);
 }
 
-test("Skruuvi: an opening lead away from the doubling partner's signal costs 5", async () => {
-  assert.equal(await leadAfterSignal(1, false), 5);
+/** E's side passes the cards on and makes no more bids. */
+async function mainSidePasses(table: Table) {
+  await giveWhile(table, "kitty-bidder-pass4");
+  await giveWhile(table, "kitty-partner-distribute3");
+  for (let i = 0; i < 4; i++) {
+    await act(table, table.state.currentPlayer!, "pass");
+  }
+}
+
+test("Skruuvi: a main side whose first bid was at level 6 gives the defenders no exchange, however low a defender opened", async () => {
+  const table = await dealOne();
+  await eastTakesTheKitty(table, 6);
+  await mainSidePasses(table);
+  assert.equal(rsOf(table.state).phase, "doubling-def-left");
+  assert.equal(table.state.currentPlayer, "S");
 });
 
-test("Skruuvi: an opening lead in the signalled suit costs nothing", async () => {
-  assert.equal(await leadAfterSignal(1, true), 0);
+test("Skruuvi: a main side whose first bid was below level 6 lets the defenders exchange a card", async () => {
+  const table = await dealOne();
+  await eastTakesTheKitty(table, 5);
+  await mainSidePasses(table);
+  assert.equal(rsOf(table.state).phase, "defender-exchange-out");
+  assert.equal(table.state.currentPlayer, "S");
 });
 
-test("Skruuvi: the signal binds only the opening lead, not later leads", async () => {
-  assert.equal(await leadAfterSignal(2, false), 0);
+test("Skruuvi: a kitty packet of any cards in any order is passed without a fine", async () => {
+  const table = await dealOne();
+  await eastTakesTheKitty(table, 5);
+  const before = table.steps.length;
+  // Lowest card id first: suits mixed and ranks rising, as no packet shape is required.
+  await giveWhile(table, "kitty-bidder-pass4", (ids) => Math.min(...ids));
+  const announced = table.steps
+    .slice(before)
+    .flat()
+    .filter((event) => event.type === "announce");
+  assert.deepEqual(announced, []);
+  assert.equal(rsOf(table.state).phase, "kitty-partner-distribute3");
+  assert.equal("penalties" in rsOf(table.state), false);
+});
+
+test("Skruuvi: the opening lead is free, whatever the defenders swapped or doubled", async () => {
+  const table = await dealOne();
+  await eastTakesTheKitty(table, 5);
+  await mainSidePasses(table);
+  await giveWhile(table, "defender-exchange-out");
+  await giveWhile(table, "defender-exchange-back");
+  await act(table, "S", "pass");
+  await act(table, "N", "double");
+  await act(table, table.state.currentPlayer!, "pass");
+  await act(table, table.state.currentPlayer!, "pass");
+  await allReady(table);
+  assert.equal(rsOf(table.state).phase, "play");
+  assert.equal(table.state.currentPlayer, "S");
+  assert.equal(rsOf(table.state).contract.doubledBy, "N");
+  const swapped = table.state.piles["S-hand"].cardIds;
+  // S leads a suit N did not pass, where S holds one.
+  const fromN = table.steps
+    .flat()
+    .filter(
+      (event) =>
+        event.type === "move-cards" &&
+        event.fromPileId === "N-hand" &&
+        event.toPileId === "S-hand"
+    )
+    .flatMap((event) => (event as { cardIds: number[] }).cardIds);
+  const signalled = new Set(fromN.map((id) => table.state.cards[id].suit));
+  const lead =
+    swapped.find((id) => !signalled.has(table.state.cards[id].suit)) ??
+    swapped[0];
+  const scores = { ...rsOf(table.state).scores };
+  await step(table, {
+    type: "move",
+    gameId: table.state.gameId,
+    playerId: "S",
+    fromPileId: "S-hand",
+    toPileId: "table",
+    cardId: lead,
+  });
+  const announced = table.steps
+    .at(-1)!
+    .filter((event) => event.type === "announce");
+  assert.deepEqual(announced, []);
+  assert.deepEqual(rsOf(table.state).scores, scores);
+  assert.equal("penalties" in rsOf(table.state), false);
 });

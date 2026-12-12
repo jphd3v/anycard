@@ -1,7 +1,7 @@
 {
   "rulesId": "skruuvi",
   "gameName": "Skruuvi",
-  "description": "Finnish auction whist with rotating partnerships, kitty/no-kitty deals, all-pass misere, doubles/redoubles, and optional Bolshevik session play.",
+  "description": "Finnish auction whist with rotating partnerships, kitty/no-kitty deals, all-pass misere, and doubles/redoubles.",
   "tagline": "Auction whist with partners that change as you play.",
   "players": 4,
   "category": "Trick-taking",

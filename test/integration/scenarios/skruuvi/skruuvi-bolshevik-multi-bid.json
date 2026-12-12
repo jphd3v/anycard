@@ -1,60 +1,19 @@
 {
   "id": "skruuvi-bolshevik-multi-bid",
-  "tags": ["bolshevik"],
+  "tags": ["basic"],
+  "description": "Deal 24, the last of the session, is a Kotka deal: 13 cards each and no kitty.",
   "rulesId": "skruuvi",
   "seed": "SKRUUVI-BOLSHEVIK-MULTI-1",
-  "intents": [
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "start-bolshevik-set"
-    },
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "bolshevik"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "bolshevik"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "W",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "pass",
-      "expectedError": "It's not your turn yet."
-    },
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "pass",
-      "expectEvents": {
-        "minCounts": {
-          "move-cards": 2,
-          "announce": 2
-        }
-      }
-    }
-  ],
+  "initialRulesState": { "dealNumber": 23 },
+  "intents": [{ "type": "action", "playerId": "N", "action": "start-game" }],
   "expect": {
-    "currentPlayer": "E",
+    "currentPlayer": "N",
     "piles": {
       "deck": { "size": 0, "visibility": "hidden" },
-      "E-hand": { "size": 16, "visibility": "owner" },
-      "N-hand": { "size": 12, "visibility": "owner" },
-      "S-hand": { "size": 12, "visibility": "owner" },
-      "W-hand": { "size": 12, "visibility": "owner" }
+      "N-hand": { "size": 13, "visibility": "owner" },
+      "E-hand": { "size": 13, "visibility": "owner" },
+      "S-hand": { "size": 13, "visibility": "owner" },
+      "W-hand": { "size": 13, "visibility": "owner" }
     }
   }
 }

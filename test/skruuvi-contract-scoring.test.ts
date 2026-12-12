@@ -100,9 +100,7 @@ async function scoreDeal(setup: LastTrick) {
       ...rs,
       dealNumber,
       mode: "kitty",
-      bolshevik: { ...(rs.bolshevik as object), active: false },
       scores: setup.scores ?? { N: 0, E: 0, S: 0, W: 0 },
-      penalties: { N: 0, E: 0, S: 0, W: 0 },
       contract: {
         level: setup.level,
         denomination: setup.denomination,

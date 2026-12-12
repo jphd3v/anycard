@@ -37,7 +37,7 @@
         "highestBid": null,
         "consecutivePasses": 0,
         "totalCalls": 0,
-        "firstBidLevel": null
+        "mainFirstBidLevel": null
       },
       "mainPlayers": null,
       "contract": null,
@@ -56,42 +56,9 @@
         "partnerGivenTo": [],
         "kotkaOutCount": 0,
         "kotkaBackCount": 0,
-        "allPassExchangeIndex": 0,
-        "bolshevikGivenTo": [],
-        "bolshevikPasses": 0,
-        "bolshevikDoubler": null,
-        "bolshevikAuctionIndex": 0,
-        "bolshevikBidders": [],
-        "bolshevikChoiceIndex": 0,
-        "partnerSignalSuit": {
-          "N": null,
-          "E": null,
-          "S": null,
-          "W": null
-        },
-        "kittyBidderPacket": [],
-        "kotkaOutPacket": [],
-        "kotkaBackPacket": []
+        "allPassExchangeIndex": 0
       },
-      "allPassDoublingPasses": 0,
-      "penalties": {
-        "N": 0,
-        "E": 0,
-        "S": 0,
-        "W": 0
-      },
-      "bolshevik": {
-        "active": false,
-        "dealsPlayed": 0,
-        "declarersPlayed": [],
-        "rawScores": {
-          "N": 0,
-          "E": 0,
-          "S": 0,
-          "W": 0
-        }
-      },
-      "bolshevikSetPlayed": false
+      "allPassDoublingPasses": 0
     },
     "piles": {
       "deck": {

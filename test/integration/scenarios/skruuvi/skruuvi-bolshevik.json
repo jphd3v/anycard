@@ -1,6 +1,7 @@
 {
   "id": "skruuvi-bolshevik",
-  "tags": ["bolshevik"],
+  "tags": ["basic", "illegal"],
+  "description": "The session is the 24 plain deals: no Bolshevik set can be started, and the first deal is a Kitty deal of 12 cards each with a 4-card kitty.",
   "rulesId": "skruuvi",
   "seed": "SKRUUVI-BOLSHEVIK-1",
   "intents": [
@@ -8,10 +9,9 @@
       "type": "action",
       "playerId": "N",
       "action": "start-bolshevik-set",
-      "expectEvents": {
-        "includeTypes": ["set-rules-state", "set-actions", "set-scoreboards"]
-      }
-    }
+      "expectedError": "Deal the cards to begin."
+    },
+    { "type": "action", "playerId": "N", "action": "start-game" }
   ],
   "expect": {
     "currentPlayer": "N",
@@ -21,20 +21,6 @@
       "E-hand": { "size": 12, "visibility": "owner" },
       "S-hand": { "size": 12, "visibility": "owner" },
       "W-hand": { "size": 12, "visibility": "owner" }
-    },
-    "actions": {
-      "rows": 1,
-      "cols": 2,
-      "cells": [
-        { "id": "pass", "label": "Pass", "enabled": true, "row": 0, "col": 0 },
-        {
-          "id": "bolshevik",
-          "label": "Bolshevik",
-          "enabled": true,
-          "row": 0,
-          "col": 1
-        }
-      ]
     }
   }
 }

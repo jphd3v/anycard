@@ -1,129 +1,24 @@
 {
   "id": "skruuvi-bolshevik-forced",
-  "tags": ["bolshevik", "illegal"],
-  "description": "Three Bolshevik deals are passed out and annulled. In the fourth, four deals remain after it for four undeclared players, so the last player may not pass. A set therefore holds at most 3 annulled and 4 declared deals: 7, where rules.md says up to 8.",
+  "tags": ["illegal"],
+  "description": "There are no Bolshevik deals: a Bolshevik deal cannot be started, and Bolshevik is not a call in the auction.",
   "rulesId": "skruuvi",
   "seed": "SKRUUVI-BOLSHEVIK-PASSOUT-1",
   "intents": [
     {
       "type": "action",
       "playerId": "N",
-      "action": "start-bolshevik-set"
+      "action": "start-bolshevik-deal",
+      "expectedError": "Deal the cards to begin."
     },
+    { "type": "action", "playerId": "N", "action": "start-game" },
     {
       "type": "action",
       "playerId": "N",
-      "action": "pass"
+      "action": "bolshevik",
+      "expectedError": "That choice isn't open to you now."
     },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "W",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "start-bolshevik-deal"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "W",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "start-bolshevik-deal"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "W",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "W",
-      "action": "start-bolshevik-deal"
-    },
-    {
-      "type": "action",
-      "playerId": "W",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "pass"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "pass",
-      "expectedError": "This Bolshevik deal is forced"
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "bolshevik"
-    }
+    { "type": "action", "playerId": "N", "action": "pass" }
   ],
-  "expect": {
-    "currentPlayer": "S",
-    "piles": {
-      "S-hand": {
-        "size": 16
-      },
-      "N-hand": {
-        "size": 12
-      },
-      "deck": {
-        "size": 0
-      }
-    }
-  }
+  "expect": { "currentPlayer": "E" }
 }
