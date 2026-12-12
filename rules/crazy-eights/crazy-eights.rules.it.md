@@ -53,8 +53,7 @@ giochi il seguente. Se se ne dimentica, pesca due carte di penalità.
 
 Quando il mazzo finisce, gli scarti (tranne la carta in cima) vengono
 mescolati e formano un mazzo nuovo. Se non c'è niente da mescolare, chi non può
-giocare preme Pesca e passa. Se nessuno dei due può giocare, la mano è bloccata:
-vince chi ha meno punti di penalità in mano, e a parità di punti è pareggio.
+giocare preme Pesca e passa.
 
 ## Punti e vittoria
 

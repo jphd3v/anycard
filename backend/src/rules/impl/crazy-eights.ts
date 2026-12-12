@@ -321,59 +321,6 @@ function hasPlayableDiscardMove(
   return false;
 }
 
-function resolveBlockedHand(
-  state: ValidationState,
-  rulesState: CrazyEightsRulesState,
-  projected: ReturnType<typeof projectPilesAfterEvents>
-): ValidationResult {
-  const players = rulesState.players;
-  const playerScores = Object.fromEntries(
-    players.map((playerId) => {
-      const handIds = getPileCardIds(state, `${playerId}-hand`, projected);
-      return [playerId, computePenaltyPoints(state, handIds)];
-    })
-  ) as Record<string, number>;
-
-  const sorted = [...players].sort((a, b) => {
-    const diff = (playerScores[a] ?? 0) - (playerScores[b] ?? 0);
-    if (diff !== 0) return diff;
-    return a.localeCompare(b);
-  });
-  const [best, next] = sorted;
-  const level = next !== undefined && playerScores[best] === playerScores[next];
-
-  const nextRulesState: CrazyEightsRulesState = {
-    ...rulesState,
-    phase: "game-over",
-    pendingSuitPlayer: null,
-    pendingSuitNextPlayer: null,
-    lastCardPending: null,
-    drawPenalty: 0,
-    drawPenaltySuit: null,
-    scores: {
-      ...rulesState.scores,
-      ...playerScores,
-    },
-  };
-
-  const engineEvents: EngineEvent[] = [
-    level
-      ? ({
-          type: "set-winner",
-          winner: null,
-          outcome: { kind: "tie" },
-        } as const)
-      : ({ type: "set-winner", winner: best ?? null } as const),
-    { type: "set-current-player", player: null },
-    { type: "set-rules-state", rulesState: nextRulesState },
-  ];
-
-  return {
-    valid: true,
-    engineEvents,
-  };
-}
-
 function drawCards(
   state: ValidationState,
   rulesState: CrazyEightsRulesState,
@@ -870,25 +817,16 @@ export const crazyEightsRules: GameRuleModule = {
           };
         }
 
-        // A stuck player passes; the hand is blocked only when nobody can
-        // play. A Two's penalty that can't be drawn lapses with the pass.
+        // A stuck player passes, and a Two's penalty that can't be drawn
+        // lapses with the pass. With nothing to reshuffle, every other card
+        // is in the two hands, so the opponent holds the Eights and can play:
+        // with two players the hand never blocks.
         nextRulesState = {
           ...nextRulesState,
           drawPenalty: 0,
           drawPenaltySuit: null,
         };
         const opponent = getOtherPlayer(players, intent.playerId);
-        if (
-          !hasPlayableDiscardMove(state, nextRulesState, opponent, projected) &&
-          !hasPlayableDiscardMove(
-            state,
-            nextRulesState,
-            intent.playerId,
-            projected
-          )
-        ) {
-          return resolveBlockedHand(state, nextRulesState, projected);
-        }
         engineEvents.push(
           {
             type: "announce",
@@ -952,37 +890,6 @@ export const crazyEightsRules: GameRuleModule = {
         drawPenalty: 0,
         drawPenaltySuit: null,
       };
-
-      // When a penalty draw yielded zero cards (stock fully exhausted after
-      // reshuffling), the penalty is cleared.  Check whether the game is now
-      // completely blocked (no playable cards for either player) and, if so,
-      // end the game by lowest penalty points.
-      if (draw.drawn === 0 && rulesState.drawPenalty > 0) {
-        const projAfterClear = projectPilesAfterEvents(state, engineEvents);
-        const currentCanPlay = hasPlayableDiscardMove(
-          state,
-          nextRulesState,
-          intent.playerId,
-          projAfterClear
-        );
-        const opponent = getOtherPlayer(players, intent.playerId);
-        const opponentCanPlay = hasPlayableDiscardMove(
-          state,
-          nextRulesState,
-          opponent,
-          projAfterClear
-        );
-        const deckAfterClear = getPileCardIds(
-          state,
-          "deck",
-          projAfterClear
-        ).length;
-
-        if (!currentCanPlay && !opponentCanPlay && deckAfterClear === 0) {
-          return resolveBlockedHand(state, nextRulesState, projAfterClear);
-        }
-        // If someone can still play, just pass the turn normally below.
-      }
 
       const nextPlayer = getOtherPlayer(players, intent.playerId);
 

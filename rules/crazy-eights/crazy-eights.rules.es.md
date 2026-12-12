@@ -53,8 +53,7 @@ antes de que juegue el siguiente. Si se le olvida, roba dos cartas de castigo.
 
 Cuando se acaba el mazo, se baraja el descarte (menos la carta de arriba) y
 se forma un mazo nuevo. Si no hay nada que barajar, quien no puede jugar pulsa
-Robar y pasa. Si ningún jugador puede jugar, la mano queda bloqueada: gana quien
-tenga menos puntos de penalización en la mano, y con los mismos puntos es empate.
+Robar y pasa.
 
 ## Puntos y victoria
 

@@ -50,7 +50,7 @@ If the call is missed, two cards are drawn as a penalty.
 
 ## End of Stock
 
-When the stock is exhausted, the discard pile (except the top card) is reshuffled to form a new stock. When there is nothing to reshuffle, a player who cannot play presses Draw and passes. If neither player can play, the hand is blocked: the player with fewer penalty points in hand wins, and level points are a tie.
+When the stock is exhausted, the discard pile (except the top card) is reshuffled to form a new stock. When there is nothing to reshuffle, a player who cannot play presses Draw and passes.
 
 ## Scoring & Win
 
