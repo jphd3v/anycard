@@ -22,6 +22,7 @@ import { turnSeat } from "../table/turnSeat";
 import { t } from "../i18n";
 import { gameWords, say } from "../i18n/gameText";
 import { useMoveTargets } from "../table/moveGesture";
+import { useKeepInView } from "../table/keepInView";
 import { usePresentedView } from "../presenter/presented";
 
 interface Props {
@@ -157,6 +158,7 @@ export function Pile({
   });
   const view = usePresentedView();
   const myPlayerId = useAtomValue(playerIdAtom);
+  const podRef = useKeepInView<HTMLDivElement>();
   const gesture = useMoveTargets(
     view && myPlayerId ? { view, seatId: myPlayerId } : null
   );
@@ -310,6 +312,7 @@ export function Pile({
         // own pod sits above the cards; the others hang below, away from the
         // screen's top edge.
         <div
+          ref={podRef}
           className={`absolute left-1/2 z-20 flex w-max max-w-[16rem] -translate-x-1/2 items-center justify-center gap-2 ${
             isMine ? "bottom-full mb-1" : "top-full -mt-5"
           }`}

@@ -40,7 +40,6 @@
   "Rummy": "Rommi",
   "Deck": "Pakka",
   "Discard": "Poisto",
-  "Pozzetto 1": "Pozzetto 1",
   "Pozzetto 2": "Pozzetto 2",
   "Native order": "Alkuperäinen järjestys",
   "A-2..K, Joker": "A-2..K, jokeri",
@@ -61,5 +60,6 @@
   "Italian Burraco for four players in two partnerships: draw, meld sets and runs with your partner, take your team's pozzetto, and close with a burraco.": "Italialainen Burraco neljälle pelaajalle kahtena parina: nosta, laske samanarvoisia ja sarjoja parisi kanssa, ota parisi pozzetto ja sulje burracolla.",
   "Meld with your partner, then take the pozzetto.": "Laske yhdessä parisi kanssa ja ota pozzetto.",
   "Team A (S + N)": "Pari A (E + P)",
-  "Team B (W + E)": "Pari B (L + I)"
+  "Team B (W + E)": "Pari B (L + I)",
+  "Pozzetti": "Pozzetit"
 }

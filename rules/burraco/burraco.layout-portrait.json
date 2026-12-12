@@ -117,12 +117,13 @@
     },
     "pozzetto-1": {
       "layout": "complete",
-      "label": "Pozzetto 1",
+      "label": "Pozzetti",
       "showDetails": true
     },
     "pozzetto-2": {
       "layout": "complete",
       "label": "Pozzetto 2",
+      "hideTitle": true,
       "showDetails": true
     },
     "S-hand": {

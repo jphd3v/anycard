@@ -40,7 +40,6 @@
   "Rummy": "Rummy",
   "Deck": "Mazo",
   "Discard": "Descarte",
-  "Pozzetto 1": "Pozzetto 1",
   "Pozzetto 2": "Pozzetto 2",
   "Native order": "Orden original",
   "A-2..K, Joker": "A-2..K, comodín",
@@ -61,5 +60,6 @@
   "Italian Burraco for four players in two partnerships: draw, meld sets and runs with your partner, take your team's pozzetto, and close with a burraco.": "Burraco italiano para cuatro jugadores en dos parejas: roba, combina grupos y escaleras con tu pareja, toma el pozzetto de tu pareja y cierra con un burraco.",
   "Meld with your partner, then take the pozzetto.": "Combina con tu pareja y toma el pozzetto.",
   "Team A (S + N)": "Pareja A (S + N)",
-  "Team B (W + E)": "Pareja B (O + E)"
+  "Team B (W + E)": "Pareja B (O + E)",
+  "Pozzetti": "Pozzetti"
 }
