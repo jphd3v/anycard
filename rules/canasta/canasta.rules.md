@@ -12,7 +12,8 @@ Classic Canasta is a four-player partnership game played with two standard 52-ca
 
 ## Setup
 
-- **Deal**: 11 cards are dealt to each player, clockwise.
+- **Dealer**: The first dealer is chosen at random; after each hand the deal passes to the left.
+- **Deal**: 11 cards are dealt to each player, clockwise. The player on the dealer's left plays first.
 - **Red threes**: Any red three (3♦️, 3♥️) is placed face-up for the partnership and replaced immediately from the stock until no red threes remain in hand.
 - **Start the discard pile**: Cards are flipped from the stock to the discard pile until the top card is neither a wild card nor a red three. (Wilds or red threes remain in the pile; the top card is the first playable discard.)
 
@@ -94,7 +95,7 @@ Scoring happens when the hand ends. The hand score is:
 
 ### Bonuses and Requirements
 
-- **Going out**: +100 (+200 if going out concealed, without previously laying down melds).
+- **Going out**: +100, or +200 for going out concealed: the player melds the whole hand in one turn, has not melded before in the hand, adds no cards to the partner's melds and lays down a complete canasta.
 - **Canasta bonus**: Natural +500, Mixed +300.
 - **Initial meld requirement**: The first meld for a partnership must meet a minimum point total based on the partnership’s cumulative score:
   - Below 0: 15
@@ -108,7 +109,11 @@ The match ends after the hand in which a partnership reaches 5000 points. The hi
 
 ## End of the Stock
 
-If the stock runs out, the hand ends when the current player cannot legally take the discard pile, including when taking it would fall short of the initial meld requirement. If the player can take it, the pile must be taken.
+If the stock runs out, play goes on as long as each player takes the previous player's discard. A player must take the discard pile when it is not frozen and its top card matches a meld of the partnership; otherwise the player may end the hand instead.
+
+A player who draws a red three as the last card of the stock lays it out as usual, and the hand ends at once: that player may not meld or discard.
+
+A hand that ends with the stock gives no going-out bonus.
 
 ## Game Strategy
 

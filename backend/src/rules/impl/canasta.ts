@@ -19,6 +19,7 @@ import type {
   ValidationResult,
 } from "../../../../shared/validation.js";
 import { formatCard } from "../../util/card-notation.js";
+import { stringToSeed } from "../../util/random.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
   gatherAllCards,
@@ -68,9 +69,9 @@ const MELD_RANKS = [
   "A",
 ] as const;
 
+/** Set when a turn the seat melded in ends, so it covers earlier turns only. */
 interface MeldHistoryEntry {
   hasMeldedEver: boolean;
-  hasAddedToExistingMeldEver: boolean;
 }
 
 interface CanastaRulesState {
@@ -164,10 +165,6 @@ function getRulesState(raw: unknown): CanastaRulesState {
       meldHistory[playerId] = {
         hasMeldedEver:
           typeof e.hasMeldedEver === "boolean" ? e.hasMeldedEver : false,
-        hasAddedToExistingMeldEver:
-          typeof e.hasAddedToExistingMeldEver === "boolean"
-            ? e.hasAddedToExistingMeldEver
-            : false,
       };
     }
   }
@@ -574,11 +571,15 @@ function buildScoreboard(
   };
 }
 
+/**
+ * Lays out the seat's red threes, each replaced from the stock. True when a
+ * red three found the stock empty: it was the last card, and play ends.
+ */
 function moveRedThreesOut(
   state: ValidationState,
   playerId: string,
   engineEvents: EngineEvent[]
-): void {
+): boolean {
   // Use projected piles so we can iterate replacement draws.
   // This is deterministic because deck order is already fixed.
   while (true) {
@@ -596,7 +597,7 @@ function moveRedThreesOut(
 
     const deck = projected["deck"]?.cards ?? [];
     if (deck.length === 0) {
-      return;
+      return true;
     }
     const replacement = deck[deck.length - 1];
     engineEvents.push({
@@ -606,6 +607,7 @@ function moveRedThreesOut(
       cardIds: [replacement.id],
     });
   }
+  return false;
 }
 
 function ensureInitialDiscardTopIsLegal(
@@ -1212,6 +1214,66 @@ function recomputeDerived(
   });
 }
 
+/** Scores and ends a hand nobody went out of: the match ends at 5000. */
+function endHandWithoutGoingOut(
+  state: ValidationState,
+  handEndState: ValidationState,
+  rulesState: CanastaRulesState,
+  nextRulesState: CanastaRulesState,
+  engineEvents: EngineEvent[],
+  result: (handScore: Record<Team, number>) => Text
+): ValidationResult {
+  const handScore = computeHandScore(handEndState, null, null);
+  const updatedGameScore: Record<Team, number> = {
+    A: (rulesState.gameScore.A ?? 0) + (handScore.A ?? 0),
+    B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
+  };
+  const matchEnd = matchEndEvent(updatedGameScore);
+
+  const next: CanastaRulesState = {
+    ...nextRulesState,
+    phase: matchEnd ? "ended" : "setup",
+    hasDealt: false,
+    dealerIndex: (rulesState.dealerIndex + 1) % 4,
+    gameScore: updatedGameScore,
+    lastHandScore: handScore,
+    turnPhase: "must-draw",
+    tookDiscardThisTurn: false,
+    pickedUpFromDiscardCardIds: [],
+    cardsPlayedToMeldsThisTurn: [],
+    pileTakeMeldCardIds: [],
+    result: result(handScore),
+  };
+
+  engineEvents.push({ type: "set-current-player", player: null });
+  if (matchEnd) engineEvents.push(matchEnd);
+  recomputeDerived(state, next, engineEvents);
+  return { valid: true, engineEvents };
+}
+
+/**
+ * Whether the seat going out earns the concealed bonus: it had not melded on
+ * an earlier turn, added nothing to its partner's melds, and laid a complete
+ * canasta of its own. Only melds made wholly of this turn's cards are its own.
+ */
+function wentOutConcealed(
+  handEndState: ValidationState,
+  rulesState: CanastaRulesState,
+  playerId: string
+): boolean {
+  if (rulesState.meldHistory[playerId]?.hasMeldedEver) return false;
+  const played = new Set(rulesState.cardsPlayedToMeldsThisTurn);
+  let ownCanasta = false;
+  for (const id of allMeldPileIdsForTeam(teamFor(playerId))) {
+    const cards = pileCards(handEndState.piles[id] ?? null);
+    const own = cards.filter((c) => played.has(c.id)).length;
+    if (own === 0) continue;
+    if (own < cards.length) return false;
+    if (cards.length >= 7) ownCanasta = true;
+  }
+  return ownCanasta;
+}
+
 function buildStateFromProjected(
   state: ValidationState,
   projected: ProjectedPiles
@@ -1572,12 +1634,18 @@ export const canastaRules: GameRuleModule = {
         hasDealt: true,
         phase: "playing",
         dealNumber: nextDealNumber,
+        // The first dealer is drawn at random; the deal then passes left.
+        dealerIndex:
+          rulesState.dealNumber === 0
+            ? stringToSeed(state.seed || "CANASTA") % 4
+            : rulesState.dealerIndex,
         turnPhase: "must-draw",
         turnStartTeamHadMeld: { A: false, B: false },
         tookDiscardThisTurn: false,
         pickedUpFromDiscardCardIds: [],
         cardsPlayedToMeldsThisTurn: [],
         pileTakeMeldCardIds: [],
+        meldHistory: {},
       };
 
       // Deal 11 cards each, clockwise from left of dealer
@@ -1700,7 +1768,7 @@ export const canastaRules: GameRuleModule = {
         const projected = projectPilesAfterEvents(state, engineEvents);
         const handEndState = buildStateFromProjected(state, projected);
 
-        const concealed = !rulesState.turnStartTeamHadMeld[team];
+        const concealed = wentOutConcealed(handEndState, rulesState, current);
         const handScore = computeHandScore(
           handEndState,
           team,
@@ -1760,12 +1828,16 @@ export const canastaRules: GameRuleModule = {
           };
         }
 
+        // The take is forced only onto an unfrozen pile whose top card
+        // matches a meld the side already has. Asks the take's own
+        // validation too: a seat refused both could not move.
         const discardTop = topCard(state.piles["discard"] ?? null);
-        // Asks the take's own validation, so the two can never disagree: a
-        // seat refused both the take and the end of the hand could not move.
-        const canTake =
+        const mustTake =
           discardTop !== null &&
+          !isDiscardFrozen(state) &&
           isNaturalMeldRank(discardTop.rank) &&
+          (state.piles[meldPileId(teamFor(current), discardTop.rank)]?.size ??
+            0) > 0 &&
           this.validate(state, {
             type: "move",
             gameId: intent.gameId,
@@ -1775,7 +1847,7 @@ export const canastaRules: GameRuleModule = {
             cardId: discardTop.id,
           }).valid;
 
-        if (canTake) {
+        if (mustTake) {
           return {
             valid: false,
             reason: phrase(
@@ -1786,35 +1858,19 @@ export const canastaRules: GameRuleModule = {
           };
         }
 
-        const handScore = computeHandScore(state, null, null);
-        const updatedGameScore: Record<Team, number> = {
-          A: (rulesState.gameScore.A ?? 0) + (handScore.A ?? 0),
-          B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
-        };
-        const matchEnd = matchEndEvent(updatedGameScore);
-
-        nextRulesState = {
-          ...nextRulesState,
-          phase: matchEnd ? "ended" : "setup",
-          hasDealt: false,
-          dealerIndex: (rulesState.dealerIndex + 1) % 4,
-          gameScore: updatedGameScore,
-          lastHandScore: handScore,
-          turnPhase: "must-draw",
-          tookDiscardThisTurn: false,
-          pickedUpFromDiscardCardIds: [],
-          cardsPlayedToMeldsThisTurn: [],
-          pileTakeMeldCardIds: [],
-          result: phrase(
-            "Hand {n}: the stock ran out. Team A: {a}, Team B: {b}.",
-            { n: rulesState.dealNumber, a: handScore.A, b: handScore.B }
-          ),
-        };
-
-        engineEvents.push({ type: "set-current-player", player: null });
-        if (matchEnd) engineEvents.push(matchEnd);
-        recomputeDerived(state, nextRulesState, engineEvents);
-        return { valid: true, engineEvents };
+        return endHandWithoutGoingOut(
+          state,
+          state,
+          rulesState,
+          nextRulesState,
+          engineEvents,
+          (handScore) =>
+            phrase("Hand {n}: the stock ran out. Team A: {a}, Team B: {b}.", {
+              n: rulesState.dealNumber,
+              a: handScore.A,
+              b: handScore.B,
+            })
+        );
       }
 
       return {
@@ -1869,7 +1925,29 @@ export const canastaRules: GameRuleModule = {
           cardIds: [top.id],
         });
 
-        moveRedThreesOut(state, current, engineEvents);
+        // A red three that was the last card ends play: no meld, no discard.
+        if (moveRedThreesOut(state, current, engineEvents)) {
+          return endHandWithoutGoingOut(
+            state,
+            buildStateFromProjected(
+              state,
+              projectPilesAfterEvents(state, engineEvents)
+            ),
+            rulesState,
+            nextRulesState,
+            engineEvents,
+            (handScore) =>
+              phrase(
+                "Hand {n}: {player} drew a red three as the last card of the stock. Team A: {a}, Team B: {b}.",
+                {
+                  n: rulesState.dealNumber,
+                  player: current,
+                  a: handScore.A,
+                  b: handScore.B,
+                }
+              )
+          );
+        }
 
         nextRulesState = {
           ...nextRulesState,
@@ -2049,11 +2127,6 @@ export const canastaRules: GameRuleModule = {
           });
         }
 
-        // Track meld history
-        const entry: MeldHistoryEntry = nextRulesState.meldHistory[current] ?? {
-          hasMeldedEver: false,
-          hasAddedToExistingMeldEver: false,
-        };
         nextRulesState = {
           ...nextRulesState,
           turnPhase: "meld-or-discard",
@@ -2065,14 +2138,6 @@ export const canastaRules: GameRuleModule = {
             ...neededFromHand.map((c) => c.id),
           ],
           pileTakeMeldCardIds: [top.id, ...neededFromHand.map((c) => c.id)],
-          meldHistory: {
-            ...nextRulesState.meldHistory,
-            [current]: {
-              hasMeldedEver: true,
-              hasAddedToExistingMeldEver:
-                entry.hasAddedToExistingMeldEver || hasExistingMeld,
-            },
-          },
         };
         recomputeDerived(state, nextRulesState, engineEvents);
         return { valid: true, engineEvents };
@@ -2290,7 +2355,11 @@ export const canastaRules: GameRuleModule = {
 
             const handEndState = buildStateFromProjected(state, projected);
 
-            const concealed = !rulesState.turnStartTeamHadMeld[myTeam];
+            const concealed = wentOutConcealed(
+              handEndState,
+              rulesState,
+              current
+            );
             const handScore = computeHandScore(
               handEndState,
               myTeam,
@@ -2360,6 +2429,13 @@ export const canastaRules: GameRuleModule = {
               A: teamHasAnyMeld(finalHandStateAfterDiscard, "A"),
               B: teamHasAnyMeld(finalHandStateAfterDiscard, "B"),
             },
+            meldHistory:
+              rulesState.cardsPlayedToMeldsThisTurn.length > 0
+                ? {
+                    ...rulesState.meldHistory,
+                    [current]: { hasMeldedEver: true },
+                  }
+                : rulesState.meldHistory,
           };
           engineEvents.push({
             type: "set-current-player",
@@ -2555,7 +2631,6 @@ export const canastaRules: GameRuleModule = {
           };
         }
 
-        // Track meld history (for future concealed support and debugging)
         const before = pileCards(state.piles[to] ?? null);
 
         if (before.length < 7 && targetPileCards.length >= 7) {
@@ -2576,22 +2651,6 @@ export const canastaRules: GameRuleModule = {
             anchor: { type: "pile", pileId: to },
           });
         }
-
-        const entry: MeldHistoryEntry = nextRulesState.meldHistory[current] ?? {
-          hasMeldedEver: false,
-          hasAddedToExistingMeldEver: false,
-        };
-        nextRulesState = {
-          ...nextRulesState,
-          meldHistory: {
-            ...nextRulesState.meldHistory,
-            [current]: {
-              hasMeldedEver: true,
-              hasAddedToExistingMeldEver:
-                entry.hasAddedToExistingMeldEver || before.length > 0,
-            },
-          },
-        };
 
         recomputeDerived(state, nextRulesState, engineEvents);
         return { valid: true, engineEvents };

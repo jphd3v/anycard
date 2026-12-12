@@ -3,97 +3,105 @@
   "rulesId": "canasta",
   "seed": "CANASTA-INTEGRATION-1",
   "intents": [
-    { "type": "action", "playerId": "S", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "W",
+      "playerId": "E",
       "fromPileId": "deck",
-      "toPileId": "W-hand",
+      "toPileId": "E-hand",
       "cardId": 46
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-8",
       "cardId": 34
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-8",
       "cardId": 21
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-8",
       "cardId": 88
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-8",
       "cardId": 2
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "discard",
       "cardId": 66
     },
     {
       "type": "move",
-      "playerId": "N",
+      "playerId": "S",
       "fromPileId": "deck",
-      "toPileId": "N-hand",
+      "toPileId": "S-hand",
       "cardId": 14
     },
     {
       "type": "move",
-      "playerId": "N",
-      "fromPileId": "N-hand",
+      "playerId": "S",
+      "fromPileId": "S-hand",
       "toPileId": "discard",
       "cardId": 75
     },
     {
       "type": "move",
-      "playerId": "E",
+      "playerId": "W",
       "fromPileId": "discard",
       "toPileId": "B-meld-8",
       "cardId": 75
     }
   ],
   "expect": {
-    "currentPlayer": "E",
+    "currentPlayer": "W",
     "rulesState": {
       "phase": "playing",
       "hasDealt": true,
       "dealNumber": 1,
-      "dealerIndex": 0,
+      "dealerIndex": 2,
       "players": ["S", "W", "N", "E"],
       "turnPhase": "meld-or-discard",
-      "turnStartTeamHadMeld": { "A": false, "B": true },
+      "turnStartTeamHadMeld": {
+        "A": false,
+        "B": true
+      },
       "tookDiscardThisTurn": true,
       "pickedUpFromDiscardCardIds": [59, 66],
       "cardsPlayedToMeldsThisTurn": [75],
       "pileTakeMeldCardIds": [75],
       "meldHistory": {
-        "W": {
-          "hasMeldedEver": true,
-          "hasAddedToExistingMeldEver": true
-        },
         "E": {
-          "hasMeldedEver": true,
-          "hasAddedToExistingMeldEver": true
+          "hasMeldedEver": true
         }
       },
-      "gameScore": { "A": 0, "B": 0 },
-      "lastHandScore": { "A": 0, "B": 0 },
+      "gameScore": {
+        "A": 0,
+        "B": 0
+      },
+      "lastHandScore": {
+        "A": 0,
+        "B": 0
+      },
       "result": null
     }
   }

@@ -3,59 +3,66 @@
   "rulesId": "canasta",
   "seed": "CANASTA-INTEGRATION-1",
   "intents": [
-    { "type": "action", "playerId": "S", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "W",
+      "playerId": "E",
       "fromPileId": "deck",
-      "toPileId": "W-hand",
+      "toPileId": "E-hand",
       "cardId": 46
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "discard",
       "cardId": 71
     },
-
     {
       "type": "move",
-      "playerId": "N",
+      "playerId": "S",
       "fromPileId": "discard",
       "toPileId": "A-meld-4",
       "cardId": 71
     },
     {
       "type": "move",
-      "playerId": "N",
-      "fromPileId": "N-hand",
+      "playerId": "S",
+      "fromPileId": "S-hand",
       "toPileId": "A-meld-4",
       "cardId": 53
     }
   ],
   "expect": {
-    "currentPlayer": "N",
+    "currentPlayer": "S",
     "rulesState": {
       "phase": "playing",
       "hasDealt": true,
       "dealNumber": 1,
-      "dealerIndex": 0,
+      "dealerIndex": 2,
       "players": ["S", "W", "N", "E"],
       "turnPhase": "meld-or-discard",
-      "turnStartTeamHadMeld": { "A": false, "B": false },
+      "turnStartTeamHadMeld": {
+        "A": false,
+        "B": false
+      },
       "tookDiscardThisTurn": true,
       "pickedUpFromDiscardCardIds": [59],
       "cardsPlayedToMeldsThisTurn": [71, 30, 84, 53],
       "pileTakeMeldCardIds": [71, 30, 84],
-      "meldHistory": {
-        "N": {
-          "hasMeldedEver": true,
-          "hasAddedToExistingMeldEver": true
-        }
+      "meldHistory": {},
+      "gameScore": {
+        "A": 0,
+        "B": 0
       },
-      "gameScore": { "A": 0, "B": 0 },
-      "lastHandScore": { "A": 0, "B": 0 },
+      "lastHandScore": {
+        "A": 0,
+        "B": 0
+      },
       "result": null
     }
   }

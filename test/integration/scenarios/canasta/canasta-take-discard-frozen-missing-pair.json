@@ -3,38 +3,42 @@
   "rulesId": "canasta",
   "seed": "CANASTA-INTEGRATION-1",
   "intents": [
-    { "type": "action", "playerId": "S", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "W",
+      "playerId": "E",
       "fromPileId": "deck",
-      "toPileId": "W-hand",
+      "toPileId": "E-hand",
       "cardId": 46
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "discard",
       "cardId": 71
     },
     {
       "type": "move",
-      "playerId": "N",
+      "playerId": "S",
       "fromPileId": "deck",
-      "toPileId": "N-hand",
+      "toPileId": "S-hand",
       "cardId": 14
     },
     {
       "type": "move",
-      "playerId": "N",
-      "fromPileId": "N-hand",
+      "playerId": "S",
+      "fromPileId": "S-hand",
       "toPileId": "discard",
       "cardId": 30
     },
     {
       "type": "move",
-      "playerId": "E",
+      "playerId": "W",
       "fromPileId": "discard",
       "toPileId": "B-meld-4",
       "cardId": 30,

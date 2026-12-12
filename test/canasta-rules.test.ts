@@ -23,6 +23,10 @@ interface Position {
   discard?: string[];
   /** 0 for an empty stock; otherwise the stock holds every other card. */
   deckSize?: 0;
+  /** The whole stock, bottom first; the cards not laid out go to East's hand. */
+  deck?: string[];
+  /** Seats that melded on an earlier turn of the hand. */
+  meldedBefore?: string[];
   turnPhase?: "must-draw" | "meld-or-discard";
   gameScore?: Record<Team, number>;
 }
@@ -34,6 +38,8 @@ interface RulesState {
   turnStartTeamHadMeld: Record<Team, boolean>;
   gameScore: Record<Team, number>;
   lastHandScore: Record<Team, number>;
+  meldHistory: Record<string, { hasMeldedEver: boolean }>;
+  dealerIndex: number;
 }
 
 const rules = (state: GameState) => state.rulesState as RulesState;
@@ -79,10 +85,13 @@ async function build(position: Position) {
     );
   }
   state.piles.discard.cardIds = take(position.discard ?? ["6♣"]);
+  const stock = position.deck ? take(position.deck) : null;
   const rest = [...free.values()].flat();
-  // With an empty stock the cards not laid out go to East's hand.
-  if (position.deckSize === 0) state.piles["E-hand"].cardIds.push(...rest);
-  else state.piles.deck.cardIds = rest;
+  // With an empty or given stock the cards not laid out go to East's hand.
+  if (position.deckSize === 0 || stock) {
+    state.piles["E-hand"].cardIds.push(...rest);
+    state.piles.deck.cardIds = stock ?? [];
+  } else state.piles.deck.cardIds = rest;
 
   state.currentPlayer = "S";
   const rulesState = rules(state);
@@ -92,6 +101,9 @@ async function build(position: Position) {
     B: Object.keys(position.melds?.B ?? {}).length > 0,
   };
   if (position.gameScore) rulesState.gameScore = position.gameScore;
+  rulesState.meldHistory = Object.fromEntries(
+    (position.meldedBefore ?? []).map((seat) => [seat, { hasMeldedEver: true }])
+  );
   return state;
 }
 
@@ -341,4 +353,130 @@ test("a Canasta match whose totals are level at 5000 or more is a tie", async ()
   assert.deepEqual(rules(after).gameScore, { A: 5165, B: 5165 });
   assert.equal(after.winner, null);
   assert.deepEqual(after.outcome, { kind: "tie" });
+});
+
+test("a Canasta red three drawn as the last card of the stock ends the hand at once", async () => {
+  const state = await build({
+    hands: { S: ["9♣", "5♠"] },
+    melds: { A: { 8: ["8♦", "8♥", "8♠"] } },
+    deck: ["3♥"],
+    turnPhase: "must-draw",
+  });
+  const drawn = await stepIntent(state, [], {
+    type: "move",
+    gameId: state.gameId,
+    playerId: "S",
+    fromPileId: "deck",
+    toPileId: "S-hand",
+    cardId: idOf(state, "deck", "3♥"),
+  });
+  assert.ok(drawn.valid, JSON.stringify(drawn));
+  assert.equal(drawn.state.piles["A-red3"].cardIds.length, 1);
+  // A: eights 30 + red three 100 - South's 15 - North's 4♦ 5.
+  assert.equal(rules(drawn.state).lastHandScore.A, 110);
+  assert.equal(rules(drawn.state).phase, "setup");
+  assert.equal(drawn.state.currentPlayer, null);
+});
+
+test("a Canasta seat facing an empty stock may decline a frozen pile it could take", async () => {
+  const state = await build({
+    hands: { S: ["8♦", "8♥", "5♠", "6♠"] },
+    melds: { A: { 8: ["8♦", "8♥", "8♠"] } },
+    discard: ["2♣", "8♣"],
+    deckSize: 0,
+    turnPhase: "must-draw",
+  });
+  const result = await act(state, "end-hand-empty-stock");
+  assert.ok(result.valid, JSON.stringify(result));
+});
+
+test("a Canasta seat facing an empty stock may decline a pile whose top matches none of its side's melds", async () => {
+  const state = await build({
+    hands: { S: ["Q♦", "Q♥", "5♠", "6♠"] },
+    melds: { A: { 8: ["8♦", "8♥", "8♠"] } },
+    discard: ["Q♣"],
+    deckSize: 0,
+    turnPhase: "must-draw",
+  });
+  const result = await act(state, "end-hand-empty-stock");
+  assert.ok(result.valid, JSON.stringify(result));
+});
+
+test("a Canasta seat that has not melded goes out concealed with its own canasta though its partner has melded", async () => {
+  const state = await build({
+    hands: { S: [...kings, "9♣"] },
+    melds: { A: { 8: ["8♦", "8♥", "8♠"] } },
+  });
+  const melded = await move(state, "S-hand", "A-meld-K", kings);
+  assert.ok(melded.valid, JSON.stringify(melded));
+  const out = await move(melded.state, "S-hand", "discard", ["9♣"]);
+  assert.ok(out.valid, JSON.stringify(out));
+  // kings 70 + 500, eights 30, concealed going out 200, North's 4♦ -5
+  assert.equal(rules(out.state).lastHandScore.A, 795);
+});
+
+test("a Canasta seat that adds to its partner's meld does not go out concealed", async () => {
+  const state = await build({
+    hands: { S: [...kings, "8♣", "9♣"] },
+    melds: { A: { 8: ["8♦", "8♥", "8♠"] } },
+  });
+  const melded = await move(state, "S-hand", "A-meld-K", kings);
+  assert.ok(melded.valid, JSON.stringify(melded));
+  const added = await move(melded.state, "S-hand", "A-meld-8", ["8♣"]);
+  assert.ok(added.valid, JSON.stringify(added));
+  const out = await move(added.state, "S-hand", "discard", ["9♣"]);
+  assert.ok(out.valid, JSON.stringify(out));
+  // kings 70 + 500, eights 40, going out 100, North's 4♦ -5
+  assert.equal(rules(out.state).lastHandScore.A, 705);
+});
+
+test("a Canasta seat that melded on an earlier turn does not go out concealed", async () => {
+  const state = await build({
+    hands: { S: [...kings, "9♣"] },
+    melds: { A: { 8: ["8♦", "8♥", "8♠"] } },
+    meldedBefore: ["S"],
+  });
+  const melded = await move(state, "S-hand", "A-meld-K", kings);
+  assert.ok(melded.valid, JSON.stringify(melded));
+  const out = await move(melded.state, "S-hand", "discard", ["9♣"]);
+  assert.ok(out.valid, JSON.stringify(out));
+  assert.equal(rules(out.state).lastHandScore.A, 695);
+});
+
+test("a Canasta seat going out on its partner's canasta does not go out concealed", async () => {
+  const state = await build({
+    hands: { S: ["Q♣", "Q♦", "Q♥", "9♣"] },
+    melds: { A: { K: kings } },
+  });
+  const melded = await move(state, "S-hand", "A-meld-Q", ["Q♣", "Q♦", "Q♥"]);
+  assert.ok(melded.valid, JSON.stringify(melded));
+  const out = await move(melded.state, "S-hand", "discard", ["9♣"]);
+  assert.ok(out.valid, JSON.stringify(out));
+  // kings 70 + 500, queens 30, going out 100, North's 4♦ -5
+  assert.equal(rules(out.state).lastHandScore.A, 695);
+});
+
+test("a Canasta first dealer is drawn from the game seed, and the seat on the dealer's left plays first", async () => {
+  const seats = ["S", "W", "N", "E"];
+  const dealers = new Set<string>();
+  for (let n = 1; n <= 8; n++) {
+    const fresh: GameState = {
+      ...loadAndValidateGameConfig("canasta", `CANASTA-DEALER-${n}`),
+      gameId: "canasta-dealer",
+    };
+    const started = await stepIntent(fresh, [], {
+      type: "action",
+      gameId: fresh.gameId,
+      playerId: "S",
+      action: "start-game",
+    });
+    assert.ok(started.valid);
+    const dealer = seats[rules(started.state).dealerIndex];
+    dealers.add(dealer);
+    assert.equal(
+      started.state.currentPlayer,
+      seats[(seats.indexOf(dealer) + 1) % 4]
+    );
+  }
+  assert.ok(dealers.size > 1, "different seeds pick different dealers");
 });

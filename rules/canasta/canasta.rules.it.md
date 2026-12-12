@@ -12,7 +12,8 @@ La Canasta classica è un gioco a coppie per quattro giocatori, con due mazzi fr
 
 ## Preparazione
 
-- **Distribuzione**: si danno 11 carte a ogni giocatore, in senso orario.
+- **Mazziere**: il primo mazziere è scelto a caso; dopo ogni mano il turno di dare le carte passa a sinistra.
+- **Distribuzione**: si danno 11 carte a ogni giocatore, in senso orario. Inizia il giocatore alla sinistra del mazziere.
 - **Tre rossi**: ogni tre rosso (3♦️, 3♥️) viene messo a faccia in su per la coppia e sostituito subito con una carta del mazzo, finché in mano non restano tre rossi.
 - **Inizio degli scarti**: si girano carte dal mazzo sugli scarti finché la carta in cima non è né un jolly né un tre rosso. (I jolly e i tre rossi restano nella pila; la carta in cima è il primo scarto utilizzabile.)
 
@@ -94,7 +95,7 @@ I punti si contano alla fine della mano. Il punteggio della mano è:
 
 ### Bonus e requisiti
 
-- **Chiusura**: +100 (+200 se si chiude «in mano», senza aver calato prima altre combinazioni).
+- **Chiusura**: +100, o +200 se si chiude «in mano»: il giocatore cala tutta la mano in un solo turno, non ha calato nulla prima nella mano, non aggiunge carte alle combinazioni del compagno e cala una canasta completa.
 - **Bonus canasta**: pulita +500, sporca +300.
 - **Requisito della prima calata**: la prima calata di una coppia deve raggiungere un punteggio minimo che dipende dal punteggio complessivo della coppia:
   - Sotto 0: 15
@@ -104,7 +105,11 @@ I punti si contano alla fine della mano. Il punteggio della mano è:
 
 ## Fine del mazzo
 
-Se il mazzo finisce, la mano termina quando il giocatore di turno non può prendere legalmente gli scarti. Se può prenderli, deve farlo.
+Se il mazzo finisce, il gioco continua finché ogni giocatore prende lo scarto del giocatore precedente. Un giocatore deve prendere gli scarti quando non sono congelati e la carta in cima si adatta a una combinazione della sua coppia; altrimenti può invece chiudere la mano.
+
+Se un giocatore pesca un tre rosso come ultima carta del mazzo, lo cala scoperto come al solito e la mano finisce subito: quel giocatore non può calare né scartare.
+
+Una mano che finisce con il mazzo esaurito non dà punti di chiusura.
 
 ## Strategia
 

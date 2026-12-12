@@ -53,6 +53,7 @@
   "The stock isn't empty yet: draw a card.": "El mazo aún no está vacío: roba una carta.",
   "The stock is empty, so you must take the discard pile ({card} on top).": "El mazo está vacío, así que debes llevarte el montón de descartes ({card} arriba).",
   "Hand {n}: the stock ran out. Team A: {a}, Team B: {b}.": "Mano {n}: se acabó el mazo. Pareja A: {a}, pareja B: {b}.",
+  "Hand {n}: {player} drew a red three as the last card of the stock. Team A: {a}, Team B: {b}.": "Mano {n}: {player} robó un tres rojo como última carta del mazo. Pareja A: {a}, pareja B: {b}.",
   "That isn't possible right now.": "Eso no es posible ahora mismo.",
   "The stock is empty.": "El mazo está vacío.",
   "Take the top card of the stock.": "Coge la carta de arriba del mazo.",

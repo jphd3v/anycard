@@ -53,6 +53,7 @@
   "The stock isn't empty yet: draw a card.": "Pakka ei ole vielä tyhjä: nosta kortti.",
   "The stock is empty, so you must take the discard pile ({card} on top).": "Pakka on tyhjä, joten sinun on otettava poistopakka ({card} päällimmäisenä).",
   "Hand {n}: the stock ran out. Team A: {a}, Team B: {b}.": "Jako {n}: pakka loppui. Pari A: {a}, pari B: {b}.",
+  "Hand {n}: {player} drew a red three as the last card of the stock. Team A: {a}, Team B: {b}.": "Jako {n}: {player} nosti pakan viimeisenä korttina punaisen kolmosen. Pari A: {a}, pari B: {b}.",
   "That isn't possible right now.": "Se ei onnistu juuri nyt.",
   "The stock is empty.": "Pakka on tyhjä.",
   "Take the top card of the stock.": "Ota pakan päällimmäinen kortti.",

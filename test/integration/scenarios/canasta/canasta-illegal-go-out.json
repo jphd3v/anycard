@@ -3,104 +3,108 @@
   "rulesId": "canasta",
   "seed": "CANASTA-GO-OUT-2399",
   "intents": [
-    { "type": "action", "playerId": "S", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "W",
+      "playerId": "N",
       "fromPileId": "deck",
-      "toPileId": "W-hand",
+      "toPileId": "N-hand",
       "cardId": 97
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-K",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-K",
       "cardId": 26
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-K",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-K",
       "cardId": 52
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-K",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-K",
       "cardId": 93
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-K",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-K",
       "cardId": 107
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-4",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-4",
       "cardId": 71
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-4",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-4",
       "cardId": 58
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-4",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-4",
       "cardId": 84
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-4",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-4",
       "cardId": 30
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-4",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-4",
       "cardId": 97
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-4",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-4",
       "cardId": 41
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "B-meld-K",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-K",
       "cardId": 28,
       "expectedError": "Keep two cards in hand until your team has a canasta"
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "N",
+      "fromPileId": "N-hand",
       "toPileId": "discard",
       "cardId": 77
     }
   ],
   "expect": {
-    "currentPlayer": "N",
+    "currentPlayer": "E",
     "piles": {
-      "W-hand": {
+      "N-hand": {
         "cardIds": [28]
       }
     }

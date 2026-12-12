@@ -12,7 +12,8 @@ La canasta clásica es un juego por parejas para cuatro jugadores con dos baraja
 
 ## Preparación
 
-- **Reparto**: se reparten 11 cartas a cada jugador, en el sentido de las agujas del reloj.
+- **Repartidor**: el primer repartidor se elige al azar; después de cada mano, el turno de repartir pasa a la izquierda.
+- **Reparto**: se reparten 11 cartas a cada jugador, en el sentido de las agujas del reloj. Empieza el jugador a la izquierda del repartidor.
 - **Treses rojos**: cada tres rojo (3♦️, 3♥️) se pone boca arriba para la pareja y se repone enseguida con una carta del mazo, hasta que no queden treses rojos en la mano.
 - **Inicio del montón de descartes**: se van girando cartas del mazo al descarte hasta que la de arriba no sea un comodín ni un tres rojo. (Los comodines y treses rojos se quedan en el montón; la carta de arriba es el primer descarte disponible.)
 
@@ -94,7 +95,7 @@ Los puntos se cuentan cuando termina la mano. La puntuación de la mano es:
 
 ### Bonificaciones y requisitos
 
-- **Cerrar**: +100 (+200 si se cierra «en seco», sin haber bajado combinaciones antes).
+- **Cerrar**: +100, o +200 si se cierra «en seco»: el jugador baja toda la mano en un solo turno, no ha bajado nada antes en la mano, no añade cartas a las combinaciones de su compañero y baja una canasta completa.
 - **Bonificación de canasta**: natural +500, mixta +300.
 - **Requisito de la primera bajada**: la primera bajada de una pareja debe alcanzar un mínimo de puntos según la puntuación acumulada de la pareja:
   - Menos de 0: 15
@@ -104,7 +105,11 @@ Los puntos se cuentan cuando termina la mano. La puntuación de la mano es:
 
 ## Final del mazo
 
-Si se acaba el mazo, la mano termina cuando el jugador al que le toca no puede llevarse el montón de descartes de forma legal. Si puede llevárselo, está obligado a hacerlo.
+Si se acaba el mazo, el juego sigue mientras cada jugador se lleve el descarte del jugador anterior. Un jugador está obligado a llevarse el montón de descartes cuando no está congelado y la carta de arriba encaja en una combinación de su pareja; si no, puede terminar la mano en su lugar.
+
+Si un jugador roba un tres rojo como última carta del mazo, lo coloca boca arriba como siempre y la mano termina en el acto: ese jugador no puede bajar ni descartar.
+
+Una mano que termina por acabarse el mazo no da puntos por cerrar.
 
 ## Estrategia
 

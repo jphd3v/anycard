@@ -3,32 +3,36 @@
   "rulesId": "canasta",
   "seed": "CANASTA-INTEGRATION-1",
   "intents": [
-    { "type": "action", "playerId": "S", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "W",
+      "playerId": "E",
       "fromPileId": "deck",
-      "toPileId": "W-hand",
+      "toPileId": "E-hand",
       "cardId": 46
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "discard",
       "cardId": 66
     },
     {
       "type": "move",
-      "playerId": "N",
+      "playerId": "S",
       "fromPileId": "deck",
-      "toPileId": "N-hand",
+      "toPileId": "S-hand",
       "cardId": 14
     },
     {
       "type": "move",
-      "playerId": "N",
-      "fromPileId": "N-hand",
+      "playerId": "S",
+      "fromPileId": "S-hand",
       "toPileId": "A-black3-out",
       "cardId": 57,
       "expectedError": "Black threes can only be melded when going out (at most one other card to discard)."

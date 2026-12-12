@@ -28,7 +28,7 @@ async function westToDraw(handSize: number): Promise<GameState> {
   });
   assert.ok(started.valid, "the deal starts");
   const state = structuredClone(started.state);
-  assert.equal(state.currentPlayer, "W");
+  state.currentPlayer = "W";
 
   const sevens = Object.values(state.cards)
     .filter((card) => card.rank === "7")
@@ -105,7 +105,7 @@ async function westFacingEmptyStock(): Promise<GameState> {
   });
   assert.ok(started.valid, "the deal starts");
   const state = structuredClone(started.state);
-  assert.equal(state.currentPlayer, "W");
+  state.currentPlayer = "W";
 
   const cards = Object.values(state.cards);
   const ofRank = (rank: string) =>

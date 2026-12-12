@@ -3,41 +3,45 @@
   "rulesId": "canasta",
   "seed": "CANASTA-INTEGRATION-1",
   "intents": [
-    { "type": "action", "playerId": "S", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "W",
+      "playerId": "E",
       "fromPileId": "deck",
-      "toPileId": "W-hand",
+      "toPileId": "E-hand",
       "cardId": 46
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-4",
       "cardId": 71,
       "expectedError": "You need two natural 4s to start a meld."
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-4",
       "cardId": 2,
       "expectedError": "A meld can't start with a wild card. Lay two natural cards first."
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-8",
       "cardId": 34
     },
     {
       "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "B-meld-8",
       "cardId": 95,
       "expectedError": "Wild cards can only be added after at least two natural cards are in the meld."

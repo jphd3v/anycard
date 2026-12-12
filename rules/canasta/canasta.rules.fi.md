@@ -12,7 +12,8 @@ Klassinen kanasta on neljän pelaajan paripeli, jossa käytetään kahta tavalli
 
 ## Alkuvalmistelut
 
-- **Jako**: Jokaiselle pelaajalle jaetaan 11 korttia myötäpäivään.
+- **Jakaja**: Ensimmäinen jakaja valitaan sattumanvaraisesti; jokaisen jaon jälkeen jakovuoro siirtyy vasemmalle.
+- **Jako**: Jokaiselle pelaajalle jaetaan 11 korttia myötäpäivään. Jakajan vasemmalla puolella istuva pelaaja aloittaa.
 - **Punaiset kolmoset**: Jokainen punainen kolmonen (3♦️, 3♥️) laitetaan kuvapuoli ylöspäin parin eteen ja korvataan heti pakasta nostetulla kortilla, kunnes kädessä ei ole enää punaisia kolmosia.
 - **Poistopakan aloitus**: Pakasta käännetään kortteja poistopakkaan, kunnes päällimmäinen kortti ei ole villikortti eikä punainen kolmonen. (Villikortit ja punaiset kolmoset jäävät pakkaan; päällimmäinen kortti on ensimmäinen otettavissa oleva poistokortti.)
 
@@ -94,7 +95,7 @@ Pisteet lasketaan jaon päättyessä. Jaon pistemäärä on:
 
 ### Bonukset ja vaatimukset
 
-- **Ulosmeno**: +100 (+200, jos menee ulos piilossa eli laskematta aiemmin sarjoja).
+- **Ulosmeno**: +100, tai +200 piilossa ulos menosta: pelaaja laskee koko kätensä pöytään yhdellä vuorolla, ei ole laskenut aiemmin jaossa sarjoja, ei lisää kortteja parinsa sarjoihin ja laskee täyden kanastan.
 - **Kanastabonus**: puhdas +500, sekakanasta +300.
 - **Avausvaatimus**: Parin ensimmäisen sarjan on yllettävä vähimmäispistemäärään, joka riippuu parin kokonaispisteistä:
   - alle 0: 15
@@ -104,7 +105,11 @@ Pisteet lasketaan jaon päättyessä. Jaon pistemäärä on:
 
 ## Pakan loppuminen
 
-Jos pakka loppuu, jako päättyy, kun vuorossa oleva pelaaja ei voi laillisesti ottaa poistopakkaa. Jos hän voi ottaa sen, hänen on otettava.
+Jos pakka loppuu, peli jatkuu niin kauan kuin jokainen pelaaja ottaa edellisen pelaajan poistokortin. Pelaajan on otettava poistopakka, kun se ei ole jäätynyt ja sen päällimmäinen kortti sopii parin johonkin sarjaan; muuten hän voi sen sijaan päättää jaon.
+
+Jos pelaaja nostaa pakan viimeisenä korttina punaisen kolmosen, se lasketaan pöytään tavalliseen tapaan ja jako päättyy heti: pelaaja ei saa laskea sarjoja eikä poistaa korttia.
+
+Pakan loppumiseen päättyvästä jaosta ei saa ulosmenopisteitä.
 
 ## Pelistrategia
 
