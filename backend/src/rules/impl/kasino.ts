@@ -43,7 +43,7 @@ import {
  * - Immediate points for Aces (1), 2 of Spades (1), 10 of Diamonds (2).
  * - End of hand points: Most cards (1), Most spades (2).
  * - Mökki (Sweep): 1 point, cancelled if both players get one.
- * - No points for Mökki if a player has 10+ points or it's the last deal.
+ * - No points for Mökki once a player has 10+ points or in the last deal.
  * - Game ends at 16 points.
  */
 
@@ -86,7 +86,11 @@ function finishHand(
       t2: rulesState.scores[second],
     }
   );
-  const finalWinner = checkVictory(rulesState.scores);
+  const finalWinner = checkVictory(
+    rulesState.scores,
+    rulesState.handPoints,
+    handStats
+  );
   if (finalWinner) {
     engineEvents.push({ type: "set-winner", winner: finalWinner });
     rulesState.phase = "ended";
@@ -467,16 +471,34 @@ function pointsText(n: number): Text {
 }
 
 /**
- * The player who has won: the only one with the highest score once anyone
- * reaches 16. Level leaders play on (another hand if the hand is over).
+ * The player who has won: the one with the highest score once anyone
+ * reaches 16. Level leaders are split, as Pagat's Finnish rules say, by the
+ * hand's Ace and Kasino points, then spades, then cards; leaders level on all
+ * of those play on (another hand if the hand is over).
  */
-function checkVictory(totalPoints: Record<string, number>): string | null {
+function checkVictory(
+  totalPoints: Record<string, number>,
+  handPoints: Record<string, number>,
+  handStats?: Record<string, { cards: number; spades: number }>
+): string | null {
   const TARGET = 16;
   const best = Math.max(...Object.values(totalPoints));
   if (best < TARGET) return null;
-  const leaders = Object.keys(totalPoints).filter(
+  let leaders = Object.keys(totalPoints).filter(
     (pid) => totalPoints[pid] === best
   );
+  const counts: ((pid: string) => number)[] = handStats
+    ? [
+        (pid) => handPoints[pid] || 0,
+        (pid) => handStats[pid].spades,
+        (pid) => handStats[pid].cards,
+      ]
+    : [];
+  for (const count of counts) {
+    if (leaders.length === 1) break;
+    const most = Math.max(...leaders.map(count));
+    leaders = leaders.filter((pid) => count(pid) === most);
+  }
   return leaders.length === 1 ? leaders[0] : null;
 }
 
@@ -865,7 +887,9 @@ export const kasinoRules: GameRuleModule = {
         });
 
         const sweepsAllowed = rulesState.players.every(
-          (pid) => (rulesState.scores[pid] || 0) < 10
+          (pid) =>
+            (rulesState.scores[pid] || 0) + (rulesState.handPoints[pid] || 0) <
+            10
         );
         if (
           tableCards.length === capturedIds.length &&
@@ -948,15 +972,21 @@ export const kasinoRules: GameRuleModule = {
       }
 
       const projected = projectPilesAfterEvents(state, engineEvents);
-      const { totalPoints } = calculateFullStats(projected, rulesState);
-      const winner = checkVictory(totalPoints);
+      const { totalPoints, handStats } = calculateFullStats(
+        projected,
+        rulesState
+      );
+      const winner = checkVictory(
+        totalPoints,
+        rulesState.handPoints,
+        handStats
+      );
 
       if (winner) {
         rulesState.phase = "ended";
         engineEvents.push({ type: "set-winner", winner });
         engineEvents.push({ type: "set-current-player", player: null });
       } else if (rulesState.phase === "ended") {
-        const { handStats } = calculateFullStats(projected, rulesState);
         for (const p of rulesState.players) {
           const stats = handStats[p];
           engineEvents.push({

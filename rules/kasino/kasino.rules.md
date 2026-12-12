@@ -62,7 +62,7 @@ These points are awarded the moment the card is captured:
 - **2♠️ (Small Kasino)**: 1 point.
 - **Mökki (Sweep)**: 1 point for clearing the entire table.
   - _Mökkis cancel out_: If both players get at least one mökki during a hand, they cancel each other and no sweep points are awarded.
-  - _Restrictions_: No mökki points are awarded during the last deal of a hand, or if either player has 10 or more points at the start of the deal.
+  - _Restrictions_: No mökki points are awarded during the last deal of a hand, or once either player has 10 or more points, counting the points already taken in this hand.
 
 ### End of Hand Points
 
@@ -77,7 +77,7 @@ There is no extra point for the last capture. However, any cards remaining on th
 
 ## Winning
 
-The game ends immediately when a player reaches 16 points. If multiple players reach 16 in the same turn, the one with the higher score wins. If scores are equal, the game continues with another hand.
+The game ends immediately when a player reaches 16 points. If both players reach 16 in the same turn, the one with the higher score wins. If the scores are level, the player with more points from Aces and Kasinos in this hand wins, then the one with more spades, then the one with more cards. Only if all of these are level is another hand played.
 
 ## Game Strategy
 

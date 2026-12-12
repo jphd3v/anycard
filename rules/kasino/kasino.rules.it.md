@@ -62,7 +62,7 @@ Questi punti si assegnano nel momento in cui la carta viene presa:
 - **2♠️ (Piccolo Kasino)**: 1 punto.
 - **Mökki (scopa)**: 1 punto per aver svuotato tutta la tavola.
   - _I mökki si annullano_: se in una mano entrambi i giocatori fanno almeno un mökki, si annullano a vicenda e non si assegna nessun punto di scopa.
-  - _Limitazioni_: non si assegnano punti di mökki durante l'ultima distribuzione della mano, né se all'inizio della distribuzione uno dei giocatori ha 10 punti o più.
+  - _Limitazioni_: non si assegnano punti di mökki durante l'ultima distribuzione della mano, né quando uno dei giocatori ha 10 punti o più, contando anche quelli già presi in questa mano.
 
 ### Punti di fine mano
 
@@ -77,7 +77,7 @@ Non c'è nessun punto extra per l'ultima presa. Però le carte rimaste in tavola
 
 ## Vittoria
 
-La partita finisce subito quando un giocatore raggiunge 16 punti. Se più giocatori arrivano a 16 nello stesso turno, vince chi ha il punteggio più alto. Se i punteggi sono pari, si gioca un'altra mano.
+La partita finisce subito quando un giocatore raggiunge 16 punti. Se entrambi arrivano a 16 nello stesso turno, vince chi ha il punteggio più alto. Se i punteggi sono pari, vince chi ha più punti da assi e Kasino in questa mano, poi chi ha più picche, poi chi ha più carte. Solo se anche questi sono pari si gioca un'altra mano.
 
 ## Strategia
 

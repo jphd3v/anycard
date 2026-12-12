@@ -62,7 +62,7 @@ Se ganan en cuanto se lleva la carta:
 - **2♠️ (dos de picas)**: 1 punto.
 - **Mökki (barrida)**: 1 punto por dejar la mesa vacía.
   - _Los mökkis se anulan_: Si los dos jugadores consiguen al menos un mökki en la misma mano, se anulan y nadie gana puntos por barrida.
-  - _Límites_: No se dan puntos por mökki en el último reparto de la mano, ni si alguno de los jugadores tiene 10 puntos o más al empezar el reparto.
+  - _Límites_: No se dan puntos por mökki en el último reparto de la mano, ni en cuanto alguno de los jugadores tiene 10 puntos o más, contando los ya ganados en esta mano.
 
 ### Puntos al final de la mano
 
@@ -77,7 +77,7 @@ La última baza no da punto extra. Pero las cartas que quedan en la mesa tras el
 
 ## Cómo se gana
 
-La partida termina en cuanto un jugador llega a 16 puntos. Si los dos llegan a 16 en el mismo turno, gana el que tenga más puntos. Si están empatados, se juega otra mano.
+La partida termina en cuanto un jugador llega a 16 puntos. Si los dos llegan a 16 en el mismo turno, gana el que tenga más puntos. Si están empatados, gana quien tenga más puntos de ases, el 10♦️ y el 2♠️ en esta mano; luego, quien tenga más picas, y luego, quien tenga más cartas. Solo si todo esto también está empatado se juega otra mano.
 
 ## Estrategia
 

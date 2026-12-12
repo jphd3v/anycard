@@ -62,7 +62,7 @@ Nämä pisteet tulevat heti, kun kortti otetaan:
 - **2♠️ (pata kakkonen)**: 1 piste.
 - **Mökki (pöydän tyhjennys)**: 1 piste koko pöydän tyhjentämisestä.
   - _Mökit kumoavat toisensa_: Jos molemmat pelaajat saavat kierroksen aikana ainakin yhden mökin, ne kumoavat toisensa eikä kumpikaan saa mökkipisteitä.
-  - _Rajoitukset_: Kierroksen viimeisessä jaossa mökeistä ei saa pisteitä, eikä myöskään, jos jommallakummalla pelaajalla on jaon alussa 10 pistettä tai enemmän.
+  - _Rajoitukset_: Kierroksen viimeisessä jaossa mökeistä ei saa pisteitä, eikä myöskään sen jälkeen, kun jommallakummalla pelaajalla on 10 pistettä tai enemmän tämän kierroksen jo saadut pisteet mukaan lukien.
 
 ### Kierroksen lopun pisteet
 
@@ -77,7 +77,7 @@ Viimeisestä otosta ei saa lisäpistettä. Pöytään viimeisen vuoron jälkeen 
 
 ## Voittaminen
 
-Peli päättyy heti, kun joku saavuttaa 16 pistettä. Jos molemmat ehtivät 16 pisteeseen samalla vuorolla, enemmän pisteitä saanut voittaa. Jos pisteet ovat tasan, pelataan uusi kierros.
+Peli päättyy heti, kun joku saavuttaa 16 pistettä. Jos molemmat ehtivät 16 pisteeseen samalla vuorolla, enemmän pisteitä saanut voittaa. Jos pisteet ovat tasan, voittaa se, jolla on tällä kierroksella enemmän pisteitä ässistä, ruutu kympistä ja pata kakkosesta, sitten se, jolla on enemmän patoja, ja sitten se, jolla on enemmän kortteja. Vain jos nämäkin ovat tasan, pelataan uusi kierros.
 
 ## Pelivinkkejä
 

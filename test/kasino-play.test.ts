@@ -301,25 +301,41 @@ test("kasino: when both reach 16 at once the higher score wins", async () => {
   assert.deepEqual(legalIntentsForPlayer(after, [], "P1"), []);
 });
 
-test("kasino: level scores at 16 or more play another hand", async () => {
+test("kasino: level scores at 16 or more go to the one with more Ace and Kasino points in the hand", async () => {
   const state = await setUp(lastCard, lastDeal({ P1: 15, P2: 13 }));
   const after = accepted(await play(state, "AC", "table")).state;
-  assert.deepEqual(rules(after).scores, { P1: 16, P2: 16 });
-  assert.equal(after.winner, null);
-  assert.equal(rules(after).phase, "dealing");
-  assert.equal(rules(after).hasDealt, false);
-  const next = accepted(
-    await stepIntent(after, [], {
-      type: "action",
-      gameId: after.gameId,
-      playerId: "P1",
-      action: "start-game",
-    })
-  ).state;
-  assert.deepEqual(rules(next).scores, { P1: 16, P2: 16 });
-  assert.equal(next.piles["P1-hand"].cardIds.length, 4);
-  assert.equal(next.piles.table.cardIds.length, 4);
-  assert.equal(next.currentPlayer, "P1");
+  // 15 + 1 (cards) against 13 + 1 (the Ace) + 2 (spades): level at 16, and
+  // only P2 took an Ace.
+  assert.equal(after.winner, "P2");
+  assert.equal(rules(after).phase, "ended");
+});
+
+test("kasino: level scores and level Ace and Kasino points go to the one with more spades", async () => {
+  const state = await setUp(lastCard, {
+    ...lastDeal({ P1: 15, P2: 14 }),
+    handPoints: { P1: 1, P2: 0 },
+  });
+  const after = accepted(await play(state, "AC", "table")).state;
+  // 15 + 1 + 1 (cards) against 14 + 1 (the Ace) + 2 (spades): level at 17,
+  // a point each from Aces and Kasinos, and P2 has 7 spades to 6. With 13
+  // spades between two players the spades never tie.
+  assert.equal(after.winner, "P2");
+});
+
+test("kasino: no mökki once a player's points in the hand reach 10", async () => {
+  const state = await setUp(
+    { ...midHand, "P1-hand": ["5C", "9H"], table: ["2C", "3C"] },
+    { scores: { P1: 0, P2: 8 }, handPoints: { P1: 0, P2: 2 } }
+  );
+  const result = accepted(await play(state, "5C", "capture"));
+  assert.equal(result.state.piles.table.cardIds.length, 0);
+  assert.equal(rules(result.state).sweeps.P1 ?? 0, 0);
+  const below = await setUp(
+    { ...midHand, "P1-hand": ["5C", "9H"], table: ["2C", "3C"] },
+    { scores: { P1: 0, P2: 8 }, handPoints: { P1: 0, P2: 1 } }
+  );
+  const swept = accepted(await play(below, "5C", "capture"));
+  assert.equal(rules(swept.state).sweeps.P1, 1);
 });
 
 test("kasino: reaching 16 with a capture ends the game at once, mid-hand", async () => {
