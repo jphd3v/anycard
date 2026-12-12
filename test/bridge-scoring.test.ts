@@ -1,7 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { english } from "../shared/phrase.js";
-import { calculateDealScore } from "../backend/src/rules/impl/bridge.js";
+import {
+  calculateDealScore,
+  honoursHeld,
+} from "../backend/src/rules/impl/bridge.js";
 
 type RulesState = Parameters<typeof calculateDealScore>[0];
 type Strain = "clubs" | "diamonds" | "hearts" | "spades" | "no-trump";
@@ -13,6 +16,7 @@ interface Deal {
   tricks: number;
   doubled?: boolean;
   redoubled?: boolean;
+  honours?: { seat: string; points: number };
   standing?: Partial<RulesState>;
 }
 
@@ -30,6 +34,7 @@ function score(deal: Deal) {
       targetTricks: deal.level + 6,
       doubled: deal.doubled ?? false,
       redoubled: deal.redoubled ?? false,
+      honours: deal.honours ?? null,
     },
     tricksNS: side === "NS" ? deal.tricks : 13 - deal.tricks,
     tricksEW: side === "EW" ? deal.tricks : 13 - deal.tricks,
@@ -37,6 +42,8 @@ function score(deal: Deal) {
     belowNS: 0,
     aboveEW: 0,
     belowEW: 0,
+    belowTotalNS: 0,
+    belowTotalEW: 0,
     gamesNS: 0,
     gamesEW: 0,
     rubberFinished: false,
@@ -169,37 +176,43 @@ test("Twelve tricks in a contract below six earn no slam bonus", () => {
   assert.equal(scored.aboveNS, 2 * 30);
 });
 
-test("100 below the line wins a game, clears both partscores and makes the side vulnerable", () => {
+test("100 below the line wins a game and makes the side vulnerable; the opponents' partscore no longer counts towards the next game but stays in both totals", () => {
   const partscore = score({
     level: 2,
     strain: "hearts",
     tricks: 8,
-    standing: { belowNS: 40, belowEW: 70 },
+    standing: { belowNS: 40, belowEW: 70, belowTotalNS: 40, belowTotalEW: 70 },
   });
   assert.equal(partscore.gamesNS, 1);
   assert.equal(partscore.belowNS, 0);
   assert.equal(partscore.belowEW, 0);
+  assert.equal(partscore.belowTotalNS, 100);
+  assert.equal(partscore.belowTotalEW, 70);
   const short = score({
     level: 1,
     strain: "clubs",
     tricks: 7,
-    standing: { belowNS: 60, belowEW: 70 },
+    standing: { belowNS: 60, belowEW: 70, belowTotalNS: 60, belowTotalEW: 70 },
   });
   assert.equal(short.gamesNS, 0);
   assert.equal(short.belowNS, 80);
   assert.equal(short.belowEW, 70);
+  assert.equal(short.belowTotalNS, 80);
   const game = score({ level: 3, strain: "no-trump", tricks: 9 });
   assert.equal(game.gamesNS, 1);
+  assert.equal(game.belowTotalNS, 100);
   assert.equal(game.rubberFinished, false);
   const eastWest = score({
     level: 4,
     strain: "hearts",
     declarer: "E",
     tricks: 10,
-    standing: { belowNS: 90 },
+    standing: { belowNS: 90, belowTotalNS: 90 },
   });
   assert.equal(eastWest.gamesEW, 1);
   assert.equal(eastWest.belowNS, 0);
+  assert.equal(eastWest.belowTotalNS, 90);
+  assert.equal(eastWest.belowTotalEW, 120);
 });
 
 test("Undoubled undertricks give the defenders 50 each, 100 vulnerable", () => {
@@ -266,7 +279,7 @@ test("The second game ends the rubber: 700 for 2-0, 500 for 2-1", () => {
   assert.equal(twoNil.rubberFinished, true);
   assert.equal(twoNil.gamesNS, 2);
   assert.equal(twoNil.aboveNS, 700);
-  assert.equal(english(twoNil.result!), "NS wins the rubber");
+  assert.equal(english(twoNil.result!), "NS wins by 820 points to 0.");
   const twoOne = score({
     level: 5,
     strain: "diamonds",
@@ -275,7 +288,7 @@ test("The second game ends the rubber: 700 for 2-0, 500 for 2-1", () => {
     standing: { gamesNS: 1, gamesEW: 1 },
   });
   assert.equal(twoOne.aboveEW, 500);
-  assert.equal(english(twoOne.result!), "EW wins the rubber");
+  assert.equal(english(twoOne.result!), "EW wins by 600 points to 0.");
   const notYet = score({
     level: 4,
     strain: "hearts",
@@ -284,4 +297,86 @@ test("The second game ends the rubber: 700 for 2-0, 500 for 2-1", () => {
   });
   assert.equal(notYet.rubberFinished, false);
   assert.equal(notYet.result, null);
+});
+
+test("When the rubber ends the higher total of both lines wins, even against the side that won two games", () => {
+  const lost = score({
+    level: 4,
+    strain: "hearts",
+    tricks: 10,
+    standing: {
+      gamesNS: 1,
+      gamesEW: 1,
+      aboveNS: 50,
+      belowTotalNS: 100,
+      aboveEW: 1100,
+      belowTotalEW: 120,
+    },
+  });
+  assert.equal(lost.rubberFinished, true);
+  assert.equal(lost.aboveNS, 550);
+  // NS: 550 above + 220 below = 770; EW: 1100 + 120 = 1220.
+  assert.equal(lost.belowTotalNS, 220);
+  assert.equal(english(lost.result!), "EW wins by 1220 points to 770.");
+  const level = score({
+    level: 4,
+    strain: "hearts",
+    tricks: 10,
+    standing: { gamesNS: 1, gamesEW: 1, belowTotalNS: 100, aboveEW: 720 },
+  });
+  assert.equal(level.rubberFinished, true);
+  assert.equal(
+    english(level.result!),
+    "The rubber ends level at 720 points each."
+  );
+});
+
+test("Honours score above the line for the side holding them, whether or not the contract is made", () => {
+  const madeWithDefenderHonours = score({
+    level: 2,
+    strain: "hearts",
+    tricks: 8,
+    honours: { seat: "E", points: 100 },
+  });
+  assert.equal(madeWithDefenderHonours.aboveEW, 100);
+  assert.equal(madeWithDefenderHonours.belowNS, 60);
+  assert.equal(
+    madeWithDefenderHonours.summary,
+    "Hand 1: N bid 2♥️ and took 8 of 13 tricks. Contract made. E held honours worth 100."
+  );
+  const failedWithOwnHonours = score({
+    level: 4,
+    strain: "spades",
+    tricks: 9,
+    honours: { seat: "S", points: 150 },
+  });
+  assert.equal(failedWithOwnHonours.aboveNS, 150);
+  assert.equal(failedWithOwnHonours.aboveEW, 50);
+  assert.equal(failedWithOwnHonours.belowNS, 0);
+});
+
+const hand = (cards: string) =>
+  cards.split(" ").map((card) => {
+    const suit = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" }[
+      card.slice(-1)
+    ]!;
+    return { rank: card.slice(0, -1), suit };
+  });
+
+test("Honours: all five trump honours in one hand are 150, four are 100, four aces at no trumps 150", () => {
+  const hands = {
+    N: hand("AH KH QH JH 10H 2C"),
+    E: hand("AS KS QS 10S 3C"),
+    S: hand("AD AC KD QD JD"),
+    W: hand("JS 10D 2D"),
+  };
+  assert.deepEqual(honoursHeld(hands, "hearts"), { seat: "N", points: 150 });
+  assert.deepEqual(honoursHeld(hands, "spades"), { seat: "E", points: 100 });
+  assert.deepEqual(honoursHeld(hands, "diamonds"), { seat: "S", points: 100 });
+  assert.equal(honoursHeld(hands, "clubs"), null);
+  assert.equal(honoursHeld(hands, "no-trump"), null);
+  assert.deepEqual(
+    honoursHeld({ ...hands, W: hand("AS AH AD AC") }, "no-trump"),
+    { seat: "W", points: 150 }
+  );
 });

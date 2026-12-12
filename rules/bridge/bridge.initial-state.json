@@ -220,6 +220,8 @@
     "belowNS": 0,
     "aboveEW": 0,
     "belowEW": 0,
+    "belowTotalNS": 0,
+    "belowTotalEW": 0,
     "gamesNS": 0,
     "gamesEW": 0,
     "rubberFinished": false,

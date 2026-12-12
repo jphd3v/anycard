@@ -1,6 +1,6 @@
 ## Resumen
 
-**Bridge rubber** completo para cuatro jugadores en parejas fijas (Norte+Sur contra Este+Oeste), basado en las [reglas oficiales de Pagat.com](https://www.pagat.com/auctionwhist/bridge.html#rubber). Esta versión sigue el formato tradicional de rubber: la primera pareja que gana dos juegos gana el rubber.
+**Bridge rubber** completo para cuatro jugadores en parejas fijas (Norte+Sur contra Este+Oeste), basado en las [reglas oficiales de Pagat.com](https://www.pagat.com/auctionwhist/bridge.html#rubber). Esta versión sigue el formato tradicional de rubber: el rubber termina cuando una pareja ha ganado dos juegos, y entonces gana la pareja con más puntos en total.
 
 ## Preparación
 
@@ -33,8 +33,9 @@ Los jugadores hacen sus declaraciones por turno, empezando por quien reparte:
 
 Los puntos se anotan en dos categorías:
 
-- **Bajo la línea**: puntos por las bazas apostadas y cumplidas. La primera pareja que llega a **100 puntos** gana un juego.
-- **Sobre la línea**: bonificaciones por bazas de más, eslemes y rubber completado, y penalizaciones por contratos caídos (bazas de menos).
+- **Bajo la línea**: puntos por las bazas apostadas y cumplidas. La primera pareja que llega a **100 puntos** gana un juego. Entonces se traza una nueva línea: las dos parejas empiezan el siguiente juego desde cero, pero los puntos ya anotados bajo la línea siguen contando en los totales.
+- **Sobre la línea**: bonificaciones por bazas de más, eslemes, honores y rubber completado, y penalizaciones por contratos caídos (bazas de menos).
+- **Fin del rubber**: cuando una pareja ha ganado dos juegos, anota la bonificación de rubber. Después cada pareja suma todo lo que tiene sobre y bajo la línea, y gana la pareja con el total más alto, aunque no sea la que ganó dos juegos. Si los totales son iguales, hay empate.
 
 ## Detalles de la puntuación
 
@@ -49,10 +50,10 @@ Los puntos se anotan en dos categorías:
 - **Bonificación de rubber**: 700 puntos por ganar 2-0; 500 puntos por ganar 2-1.
 - **Eslemes**: 500 por small slam (12 bazas), 1000 por grand slam (13 bazas). Más si hay vulnerabilidad.
 - **Doblo/Redoblo**: multiplica el valor de las bazas y aumenta mucho las bonificaciones por bazas de más y las penalizaciones por bazas de menos.
+- **Honores**: en un contrato con triunfo, el jugador que tiene los cinco triunfos más altos (A K Q J 10) anota 150 para su pareja; cuatro de los cinco en una misma mano anotan 100. Sin triunfo, el jugador que tiene los cuatro ases anota 150. Los honores cuentan para la pareja que los tiene, sea el declarante, el muerto o un defensor, según las manos repartidas, y se anotan después del juego, se cumpla o no el contrato.
 
 ### Notas de la implementación
 
-- **Honores**: las bonificaciones por tener cartas altas (honores) en una sola mano **no están implementadas** en esta versión digital.
 - **Sesión única**: esta versión lleva el rubber completo hasta que una pareja gana dos juegos.
 
 ## Estrategia

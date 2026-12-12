@@ -93,6 +93,8 @@
       "aboveEW": 0,
       "aboveNS": 0,
       "belowEW": 0,
+      "belowTotalEW": 0,
+      "belowTotalNS": 0,
       "belowNS": 0,
       "bidding": {
         "highestBid": {
@@ -134,6 +136,7 @@
         "declarer": "N",
         "declarerSide": "NS",
         "doubled": true,
+        "honours": null,
         "level": 1,
         "redoubled": true,
         "targetTricks": 7,

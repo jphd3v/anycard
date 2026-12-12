@@ -1,6 +1,6 @@
 ## Yleiskatsaus
 
-Täysi **robberibridge** neljälle pelaajalle kiinteinä pareina (Pohjoinen+Etelä vastaan Itä+Länsi), perustuen [Pagat.comin sääntöihin](https://www.pagat.com/auctionwhist/bridge.html#rubber). Peli noudattaa perinteistä robberia: ensimmäinen pari, joka voittaa kaksi peliä, voittaa robberin.
+Täysi **robberibridge** neljälle pelaajalle kiinteinä pareina (Pohjoinen+Etelä vastaan Itä+Länsi), perustuen [Pagat.comin sääntöihin](https://www.pagat.com/auctionwhist/bridge.html#rubber). Peli noudattaa perinteistä robberia: robberi päättyy, kun toinen pari on voittanut kaksi peliä, ja silloin voittaa pari, jolla on enemmän pisteitä yhteensä.
 
 ## Valmistelu
 
@@ -33,8 +33,9 @@ Pelaajat huutavat vuorotellen jakajasta alkaen:
 
 Pisteet kirjataan kahteen osaan:
 
-- **Viivan alapuolelle**: huudettujen ja otettujen tikkien pisteet. Ensimmäinen pari, joka saavuttaa **100 pistettä**, voittaa pelin.
-- **Viivan yläpuolelle**: bonukset ylimääräisistä tikeistä, slämmeistä ja robberin voitosta sekä rangaistukset kaatuneesta sopimuksesta.
+- **Viivan alapuolelle**: huudettujen ja otettujen tikkien pisteet. Ensimmäinen pari, joka saavuttaa **100 pistettä**, voittaa pelin. Sen jälkeen vedetään uusi viiva: molemmat parit aloittavat seuraavan pelin nollasta, mutta viivan alle jo kirjatut pisteet lasketaan yhä loppusummiin.
+- **Viivan yläpuolelle**: bonukset ylimääräisistä tikeistä, slämmeistä, honnööreistä ja robberin voitosta sekä rangaistukset kaatuneesta sopimuksesta.
+- **Robberin loppu**: kun toinen pari on voittanut kaksi peliä, se saa robberibonuksen. Sitten kumpikin pari laskee yhteen kaikki pisteensä viivan ylä- ja alapuolelta, ja suuremman summan saanut pari voittaa, vaikka se ei olisikaan voittanut kahta peliä. Yhtä suuret summat ovat tasapeli.
 
 ## Pisteytyksen yksityiskohdat
 
@@ -49,10 +50,10 @@ Pisteet kirjataan kahteen osaan:
 - **Robberibonus**: 700 pistettä voitosta 2–0 ja 500 pistettä voitosta 2–1.
 - **Slämmit**: 500 pientä slämmiä (12 tikkiä) ja 1000 isoa slämmiä (13 tikkiä) kohden. Haavoittuvana enemmän.
 - **Kontra/rekontra**: kasvattaa tikkien arvoa sekä ylimääräisten tikkien bonuksia ja puuttuvien tikkien rangaistuksia huomattavasti.
+- **Honnöörit**: valttipelissä pelaaja, jolla on kaikki viisi korkeinta valttia (A K Q J 10), saa parilleen 150 pistettä; neljä viidestä samassa kädessä antaa 100. Ilman valttia pelaaja, jolla on kaikki neljä ässää, saa 150. Honnöörit lasketaan sille parille, jolla ne ovat, oli se pelinviejä, lepääjä tai puolustaja, jaetuista käsistä, ja ne kirjataan pelin jälkeen riippumatta siitä, täyttyikö sopimus.
 
 ### Toteutuksen huomautuksia
 
-- **Honnöörit**: bonuksia korkeiden korttien (honnöörien) pitämisestä yhdessä kädessä **ei ole toteutettu** tässä digitaalisessa versiossa.
 - **Yksi istunto**: peli seuraa koko robberia, kunnes toinen pari voittaa kaksi peliä.
 
 ## Pelistrategia

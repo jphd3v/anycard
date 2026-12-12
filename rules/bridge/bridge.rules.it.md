@@ -1,6 +1,6 @@
 ## Panoramica
 
-**Bridge a rubber** completo per quattro giocatori in coppie fisse (Nord+Sud contro Est+Ovest), basato sulle [regole ufficiali di Pagat.com](https://www.pagat.com/auctionwhist/bridge.html#rubber). Questa versione segue il formato tradizionale a rubber: la prima coppia che vince due giochi vince il rubber.
+**Bridge a rubber** completo per quattro giocatori in coppie fisse (Nord+Sud contro Est+Ovest), basato sulle [regole ufficiali di Pagat.com](https://www.pagat.com/auctionwhist/bridge.html#rubber). Questa versione segue il formato tradizionale a rubber: il rubber finisce quando una coppia ha vinto due giochi, e allora vince la coppia con il punteggio totale più alto.
 
 ## Preparazione
 
@@ -33,8 +33,9 @@ I giocatori fanno le loro dichiarazioni a turno, a partire dal mazziere:
 
 I punti si segnano in due categorie:
 
-- **Sotto la linea**: punti per le prese dichiarate e mantenute. La prima coppia che raggiunge **100 punti** vince un gioco.
-- **Sopra la linea**: bonus per le prese in più, gli slam e il rubber completato, e penalità per i contratti caduti (prese in meno).
+- **Sotto la linea**: punti per le prese dichiarate e mantenute. La prima coppia che raggiunge **100 punti** vince un gioco. Si traccia allora una nuova linea: entrambe le coppie ripartono da zero per il gioco successivo, ma i punti già segnati sotto la linea contano ancora nei totali.
+- **Sopra la linea**: bonus per le prese in più, gli slam, gli onori e il rubber completato, e penalità per i contratti caduti (prese in meno).
+- **Fine del rubber**: quando una coppia ha vinto due giochi, segna il bonus del rubber. Poi ogni coppia somma tutto ciò che ha sopra e sotto la linea, e vince la coppia con il totale più alto, anche se non è quella che ha vinto due giochi. A totali uguali è un pareggio.
 
 ## Dettagli del punteggio
 
@@ -49,10 +50,10 @@ I punti si segnano in due categorie:
 - **Bonus del rubber**: 700 punti se si vince 2-0; 500 punti se si vince 2-1.
 - **Slam**: 500 per il piccolo slam (12 prese), 1000 per il grande slam (13 prese). Di più se in zona.
 - **Contro/Surcontro**: moltiplica il valore delle prese e aumenta molto i bonus per le prese in più e le penalità per le prese in meno.
+- **Onori**: in un contratto a colore, il giocatore che ha le cinque atout più alte (A K Q J 10) segna 150 per la sua coppia; quattro delle cinque nella stessa mano segnano 100. A senza atout, il giocatore che ha tutti e quattro gli assi segna 150. Gli onori contano per la coppia che li ha, sia il dichiarante, il morto o un difensore, in base alle mani distribuite, e si segnano dopo il gioco, che il contratto sia mantenuto o no.
 
 ### Note sull'implementazione
 
-- **Onori**: i bonus per avere carte alte (onori) in una sola mano **non sono implementati** in questa versione digitale.
 - **Sessione unica**: questa versione tiene il conto dell'intero rubber finché una coppia non vince due giochi.
 
 ## Strategia di gioco

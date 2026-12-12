@@ -1,6 +1,6 @@
 ## Overview
 
-Full **Rubber Bridge** for four players in fixed partnerships (North+South vs East+West), based on the [official rules on Pagat.com](https://www.pagat.com/auctionwhist/bridge.html#rubber). This implementation follows the traditional rubber format where the first side to win two games wins the rubber.
+Full **Rubber Bridge** for four players in fixed partnerships (North+South vs East+West), based on the [official rules on Pagat.com](https://www.pagat.com/auctionwhist/bridge.html#rubber). This implementation follows the traditional rubber format: the rubber ends when a side has won two games, and then the side with the higher total score wins.
 
 ## Setup
 
@@ -33,8 +33,9 @@ Players make calls in rotation starting from the dealer:
 
 Points are recorded in two categories:
 
-- **Below the Line**: Points for tricks bid and made. The first side to reach **100 points** wins a game.
-- **Above the Line**: Bonuses for overtricks, slams, rubber completion, and penalties for failed contracts (undertricks).
+- **Below the Line**: Points for tricks bid and made. The first side to reach **100 points** wins a game. A new line is then drawn: both sides start the next game from zero, but the points already scored below the line still count in the totals.
+- **Above the Line**: Bonuses for overtricks, slams, honours, rubber completion, and penalties for failed contracts (undertricks).
+- **End of the rubber**: When a side has won two games, it scores the rubber bonus. Each side then adds up everything above and below the line, and the side with the higher total wins, even if it is not the side that won two games. Equal totals are a tie.
 
 ## Scoring Details
 
@@ -49,10 +50,10 @@ Points are recorded in two categories:
 - **Rubber Bonus**: 700 points for winning 2-0; 500 points for winning 2-1.
 - **Slams**: 500 for Small Slam (12 tricks), 1000 for Grand Slam (13 tricks). Increases when vulnerable.
 - **Doubled/Redouble**: Multiplies trick values and increases overtrick bonuses and undertrick penalties significantly.
+- **Honours**: In a trump contract, one player holding all five top trumps (A K Q J 10) scores 150 for their side; four of the five in one hand score 100. At no trumps, one player holding all four aces scores 150. Honours count for whichever side holds them, declarer, dummy or a defender, from the hands as dealt, and are scored after the play whether or not the contract is made.
 
 ### Implementation Notes
 
-- **Honors**: Bonuses for holding high cards (Honors) in a single hand are **not implemented** in this digital version.
 - **Single Session**: This implementation tracks the full rubber until one side wins two games.
 
 ## Game Strategy

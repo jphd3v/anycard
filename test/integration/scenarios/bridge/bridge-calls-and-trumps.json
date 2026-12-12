@@ -255,7 +255,8 @@
         "declarerSide": "NS",
         "targetTricks": 8,
         "doubled": false,
-        "redoubled": false
+        "redoubled": false,
+        "honours": null
       },
       "play": {
         "dummySeat": "N",
@@ -273,6 +274,8 @@
       "belowNS": 0,
       "aboveEW": 0,
       "belowEW": 0,
+      "belowTotalEW": 0,
+      "belowTotalNS": 0,
       "gamesNS": 0,
       "gamesEW": 0,
       "rubberFinished": false,

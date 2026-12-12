@@ -75,6 +75,8 @@ interface BridgeRulesState {
     targetTricks: number;
     doubled: boolean;
     redoubled: boolean;
+    // From the hands as dealt; scored after play for the holder's side.
+    honours?: Honours | null;
   } | null;
   play: {
     dummySeat: string;
@@ -96,17 +98,25 @@ interface BridgeRulesState {
   trickLeader?: string;
   tricksNS: number;
   tricksEW: number;
-  // Rubber Bridge Persistence
+  // Rubber Bridge Persistence. belowNS/belowEW count towards the current
+  // game only; belowTotal* keep every below-the-line point for the totals.
   aboveNS: number;
   belowNS: number;
   aboveEW: number;
   belowEW: number;
+  belowTotalNS: number;
+  belowTotalEW: number;
   gamesNS: number;
   gamesEW: number;
   rubberFinished: boolean;
   result: Text | null;
   // Turn-by-turn summaries; the game log shows them
   recap: Text[];
+}
+
+interface Honours {
+  seat: string;
+  points: number;
 }
 
 /** "1 trick", "3 tricks"; null for zero. */
@@ -491,7 +501,7 @@ function formatBridgeGameLog(
           pushEntry({
             turnNumber,
             kind: "winner",
-            message: phrase("Rubber winner: {player}.", {
+            message: phrase("Winner: {player}.", {
               player: event.winner,
             }),
             actorId: event.winner,
@@ -542,6 +552,8 @@ function getBridgeRulesState(raw: unknown): BridgeRulesState {
     belowNS: 0,
     aboveEW: 0,
     belowEW: 0,
+    belowTotalNS: 0,
+    belowTotalEW: 0,
     gamesNS: 0,
     gamesEW: 0,
     rubberFinished: false,
@@ -645,6 +657,8 @@ function deriveScoreboards(rulesState: BridgeRulesState): Scoreboard[] {
     belowNS,
     aboveEW,
     belowEW,
+    belowTotalNS,
+    belowTotalEW,
     gamesNS,
     gamesEW,
     contract,
@@ -653,6 +667,7 @@ function deriveScoreboards(rulesState: BridgeRulesState): Scoreboard[] {
     tricksNS,
     tricksEW,
   } = rulesState;
+  const totals = rubberTotals(rulesState);
 
   const highestBid = bidding.highestBid;
   const highestBidLabel = highestBid
@@ -667,7 +682,7 @@ function deriveScoreboards(rulesState: BridgeRulesState): Scoreboard[] {
     {
       id: "bridge-main",
       title: phrase("Rubber Bridge – Score Sheet"),
-      rows: 7,
+      rows: 9,
       cols: 3,
       cells: [
         { row: 0, col: 0, text: phrase("Category"), role: "header" },
@@ -687,29 +702,35 @@ function deriveScoreboards(rulesState: BridgeRulesState): Scoreboard[] {
           text: phrase("Below the line (contracts)"),
           role: "header",
         },
-        { row: 2, col: 1, text: String(belowNS) },
-        { row: 2, col: 2, text: String(belowEW) },
-        { row: 3, col: 0, text: phrase("Games Won"), role: "header" },
-        { row: 3, col: 1, text: String(gamesNS) },
-        { row: 3, col: 2, text: String(gamesEW) },
-        { row: 4, col: 0, text: phrase("This deal"), role: "header" },
+        { row: 2, col: 1, text: String(belowTotalNS) },
+        { row: 2, col: 2, text: String(belowTotalEW) },
+        { row: 3, col: 0, text: phrase("Towards this game"), role: "header" },
+        { row: 3, col: 1, text: String(belowNS) },
+        { row: 3, col: 2, text: String(belowEW) },
+        { row: 4, col: 0, text: phrase("Total"), role: "header" },
+        { row: 4, col: 1, text: String(totals.NS) },
+        { row: 4, col: 2, text: String(totals.EW) },
+        { row: 5, col: 0, text: phrase("Games Won"), role: "header" },
+        { row: 5, col: 1, text: String(gamesNS) },
+        { row: 5, col: 2, text: String(gamesEW) },
+        { row: 6, col: 0, text: phrase("This deal"), role: "header" },
         {
-          row: 4,
+          row: 6,
           col: 1,
           text: phrase("Tricks: {n}", { n: tricksNS }),
           align: "center",
         },
         {
-          row: 4,
+          row: 6,
           col: 2,
           text: phrase("Tricks: {n}", { n: tricksEW }),
           align: "center",
         },
-        { row: 5, col: 0, text: phrase("Phase / contract"), role: "header" },
-        { row: 5, col: 1, text: PHASE_NAMES[phase], align: "center" },
-        { row: 5, col: 2, text: contractLabel, align: "center" },
-        { row: 6, col: 0, text: phrase("Highest bid"), role: "header" },
-        { row: 6, col: 1, text: highestBidLabel, colspan: 2, align: "center" },
+        { row: 7, col: 0, text: phrase("Phase / contract"), role: "header" },
+        { row: 7, col: 1, text: PHASE_NAMES[phase], align: "center" },
+        { row: 7, col: 2, text: contractLabel, align: "center" },
+        { row: 8, col: 0, text: phrase("Highest bid"), role: "header" },
+        { row: 8, col: 1, text: highestBidLabel, colspan: 2, align: "center" },
       ],
     },
   ];
@@ -726,6 +747,38 @@ function resolveTrickWinner(
     trumpSuit === "no-trump" ? null : trumpSuit
   );
   return winner?.player ?? "";
+}
+
+const TRUMP_HONOURS = ["A", "K", "Q", "J", "10"];
+
+/**
+ * The honours one hand holds, read before any card is played: all five top
+ * trumps 150, four of them 100; at no trumps all four aces 150.
+ */
+export function honoursHeld(
+  hands: Record<string, ReadonlyArray<{ suit: string; rank: string }>>,
+  denomination: Denomination
+): Honours | null {
+  for (const [seat, cards] of Object.entries(hands)) {
+    if (denomination === "no-trump") {
+      if (cards.filter((card) => card.rank === "A").length === 4)
+        return { seat, points: 150 };
+      continue;
+    }
+    const held = cards.filter(
+      (card) => card.suit === denomination && TRUMP_HONOURS.includes(card.rank)
+    ).length;
+    if (held >= 4) return { seat, points: held === 5 ? 150 : 100 };
+  }
+  return null;
+}
+
+/** Each side's score: everything above and below the line. */
+function rubberTotals(rulesState: BridgeRulesState) {
+  return {
+    NS: rulesState.aboveNS + rulesState.belowTotalNS,
+    EW: rulesState.aboveEW + rulesState.belowTotalEW,
+  };
 }
 
 export function calculateDealScore(nextState: BridgeRulesState): Text {
@@ -750,8 +803,13 @@ export function calculateDealScore(nextState: BridgeRulesState): Text {
 
     trickPoints *= multiplier;
 
-    if (side === "NS") nextState.belowNS += trickPoints;
-    else nextState.belowEW += trickPoints;
+    if (side === "NS") {
+      nextState.belowNS += trickPoints;
+      nextState.belowTotalNS += trickPoints;
+    } else {
+      nextState.belowEW += trickPoints;
+      nextState.belowTotalEW += trickPoints;
+    }
 
     // Overtricks
     if (diff > 0) {
@@ -822,7 +880,14 @@ export function calculateDealScore(nextState: BridgeRulesState): Text {
     else nextState.aboveNS += penalty;
   }
 
-  // Rubber completion
+  const honours = c.honours ?? null;
+  if (honours) {
+    if (partnership(honours.seat) === "NS") nextState.aboveNS += honours.points;
+    else nextState.aboveEW += honours.points;
+  }
+
+  // Rubber completion: the side with two games takes the rubber bonus, and
+  // the higher total of both lines wins.
   if (nextState.gamesNS === 2 || nextState.gamesEW === 2) {
     nextState.rubberFinished = true;
     if (nextState.gamesNS === 2) {
@@ -830,9 +895,17 @@ export function calculateDealScore(nextState: BridgeRulesState): Text {
     } else {
       nextState.aboveEW += nextState.gamesNS === 0 ? 700 : 500;
     }
-    nextState.result = phrase("{side} wins the rubber", {
-      side: nextState.gamesNS === 2 ? "NS" : "EW",
-    });
+    const { NS: totalNS, EW: totalEW } = rubberTotals(nextState);
+    nextState.result =
+      totalNS === totalEW
+        ? phrase("The rubber ends level at {points} points each.", {
+            points: totalNS,
+          })
+        : phrase("{side} wins by {points} points to {other}.", {
+            side: totalNS > totalEW ? "NS" : "EW",
+            points: Math.max(totalNS, totalEW),
+            other: Math.min(totalNS, totalEW),
+          });
   }
 
   const bid = formatBid(c.level, c.trumpSuit);
@@ -841,7 +914,7 @@ export function calculateDealScore(nextState: BridgeRulesState): Text {
     : c.doubled
       ? phrase("{contract} doubled", { contract: bid })
       : bid;
-  const outcome =
+  const tricksOutcome =
     diff === 0
       ? phrase("Contract made.")
       : diff === 1
@@ -851,6 +924,13 @@ export function calculateDealScore(nextState: BridgeRulesState): Text {
           : diff === -1
             ? phrase("Contract failed: 1 trick short.")
             : phrase("Contract failed: {n} tricks short.", { n: -diff });
+  const outcome = honours
+    ? phrase("{outcome} {player} held honours worth {points}.", {
+        outcome: tricksOutcome,
+        player: honours.seat,
+        points: honours.points,
+      })
+    : tricksOutcome;
   return phrase(
     "Hand {n}: {player} bid {contract} and took {tricks} of 13 tricks. {outcome}",
     {
@@ -979,6 +1059,12 @@ function handleBidding(
       targetTricks: highestBid.level + 6,
       doubled: highestBid.doubled ?? false,
       redoubled: highestBid.redoubled ?? false,
+      honours: honoursHeld(
+        Object.fromEntries(
+          SEATS.map((seat) => [seat, state.piles[`${seat}-hand`]?.cards ?? []])
+        ),
+        highestBid.denomination
+      ),
     };
     const dummySeat = partnerSeat(declarer)!;
     const openingLeader = NEXT_PLAYER[toBridgeSeat(declarer)!];
@@ -1209,11 +1295,13 @@ function handlePlay(
     if (nextState.currentTrickNumber > 13) {
       const dealSummary = calculateDealScore(nextState);
       if (nextState.rubberFinished) {
-        nextState.recap = [...nextState.recap, dealSummary];
-        engineEvents.push({
-          type: "set-winner",
-          winner: nextState.gamesNS === 2 ? "NS" : "EW",
-        });
+        nextState.recap = [...nextState.recap, dealSummary, nextState.result!];
+        const { NS: totalNS, EW: totalEW } = rubberTotals(nextState);
+        engineEvents.push(
+          totalNS === totalEW
+            ? { type: "set-winner", winner: null, outcome: { kind: "tie" } }
+            : { type: "set-winner", winner: totalNS > totalEW ? "NS" : "EW" }
+        );
         nextPlayer = null;
       } else {
         const rState = markNextDealPending(nextState, {
@@ -1518,8 +1606,12 @@ export const bridgeRules: GameRuleModule = {
     const worth = (side: Partnership) => {
       const ns = side === "NS";
       let total = ns
-        ? rulesState.aboveNS + rulesState.belowNS + 500 * rulesState.gamesNS
-        : rulesState.aboveEW + rulesState.belowEW + 500 * rulesState.gamesEW;
+        ? rulesState.aboveNS +
+          rulesState.belowTotalNS +
+          500 * rulesState.gamesNS
+        : rulesState.aboveEW +
+          rulesState.belowTotalEW +
+          500 * rulesState.gamesEW;
       const taken = ns ? rulesState.tricksNS : rulesState.tricksEW;
       total += 30 * taken;
       if (contract && rulesState.phase === "play") {
