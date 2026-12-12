@@ -2,6 +2,7 @@
   "id": "gin-rummy-knock",
   "rulesId": "gin-rummy",
   "seed": "FIND-144",
+  "initialRulesState": { "dealer": "P1" },
   "players": [
     { "id": "P1", "name": "Player 1" },
     { "id": "P2", "name": "Player 2" }
@@ -170,7 +171,7 @@
       "hasDealt": false,
       "dealNumber": 1,
       "players": ["P1", "P2"],
-      "dealer": "P1",
+      "dealer": "P2",
       "turnPhase": "must-discard",
       "lastDrawnCardId": null,
       "lastDrawSource": "deck",

@@ -7,7 +7,7 @@ Two-player Gin Rummy using a standard 52-card deck, based on the [rules on Pagat
 - **Deck**: Standard 52-card deck (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K in clubs ♣️, diamonds ♦️, hearts ♥️, spades ♠️).
 - **Ranking**: For runs, Ace is low only (A-2-3). Ranks are: A 2 3 4 5 6 7 8 9 10 J Q K.
 - **Dealing**: 10 cards to each player. One card is turned face-up (the "upcard") to start the discard pile.
-- **First Deal**: The player who draws the higher card deals. Thereafter, the loser of each hand deals the next.
+- **First Deal**: The first dealer is chosen at random, as if both players drew a card and the lower card dealt. Thereafter, the winner of each hand deals the next.
 - **Shared Piles**: `discard` pile (face-up), `deck` pile (face-down stock).
 
 ## Turn Structure
@@ -47,7 +47,7 @@ If your melds are invalid or your deadwood is too high, the discard is rejected 
 ### Gin (Perfect Hand)
 
 - **Requirement**: Exactly 0 deadwood points.
-- **Scoring**: Knocker scores a 25-point bonus plus the opponent's total deadwood.
+- **Scoring**: Knocker scores a 20-point bonus plus the opponent's total deadwood.
 - **Layoff**: The opponent cannot lay off cards against a Gin.
 
 ### Knock (Good Hand)
@@ -56,7 +56,7 @@ If your melds are invalid or your deadwood is too high, the discard is rejected 
 - **Layoff**: The opponent may lay off their own deadwood cards onto the knocker's melds (e.g., adding a 4th King to the knocker's set of three Kings). Layoffs are manual: move cards from your hand onto the knocker's meld piles, and you may also lay down your own melds. Press **Finish** to end the layoff whenever you are done (you can finish early if you miss something).
 - **Scoring**:
   - If the knocker's deadwood is less than the opponent's (after layoffs), the knocker scores the difference.
-  - **Undercut**: If the opponent has equal or less deadwood than the knocker, the opponent scores the difference plus a 25-point bonus.
+  - **Undercut**: If the opponent has equal or less deadwood than the knocker, the opponent scores the difference plus a 10-point bonus.
 
 ### Deadwood Calculation
 
@@ -76,8 +76,8 @@ A match ends when a player reaches **100 points**.
 ### Bonuses
 
 - **Game Bonus**: 100 points for winning the match.
-- **Box Bonus**: 25 points for every hand won during the match.
-- **Shutout (Schneid)**: If the loser won zero hands, all bonuses (Game and Box) are doubled.
+- **Box Bonus**: 20 points for every hand won during the match. Box bonuses do not count towards the 100 points.
+- **Shutout**: If the loser scored no points in the match, the Game Bonus is 200 instead of 100. Box bonuses are not doubled.
 
 ## Game Strategy
 

@@ -3,7 +3,7 @@
   "tags": ["scoring"],
   "rulesId": "gin-rummy",
   "seed": "GIN-U-3",
-  "description": "P1 knocks with 9 deadwood; P2 lays two sets and finishes with 7. The defender has less deadwood, so P2 scores the undercut: the difference 2 plus 25.",
+  "description": "P1 knocks with 9 deadwood; P2 lays two sets and finishes with 7. The defender has less deadwood, so P2 scores the undercut: the difference 2 plus 10.",
   "intents": [
     {
       "type": "action",
@@ -250,7 +250,7 @@
       "hasDealt": false,
       "dealNumber": 1,
       "players": ["P1", "P2"],
-      "dealer": "P1",
+      "dealer": "P2",
       "turnPhase": "must-discard",
       "lastDrawnCardId": null,
       "lastDrawSource": "deck",
@@ -270,12 +270,12 @@
           "p1": "P1",
           "p2": "P2",
           "points1": 0,
-          "points2": 27
+          "points2": 12
         }
       },
       "matchScores": {
         "P1": 0,
-        "P2": 27
+        "P2": 12
       },
       "handWins": {
         "P1": 0,
@@ -296,7 +296,7 @@
             "p1": "P1",
             "p2": "P2",
             "points1": 0,
-            "points2": 27
+            "points2": 12
           }
         }
       ]

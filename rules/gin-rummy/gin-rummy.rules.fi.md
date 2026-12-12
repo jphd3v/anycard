@@ -7,7 +7,7 @@ Kahden pelaajan gin rummy 52 kortin pakalla, [Pagat.comin sääntöjen](https://
 - **Pakka**: Tavallinen 52 kortin pakka (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K risteissä ♣️, ruuduissa ♦️, herttoissa ♥️ ja padoissa ♠️).
 - **Järjestys**: Suorissa ässä on vain alin (A-2-3). Arvojärjestys on: A 2 3 4 5 6 7 8 9 10 J Q K.
 - **Jako**: Kumpikin pelaaja saa 10 korttia. Yksi kortti käännetään kuvapuoli ylöspäin ("avokortti") poistopakan aloitukseksi.
-- **Ensimmäinen jako**: Jakaa se, joka nostaa korkeamman kortin. Sen jälkeen jakaa aina edellisen jaon häviäjä.
+- **Ensimmäinen jako**: Ensimmäinen jakaja arvotaan, ikään kuin kumpikin nostaisi kortin ja pienemmän nostanut jakaisi. Sen jälkeen jakaa aina edellisen jaon voittaja.
 - **Yhteiset pakat**: `discard`-pakka (poistopakka, kuvapuoli ylöspäin) ja `deck`-pakka (nostopakka, kuvapuoli alaspäin).
 
 ## Vuoron kulku
@@ -47,7 +47,7 @@ Jos sarjasi eivät kelpaa tai irtopisteitä on liikaa, poisto hylätään ja sin
 ### Gin (täydellinen käsi)
 
 - **Vaatimus**: Täsmälleen 0 irtopistettä.
-- **Pisteytys**: Koputtaja saa 25 pisteen bonuksen ja vastustajan irtopisteet.
+- **Pisteytys**: Koputtaja saa 20 pisteen bonuksen ja vastustajan irtopisteet.
 - **Lisääminen**: Vastustaja ei voi lisätä kortteja ginin sarjoihin.
 
 ### Koputus (hyvä käsi)
@@ -56,7 +56,7 @@ Jos sarjasi eivät kelpaa tai irtopisteitä on liikaa, poisto hylätään ja sin
 - **Lisääminen**: Vastustaja saa lisätä omia irtokorttejaan koputtajan sarjoihin (esim. neljäs kuningas koputtajan kolmen kuninkaan sarjaan). Lisääminen tehdään käsin: siirrä kortteja kädestäsi koputtajan sarjapakkoihin, ja voit myös laskea omia sarjojasi pöytään. Paina **Valmis**, kun olet lopettanut lisäämisen (voit lopettaa aikaisemmin, jos jokin jäi huomaamatta).
 - **Pisteytys**:
   - Jos koputtajan irtopisteet ovat pienemmät kuin vastustajan (lisäämisten jälkeen), koputtaja saa erotuksen.
-  - **Alitus**: Jos vastustajalla on yhtä paljon tai vähemmän irtopisteitä kuin koputtajalla, vastustaja saa erotuksen ja lisäksi 25 pisteen bonuksen.
+  - **Alitus**: Jos vastustajalla on yhtä paljon tai vähemmän irtopisteitä kuin koputtajalla, vastustaja saa erotuksen ja lisäksi 10 pisteen bonuksen.
 
 ### Irtopisteiden laskeminen
 
@@ -76,8 +76,8 @@ Peli päättyy, kun jompikumpi pelaaja saavuttaa **100 pistettä**.
 ### Bonukset
 
 - **Pelibonus**: 100 pistettä pelin voittamisesta.
-- **Jakobonus**: 25 pistettä jokaisesta pelin aikana voitetusta jaosta.
-- **Nollapeli (Schneid)**: Jos häviäjä ei voittanut yhtään jakoa, kaikki bonukset (peli- ja jakobonus) kaksinkertaistuvat.
+- **Jakobonus**: 20 pistettä jokaisesta pelin aikana voitetusta jaosta. Jakobonuksia ei lasketa mukaan 100 pisteeseen.
+- **Nollapeli**: Jos häviäjä ei saanut pelissä yhtään pistettä, pelibonus on 100 pisteen sijaan 200. Jakobonuksia ei kaksinkertaisteta.
 
 ## Pelistrategia
 

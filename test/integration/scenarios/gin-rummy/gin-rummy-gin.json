@@ -3,7 +3,8 @@
   "tags": ["scoring"],
   "rulesId": "gin-rummy",
   "seed": "GIN-G-0",
-  "description": "P2 takes the 6 of spades from the discard pile and may not throw it straight back. With only one run laid the discard would leave 40 deadwood and is refused. With both runs laid the discard leaves no deadwood: Gin scores 25 plus P1's deadwood (1; the defender's melds are found for them). The hand ends at once, so P1 cannot lay off.",
+  "initialRulesState": { "dealer": "P1" },
+  "description": "P2 takes the 6 of spades from the discard pile and may not throw it straight back. With only one run laid the discard would leave 40 deadwood and is refused. With both runs laid the discard leaves no deadwood: Gin scores 20 plus P1's deadwood (1; the defender's melds are found for them). The hand ends at once, so P1 cannot lay off.",
   "intents": [
     {
       "type": "action",
@@ -459,7 +460,7 @@
       "hasDealt": false,
       "dealNumber": 1,
       "players": ["P1", "P2"],
-      "dealer": "P1",
+      "dealer": "P2",
       "turnPhase": "must-discard",
       "lastDrawnCardId": null,
       "lastDrawSource": "discard",
@@ -479,12 +480,12 @@
           "p1": "P1",
           "p2": "P2",
           "points1": 0,
-          "points2": 26
+          "points2": 21
         }
       },
       "matchScores": {
         "P1": 0,
-        "P2": 26
+        "P2": 21
       },
       "handWins": {
         "P1": 0,
@@ -505,7 +506,7 @@
             "p1": "P1",
             "p2": "P2",
             "points1": 0,
-            "points2": 26
+            "points2": 21
           }
         }
       ]

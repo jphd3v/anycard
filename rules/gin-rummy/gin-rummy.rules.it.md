@@ -7,7 +7,7 @@ Gin Rummy per due giocatori con un mazzo standard da 52 carte, basato sulle [reg
 - **Mazzo**: mazzo standard da 52 carte (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K in fiori ♣️, quadri ♦️, cuori ♥️ e picche ♠️).
 - **Ordine**: nelle scale l'asso è solo basso (A-2-3). L'ordine è: A 2 3 4 5 6 7 8 9 10 J Q K.
 - **Distribuzione**: 10 carte a ciascun giocatore. Una carta viene girata scoperta (la "carta scoperta") per iniziare gli scarti.
-- **Prima mano**: dà le carte chi pesca la carta più alta. Poi dà le carte chi ha perso la mano precedente.
+- **Prima mano**: il primo mazziere è scelto a caso, come se ciascuno pescasse una carta e desse le carte chi pesca la più bassa. Poi dà le carte chi ha vinto la mano precedente.
 - **Pile comuni**: la pila degli scarti (`discard`, scoperta) e il mazzo (`deck`, coperto).
 
 ## Svolgimento del turno
@@ -47,7 +47,7 @@ Se le combinazioni non sono valide o i punti morti sono troppi, lo scarto viene 
 ### Gin (mano perfetta)
 
 - **Requisito**: esattamente 0 punti morti.
-- **Punteggio**: chi chiude segna un bonus di 25 punti più il totale dei punti morti dell'avversario.
+- **Punteggio**: chi chiude segna un bonus di 20 punti più il totale dei punti morti dell'avversario.
 - **Attacco**: l'avversario non può attaccare carte a un gin.
 
 ### Bussata (buona mano)
@@ -56,7 +56,7 @@ Se le combinazioni non sono valide o i punti morti sono troppi, lo scarto viene 
 - **Attacco**: l'avversario può attaccare le proprie carte morte alle combinazioni di chi ha bussato (ad esempio un quarto re a un tris di re). L'attacco si fa a mano: sposta carte dalla tua mano alle pile di combinazioni di chi ha bussato, e puoi anche calare le tue combinazioni. Premi **Fine** quando hai finito di attaccare (puoi finire prima se ti è sfuggito qualcosa).
 - **Punteggio**:
   - Se i punti morti di chi ha bussato sono meno di quelli dell'avversario (dopo gli attacchi), segna la differenza.
-  - **Controbussata**: se l'avversario ha gli stessi punti morti o meno di chi ha bussato, l'avversario segna la differenza più un bonus di 25 punti.
+  - **Controbussata**: se l'avversario ha gli stessi punti morti o meno di chi ha bussato, l'avversario segna la differenza più un bonus di 10 punti.
 
 ### Calcolo dei punti morti
 
@@ -76,8 +76,8 @@ La partita finisce quando un giocatore raggiunge **100 punti**.
 ### Bonus
 
 - **Bonus partita**: 100 punti per aver vinto la partita.
-- **Bonus mano**: 25 punti per ogni mano vinta durante la partita.
-- **Cappotto (Schneid)**: se chi perde non ha vinto nessuna mano, tutti i bonus (partita e mano) vengono raddoppiati.
+- **Bonus mano**: 20 punti per ogni mano vinta durante la partita. Questi bonus non contano per i 100 punti.
+- **Cappotto**: se chi perde non ha segnato nessun punto nella partita, il bonus partita è di 200 punti invece di 100. I bonus mano non vengono raddoppiati.
 
 ## Strategia
 

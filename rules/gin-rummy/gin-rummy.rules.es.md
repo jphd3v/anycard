@@ -7,7 +7,7 @@ Gin Rummy para dos jugadores con una baraja estándar de 52 cartas, basado en la
 - **Baraja**: Baraja estándar de 52 cartas (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K en tréboles ♣️, diamantes ♦️, corazones ♥️ y picas ♠️).
 - **Orden**: En las escaleras, el as es solo bajo (A-2-3). El orden es: A 2 3 4 5 6 7 8 9 10 J Q K.
 - **Reparto**: 10 cartas para cada jugador. Se da la vuelta a una carta (la "carta visible") para empezar el descarte.
-- **Primer reparto**: Reparte quien saque la carta más alta. Después, reparte el perdedor de cada mano.
+- **Primer reparto**: El primer repartidor se elige al azar, como si cada jugador sacara una carta y repartiera quien saca la más baja. Después, reparte el ganador de cada mano.
 - **Montones comunes**: el montón de descarte (`discard`, boca arriba) y el mazo (`deck`, boca abajo).
 
 ## Desarrollo del turno
@@ -47,7 +47,7 @@ Si tus combinaciones no son válidas o tienes demasiados puntos sueltos, el desc
 ### Gin (mano perfecta)
 
 - **Requisito**: exactamente 0 puntos sueltos.
-- **Puntuación**: quien cierra gana una bonificación de 25 puntos más el total de puntos sueltos del rival.
+- **Puntuación**: quien cierra gana una bonificación de 20 puntos más el total de puntos sueltos del rival.
 - **Añadir**: el rival no puede añadir cartas contra un gin.
 
 ### Cierre (buena mano)
@@ -56,7 +56,7 @@ Si tus combinaciones no son válidas o tienes demasiados puntos sueltos, el desc
 - **Añadir**: el rival puede añadir sus cartas sueltas a las combinaciones de quien cerró (por ejemplo, un cuarto rey a un trío de reyes). Se hace a mano: pasa cartas de tu mano a los montones de combinaciones de quien cerró, y también puedes bajar tus propias combinaciones. Pulsa **Terminar** cuando hayas acabado de añadir (puedes terminar antes si se te pasa algo).
 - **Puntuación**:
   - Si los puntos sueltos de quien cierra son menos que los del rival (tras añadir cartas), gana la diferencia.
-  - **Contracierre**: si el rival tiene los mismos puntos sueltos o menos que quien cerró, el rival gana la diferencia más una bonificación de 25 puntos.
+  - **Contracierre**: si el rival tiene los mismos puntos sueltos o menos que quien cerró, el rival gana la diferencia más una bonificación de 10 puntos.
 
 ### Cálculo de los puntos sueltos
 
@@ -76,8 +76,8 @@ La partida termina cuando un jugador llega a **100 puntos**.
 ### Bonificaciones
 
 - **Bonificación de partida**: 100 puntos por ganar la partida.
-- **Bonificación por mano**: 25 puntos por cada mano ganada durante la partida.
-- **Blanca (Schneid)**: si el perdedor no ganó ninguna mano, todas las bonificaciones (de partida y por mano) se duplican.
+- **Bonificación por mano**: 20 puntos por cada mano ganada durante la partida. Estas bonificaciones no cuentan para los 100 puntos.
+- **Blanca**: si el perdedor no anotó ningún punto en la partida, la bonificación de partida es de 200 puntos en lugar de 100. Las bonificaciones por mano no se duplican.
 
 ## Estrategia
 

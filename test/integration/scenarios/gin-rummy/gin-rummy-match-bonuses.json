@@ -6,14 +6,14 @@
   "initialRulesState": {
     "matchScores": {
       "P1": 50,
-      "P2": 80
+      "P2": 90
     },
     "handWins": {
       "P1": 2,
       "P2": 3
     }
   },
-  "description": "P2 at 80 with 3 hands won takes the match with an undercut (27): 107 + Game 100 + Boxes 4 x 25 = 307. P1 keeps 25 per hand won: 50 + 50 = 100.",
+  "description": "P2 at 90 with 3 hands won takes the match with an undercut (12): 102 + Game 100 + Boxes 4 x 20 = 282. P1 keeps 20 per hand won: 50 + 40 = 90.",
   "intents": [
     {
       "type": "action",
@@ -320,7 +320,7 @@
           {
             "row": 2,
             "col": 2,
-            "text": "27",
+            "text": "12",
             "role": "total",
             "align": "center"
           },
@@ -414,7 +414,7 @@
           {
             "row": 1,
             "col": 2,
-            "text": "107",
+            "text": "102",
             "role": "body",
             "align": "center"
           },
@@ -432,7 +432,7 @@
             "text": {
               "key": "Boxes +{boxes}",
               "params": {
-                "boxes": 50
+                "boxes": 40
               }
             },
             "role": "body",
@@ -445,7 +445,7 @@
               "key": "Game +{game}, Boxes +{boxes}",
               "params": {
                 "game": 100,
-                "boxes": 100
+                "boxes": 80
               }
             },
             "role": "body",
@@ -462,14 +462,14 @@
           {
             "row": 3,
             "col": 1,
-            "text": "100",
+            "text": "90",
             "role": "total",
             "align": "center"
           },
           {
             "row": 3,
             "col": 2,
-            "text": "307",
+            "text": "282",
             "role": "total",
             "align": "center"
           }
@@ -481,7 +481,7 @@
       "hasDealt": false,
       "dealNumber": 1,
       "players": ["P1", "P2"],
-      "dealer": "P1",
+      "dealer": "P2",
       "turnPhase": "must-discard",
       "lastDrawnCardId": null,
       "lastDrawSource": "deck",
@@ -501,12 +501,12 @@
           "p1": "P1",
           "p2": "P2",
           "points1": 0,
-          "points2": 27
+          "points2": 12
         }
       },
       "matchScores": {
         "P1": 50,
-        "P2": 107
+        "P2": 102
       },
       "handWins": {
         "P1": 2,
@@ -527,7 +527,7 @@
             "p1": "P1",
             "p2": "P2",
             "points1": 0,
-            "points2": 27
+            "points2": 12
           }
         }
       ]

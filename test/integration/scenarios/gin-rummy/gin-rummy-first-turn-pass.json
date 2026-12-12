@@ -2,6 +2,7 @@
   "id": "gin-rummy-first-turn-pass",
   "rulesId": "gin-rummy",
   "seed": "GIN-INTEGRATION-1",
+  "initialRulesState": { "dealer": "P1" },
   "players": [
     { "id": "P1", "name": "Player 1" },
     { "id": "P2", "name": "Player 2" }

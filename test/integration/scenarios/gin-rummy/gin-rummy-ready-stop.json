@@ -2,6 +2,7 @@
   "id": "gin-rummy-ready-stop",
   "rulesId": "gin-rummy",
   "seed": "FIND-144",
+  "initialRulesState": { "dealer": "P1" },
   "players": [
     {
       "id": "P1",

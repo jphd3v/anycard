@@ -2,6 +2,7 @@
   "id": "gin-rummy-illegal-knock",
   "rulesId": "gin-rummy",
   "seed": "GIN-INTEGRATION-1",
+  "initialRulesState": { "dealer": "P1" },
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },
     { "type": "action", "playerId": "P2", "action": "pass" },

@@ -4,12 +4,13 @@
   "rulesId": "gin-rummy",
   "seed": "GIN-G-0",
   "initialRulesState": {
+    "dealer": "P1",
     "matchScores": {
       "P1": 0,
       "P2": 80
     }
   },
-  "description": "P2 at 80 goes Gin for 26 and wins the match with 106. P1 won no hand, so the Game bonus (200) and Box bonus (2 x 25 per hand won = 50) are doubled: 356.",
+  "description": "P2 at 80 goes Gin for 21 and wins the match with 101. P1 scored nothing in the game, so the Game bonus is 200 instead of 100; the Box bonus (20 per hand won) is not doubled: 101 + 200 + 20 = 321.",
   "intents": [
     {
       "type": "action",
@@ -507,7 +508,7 @@
           {
             "row": 2,
             "col": 2,
-            "text": "26",
+            "text": "21",
             "role": "total",
             "align": "center"
           },
@@ -601,7 +602,7 @@
           {
             "row": 1,
             "col": 2,
-            "text": "106",
+            "text": "101",
             "role": "body",
             "align": "center"
           },
@@ -632,7 +633,7 @@
               "key": "Shutout! Game +{game}, Boxes +{boxes}",
               "params": {
                 "game": 200,
-                "boxes": 50
+                "boxes": 20
               }
             },
             "role": "body",
@@ -656,7 +657,7 @@
           {
             "row": 3,
             "col": 2,
-            "text": "356",
+            "text": "321",
             "role": "total",
             "align": "center"
           }
@@ -668,7 +669,7 @@
       "hasDealt": false,
       "dealNumber": 1,
       "players": ["P1", "P2"],
-      "dealer": "P1",
+      "dealer": "P2",
       "turnPhase": "must-discard",
       "lastDrawnCardId": null,
       "lastDrawSource": "discard",
@@ -688,12 +689,12 @@
           "p1": "P1",
           "p2": "P2",
           "points1": 0,
-          "points2": 26
+          "points2": 21
         }
       },
       "matchScores": {
         "P1": 0,
-        "P2": 106
+        "P2": 101
       },
       "handWins": {
         "P1": 0,
@@ -714,7 +715,7 @@
             "p1": "P1",
             "p2": "P2",
             "points1": 0,
-            "points2": 26
+            "points2": 21
           }
         }
       ]

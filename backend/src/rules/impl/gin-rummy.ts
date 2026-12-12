@@ -28,6 +28,7 @@ import {
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
+import { stringToSeed } from "../../util/random.js";
 
 /**
  * AI support:
@@ -118,8 +119,10 @@ const DEADWOOD_VALUE: Record<string, number> = {
   K: 10,
 };
 
-const GIN_BONUS = 25;
-const UNDERCUT_BONUS = 25;
+const GIN_BONUS = 20;
+const UNDERCUT_BONUS = 10;
+const BOX_BONUS = 20;
+const GAME_BONUS = 100;
 const MAX_KNOCK_DEADWOOD = 10;
 const MATCH_POINTS_GOAL = 100;
 const MELD_SLOTS = [1, 2, 3];
@@ -725,7 +728,7 @@ function finalizeHand(
     if (pts > 0) {
       nextRulesState.matchScores[p] += pts;
       nextRulesState.handWins[p] += 1;
-      nextRulesState.dealer = getOtherPlayer(p, rulesState.players);
+      nextRulesState.dealer = p;
 
       if (nextRulesState.matchScores[p] >= MATCH_POINTS_GOAL) {
         nextRulesState.matchWinner = p;
@@ -760,13 +763,8 @@ function calculateMatchTotals(rulesState: GinRulesState): {
       const other = getOtherPlayer(p, rulesState.players);
       const opponentScore = rulesState.matchScores[other];
 
-      let gameBonus = 100;
-      let boxesBonus = wins * 25;
-
-      if (opponentScore === 0) {
-        gameBonus *= 2;
-        boxesBonus *= 2;
-      }
+      const gameBonus = opponentScore === 0 ? 2 * GAME_BONUS : GAME_BONUS;
+      const boxesBonus = wins * BOX_BONUS;
 
       score += gameBonus + boxesBonus;
       const params = { game: gameBonus, boxes: boxesBonus };
@@ -775,7 +773,7 @@ function calculateMatchTotals(rulesState: GinRulesState): {
           ? phrase("Shutout! Game +{game}, Boxes +{boxes}", params)
           : phrase("Game +{game}, Boxes +{boxes}", params);
     } else if (rulesState.matchWinner) {
-      const boxesBonus = wins * 25;
+      const boxesBonus = wins * BOX_BONUS;
       score += boxesBonus;
       bonusDesc[p] = phrase("Boxes +{boxes}", { boxes: boxesBonus });
     }
@@ -1432,6 +1430,12 @@ export const ginRules: GameRuleModule = {
 
       for (const fromMeld of meldPileIdsForPlayer(playerId)) {
         const fromCards = cardsInPile(state, fromMeld);
+        // As with taking a card back, a move must not break a valid meld
+        // while the hand can still be ended; bots can otherwise strand
+        // the broken meld's cards and never find a legal discard.
+        if (canDiscard && fromCards.length > 1 && fromCards.length <= 3) {
+          continue;
+        }
         for (const card of fromCards) {
           for (const toMeld of meldPileIdsForPlayer(playerId)) {
             if (fromMeld === toMeld) continue;
@@ -1593,10 +1597,13 @@ export const ginRules: GameRuleModule = {
         };
       }
 
-      let dealer = rulesState.dealer;
-      if (rulesState.dealNumber === 0) {
-        dealer = players[0];
-      }
+      // The first dealer is drawn by lot from the seed; afterwards the stored
+      // dealer stands (a scenario may also pin the first one).
+      const storedDealer = (state.rulesState as Partial<GinRulesState> | null)
+        ?.dealer;
+      const dealer =
+        storedDealer ??
+        players[stringToSeed(state.seed || "GIN") % players.length];
 
       const nextDealNumber = rulesState.dealNumber + 1;
 
