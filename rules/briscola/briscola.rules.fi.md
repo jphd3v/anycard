@@ -12,7 +12,7 @@ Briscola on suosittu italialainen tikkipeli kahdelle pelaajalle, ja tämä versi
 ## Pelin kulku
 
 1. **Jako**: Kumpikin saa 3 korttia, ja yksi kortti käännetään valttikortiksi.
-2. **Pelivaihe**: Pelaajat pelaavat vuorotellen yhden kortin tikkiin. Jakajan vastapelaaja aloittaa ensimmäisen tikin.
+2. **Pelivaihe**: Pelaajat pelaavat vuorotellen yhden kortin tikkiin. Pelaaja 1 aloittaa ensimmäisen tikin.
 3. **Tikin ratkaisu**: Tikin voittaja ottaa tikin kortit ja aloittaa seuraavan tikin.
 4. **Nostaminen**: Jokaisen tikin jälkeen kumpikin nostaa pakasta yhden kortin (voittaja ensin), kunnes pakka ja käännetty valttikortti on nostettu.
 5. **Pelin loppu**: Kun kaikki kortit on pelattu ja voitettu, jako päättyy ja pisteet lasketaan.
@@ -45,13 +45,13 @@ Briscola on suosittu italialainen tikkipeli kahdelle pelaajalle, ja tämä versi
 ## Pisteet ja voittaminen
 
 - Pelaaja kerää kaikki voittamiensa tikkien kortit.
-- Jokaisen jaon lopussa pelaajat laskevat voittamiensa korttien pisteet.
-- Jaon voittaa pelaaja, jolla on vähintään **61 pistettä**. Jos kummallakin on 60, jako päättyy tasan.
+- Jaon lopussa pelaajat laskevat voittamiensa korttien pisteet.
+- Pelin voittaa pelaaja, jolla on vähintään **61 pistettä**. Jos kummallakin on 60, peli päättyy tasan.
 - **Pakan pisteet yhteensä**: 120 pistettä.
 
-## Useampi jako
+## Yksi jako
 
-Tässä toteutuksessa peliä voi jatkaa useamman jaon ajan. Jokaisen jaon jälkeen kortit sekoitetaan ja alkaa uusi kierros, joten pelaajat voivat jatkaa kisaa ja seurata, kuinka hyvin keräävät kortteja.
+Peli on yksi jako: kun viimeinen tikki on pelattu, pisteet ratkaisevat pelin ja se päättyy.
 
 ## Pelivinkkejä
 

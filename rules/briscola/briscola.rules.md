@@ -12,7 +12,7 @@ Briscola is a popular Italian trick-taking card game for two players, based on [
 ## Turn Structure
 
 1. **Initial Deal**: Each player receives 3 cards, and one card is flipped as the trump card.
-2. **Play Phase**: Players alternate playing one card to the Trick pile. The non-dealer leads the first trick.
+2. **Play Phase**: Players alternate playing one card to the Trick pile. Player 1 leads the first trick.
 3. **Trick Resolution**: The winner of each trick takes all cards in that trick and leads the next one.
 4. **Card Drawing**: After each trick, players draw one card from the Deck (winner draws first) until the Deck and the flipped trump card are exhausted.
 5. **Game End**: When all cards have been played and captured, the deal ends and points are totaled.
@@ -45,13 +45,13 @@ Briscola is a popular Italian trick-taking card game for two players, based on [
 ## Scoring and Winning
 
 - Players collect all cards from tricks they win.
-- At the end of each deal, players count the points from their captured cards.
-- The player with at least **61 points** wins the deal. If both have 60, it's a draw.
+- At the end of the deal, players count the points from their captured cards.
+- The player with at least **61 points** wins the game. If both have 60, the game is a draw.
 - **Total points in deck**: 120 points.
 
-## Multi-Round Play
+## One Deal
 
-In this implementation, the game can be played over multiple deals. After each deal, the cards are reshuffled and a new round begins, allowing players to continue competing and tracking their cumulative capture performance.
+A game is a single deal: when the last trick has been played, the points decide the game and it is over.
 
 ## Game Strategy
 

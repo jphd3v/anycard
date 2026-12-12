@@ -40,7 +40,7 @@ type BriscolaPhase = "deal" | "playing" | "ended";
 
 interface BriscolaRulesState {
   hasDealt: boolean;
-  dealNumber: number; // NEW: tracks full deck deals
+  dealNumber: number;
   phase: BriscolaPhase;
   roundNumber: number;
   players: string[];

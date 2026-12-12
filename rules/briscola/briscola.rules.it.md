@@ -12,7 +12,7 @@ La Briscola è un popolare gioco di prese italiano per due giocatori, basato sul
 ## Svolgimento del turno
 
 1. **Distribuzione**: ogni giocatore riceve 3 carte e si scopre una carta come briscola.
-2. **Gioco**: i giocatori calano a turno una carta in tavola. La prima mano la apre chi non ha distribuito.
+2. **Gioco**: i giocatori calano a turno una carta in tavola. La prima mano la apre il giocatore 1.
 3. **Presa**: chi vince la mano prende le carte in tavola e apre la mano successiva.
 4. **Pesca**: dopo ogni mano ciascuno pesca una carta dal mazzo (prima chi ha preso) finché non finiscono il mazzo e la briscola scoperta.
 5. **Fine**: quando tutte le carte sono state giocate e prese, la smazzata finisce e si contano i punti.
@@ -45,13 +45,13 @@ La Briscola è un popolare gioco di prese italiano per due giocatori, basato sul
 ## Punteggio e vittoria
 
 - Ogni giocatore tiene le carte delle mani che vince.
-- Alla fine di ogni smazzata i giocatori contano i punti delle carte prese.
-- Vince la smazzata chi ha almeno **61 punti**. Se entrambi fanno 60, è pari.
+- Alla fine della smazzata i giocatori contano i punti delle carte prese.
+- Vince la partita chi ha almeno **61 punti**. Se entrambi fanno 60, la partita è pari.
 - **Punti totali del mazzo**: 120.
 
-## Più smazzate
+## Una sola smazzata
 
-In questa versione si possono giocare più smazzate di fila. Dopo ogni smazzata le carte vengono rimescolate e inizia un nuovo giro, così i giocatori possono continuare la sfida e vedere chi raccoglie di più.
+La partita è una sola smazzata: giocata l'ultima mano, i punti decidono la partita e questa finisce.
 
 ## Strategia
 
