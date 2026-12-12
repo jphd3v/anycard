@@ -7,6 +7,7 @@ Scopa on klassinen italialainen kalastuspeli kahdelle pelaajalle, ja se perustuu
 - **Pakka**: 40 kortin pakka (A, 2, 3, 4, 5, 6, 7, J, Q, K jokaista maata).
 - **Arvot**: Ottamisessa kortit ovat arvoltaan: kuningas (10), rouva (9), jätkä (8), 7, 6, 5, 4, 3, 2, ässä (1).
 - **Maiden nimet**: Risti ♣️ (Bastoni), ruutu ♦️ (Denari), hertta ♥️ (Coppe), pata ♠️ (Spade).
+- **Jakaja**: Jakovuoro vaihtuu: kunkin jaon jakaa se, joka ei jakanut edellistä. Jakajan vastustaja pelaa ensin.
 - **Jako**: Kumpikin pelaaja saa 3 korttia, ja pöytään jaetaan aluksi 4 korttia kuvapuoli ylöspäin.
   - **Aloituspöydän sääntö**: Jos pöydän neljässä ensimmäisessä kortissa on **kolme tai neljä kuningasta**, jako mitätöidään. Kortit kerätään, sekoitetaan ja jaetaan automaattisesti uudelleen.
 - **Lisäjaot**: Kun molempien kädet ovat tyhjät, kumpikin saa pakasta 3 uutta korttia, kunnes pakka loppuu. Lisäjaoissa pöytään ei jaeta uusia kortteja.
@@ -23,10 +24,10 @@ Pelaaja pelaa kortin kädestään: pöydän vieressä olevaan kohtaan **Otto**, 
 
 Pelatulla kortilla otetaan pöydästä kortteja seuraavassa järjestyksessä:
 
-- **Sama arvo**: Jos pöydässä on ainakin yksi pelatun kortin kanssa samanarvoinen kortti, se on PAKKO ottaa. Jos niitä on useita, peli valitsee yhden automaattisesti.
+- **Sama arvo**: Jos pöydässä on ainakin yksi pelatun kortin kanssa samanarvoinen kortti, yksi niistä on PAKKO ottaa. Sama arvo menee aina summan edelle.
 - **Summa**: Jos samanarvoista korttia ei ole, mutta pöydässä on kortteja, joiden arvot yhteensä vastaavat pelatun kortin arvoa, yksi tällainen yhdistelmä on PAKKO ottaa.
 
-**Paras otto**: Jos mahdollisia yhdistelmiä on useita, peli valitsee automaattisesti sen, jolla saa **eniten kortteja** (korttipisteen saamiseksi). Tasatilanteessa se valitsee yhdistelmän, jonka arvojen summa on suurin.
+**Oton valinta**: Jos kortilla voi ottaa useamman samanarvoisen kortin tai useamman yhdistelmän, valitset itse. Kortti jää kohtaan **Otto**, ja jokaiselle mahdolliselle otolle tulee painike, jossa sen kortit lukevat (esimerkiksi **7♦️** tai **4♣️ + 3♠️**). Paina yhtä, niin otat ne kortit.
 
 **Huomaa**: Scopassa kortti pelataan kohtaan **Otto**, kun otetaan, ja **pöytään**, kun kortti jätetään pöytään. Jos ottaminen on mahdollista, korttia ei saa jättää pöytään.
 
@@ -59,7 +60,7 @@ Jaon lopuksi pisteitä jaetaan viidestä kohdasta:
 
 ### 4. Primiera
 
-Parhaan primieran saanut pelaaja saa **1 pisteen** (tasatilanteessa 0). Primiera lasketaan ottamalla kustakin neljästä maasta arvokkain otettu kortti ja laskemalla niiden primierapisteet yhteen:
+Parhaan primieran saanut pelaaja saa **1 pisteen** (tasatilanteessa 0). Primiera lasketaan ottamalla kustakin neljästä maasta arvokkain otettu kortti ja laskemalla niiden primierapisteet yhteen. Jos pelaaja ei ole ottanut kortteja kaikista maista, hänellä ei ole primieraa; jos kummallakaan ei ole, pistettä ei saa kukaan.
 
 - **7**: 21 pistettä
 - **6**: 18 pistettä
@@ -77,8 +78,13 @@ Jokainen pelin aikana saatu scopa on **1 pisteen** arvoinen.
 ## Jaon loppu
 
 - Kun pakka ja molempien kädet ovat tyhjät, pöytään jääneet kortit saa **viimeksi ottanut pelaaja**.
-- Jaon voittaa se, jolla on eniten pisteitä yhteensä.
-- Jos pisteet ovat tasan, jako päättyy tasapeliin.
+- Jaon pisteet lisätään kummankin pelaajan kokonaispisteisiin, ja seuraavan jaon jakaa toinen pelaaja.
+
+## Pelin loppu
+
+- Jakoja pelataan niin monta kuin tarvitaan. Voittaja on se, jolla on jaon lopussa ensimmäisenä **11 tai enemmän** pisteitä.
+- Jos molemmat pääsevät 11:een samassa jaossa, enemmän pisteitä saanut voittaa.
+- Jos pisteet ovat tasan ja vähintään 11, pelataan vielä yksi jako.
 
 ## Pelivinkkejä
 

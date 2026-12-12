@@ -7,6 +7,7 @@ La Scopa es un clásico juego italiano de pesca para 2 jugadores, pariente de la
 - **Baraja**: Baraja de 40 cartas (A, 2, 3, 4, 5, 6, 7, J, Q, K de cada palo).
 - **Valores**: Valores numéricos para llevarse cartas: rey (10), reina (9), jota (8), 7, 6, 5, 4, 3, 2, as (1).
 - **Nombres de los palos**: Tréboles ♣️ (Bastoni), diamantes ♦️ (Denari, los oros), corazones ♥️ (Coppe), picas ♠️ (Spade).
+- **Repartidor**: El reparto se alterna: cada mano la reparte el jugador que no repartió la anterior. Empieza a jugar el que no reparte.
 - **Reparto**: Cada jugador recibe 3 cartas y se ponen 4 cartas boca arriba en la mesa al principio.
   - **Regla de la mesa inicial**: Si entre las cuatro cartas iniciales de la mesa hay **tres o cuatro reyes**, la mano se anula. Las cartas se recogen, se barajan y se reparten de nuevo automáticamente.
 - **Nuevos repartos**: Cuando las dos manos se quedan vacías, cada jugador recibe 3 cartas más de la baraja, hasta que se acaba. En estos repartos no se ponen cartas nuevas en la mesa.
@@ -23,10 +24,10 @@ El jugador juega una carta de su mano: en el lugar **Captura**, junto a la mesa,
 
 La carta jugada se lleva cartas de la mesa según este orden de prioridad:
 
-- **Mismo valor**: Si en la mesa hay al menos una carta del mismo valor que la jugada, HAY que llevársela. Si hay varias, el sistema elige una automáticamente.
+- **Mismo valor**: Si en la mesa hay al menos una carta del mismo valor que la jugada, HAY que llevarse una de ellas. El mismo valor siempre va antes que la suma.
 - **Suma**: Si no hay ninguna carta del mismo valor, pero sí combinaciones de cartas que suman el valor de la carta jugada, HAY que llevarse una de ellas.
 
-**Mejor jugada**: Si hay varias combinaciones posibles, el juego elige automáticamente la que da **más cartas** (para ayudar a ganar el punto de cartas). Si hay empate, elige la combinación de mayor valor total.
+**Elegir qué llevarse**: Si la carta puede llevarse más de una carta de su valor, o más de una combinación, eliges tú. La carta espera en **Captura** y aparece un botón por cada opción, con sus cartas (por ejemplo **7♦️** o **4♣️ + 3♠️**); pulsa uno para llevarte esas cartas.
 
 **Nota**: En la Scopa se juega en **Captura** para llevarse cartas y en la **mesa** para dejar la carta. Si se puede llevar cartas, no se permite dejar la carta en la mesa.
 
@@ -59,7 +60,7 @@ El jugador que se ha llevado el **7 de diamantes**, el _settebello_, gana **1 pu
 
 ### 4. Primera (primiera)
 
-El jugador con la mejor primera gana **1 punto** (0 si hay empate). La primera se calcula tomando la carta de más valor que se ha llevado en cada uno de los cuatro palos y sumando sus puntos de primera:
+El jugador con la mejor primera gana **1 punto** (0 si hay empate). La primera se calcula tomando la carta de más valor que se ha llevado en cada uno de los cuatro palos y sumando sus puntos de primera. Quien no se ha llevado cartas de los cuatro palos no tiene primera; si ninguno la tiene, nadie gana el punto.
 
 - **7**: 21 puntos
 - **6**: 18 puntos
@@ -77,8 +78,13 @@ Cada escoba conseguida durante el juego vale **1 punto**.
 ## Final de la mano
 
 - Cuando la baraja y las dos manos están vacías, las cartas que quedan en la mesa son para el **último jugador que se llevó cartas**.
-- Gana la mano el jugador con más puntos en total.
-- Si hay empate a puntos, la mano queda en tablas.
+- Los puntos de la mano se suman a los de cada jugador, y la siguiente mano la reparte el otro jugador.
+
+## Final de la partida
+
+- Se juegan las manos que hagan falta. Gana el primero que llega a **11 o más** puntos al final de una mano.
+- Si los dos llegan a 11 en la misma mano, gana el de más puntos.
+- Si están empatados con 11 o más, se juega otra mano.
 
 ## Estrategia
 
