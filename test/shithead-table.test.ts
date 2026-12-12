@@ -89,9 +89,7 @@ async function table(
   return state;
 }
 
-type Move =
-  | { from: string; cards: string }
-  | { action: "pick-up" | "flip-down" | "end-turn" };
+type Move = { from: string; cards: string } | { action: string };
 
 function intentFor(state: GameState, move: Move): ClientIntent {
   const playerId = state.currentPlayer!;
@@ -233,12 +231,12 @@ test("two unplayable face-up cards cannot be turned over together", async () => 
   await refused(state, { from: "up", cards: "4c 4d" }, "single face-up");
 });
 
-test("once the stock is empty and the hand empties mid-turn, the same rank may go on from face-up cards", async () => {
+test("a turn begun with hand cards never goes on to face-up cards, even with the stock empty", async () => {
   const start = await table(
     {
       ...REST,
       discard: "5c",
-      "P1-hand": "7c",
+      "P1-hand": "7c 7d",
       "P1-up": "7s 9c Kc",
       "P1-down": "3c 4c 6c",
     },
@@ -246,10 +244,77 @@ test("once the stock is empty and the hand empties mid-turn, the same rank may g
   );
   let state = await play(start, { from: "hand", cards: "7c" });
   assert.equal(state.currentPlayer, "P1");
-  assert.equal(turnRank(state), "7");
-  state = await play(state, { from: "up", cards: "7s" });
+  await refused(state, { from: "up", cards: "7s" }, "hand");
+  state = await play(state, { from: "hand", cards: "7d" });
   assert.equal(state.currentPlayer, "P3");
-  assert.deepEqual(pile(state, "discard"), ids("5c 7c 7s"));
+  assert.equal(turnRank(state), null);
+  assert.deepEqual(pile(state, "P1-up"), ids("7s 9c Kc"));
+
+  state = await play(start, { from: "hand", cards: "7c 7d" });
+  assert.equal(state.currentPlayer, "P3");
+  assert.deepEqual(pile(state, "discard"), ids("5c 7c 7d"));
+});
+
+test("a 10 that clears the pile with the last hand card gives a new turn, which may start from face-up cards", async () => {
+  const start = await table(
+    {
+      ...REST,
+      discard: "5c",
+      "P1-hand": "10c",
+      "P1-up": "7s 9c Kc",
+      "P1-down": "3c 4c 6c",
+    },
+    "P1"
+  );
+  let state = await play(start, { from: "hand", cards: "10c" });
+  assert.equal(state.currentPlayer, "P1");
+  state = await play(state, { from: "up", cards: "7s" });
+  assert.deepEqual(pile(state, "discard"), ids("7s"));
+});
+
+test("at the face-up stage a player may pick up the pile with a face-up card even when it could be played", async () => {
+  const start = await table(
+    {
+      ...REST,
+      discard: "5c 8c",
+      "P1-up": "9c Kc 4c",
+      "P1-down": "3c 6c 7c",
+    },
+    "P1"
+  );
+  assert.deepEqual(
+    offers(start)
+      .filter(
+        (intent) =>
+          intent.type === "action" && intent.action.startsWith("pick-up")
+      )
+      .map((intent) => intent.type === "action" && intent.action),
+    ["pick-up:9", "pick-up:K", "pick-up:4"]
+  );
+  const state = await play(start, { action: "pick-up:K" });
+  assert.equal(state.currentPlayer, "P3");
+  assert.deepEqual(pile(state, "discard"), []);
+  assert.deepEqual(pile(state, "P1-hand"), ids("5c 8c Kc"));
+  assert.deepEqual(pile(state, "P1-up"), ids("9c 4c"));
+});
+
+test("picking up with a face-up card needs the face-up stage and a pile to pick up", async () => {
+  const withHand = await table(
+    {
+      ...REST,
+      discard: "5c",
+      "P1-hand": "6d",
+      "P1-up": "9c Kc 4c",
+      "P1-down": "3c 6c 7c",
+    },
+    "P1"
+  );
+  await refused(withHand, { action: "pick-up:K" }, "face-up");
+  const emptyPile = await table(
+    { ...REST, "P1-up": "9c Kc 4c", "P1-down": "3c 6c 7c" },
+    "P1"
+  );
+  await refused(emptyPile, { action: "pick-up:K" }, "empty");
 });
 
 test("face-down cards wait until the hand and face-up cards are gone", async () => {
@@ -493,4 +558,56 @@ test("picking up takes the whole pile into the hand, ends the turn, and the next
   assert.deepEqual(pile(state, "deck"), ids("9s Js Qs"));
   state = await play(state, { from: "hand", cards: "3h" });
   assert.deepEqual(pile(state, "discard"), ids("3h"));
+});
+
+/**
+ * Starts a game whose deal hands out `dealt` (27 cards, in dealing order:
+ * nine face down, nine face up, nine in hand) and returns who plays first and
+ * where each dealt card went.
+ */
+async function firstPlayerOf(dealt: string[]) {
+  const state: GameState = {
+    ...loadAndValidateGameConfig("shithead", "SHITHEAD-TABLE-1"),
+    gameId: "table",
+  };
+  const dealtIds = dealt.map(id);
+  const rest = state.piles.deck.cardIds.filter(
+    (cardId) => !dealtIds.includes(cardId)
+  );
+  // Cards are dealt from the end of the deck.
+  state.piles.deck.cardIds = [...rest, ...[...dealtIds].reverse()];
+  const result = await stepIntent(state, [], {
+    type: "action",
+    gameId: "table",
+    playerId: "P1",
+    action: "start-game",
+  });
+  assert.ok(result.valid);
+  const owner = (card: string) =>
+    Object.entries(result.state.piles).find(([, p]) =>
+      p.cardIds.includes(id(card))
+    )![0];
+  const first = (result.state.rulesState as { firstPlayerId: string })
+    .firstPlayerId;
+  return { first, owner };
+}
+
+test("with no 3 dealt, a face-up 4 starts before a 4 in a hand, and a 4 in a hand before a face-up 5", async () => {
+  const down = "6c 6d 6h 6s 7c 7d 7h 7s 8c";
+  // The 4 face up goes to the last seat; the 4 in hand to the first seat.
+  let deal = await firstPlayerOf(
+    [down, "8d 8h 8s 9c 9d 9h 9s Jc 4c", "4d Jd Jh Js Qc Qd Qh Qs Kc"]
+      .join(" ")
+      .split(" ")
+  );
+  assert.equal(deal.owner("4c"), `${deal.first}-up`);
+  assert.notEqual(deal.owner("4d"), `${deal.first}-hand`);
+
+  deal = await firstPlayerOf(
+    [down, "5c 8d 8h 8s 9c 9d 9h 9s Jc", "Kd Jd Jh Js Qc Qd Qh Qs 4d"]
+      .join(" ")
+      .split(" ")
+  );
+  assert.equal(deal.owner("4d"), `${deal.first}-hand`);
+  assert.notEqual(deal.owner("5c"), `${deal.first}-up`);
 });

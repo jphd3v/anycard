@@ -14,7 +14,8 @@ Shithead on kolmen pelaajan peli, jossa kortit pelataan yhteen poistopakkaan ja 
 ## Aloittaja
 
 - Aloittaja on se, joka saa jaossa ensimmäisen näkyvän kolmosen.
-- Jos yksikään kolmonen ei ole näkyvissä, aloittaja on jakojärjestyksessä ensimmäinen pelaaja, jonka kädessä on pienin kädessä oleva arvo (3, sitten 4 ja niin edelleen).
+- Jos yksikään kolmonen ei ole näkyvissä, aloittaa jakojärjestyksessä ensimmäinen pelaaja, jolla on kolmonen kädessä.
+- Jos kenelläkään ei ole kolmosta, sama tehdään nelosille (ensin näkyvät, sitten kädet), sitten vitosille ja niin edelleen.
 
 ## Arvot ja erikoiskortit
 
@@ -29,11 +30,12 @@ Shithead on kolmen pelaajan peli, jossa kortit pelataan yhteen poistopakkaan ja 
 - Jos kädestä ei pelata, koko poistopakka otetaan käteen. Vuoro päättyy ja seuraava pelaaja aloittaa uuden poistopakan.
 - Kädestä pelaamisen jälkeen, jos kädessä on alle 3 korttia ja nostopakkaa on jäljellä, nostetaan kortteja, kunnes kädessä on 3 korttia (tai nostopakka loppuu).
 - Kun pelataan 10 tai neljä samaa täyttyy, poistopakka poistetaan ja sama pelaaja pelaa uudelleen (jos hänellä on vielä kortteja).
+- Jos vuoron alussa kädessä on kortteja, sillä vuorolla pelataan vain kädestä, vaikka käsi ja nostopakka tyhjenisivät.
 
 ## Loppupeli
 
 - Kun nostopakka on tyhjä ja käsi on tyhjä, peliä jatketaan näkyvillä pöytäkorteilla.
-- Jos näkyvää korttia ei pelata, yksi näkyvä kortti laitetaan poistopakkaan ja koko pakka otetaan käteen.
+- Jos näkyvää korttia ei pelata (koska mitään ei voi pelata tai omasta valinnasta painikkeella **”Ota pakka kortilla ...”**), yksi näkyvä kortti laitetaan poistopakkaan ja koko pakka otetaan käteen.
 - Kun näkyvät kortit on pelattu ja käsi on tyhjä, piilossa olevat pöytäkortit pelataan yksi kerrallaan kääntämällä päällimmäinen kortti poistopakkaan:
   - Jos kortin voi pelata, se jää poistopakkaan.
   - Jos korttia ei voi pelata, koko poistopakka otetaan käteen (käännetty kortti mukaan lukien).

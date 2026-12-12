@@ -14,7 +14,8 @@ Shithead è un gioco per tre giocatori in cui ci si libera delle carte: si gioca
 ## Chi inizia
 
 - Inizia il giocatore che riceve il primo 3 scoperto durante la distribuzione.
-- Se non c'è nessun 3 scoperto, inizia il primo giocatore, nell'ordine di distribuzione, che ha in mano il valore più basso presente (3, poi 4 e così via).
+- Se non c'è nessun 3 scoperto, inizia il primo giocatore, nell'ordine di distribuzione, che ha un 3 in mano.
+- Se nessuno ha un 3, si fa lo stesso con i 4 (prima scoperti, poi in mano), poi con i 5 e così via.
 
 ## Valori e carte speciali
 
@@ -29,11 +30,12 @@ Shithead è un gioco per tre giocatori in cui ci si libera delle carte: si gioca
 - Se non si gioca dalla mano, si raccoglie tutto il mazzo degli scarti in mano; il turno finisce e il giocatore successivo inizia un nuovo mazzo.
 - Dopo aver giocato dalla mano, se restano meno di 3 carte in mano e il mazzo da pescare non è vuoto, si pescano carte fino ad averne 3 in mano (o fino a quando il mazzo finisce).
 - Quando si gioca un 10 o si completano quattro uguali, il mazzo degli scarti viene tolto e lo stesso giocatore gioca di nuovo (se ha ancora carte).
+- Chi inizia il turno con carte in mano gioca solo dalla mano in quel turno, anche se la mano e il mazzo da pescare si svuotano.
 
 ## Finale
 
 - Quando il mazzo da pescare e la mano sono vuoti, si continua con le carte scoperte sul tavolo.
-- Se non si gioca nessuna carta scoperta, una carta scoperta viene messa sul mazzo degli scarti e tutto il mazzo viene raccolto in mano.
+- Se non si gioca nessuna carta scoperta (perché non si può o per scelta, con **«Raccogli con ...»**), una carta scoperta viene messa sul mazzo degli scarti e tutto il mazzo viene raccolto in mano.
 - Quando le carte scoperte sono finite e la mano è vuota, le carte coperte del tavolo si giocano una alla volta, scoprendo la carta in cima e mettendola sul mazzo degli scarti:
   - Se si può giocare, resta sul mazzo degli scarti.
   - Se non si può giocare, tutto il mazzo degli scarti viene raccolto in mano (compresa la carta scoperta).

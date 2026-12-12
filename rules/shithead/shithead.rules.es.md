@@ -14,7 +14,8 @@ Shithead es un juego de tres jugadores para deshacerse de las cartas: se juegan 
 ## Quién empieza
 
 - Empieza el jugador que recibe el primer 3 boca arriba durante el reparto.
-- Si no hay ningún 3 boca arriba, empieza el primer jugador en el orden de reparto que tenga en la mano el valor más bajo presente (3, luego 4, y así sucesivamente).
+- Si no hay ningún 3 boca arriba, empieza el primer jugador en el orden de reparto que tenga un 3 en la mano.
+- Si nadie tiene un 3, se hace lo mismo con los 4 (primero boca arriba, luego en la mano), después con los 5, y así sucesivamente.
 
 ## Valores y cartas especiales
 
@@ -29,11 +30,12 @@ Shithead es un juego de tres jugadores para deshacerse de las cartas: se juegan 
 - Si no se juega desde la mano, se recoge todo el montón de descarte a la mano; el turno termina y el siguiente jugador empieza un montón nuevo.
 - Después de jugar desde la mano, si quedan menos de 3 cartas en ella y el mazo no está vacío, se roban cartas hasta tener 3 en la mano (o hasta que se acabe el mazo).
 - Cuando se juega un 10 o se completan cuatro iguales, el montón de descarte se retira y el mismo jugador juega otra vez (si le quedan cartas).
+- Quien empieza el turno con cartas en la mano solo juega desde la mano en ese turno, aunque la mano y el mazo se vacíen.
 
 ## Final de la partida
 
 - Cuando el mazo y la mano están vacíos, se sigue jugando con las cartas boca arriba de la mesa.
-- Si no se juega ninguna carta boca arriba, se coloca una carta boca arriba en el montón de descarte y se recoge todo el montón a la mano.
+- Si no se juega ninguna carta boca arriba (porque no se puede o por elección, con **«Recoger con ...»**), se coloca una carta boca arriba en el montón de descarte y se recoge todo el montón a la mano.
 - Cuando se han acabado las cartas boca arriba y la mano está vacía, las cartas boca abajo de la mesa se juegan de una en una, girando la carta de arriba sobre el montón de descarte:
   - Si se puede jugar, se queda en el montón de descarte.
   - Si no se puede jugar, se recoge todo el montón de descarte a la mano (incluida la carta girada).

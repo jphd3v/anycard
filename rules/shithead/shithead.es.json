@@ -56,5 +56,8 @@
   "P1 Down": "J1 boca abajo",
   "P2 Down": "J2 boca abajo",
   "P3 Down": "J3 boca abajo",
-  "Discard": "Descarte"
+  "Discard": "Descarte",
+  "Pick up with {rank}": "Recoger con {rank}",
+  "You pick up with a face-up card only when your face-up cards are in play.": "Solo puedes recoger con una carta boca arriba cuando juegas tus cartas boca arriba.",
+  "{player}: added {rank} from face-up and picked up the pile ({count} cards)": "{player}: añadió un {rank} boca arriba y recogió el montón ({count} cartas)"
 }

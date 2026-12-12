@@ -56,5 +56,8 @@
   "P1 Down": "G1 coperte",
   "P2 Down": "G2 coperte",
   "P3 Down": "G3 coperte",
-  "Discard": "Scarti"
+  "Discard": "Scarti",
+  "Pick up with {rank}": "Raccogli con {rank}",
+  "You pick up with a face-up card only when your face-up cards are in play.": "Puoi raccogliere con una carta scoperta solo quando giochi le tue carte scoperte.",
+  "{player}: added {rank} from face-up and picked up the pile ({count} cards)": "{player}: ha aggiunto un {rank} scoperto e ha raccolto il mazzo ({count} carte)"
 }

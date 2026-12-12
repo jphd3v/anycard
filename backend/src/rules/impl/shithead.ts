@@ -71,6 +71,10 @@ const RANK_VALUE: Record<string, number> = {
 
 const CLOCKWISE_SEAT_ORDER = ["P1", "P3", "P2"] as const;
 
+// Action id prefix for picking up the pile with a face-up card of the rank
+// that follows, e.g. "pick-up:7".
+const FACE_UP_PICK_UP = "pick-up:";
+
 function getPlayers(state: ValidationState): string[] {
   if (state.players && state.players.length > 0) {
     return state.players.map((p) => p.id);
@@ -315,6 +319,26 @@ function deriveActions(
     };
   }
 
+  const stockSize = getPileSize(projected, "deck");
+  if (handSize === 0 && upSize > 0 && stockSize === 0 && discardSize > 0) {
+    const ranks = [
+      ...groupCardsByRank(
+        projected[`${currentPlayerId}-up`]?.cards ?? []
+      ).keys(),
+    ];
+    return {
+      rows: 1,
+      cols: ranks.length,
+      cells: ranks.map((rank, col) => ({
+        id: `${FACE_UP_PICK_UP}${rank}`,
+        label: phrase("Pick up with {rank}", { rank }),
+        row: 0,
+        col,
+        enabled: true,
+      })),
+    };
+  }
+
   if (handSize === 0 && upSize === 0 && downSize > 0) {
     return {
       rows: 1,
@@ -427,7 +451,8 @@ function resolveAfterPlay(
   playerId: string,
   playedRank: string,
   cardCount: number,
-  engineEvents: EngineEvent[]
+  engineEvents: EngineEvent[],
+  continueFromPile: string | null
 ): ValidationResult {
   let projected = projectPilesAfterEvents(state, engineEvents);
 
@@ -492,15 +517,12 @@ function resolveAfterPlay(
 
   const currentHasCards = totalPlayerCards(projectedForChecks, playerId) > 0;
 
-  // Check if player can continue playing more cards of the same rank
-  // IMPORTANT: Check BEFORE drawing cards
-  const handPile = `${playerId}-hand`;
-  const upPile = `${playerId}-up`;
-  const handCards = projectedForChecks[handPile]?.cards ?? [];
-  const upCards = projectedForChecks[upPile]?.cards ?? [];
-  const stockEmpty = getPileSize(projectedForChecks, "deck") === 0;
-  const availableCards =
-    handCards.length > 0 ? handCards : stockEmpty ? upCards : [];
+  // More of the same rank may follow only from the pile the turn is played
+  // from: a turn begun with hand cards never goes on to the face-up cards.
+  // Checked before drawing.
+  const availableCards = continueFromPile
+    ? (projectedForChecks[continueFromPile]?.cards ?? [])
+    : [];
 
   const hasMoreOfSameRank = availableCards.some((c) => c.rank === playedRank);
 
@@ -552,15 +574,16 @@ function findFirstPlayerFromDeal(
   upCards: number[],
   handCards: number[]
 ): string {
-  for (let i = 0; i < upCards.length; i++) {
-    const cardId = upCards[i];
-    const rank = state.allCards[cardId]?.rank;
-    if (rank === "3") return dealOrder[i % dealOrder.length];
-  }
-
-  // Hand cards are dealt round by round, so a seat's cards sit at every
-  // dealOrder.length-th index; ties go to the earliest seat, not the earliest card.
+  // Rank by rank from 3 up: the first such card dealt face up, else the
+  // first seat holding one in hand.
   for (const rank of RANK_ORDER) {
+    for (let i = 0; i < upCards.length; i++) {
+      if (state.allCards[upCards[i]]?.rank === rank)
+        return dealOrder[i % dealOrder.length];
+    }
+    // Hand cards are dealt round by round, so a seat's cards sit at every
+    // dealOrder.length-th index; ties go to the earliest seat, not the
+    // earliest card.
     for (let seat = 0; seat < dealOrder.length; seat++) {
       for (let i = seat; i < handCards.length; i += dealOrder.length) {
         if (state.allCards[handCards[i]]?.rank === rank) return dealOrder[seat];
@@ -953,6 +976,72 @@ export const shitheadRules: GameRuleModule = {
         return { valid: true, engineEvents };
       }
 
+      if (intent.action.startsWith(FACE_UP_PICK_UP)) {
+        const rank = intent.action.slice(FACE_UP_PICK_UP.length);
+        if (rulesState.turnRankPlayed) {
+          return {
+            valid: false,
+            reason: phrase(
+              "You cannot pick up after playing a card this turn."
+            ),
+            engineEvents: [],
+          };
+        }
+        const upCard = (state.piles[upPile]?.cards ?? []).find(
+          (c) => c.rank === rank
+        );
+        if (
+          (state.piles[handPile]?.size ?? 0) > 0 ||
+          (state.piles["deck"]?.size ?? 0) > 0 ||
+          !upCard
+        ) {
+          return {
+            valid: false,
+            reason: phrase(
+              "You pick up with a face-up card only when your face-up cards are in play."
+            ),
+            engineEvents: [],
+          };
+        }
+        const discardIds = (state.piles["discard"]?.cards ?? []).map(
+          (c) => c.id
+        );
+        if (discardIds.length === 0) {
+          return {
+            valid: false,
+            reason: phrase("The discard pile is empty."),
+            engineEvents: [],
+          };
+        }
+        const engineEvents: EngineEvent[] = [
+          {
+            type: "move-cards",
+            fromPileId: upPile,
+            toPileId: "discard",
+            cardIds: [upCard.id],
+          },
+          {
+            type: "move-cards",
+            fromPileId: "discard",
+            toPileId: handPile,
+            cardIds: [discardIds[0], ...discardIds.slice(1), upCard.id],
+          },
+        ];
+        const projected = projectPilesAfterEvents(state, engineEvents);
+        rulesState.recap.push(
+          phrase(
+            "{player}: added {rank} from face-up and picked up the pile ({count} cards)",
+            { player: playerId, rank, count: discardIds.length + 1 }
+          )
+        );
+        engineEvents.push({ type: "set-rules-state", rulesState });
+        engineEvents.push({
+          type: "set-current-player",
+          player: getNextActivePlayer(playerId, players, projected),
+        });
+        return { valid: true, engineEvents };
+      }
+
       if (intent.action === "flip-down") {
         const handSize = state.piles[handPile]?.size ?? 0;
         const upSize = state.piles[upPile]?.size ?? 0;
@@ -1029,7 +1118,8 @@ export const shitheadRules: GameRuleModule = {
           playerId,
           playedRank,
           1,
-          engineEvents
+          engineEvents,
+          null
         );
       }
 
@@ -1218,7 +1308,8 @@ export const shitheadRules: GameRuleModule = {
       playerId,
       playedRank,
       cardIds.length,
-      engineEvents
+      engineEvents,
+      from
     );
   },
 
@@ -1340,6 +1431,14 @@ export const shitheadRules: GameRuleModule = {
       } else {
         addIndividualCardMoves(upPile, upCards);
         addMultiCardMoves(upPile, upCards);
+        for (const rank of groupCardsByRank(upCards).keys()) {
+          pushIfValid({
+            type: "action",
+            gameId,
+            playerId,
+            action: `${FACE_UP_PICK_UP}${rank}`,
+          });
+        }
       }
 
       return intents;

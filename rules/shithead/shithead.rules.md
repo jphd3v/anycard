@@ -14,7 +14,8 @@ Shithead is a three-player shedding game in which cards are played to a single d
 ## Starting player
 
 - The first player is the one who receives the first face-up 3 during the deal.
-- If no 3 is face-up, the first player is assigned to the earliest player in deal order holding the lowest rank present in any hand (3, then 4, and so on).
+- If no 3 is face-up, the earliest player in deal order holding a 3 in hand starts.
+- If no one has a 3, the same is done for 4s (face up first, then in hand), then 5s, and so on.
 
 ## Card rank and special cards
 
@@ -29,11 +30,12 @@ Shithead is a three-player shedding game in which cards are played to a single d
 - If no play is made from hand, the entire discard pile is picked up into that hand; the turn ends and the next player starts a new discard pile.
 - After a hand play, if fewer than 3 cards remain in hand and the stock is not empty, cards are drawn from the stock until 3 cards are in hand (or the stock runs out).
 - When a 10 is played or a four-of-a-kind is completed, the discard pile is removed and another turn is taken by the same player (if cards remain).
+- A player who begins a turn with cards in hand plays only from the hand that turn, even if the hand empties and the stock is empty.
 
 ## Endgame
 
 - When the stock is empty and the hand is empty, play continues from the face-up table cards.
-- If no face-up card is played, one face-up card is placed on the discard pile and the entire pile is picked up into hand.
+- If no face-up card is played (because none can be, or by choice with **"Pick up with ..."**), one face-up card is placed on the discard pile and the entire pile is picked up into hand.
 - When the face-up cards are gone and the hand is empty, the face-down table cards are played one at a time by flipping the top card onto the discard pile:
   - If it can be played, it remains in the discard pile.
   - If it cannot be played, the entire discard pile is picked up into hand (including the flipped card).
