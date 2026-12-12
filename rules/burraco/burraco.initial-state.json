@@ -686,171 +686,239 @@
       "role": "aside",
       "cardIds": []
     },
-    "P1-hand": {
-      "id": "P1-hand",
-      "ownerId": "P1",
+    "S-hand": {
+      "id": "S-hand",
+      "ownerId": "S",
       "visibility": "owner",
       "cardIds": []
     },
-    "P2-hand": {
-      "id": "P2-hand",
-      "ownerId": "P2",
+    "W-hand": {
+      "id": "W-hand",
+      "ownerId": "W",
       "visibility": "owner",
       "cardIds": []
     },
-    "P1-meld-1": {
-      "id": "P1-meld-1",
-      "ownerId": "P1",
-      "visibility": "public",
+    "N-hand": {
+      "id": "N-hand",
+      "ownerId": "N",
+      "visibility": "owner",
       "cardIds": []
     },
-    "P2-meld-1": {
-      "id": "P2-meld-1",
-      "ownerId": "P2",
-      "visibility": "public",
+    "E-hand": {
+      "id": "E-hand",
+      "ownerId": "E",
+      "visibility": "owner",
       "cardIds": []
     },
-    "P1-meld-2": {
-      "id": "P1-meld-2",
-      "ownerId": "P1",
+    "A-meld-1": {
+      "id": "A-meld-1",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P2-meld-2": {
-      "id": "P2-meld-2",
-      "ownerId": "P2",
+    "A-meld-2": {
+      "id": "A-meld-2",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P1-meld-3": {
-      "id": "P1-meld-3",
-      "ownerId": "P1",
+    "A-meld-3": {
+      "id": "A-meld-3",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P2-meld-3": {
-      "id": "P2-meld-3",
-      "ownerId": "P2",
+    "A-meld-4": {
+      "id": "A-meld-4",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P1-meld-4": {
-      "id": "P1-meld-4",
-      "ownerId": "P1",
+    "A-meld-5": {
+      "id": "A-meld-5",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P2-meld-4": {
-      "id": "P2-meld-4",
-      "ownerId": "P2",
+    "A-meld-6": {
+      "id": "A-meld-6",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P1-meld-5": {
-      "id": "P1-meld-5",
-      "ownerId": "P1",
+    "A-meld-7": {
+      "id": "A-meld-7",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P2-meld-5": {
-      "id": "P2-meld-5",
-      "ownerId": "P2",
+    "A-meld-8": {
+      "id": "A-meld-8",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P1-meld-6": {
-      "id": "P1-meld-6",
-      "ownerId": "P1",
+    "A-meld-9": {
+      "id": "A-meld-9",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P2-meld-6": {
-      "id": "P2-meld-6",
-      "ownerId": "P2",
+    "A-meld-10": {
+      "id": "A-meld-10",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P1-meld-7": {
-      "id": "P1-meld-7",
-      "ownerId": "P1",
+    "A-meld-11": {
+      "id": "A-meld-11",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P2-meld-7": {
-      "id": "P2-meld-7",
-      "ownerId": "P2",
+    "A-meld-12": {
+      "id": "A-meld-12",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["S", "N"],
       "cardIds": []
     },
-    "P1-meld-8": {
-      "id": "P1-meld-8",
-      "ownerId": "P1",
+    "B-meld-1": {
+      "id": "B-meld-1",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P2-meld-8": {
-      "id": "P2-meld-8",
-      "ownerId": "P2",
+    "B-meld-2": {
+      "id": "B-meld-2",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P1-meld-9": {
-      "id": "P1-meld-9",
-      "ownerId": "P1",
+    "B-meld-3": {
+      "id": "B-meld-3",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P2-meld-9": {
-      "id": "P2-meld-9",
-      "ownerId": "P2",
+    "B-meld-4": {
+      "id": "B-meld-4",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P1-meld-10": {
-      "id": "P1-meld-10",
-      "ownerId": "P1",
+    "B-meld-5": {
+      "id": "B-meld-5",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P2-meld-10": {
-      "id": "P2-meld-10",
-      "ownerId": "P2",
+    "B-meld-6": {
+      "id": "B-meld-6",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P1-meld-11": {
-      "id": "P1-meld-11",
-      "ownerId": "P1",
+    "B-meld-7": {
+      "id": "B-meld-7",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P2-meld-11": {
-      "id": "P2-meld-11",
-      "ownerId": "P2",
+    "B-meld-8": {
+      "id": "B-meld-8",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P1-meld-12": {
-      "id": "P1-meld-12",
-      "ownerId": "P1",
+    "B-meld-9": {
+      "id": "B-meld-9",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     },
-    "P2-meld-12": {
-      "id": "P2-meld-12",
-      "ownerId": "P2",
+    "B-meld-10": {
+      "id": "B-meld-10",
+      "ownerId": null,
       "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
+      "cardIds": []
+    },
+    "B-meld-11": {
+      "id": "B-meld-11",
+      "ownerId": null,
+      "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
+      "cardIds": []
+    },
+    "B-meld-12": {
+      "id": "B-meld-12",
+      "ownerId": null,
+      "visibility": "public",
+      "role": "laid",
+      "team": ["W", "E"],
       "cardIds": []
     }
   },
   "players": [
     {
-      "id": "P1",
-      "name": "Player 1"
+      "id": "S",
+      "name": "South"
     },
     {
-      "id": "P2",
-      "name": "Player 2"
+      "id": "W",
+      "name": "West"
+    },
+    {
+      "id": "N",
+      "name": "North"
+    },
+    {
+      "id": "E",
+      "name": "East"
     }
   ],
   "currentPlayer": null,
@@ -867,28 +935,29 @@
     "dealerIndex": 0,
     "turnPhase": "must-draw",
     "totalScores": {
-      "P1": 0,
-      "P2": 0
+      "A": 0,
+      "B": 0
     },
     "lastHandScores": {
-      "P1": 0,
-      "P2": 0
+      "A": 0,
+      "B": 0
     },
     "hasTakenPozzetto": {
-      "P1": false,
-      "P2": false
+      "A": false,
+      "B": false
     },
     "pendingPozzettoPickup": {
-      "P1": false,
-      "P2": false
+      "A": null,
+      "B": null
     },
-    "pozzettoPileByPlayer": {
-      "P1": null,
-      "P2": null
+    "pozzettoPileByTeam": {
+      "A": null,
+      "B": null
     },
     "discardTakenAtTurnStart": false,
     "discardTakeWasSingle": false,
     "topDiscardTakenCardId": null,
+    "singleDiscardTurns": 0,
     "terminalAfterDiscard": false,
     "result": null,
     "recap": []
@@ -896,27 +965,27 @@
   "scoreboards": [
     {
       "id": "burraco-score",
-      "title": "Burraco Score",
-      "rows": 4,
+      "title": "Burraco score",
+      "rows": 5,
       "cols": 3,
       "cells": [
         {
           "row": 0,
           "col": 0,
-          "text": "Player",
+          "text": "Team",
           "role": "header"
         },
         {
           "row": 0,
           "col": 1,
-          "text": "P1",
+          "text": "Team A (S + N)",
           "role": "header",
           "align": "center"
         },
         {
           "row": 0,
           "col": 2,
-          "text": "P2",
+          "text": "Team B (W + E)",
           "role": "header",
           "align": "center"
         },
@@ -963,14 +1032,34 @@
         {
           "row": 3,
           "col": 0,
-          "text": "Status",
+          "text": "Pozzetto",
           "role": "body"
         },
         {
           "row": 3,
           "col": 1,
+          "text": "not taken",
+          "role": "body",
+          "align": "center"
+        },
+        {
+          "row": 3,
+          "col": 2,
+          "text": "not taken",
+          "role": "body",
+          "align": "center"
+        },
+        {
+          "row": 4,
+          "col": 0,
+          "text": "Status",
+          "role": "body"
+        },
+        {
+          "row": 4,
+          "col": 1,
           "colspan": 2,
-          "text": "Waiting to deal",
+          "text": "Waiting for the deal",
           "role": "body"
         }
       ]

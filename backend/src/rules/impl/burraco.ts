@@ -16,6 +16,7 @@ import type {
   ValidationResult,
 } from "../../../../shared/validation.js";
 import { formatCard } from "../../util/card-notation.js";
+import { stringToSeed } from "../../util/random.js";
 import {
   gatherAllCards,
   shuffleAllCards,
@@ -29,14 +30,18 @@ import {
   phrase,
   seatRef,
   withSeatRefs,
-  seatText,
   type Text,
 } from "../../../../shared/phrase.js";
 
-const PLAYERS = ["P1", "P2"] as const;
+/** Play and the deal go round the table, so partners never move back to back. */
+const PLAYERS = ["S", "W", "N", "E"] as const;
+const TEAMS = ["A", "B"] as const;
+type Team = (typeof TEAMS)[number];
 const MELD_SLOTS = 12;
 const EMPTY_ACTIONS: ActionGrid = { rows: 0, cols: 0, cells: [] };
 const POZZETTO_PILES = ["pozzetto-1", "pozzetto-2"] as const;
+/** Turns in a row that take a one-card discard pile before the hand stops. */
+const STALEMATE_TURNS = 4;
 
 type TurnPhase = "must-draw" | "meld-or-discard";
 type Phase = "dealing" | "playing" | "ended";
@@ -47,14 +52,17 @@ interface BurracoRulesState {
   dealNumber: number;
   dealerIndex: number;
   turnPhase: TurnPhase;
-  totalScores: Record<string, number>;
-  lastHandScores: Record<string, number>;
-  hasTakenPozzetto: Record<string, boolean>;
-  pendingPozzettoPickup: Record<string, boolean>;
-  pozzettoPileByPlayer: Record<string, string | null>;
+  totalScores: Record<Team, number>;
+  lastHandScores: Record<Team, number>;
+  hasTakenPozzetto: Record<Team, boolean>;
+  /** The seat that emptied its hand on a discard and waits for the pozzetto. */
+  pendingPozzettoPickup: Record<Team, string | null>;
+  pozzettoPileByTeam: Record<Team, string | null>;
   discardTakenAtTurnStart: boolean;
   discardTakeWasSingle: boolean;
   topDiscardTakenCardId: number | null;
+  /** Turns in a row, just ended, that took a one-card discard pile. */
+  singleDiscardTurns: number;
   terminalAfterDiscard: boolean;
   result: Text | null;
   recap: Text[];
@@ -99,34 +107,42 @@ const CARD_POINTS: Record<string, number> = {
   "3": 5,
 };
 
-function getPlayers(state: ValidationState): string[] {
-  const fromState = state.players.map((p) => p.id);
-  if (
-    fromState.length === 2 &&
-    fromState.includes("P1") &&
-    fromState.includes("P2")
-  ) {
-    return ["P1", "P2"];
-  }
-  return Array.from(PLAYERS);
+function teamFor(playerId: string): Team {
+  return playerId === "S" || playerId === "N" ? "A" : "B";
 }
 
-function getOtherPlayer(current: string, players: string[]): string {
-  const idx = players.indexOf(current);
-  if (idx < 0) return players[0] ?? current;
-  return players[(idx + 1) % players.length] ?? current;
+function teamSeats(team: Team): string[] {
+  return PLAYERS.filter((seat) => teamFor(seat) === team);
 }
 
-function meldPileIdsForPlayer(playerId: string): string[] {
+function partnerOf(playerId: string): string {
+  return teamSeats(teamFor(playerId)).find((seat) => seat !== playerId)!;
+}
+
+function teamLabel(team: Team): Text {
+  const [a, b] = teamSeats(team);
+  return phrase("Team {team} ({a} + {b})", {
+    team,
+    a: seatRef(a),
+    b: seatRef(b),
+  });
+}
+
+function nextPlayer(current: string): string {
+  const idx = PLAYERS.indexOf(current as (typeof PLAYERS)[number]);
+  return PLAYERS[(idx + 1) % PLAYERS.length];
+}
+
+function meldPileIdsForTeam(team: Team): string[] {
   const ids: string[] = [];
   for (let i = 1; i <= MELD_SLOTS; i++) {
-    ids.push(`${playerId}-meld-${i}`);
+    ids.push(`${team}-meld-${i}`);
   }
   return ids;
 }
 
-function isPlayerMeldPile(pileId: string, playerId: string): boolean {
-  return pileId.startsWith(`${playerId}-meld-`);
+function isTeamMeldPile(pileId: string, team: Team): boolean {
+  return pileId.startsWith(`${team}-meld-`);
 }
 
 function cardPoints(card: SimpleCard): number {
@@ -163,64 +179,58 @@ function cardsFromIds(state: ValidationState, ids: number[]): SimpleCard[] {
     .map((c) => ({ id: c.id, rank: c.rank, suit: c.suit }));
 }
 
-function parseBooleanRecord(
+function teamRecord<T>(
   raw: unknown,
-  players: string[],
-  fallback: boolean
-): Record<string, boolean> {
-  const result: Record<string, boolean> = {};
+  valid: (value: unknown) => value is T,
+  fallback: T
+): Record<Team, T> {
   const obj =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  for (const p of players) {
-    result[p] = typeof obj[p] === "boolean" ? (obj[p] as boolean) : fallback;
-  }
-  return result;
+  return {
+    A: valid(obj.A) ? obj.A : fallback,
+    B: valid(obj.B) ? obj.B : fallback,
+  };
 }
 
-function parseNumberRecord(
-  raw: unknown,
-  players: string[],
-  fallback: number
-): Record<string, number> {
-  const result: Record<string, number> = {};
-  const obj =
-    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  for (const p of players) {
-    result[p] = typeof obj[p] === "number" ? (obj[p] as number) : fallback;
-  }
-  return result;
+const isNumber = (value: unknown): value is number => typeof value === "number";
+const isBoolean = (value: unknown): value is boolean =>
+  typeof value === "boolean";
+const isSeatOrNull = (value: unknown): value is string | null =>
+  value === null || typeof value === "string";
+
+function freshHandState(): Pick<
+  BurracoRulesState,
+  | "hasTakenPozzetto"
+  | "pendingPozzettoPickup"
+  | "pozzettoPileByTeam"
+  | "discardTakenAtTurnStart"
+  | "discardTakeWasSingle"
+  | "topDiscardTakenCardId"
+  | "singleDiscardTurns"
+  | "terminalAfterDiscard"
+> {
+  return {
+    hasTakenPozzetto: { A: false, B: false },
+    pendingPozzettoPickup: { A: null, B: null },
+    pozzettoPileByTeam: { A: null, B: null },
+    discardTakenAtTurnStart: false,
+    discardTakeWasSingle: false,
+    topDiscardTakenCardId: null,
+    singleDiscardTurns: 0,
+    terminalAfterDiscard: false,
+  };
 }
 
-function parseNullableStringRecord(
-  raw: unknown,
-  players: string[]
-): Record<string, string | null> {
-  const result: Record<string, string | null> = {};
-  const obj =
-    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  for (const p of players) {
-    const value = obj[p];
-    result[p] = typeof value === "string" ? value : null;
-  }
-  return result;
-}
-
-function getRulesState(raw: unknown, players: string[]): BurracoRulesState {
+function getRulesState(raw: unknown): BurracoRulesState {
   const base: BurracoRulesState = {
     phase: "dealing",
     hasDealt: false,
     dealNumber: 0,
     dealerIndex: 0,
     turnPhase: "must-draw",
-    totalScores: parseNumberRecord(null, players, 0),
-    lastHandScores: parseNumberRecord(null, players, 0),
-    hasTakenPozzetto: parseBooleanRecord(null, players, false),
-    pendingPozzettoPickup: parseBooleanRecord(null, players, false),
-    pozzettoPileByPlayer: parseNullableStringRecord(null, players),
-    discardTakenAtTurnStart: false,
-    discardTakeWasSingle: false,
-    topDiscardTakenCardId: null,
-    terminalAfterDiscard: false,
+    totalScores: { A: 0, B: 0 },
+    lastHandScores: { A: 0, B: 0 },
+    ...freshHandState(),
     result: null,
     recap: [],
   };
@@ -238,18 +248,15 @@ function getRulesState(raw: unknown, players: string[]): BurracoRulesState {
     dealerIndex:
       typeof obj.dealerIndex === "number" ? obj.dealerIndex : base.dealerIndex,
     turnPhase: obj.turnPhase ?? base.turnPhase,
-    totalScores: parseNumberRecord(obj.totalScores, players, 0),
-    lastHandScores: parseNumberRecord(obj.lastHandScores, players, 0),
-    hasTakenPozzetto: parseBooleanRecord(obj.hasTakenPozzetto, players, false),
-    pendingPozzettoPickup: parseBooleanRecord(
+    totalScores: teamRecord(obj.totalScores, isNumber, 0),
+    lastHandScores: teamRecord(obj.lastHandScores, isNumber, 0),
+    hasTakenPozzetto: teamRecord(obj.hasTakenPozzetto, isBoolean, false),
+    pendingPozzettoPickup: teamRecord(
       obj.pendingPozzettoPickup,
-      players,
-      false
+      isSeatOrNull,
+      null
     ),
-    pozzettoPileByPlayer: parseNullableStringRecord(
-      obj.pozzettoPileByPlayer,
-      players
-    ),
+    pozzettoPileByTeam: teamRecord(obj.pozzettoPileByTeam, isSeatOrNull, null),
     discardTakenAtTurnStart:
       typeof obj.discardTakenAtTurnStart === "boolean"
         ? obj.discardTakenAtTurnStart
@@ -262,6 +269,8 @@ function getRulesState(raw: unknown, players: string[]): BurracoRulesState {
       typeof obj.topDiscardTakenCardId === "number"
         ? obj.topDiscardTakenCardId
         : null,
+    singleDiscardTurns:
+      typeof obj.singleDiscardTurns === "number" ? obj.singleDiscardTurns : 0,
     terminalAfterDiscard:
       typeof obj.terminalAfterDiscard === "boolean"
         ? obj.terminalAfterDiscard
@@ -307,55 +316,43 @@ function buildScoreboards(
   state: ValidationState,
   rulesState: BurracoRulesState
 ): Scoreboard[] {
-  const players = getPlayers(state);
+  const players: readonly string[] = PLAYERS;
   const currentPlayer = state.currentPlayer;
   const cells: ScoreboardCell[] = [
-    { row: 0, col: 0, text: phrase("Player"), role: "header" },
-    {
-      row: 0,
-      col: 1,
-      text: seatText(players[0] ?? "P1"),
-      role: "header",
-      align: "center",
-    },
-    {
-      row: 0,
-      col: 2,
-      text: seatText(players[1] ?? "P2"),
-      role: "header",
-      align: "center",
-    },
-    { row: 1, col: 0, text: phrase("Total"), role: "body" },
-    {
-      row: 1,
-      col: 1,
-      text: String(rulesState.totalScores[players[0] ?? "P1"] ?? 0),
-      role: "body",
-      align: "center",
-    },
-    {
-      row: 1,
-      col: 2,
-      text: String(rulesState.totalScores[players[1] ?? "P2"] ?? 0),
-      role: "body",
-      align: "center",
-    },
-    { row: 2, col: 0, text: phrase("Last hand"), role: "body" },
-    {
-      row: 2,
-      col: 1,
-      text: String(rulesState.lastHandScores[players[0] ?? "P1"] ?? 0),
-      role: "body",
-      align: "center",
-    },
-    {
-      row: 2,
-      col: 2,
-      text: String(rulesState.lastHandScores[players[1] ?? "P2"] ?? 0),
-      role: "body",
-      align: "center",
-    },
+    { row: 0, col: 0, text: phrase("Team"), role: "header" },
   ];
+  const rows: Array<[Text, (team: Team) => Text]> = [
+    [phrase("Total"), (team) => String(rulesState.totalScores[team])],
+    [phrase("Last hand"), (team) => String(rulesState.lastHandScores[team])],
+    [
+      phrase("Pozzetto"),
+      (team) =>
+        rulesState.hasTakenPozzetto[team]
+          ? phrase("taken")
+          : phrase("not taken"),
+    ],
+  ];
+  TEAMS.forEach((team, i) => {
+    cells.push({
+      row: 0,
+      col: i + 1,
+      text: teamLabel(team),
+      role: "header",
+      align: "center",
+    });
+    rows.forEach(([, value], r) => {
+      cells.push({
+        row: r + 1,
+        col: i + 1,
+        text: value(team),
+        role: "body",
+        align: "center",
+      });
+    });
+  });
+  rows.forEach(([label], r) => {
+    cells.push({ row: r + 1, col: 0, text: label, role: "body" });
+  });
 
   const phaseText =
     rulesState.phase === "playing"
@@ -365,14 +362,21 @@ function buildScoreboards(
         })
       : currentTurnGuidance(rulesState, players);
 
-  cells.push({ row: 3, col: 0, text: phrase("Status"), role: "body" });
-  cells.push({ row: 3, col: 1, colspan: 2, text: phaseText, role: "body" });
+  const statusRow = rows.length + 1;
+  cells.push({ row: statusRow, col: 0, text: phrase("Status"), role: "body" });
+  cells.push({
+    row: statusRow,
+    col: 1,
+    colspan: 2,
+    text: phaseText,
+    role: "body",
+  });
 
   return [
     {
       id: "burraco-score",
       title: phrase("Burraco score"),
-      rows: 4,
+      rows: statusRow + 1,
       cols: 3,
       cells,
     },
@@ -385,8 +389,8 @@ function computeCardVisuals(
 ): Record<number, { rotationDeg?: number }> {
   const visuals: Record<number, { rotationDeg?: number }> = {};
 
-  for (const player of getPlayers(state)) {
-    for (const pileId of meldPileIdsForPlayer(player)) {
+  for (const team of TEAMS) {
+    for (const pileId of meldPileIdsForTeam(team)) {
       const ids = idsInProjectedPile(projected, pileId);
       if (ids.length < 7) continue;
 
@@ -941,12 +945,12 @@ function pushCanonicalSequenceReorderEvents(
   }
 }
 
-function playerHasBurraco(
+function teamHasBurraco(
   state: ValidationState,
   projected: ProjectedPiles,
-  playerId: string
+  team: Team
 ): boolean {
-  for (const pileId of meldPileIdsForPlayer(playerId)) {
+  for (const pileId of meldPileIdsForTeam(team)) {
     const ids = idsInProjectedPile(projected, pileId);
     if (ids.length < 7) continue;
     const classification = classifyMeld(cardsFromIds(state, ids));
@@ -960,7 +964,7 @@ function findAvailablePozzettoPile(
   rulesState: BurracoRulesState
 ): string | null {
   const assigned = new Set<string>();
-  for (const value of Object.values(rulesState.pozzettoPileByPlayer)) {
+  for (const value of Object.values(rulesState.pozzettoPileByTeam)) {
     if (value) assigned.add(value);
   }
 
@@ -971,11 +975,11 @@ function findAvailablePozzettoPile(
   return null;
 }
 
-function scoreForPlayer(
+function scoreForTeam(
   state: ValidationState,
   projected: ProjectedPiles,
   rulesState: BurracoRulesState,
-  playerId: string,
+  team: Team,
   closerId: string | null
 ): number {
   let meldCardPoints = 0;
@@ -983,7 +987,7 @@ function scoreForPlayer(
   let handPenalty = 0;
   let pozzettoPenalty = 0;
 
-  for (const pileId of meldPileIdsForPlayer(playerId)) {
+  for (const pileId of meldPileIdsForTeam(team)) {
     const ids = idsInProjectedPile(projected, pileId);
     if (ids.length === 0) continue;
     const cards = cardsFromIds(state, ids);
@@ -996,25 +1000,28 @@ function scoreForPlayer(
     }
   }
 
-  const handIds = idsInProjectedPile(projected, `${playerId}-hand`);
-  handPenalty += cardsFromIds(state, handIds).reduce(
-    (sum, card) => sum + cardPoints(card),
-    0
-  );
+  for (const seat of teamSeats(team)) {
+    const handIds = idsInProjectedPile(projected, `${seat}-hand`);
+    handPenalty += cardsFromIds(state, handIds).reduce(
+      (sum, card) => sum + cardPoints(card),
+      0
+    );
+  }
 
-  const pendingPickup = rulesState.pendingPozzettoPickup[playerId] ?? false;
-  const assignedPozzetto = rulesState.pozzettoPileByPlayer[playerId];
-  if (pendingPickup && assignedPozzetto) {
+  // A pozzetto still waiting for its seat counts as taken, and its cards
+  // count against the team as cards in hand.
+  const assignedPozzetto = rulesState.pozzettoPileByTeam[team];
+  if (rulesState.pendingPozzettoPickup[team] && assignedPozzetto) {
     const pozzettoIds = idsInProjectedPile(projected, assignedPozzetto);
     pozzettoPenalty += cardsFromIds(state, pozzettoIds).reduce(
       (sum, card) => sum + cardPoints(card),
       0
     );
-  } else if (!(rulesState.hasTakenPozzetto[playerId] ?? false)) {
+  } else if (!rulesState.hasTakenPozzetto[team]) {
     pozzettoPenalty += 100;
   }
 
-  const closeBonus = closerId === playerId ? 100 : 0;
+  const closeBonus = closerId && teamFor(closerId) === team ? 100 : 0;
 
   return (
     meldCardPoints + burracoBonus + closeBonus - handPenalty - pozzettoPenalty
@@ -1022,104 +1029,87 @@ function scoreForPlayer(
 }
 
 /**
- * The event that ends the match once a player passes 2000, or null while it
+ * The event that ends the match once a team passes 2000, or null while it
  * goes on. Level scores are a tie, not a win.
  */
-function matchEndEvent(
-  totalScores: Record<string, number>,
-  players: string[]
-): EngineEvent | null {
-  const scoreA = totalScores[players[0] ?? "P1"] ?? 0;
-  const scoreB = totalScores[players[1] ?? "P2"] ?? 0;
-
-  if (scoreA <= 2000 && scoreB <= 2000) {
-    return null;
-  }
-
-  if (scoreA === scoreB) {
+function matchEndEvent(totalScores: Record<Team, number>): EngineEvent | null {
+  if (totalScores.A <= 2000 && totalScores.B <= 2000) return null;
+  if (totalScores.A === totalScores.B) {
     return { type: "set-winner", winner: null, outcome: { kind: "tie" } };
   }
-
+  const team: Team = totalScores.A > totalScores.B ? "A" : "B";
+  const [a, b] = teamSeats(team);
   return {
     type: "set-winner",
-    winner: scoreA > scoreB ? (players[0] ?? "P1") : (players[1] ?? "P2"),
+    winner: `Team ${team} (${a} & ${b})`,
+    outcome: { kind: "won", winners: [a, b] },
   };
 }
+
+type HandEnd = "closed" | "deck" | "stalemate";
 
 function finishHand(
   state: ValidationState,
   rulesState: BurracoRulesState,
-  players: string[],
   events: EngineEvent[],
-  closerId: string | null
+  closerId: string | null,
+  end: HandEnd
 ): ValidationResult {
   const projected = projectPilesAfterEvents(state, events);
 
-  const handScores: Record<string, number> = {};
-  const totalScores: Record<string, number> = {};
-  for (const player of players) {
-    const handScore = scoreForPlayer(
+  const handScores = { A: 0, B: 0 };
+  const totalScores = { A: 0, B: 0 };
+  for (const team of TEAMS) {
+    handScores[team] = scoreForTeam(
       state,
       projected,
       rulesState,
-      player,
+      team,
       closerId
     );
-    handScores[player] = handScore;
-    totalScores[player] = (rulesState.totalScores[player] ?? 0) + handScore;
+    totalScores[team] = rulesState.totalScores[team] + handScores[team];
   }
 
-  const matchEnd = matchEndEvent(totalScores, players);
+  const matchEnd = matchEndEvent(totalScores);
   const handNumber = rulesState.dealNumber + 1;
-  const [p1 = "P1", p2 = "P2"] = players;
   const scoreParams = {
     n: handNumber,
     player: closerId ?? "-",
-    p1,
-    p2,
-    s1: handScores[p1] ?? 0,
-    s2: handScores[p2] ?? 0,
-    t1: totalScores[p1] ?? 0,
-    t2: totalScores[p2] ?? 0,
+    a: teamLabel("A"),
+    b: teamLabel("B"),
+    s1: handScores.A,
+    s2: handScores.B,
+    t1: totalScores.A,
+    t2: totalScores.B,
   };
-
-  const nextRulesState: BurracoRulesState = {
-    ...rulesState,
-    phase: matchEnd ? "ended" : "dealing",
-    hasDealt: false,
-    dealNumber: rulesState.dealNumber + 1,
-    dealerIndex: (rulesState.dealerIndex + 1) % players.length,
-    turnPhase: "must-draw",
-    lastHandScores: handScores,
-    totalScores,
-    hasTakenPozzetto: parseBooleanRecord(null, players, false),
-    pendingPozzettoPickup: parseBooleanRecord(null, players, false),
-    pozzettoPileByPlayer: parseNullableStringRecord(null, players),
-    discardTakenAtTurnStart: false,
-    discardTakeWasSingle: false,
-    topDiscardTakenCardId: null,
-    terminalAfterDiscard: false,
-    result: closerId
+  const result =
+    end === "closed"
       ? phrase(
-          "Hand {n}: {player} closed. {p1} {s1}, {p2} {s2}. Totals: {p1} {t1}, {p2} {t2}.",
+          "Hand {n}: {player} closed. {a} {s1}, {b} {s2}. Totals: {a} {t1}, {b} {t2}.",
           scoreParams
         )
-      : phrase(
-          "Hand {n}: the deck is down to two cards. {p1} {s1}, {p2} {s2}. Totals: {p1} {t1}, {p2} {t2}.",
-          scoreParams
-        ),
-    recap: trimRecap([
-      ...rulesState.recap,
-      closerId
+      : end === "deck"
         ? phrase(
-            "Hand {n}: {player} closed. {p1} {s1}, {p2} {s2}.",
+            "Hand {n}: the deck is down to two cards. {a} {s1}, {b} {s2}. Totals: {a} {t1}, {b} {t2}.",
             scoreParams
           )
         : phrase(
-            "Hand {n}: the deck is down to two cards. {p1} {s1}, {p2} {s2}.",
+            "Hand {n}: four players in a row took the one-card discard pile. {a} {s1}, {b} {s2}. Totals: {a} {t1}, {b} {t2}.",
             scoreParams
-          ),
-    ]),
+          );
+
+  const nextRulesState: BurracoRulesState = {
+    ...rulesState,
+    ...freshHandState(),
+    phase: matchEnd ? "ended" : "dealing",
+    hasDealt: false,
+    dealNumber: rulesState.dealNumber + 1,
+    dealerIndex: (rulesState.dealerIndex + 1) % PLAYERS.length,
+    turnPhase: "must-draw",
+    lastHandScores: handScores,
+    totalScores,
+    result,
+    recap: trimRecap([...rulesState.recap, result]),
   };
 
   events.push({ type: "set-current-player", player: null });
@@ -1131,11 +1121,15 @@ function finishHand(
   return { valid: true, engineEvents: events };
 }
 
-function ensureTwoPlayers(players: string[]): ValidationResult | null {
-  if (players.length !== 2) {
+function ensureFourPlayers(state: ValidationState): ValidationResult | null {
+  const seats = state.players.map((p) => p.id);
+  if (
+    seats.length !== PLAYERS.length ||
+    !PLAYERS.every((seat) => seats.includes(seat))
+  ) {
     return {
       valid: false,
-      reason: "Burraco is configured for exactly 2 players.",
+      reason: "Burraco is configured for four players: S, W, N and E.",
       engineEvents: [],
     };
   }
@@ -1208,15 +1202,64 @@ function generateTripleMeldCandidates(handCards: SimpleCard[]): number[][] {
   return result;
 }
 
+/**
+ * Passes the turn on after a discard that leaves the hand going. A seat
+ * waiting for its pozzetto picks it up once its partner has discarded.
+ */
+function endTurn(
+  state: ValidationState,
+  current: string,
+  rulesState: BurracoRulesState,
+  events: EngineEvent[]
+): ValidationResult {
+  const singleDiscardTurns = rulesState.discardTakeWasSingle
+    ? rulesState.singleDiscardTurns + 1
+    : 0;
+  if (singleDiscardTurns >= STALEMATE_TURNS) {
+    return finishHand(state, rulesState, events, null, "stalemate");
+  }
+
+  const nextRulesState: BurracoRulesState = {
+    ...rulesState,
+    pendingPozzettoPickup: { ...rulesState.pendingPozzettoPickup },
+    turnPhase: "must-draw",
+    discardTakenAtTurnStart: false,
+    discardTakeWasSingle: false,
+    topDiscardTakenCardId: null,
+    singleDiscardTurns,
+    terminalAfterDiscard: false,
+  };
+
+  const team = teamFor(current);
+  const partner = partnerOf(current);
+  const pozzettoPile = nextRulesState.pozzettoPileByTeam[team];
+  if (nextRulesState.pendingPozzettoPickup[team] === partner && pozzettoPile) {
+    const projected = projectPilesAfterEvents(state, events);
+    const pozzettoIds = idsInProjectedPile(projected, pozzettoPile);
+    if (pozzettoIds.length > 0) {
+      events.push({
+        type: "move-cards",
+        fromPileId: pozzettoPile,
+        toPileId: `${partner}-hand`,
+        cardIds: pozzettoIds as [number, ...number[]],
+      });
+    }
+    nextRulesState.pendingPozzettoPickup[team] = null;
+  }
+
+  events.push({ type: "set-current-player", player: nextPlayer(current) });
+  pushDerivedEvents(state, nextRulesState, events);
+  return { valid: true, engineEvents: events };
+}
+
 export const burracoRules: GameRuleModule = {
   evaluateForSeat(state, seat) {
-    const players = state.players.map((player) => player.id);
-    const rulesState = getRulesState(state.rulesState, players);
+    const rulesState = getRulesState(state.rulesState);
     // The total so far and what the hand would add if it ended now, counted
-    // as scoreForPlayer does, less closing.
-    const worth = (pid: string) => {
-      let total = rulesState.totalScores[pid] ?? 0;
-      for (const pileId of meldPileIdsForPlayer(pid)) {
+    // as scoreForTeam does, less closing.
+    const worth = (team: Team) => {
+      let total = rulesState.totalScores[team];
+      for (const pileId of meldPileIdsForTeam(team)) {
         const cards = cardsOf(state, pileId);
         for (const card of cards) total += cardPoints(card);
         if (cards.length >= 7) {
@@ -1224,32 +1267,36 @@ export const burracoRules: GameRuleModule = {
           if (meld.valid) total += meld.dirty ? 100 : 200;
         }
       }
-      for (const card of cardsOf(state, `${pid}-hand`)) {
-        total -= cardPoints(card);
+      for (const member of teamSeats(team)) {
+        for (const card of cardsOf(state, `${member}-hand`)) {
+          total -= cardPoints(card);
+        }
       }
-      if (!(rulesState.hasTakenPozzetto[pid] ?? false)) total -= 100;
+      if (!rulesState.hasTakenPozzetto[team]) total -= 100;
       return total;
     };
-    const best = Math.max(...players.filter((pid) => pid !== seat).map(worth));
-    return standingFromLead(worth(seat) - best, 300);
+    const mine = teamFor(seat);
+    const theirs: Team = mine === "A" ? "B" : "A";
+    return standingFromLead(worth(mine) - worth(theirs), 300);
   },
 
   deriveSeatStatusForView(gameState) {
     const seatIds = gameState.players.map((player) => player.id);
-    const { totalScores } = getRulesState(gameState.rulesState, seatIds);
-    return seatNotes(seatIds, (seatId) => points(totalScores[seatId] ?? 0));
+    const { totalScores } = getRulesState(gameState.rulesState);
+    return seatNotes(seatIds, (seatId) =>
+      points(totalScores[teamFor(seatId)] ?? 0)
+    );
   },
 
   listLegalIntentsForPlayer(
     state: ValidationState,
     playerId: string
   ): ClientIntent[] {
-    const players = getPlayers(state);
-    const rulesState = getRulesState(state.rulesState, players);
+    const rulesState = getRulesState(state.rulesState);
     const gameId = state.gameId;
     const intents: ClientIntent[] = [];
 
-    if (ensureTwoPlayers(players)) return intents;
+    if (ensureFourPlayers(state)) return intents;
     if (state.winner || rulesState.phase === "ended") return intents;
 
     if (!rulesState.hasDealt) {
@@ -1307,7 +1354,7 @@ export const burracoRules: GameRuleModule = {
       });
     }
 
-    const meldIds = meldPileIdsForPlayer(playerId);
+    const meldIds = meldPileIdsForTeam(teamFor(playerId));
     const firstEmptyMeld = meldIds.find(
       (pileId) => (state.piles[pileId]?.size ?? 0) === 0
     );
@@ -1344,7 +1391,7 @@ export const burracoRules: GameRuleModule = {
   },
 
   deriveDisplay(state: ValidationState) {
-    const rulesState = getRulesState(state.rulesState, getPlayers(state));
+    const rulesState = getRulesState(state.rulesState);
     return {
       actions: EMPTY_ACTIONS,
       scoreboards: buildScoreboards(state, rulesState),
@@ -1352,12 +1399,13 @@ export const burracoRules: GameRuleModule = {
   },
 
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
-    const players = getPlayers(state);
-    const playerCheck = ensureTwoPlayers(players);
+    const playerCheck = ensureFourPlayers(state);
     if (playerCheck) return playerCheck;
 
+    const players: readonly string[] = PLAYERS;
     const current = intent.playerId;
-    const rulesState = getRulesState(state.rulesState, players);
+    const team = teamFor(current);
+    const rulesState = getRulesState(state.rulesState);
     const events: EngineEvent[] = [];
 
     if (state.winner || rulesState.phase === "ended") {
@@ -1412,10 +1460,18 @@ export const burracoRules: GameRuleModule = {
         };
       }
 
-      const dealer =
-        players[rulesState.dealerIndex % players.length] ?? players[0];
-      const firstPlayer = getOtherPlayer(dealer, players);
-      const dealOrder = [firstPlayer, dealer];
+      // The first dealer is drawn from the seed, as a cut would choose
+      // one; the deal then passes to the left.
+      const dealerIndex =
+        rulesState.dealNumber === 0
+          ? stringToSeed(state.seed || "BURRACO") % players.length
+          : rulesState.dealerIndex % players.length;
+      const dealer = players[dealerIndex];
+      const firstPlayer = nextPlayer(dealer);
+      const dealOrder = [firstPlayer];
+      while (dealOrder.length < players.length) {
+        dealOrder.push(nextPlayer(dealOrder[dealOrder.length - 1]));
+      }
 
       let nextIndex = 0;
       const handDeal = distributeRoundRobin(
@@ -1455,16 +1511,11 @@ export const burracoRules: GameRuleModule = {
 
       const nextRulesState: BurracoRulesState = {
         ...rulesState,
+        ...freshHandState(),
         phase: "playing",
         hasDealt: true,
+        dealerIndex,
         turnPhase: "must-draw",
-        hasTakenPozzetto: parseBooleanRecord(null, players, false),
-        pendingPozzettoPickup: parseBooleanRecord(null, players, false),
-        pozzettoPileByPlayer: parseNullableStringRecord(null, players),
-        discardTakenAtTurnStart: false,
-        discardTakeWasSingle: false,
-        topDiscardTakenCardId: null,
-        terminalAfterDiscard: false,
         result: null,
       };
 
@@ -1484,11 +1535,11 @@ export const burracoRules: GameRuleModule = {
       };
     }
 
-    let nextRulesState: BurracoRulesState = {
+    const nextRulesState: BurracoRulesState = {
       ...rulesState,
       hasTakenPozzetto: { ...rulesState.hasTakenPozzetto },
       pendingPozzettoPickup: { ...rulesState.pendingPozzettoPickup },
-      pozzettoPileByPlayer: { ...rulesState.pozzettoPileByPlayer },
+      pozzettoPileByTeam: { ...rulesState.pozzettoPileByTeam },
       totalScores: { ...rulesState.totalScores },
       lastHandScores: { ...rulesState.lastHandScores },
       recap: [...rulesState.recap],
@@ -1542,16 +1593,18 @@ export const burracoRules: GameRuleModule = {
         cardIds: [top.id],
       });
 
-      nextRulesState = {
-        ...nextRulesState,
-        turnPhase: "meld-or-discard",
-        discardTakenAtTurnStart: false,
-        discardTakeWasSingle: false,
-        topDiscardTakenCardId: null,
-        terminalAfterDiscard: deck.length === 3,
-      };
-
-      pushDerivedEvents(state, nextRulesState, events);
+      pushDerivedEvents(
+        state,
+        {
+          ...nextRulesState,
+          turnPhase: "meld-or-discard",
+          discardTakenAtTurnStart: false,
+          discardTakeWasSingle: false,
+          topDiscardTakenCardId: null,
+          terminalAfterDiscard: deck.length === 3,
+        },
+        events
+      );
       return { valid: true, engineEvents: events };
     }
 
@@ -1597,16 +1650,18 @@ export const burracoRules: GameRuleModule = {
         cardIds: discard.map((c) => c.id) as [number, ...number[]],
       });
 
-      nextRulesState = {
-        ...nextRulesState,
-        turnPhase: "meld-or-discard",
-        discardTakenAtTurnStart: true,
-        discardTakeWasSingle: discard.length === 1,
-        topDiscardTakenCardId: top.id,
-        terminalAfterDiscard: false,
-      };
-
-      pushDerivedEvents(state, nextRulesState, events);
+      pushDerivedEvents(
+        state,
+        {
+          ...nextRulesState,
+          turnPhase: "meld-or-discard",
+          discardTakenAtTurnStart: true,
+          discardTakeWasSingle: discard.length === 1,
+          topDiscardTakenCardId: top.id,
+          terminalAfterDiscard: false,
+        },
+        events
+      );
       return { valid: true, engineEvents: events };
     }
 
@@ -1631,7 +1686,7 @@ export const burracoRules: GameRuleModule = {
 
     if (
       intent.fromPileId === intent.toPileId &&
-      isPlayerMeldPile(intent.toPileId, current)
+      isTeamMeldPile(intent.toPileId, team)
     ) {
       if (moveIds.length !== 1) {
         return {
@@ -1691,7 +1746,7 @@ export const burracoRules: GameRuleModule = {
 
     if (
       intent.fromPileId === handPileId &&
-      isPlayerMeldPile(intent.toPileId, current)
+      isTeamMeldPile(intent.toPileId, team)
     ) {
       const targetBefore = cardsInPile(state, intent.toPileId);
       const movingCards = cardsFromIds(state, moveIds);
@@ -1745,7 +1800,7 @@ export const burracoRules: GameRuleModule = {
       }
 
       if (combinedClass.type === "set" && combinedClass.setRank) {
-        for (const pileId of meldPileIdsForPlayer(current)) {
+        for (const pileId of meldPileIdsForTeam(team)) {
           if (pileId === intent.toPileId) continue;
           const existingIds =
             state.piles[pileId]?.cards?.map((c) => c.id) ?? [];
@@ -1759,7 +1814,7 @@ export const burracoRules: GameRuleModule = {
             return {
               valid: false,
               reason: phrase(
-                "You already have a set of {rank}s on the table.",
+                "Your team already has a set of {rank}s on the table.",
                 {
                   rank: combinedClass.setRank,
                 }
@@ -1780,7 +1835,7 @@ export const burracoRules: GameRuleModule = {
       let pickedPozzetto: "none" | "direct" = "none";
       let projected = projectPilesAfterEvents(state, events);
       const handAfterMeld = projected[handPileId]?.size ?? 0;
-      if (handAfterMeld === 0 && !nextRulesState.hasTakenPozzetto[current]) {
+      if (handAfterMeld === 0 && !nextRulesState.hasTakenPozzetto[team]) {
         const pozzettoPile = findAvailablePozzettoPile(
           projected,
           nextRulesState
@@ -1809,9 +1864,8 @@ export const burracoRules: GameRuleModule = {
           cardIds: pozzettoIds as [number, ...number[]],
         });
 
-        nextRulesState.hasTakenPozzetto[current] = true;
-        nextRulesState.pendingPozzettoPickup[current] = false;
-        nextRulesState.pozzettoPileByPlayer[current] = pozzettoPile;
+        nextRulesState.hasTakenPozzetto[team] = true;
+        nextRulesState.pozzettoPileByTeam[team] = pozzettoPile;
         pickedPozzetto = "direct";
 
         projected = projectPilesAfterEvents(state, events);
@@ -1837,7 +1891,7 @@ export const burracoRules: GameRuleModule = {
       // Closing needs a burraco and a last card, not wild, to discard. Once
       // the pozzetto is taken a meld must keep such a card or two cards, or
       // the seat could neither meld nor discard and the game would stop.
-      if (rulesState.hasTakenPozzetto[current] ?? false) {
+      if (rulesState.hasTakenPozzetto[team]) {
         const left = idsInProjectedPile(projected, handPileId);
         const lastCard = left.length === 1 ? state.allCards[left[0]] : null;
         const canClose =
@@ -1847,12 +1901,12 @@ export const burracoRules: GameRuleModule = {
             rank: lastCard.rank,
             suit: lastCard.suit,
           }) &&
-          playerHasBurraco(state, projected, current);
+          teamHasBurraco(state, projected, team);
         if (left.length < 2 && !canClose) {
           return {
             valid: false,
             reason: phrase(
-              "Keep two cards in hand until you can close: a burraco on the table and a last card that isn't wild."
+              "Keep two cards in hand until you can close: a team burraco on the table and a last card that isn't wild."
             ),
             engineEvents: [],
           };
@@ -1914,9 +1968,21 @@ export const burracoRules: GameRuleModule = {
 
       const projected = projectPilesAfterEvents(state, events);
       const handAfterDiscard = projected[handPileId]?.size ?? 0;
+      const discarded: SimpleCard = {
+        id: discardCard.id,
+        rank: discardCard.rank,
+        suit: discardCard.suit,
+      };
+      const withRecap = (picked: "none" | "delayed"): BurracoRulesState => ({
+        ...nextRulesState,
+        recap: trimRecap([
+          ...nextRulesState.recap,
+          createTurnRecap(current, rulesState, discarded, picked),
+        ]),
+      });
 
       if (handAfterDiscard === 0) {
-        if (!nextRulesState.hasTakenPozzetto[current]) {
+        if (!nextRulesState.hasTakenPozzetto[team]) {
           const pozzettoPile = findAvailablePozzettoPile(
             projected,
             nextRulesState
@@ -1929,89 +1995,19 @@ export const burracoRules: GameRuleModule = {
             };
           }
 
-          nextRulesState.hasTakenPozzetto[current] = true;
-          nextRulesState.pendingPozzettoPickup[current] = true;
-          nextRulesState.pozzettoPileByPlayer[current] = pozzettoPile;
+          nextRulesState.hasTakenPozzetto[team] = true;
+          nextRulesState.pendingPozzettoPickup[team] = current;
+          nextRulesState.pozzettoPileByTeam[team] = pozzettoPile;
 
           // The third-last card was drawn: the hand ends at this discard,
           // with the pozzetto still waiting (scored as such).
           if (nextRulesState.terminalAfterDiscard) {
-            return finishHand(
-              state,
-              {
-                ...nextRulesState,
-                recap: trimRecap([
-                  ...nextRulesState.recap,
-                  createTurnRecap(
-                    current,
-                    rulesState,
-                    {
-                      id: discardCard.id,
-                      rank: discardCard.rank,
-                      suit: discardCard.suit,
-                    },
-                    "none"
-                  ),
-                ]),
-              },
-              players,
-              events,
-              null
-            );
+            return finishHand(state, withRecap("none"), events, null, "deck");
           }
-
-          const nextPlayer = getOtherPlayer(current, players);
-          nextRulesState = {
-            ...nextRulesState,
-            turnPhase: "must-draw",
-            discardTakenAtTurnStart: false,
-            discardTakeWasSingle: false,
-            topDiscardTakenCardId: null,
-            terminalAfterDiscard: false,
-            recap: trimRecap([
-              ...nextRulesState.recap,
-              createTurnRecap(
-                current,
-                rulesState,
-                {
-                  id: discardCard.id,
-                  rank: discardCard.rank,
-                  suit: discardCard.suit,
-                },
-                "delayed"
-              ),
-            ]),
-          };
-
-          events.push({ type: "set-current-player", player: nextPlayer });
-
-          if (nextRulesState.pendingPozzettoPickup[nextPlayer]) {
-            const nextPile = nextRulesState.pozzettoPileByPlayer[nextPlayer];
-            if (nextPile) {
-              const nextPileCards = idsInProjectedPile(projected, nextPile);
-              if (nextPileCards.length > 0) {
-                events.push({
-                  type: "move-cards",
-                  fromPileId: nextPile,
-                  toPileId: `${nextPlayer}-hand`,
-                  cardIds: nextPileCards as [number, ...number[]],
-                });
-              }
-            }
-            nextRulesState.pendingPozzettoPickup[nextPlayer] = false;
-          }
-
-          pushDerivedEvents(state, nextRulesState, events);
-          return { valid: true, engineEvents: events };
+          return endTurn(state, current, withRecap("delayed"), events);
         }
 
-        if (
-          isWild({
-            id: discardCard.id,
-            rank: discardCard.rank,
-            suit: discardCard.suit,
-          })
-        ) {
+        if (isWild(discarded)) {
           return {
             valid: false,
             reason: phrase("You can't close by discarding a wild card."),
@@ -2019,109 +2015,24 @@ export const burracoRules: GameRuleModule = {
           };
         }
 
-        if (!playerHasBurraco(state, projected, current)) {
+        if (!teamHasBurraco(state, projected, team)) {
           return {
             valid: false,
             reason: phrase(
-              "To close, you need at least one burraco (a meld of 7 or more cards)."
+              "To close, your team needs at least one burraco (a meld of 7 or more cards)."
             ),
             engineEvents: [],
           };
         }
 
-        return finishHand(
-          state,
-          {
-            ...nextRulesState,
-            recap: trimRecap([
-              ...nextRulesState.recap,
-              createTurnRecap(
-                current,
-                rulesState,
-                {
-                  id: discardCard.id,
-                  rank: discardCard.rank,
-                  suit: discardCard.suit,
-                },
-                "none"
-              ),
-            ]),
-          },
-          players,
-          events,
-          current
-        );
+        return finishHand(state, withRecap("none"), events, current, "closed");
       }
 
       if (nextRulesState.terminalAfterDiscard) {
-        return finishHand(
-          state,
-          {
-            ...nextRulesState,
-            recap: trimRecap([
-              ...nextRulesState.recap,
-              createTurnRecap(
-                current,
-                rulesState,
-                {
-                  id: discardCard.id,
-                  rank: discardCard.rank,
-                  suit: discardCard.suit,
-                },
-                "none"
-              ),
-            ]),
-          },
-          players,
-          events,
-          null
-        );
+        return finishHand(state, withRecap("none"), events, null, "deck");
       }
 
-      const nextPlayer = getOtherPlayer(current, players);
-      nextRulesState = {
-        ...nextRulesState,
-        turnPhase: "must-draw",
-        discardTakenAtTurnStart: false,
-        discardTakeWasSingle: false,
-        topDiscardTakenCardId: null,
-        terminalAfterDiscard: false,
-        recap: trimRecap([
-          ...nextRulesState.recap,
-          createTurnRecap(
-            current,
-            rulesState,
-            {
-              id: discardCard.id,
-              rank: discardCard.rank,
-              suit: discardCard.suit,
-            },
-            "none"
-          ),
-        ]),
-      };
-
-      events.push({ type: "set-current-player", player: nextPlayer });
-
-      if (nextRulesState.pendingPozzettoPickup[nextPlayer]) {
-        const nextPile = nextRulesState.pozzettoPileByPlayer[nextPlayer];
-        const projectedAfterDiscard = projectPilesAfterEvents(state, events);
-        if (nextPile) {
-          const nextCards = idsInProjectedPile(projectedAfterDiscard, nextPile);
-          if (nextCards.length > 0) {
-            events.push({
-              type: "move-cards",
-              fromPileId: nextPile,
-              toPileId: `${nextPlayer}-hand`,
-              cardIds: nextCards as [number, ...number[]],
-            });
-          }
-        }
-        nextRulesState.pendingPozzettoPickup[nextPlayer] = false;
-      }
-
-      pushDerivedEvents(state, nextRulesState, events);
-      return { valid: true, engineEvents: events };
+      return endTurn(state, current, withRecap("none"), events);
     }
 
     if (intent.fromPileId === "deck") {
@@ -2148,18 +2059,11 @@ export const burracoRules: GameRuleModule = {
   },
 };
 
-const SHARED_PILES: string[] = [
-  "deck",
-  "pozzetto-1",
-  "pozzetto-2",
-  "P1-hand",
-  "P2-hand",
-];
-
 export const burracoPlugin: GamePlugin = {
   id: "burraco",
   ruleModule: burracoRules,
   validationHints: {
-    sharedPileIds: SHARED_PILES,
+    sharedPileIds: ["deck", "discard", ...POZZETTO_PILES],
+    isPileAlwaysVisibleToRules: (pileId) => pileId.endsWith("-hand"),
   } satisfies ValidationHints,
 };

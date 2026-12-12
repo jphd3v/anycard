@@ -4,44 +4,48 @@
   "rulesId": "burraco",
   "seed": "BURRACO-SORT-2",
   "players": [
-    { "id": "P1", "name": "Player 1" },
-    { "id": "P2", "name": "Player 2" }
+    {
+      "id": "S",
+      "name": "South"
+    },
+    {
+      "id": "W",
+      "name": "West"
+    },
+    {
+      "id": "N",
+      "name": "North"
+    },
+    {
+      "id": "E",
+      "name": "East"
+    }
   ],
   "intents": [
-    { "type": "action", "playerId": "P1", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "P2",
+      "playerId": "E",
       "fromPileId": "deck",
-      "toPileId": "P2-hand",
+      "toPileId": "E-hand",
       "cardId": 51
     },
     {
       "type": "move",
-      "playerId": "P2",
-      "fromPileId": "P2-hand",
-      "toPileId": "discard",
-      "cardId": 86
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "deck",
-      "toPileId": "P1-hand",
-      "cardId": 78
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "P1-hand",
-      "toPileId": "P1-meld-1",
-      "cardIds": [67, 11, 95]
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "B-meld-1",
+      "cardIds": [101, 45, 100]
     }
   ],
   "expect": {
     "piles": {
-      "P1-meld-1": {
-        "cardIds": [11, 95, 67]
+      "B-meld-1": {
+        "cardIds": [45, 100, 101]
       }
     }
   }

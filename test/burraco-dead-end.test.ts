@@ -11,13 +11,15 @@ const { stepIntent } = await import("./integration/runner/validate.js");
 
 configureGameData(fsGameData);
 
+const teamOf = (seat: string) => (seat === "S" || seat === "N" ? "A" : "B");
+
 const isPlain = (card: { rank: string; suit: string }) =>
   !["9", "K", "2", "JOKER"].includes(card.rank) && card.suit !== "joker";
 
 /**
- * The seat to move, its pozzetto taken, about to meld three 9s from a hand
+ * The seat to move, its team's pozzetto taken, about to meld three 9s from a hand
  * of the 9s and `others` plain cards; with `burraco`, seven kings lie on
- * its first meld.
+ * its team's first meld.
  */
 async function aboutToMeldNines(
   others: number,
@@ -51,7 +53,7 @@ async function aboutToMeldNines(
     pile.cardIds = [];
   }
   state.piles[`${seat}-hand`].cardIds = hand;
-  state.piles[`${seat}-meld-1`].cardIds = meld;
+  state.piles[`${teamOf(seat)}-meld-1`].cardIds = meld;
   state.piles.deck.cardIds = returned;
   const rulesState = state.rulesState as {
     turnPhase: string;
@@ -60,7 +62,7 @@ async function aboutToMeldNines(
   rulesState.turnPhase = "meld-or-discard";
   rulesState.hasTakenPozzetto = {
     ...rulesState.hasTakenPozzetto,
-    [seat]: true,
+    [teamOf(seat)]: true,
   };
   return { state, seat, nines: nines.slice(0, 3) };
 }
@@ -75,7 +77,7 @@ const meldNines = ({
     gameId: state.gameId,
     playerId: seat,
     fromPileId: `${seat}-hand`,
-    toPileId: `${seat}-meld-2`,
+    toPileId: `${teamOf(seat)}-meld-2`,
     cardIds: nines,
   });
 
@@ -116,7 +118,7 @@ test("a Burraco seat may not meld down to the single card it took from the disca
   };
   rulesState.hasTakenPozzetto = {
     ...rulesState.hasTakenPozzetto,
-    [seat]: false,
+    [teamOf(seat)]: false,
   };
   rulesState.discardTakenAtTurnStart = true;
   rulesState.discardTakeWasSingle = true;
@@ -148,7 +150,7 @@ test("a Burraco discard after the third-last card ends the hand even when it emp
   };
   rulesState.hasTakenPozzetto = {
     ...rulesState.hasTakenPozzetto,
-    [seat]: false,
+    [teamOf(seat)]: false,
   };
   rulesState.terminalAfterDiscard = true;
   const result = await stepIntent(state, [], {

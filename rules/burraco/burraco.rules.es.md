@@ -1,94 +1,96 @@
 ## Resumen
 
-El Burraco es un juego de la familia del rummy que aquí se juega como partida fija de dos jugadores con dos barajas de 54 cartas (con comodines). El objetivo es bajar combinaciones, llevarse un pozzetto, hacer al menos un burraco (una combinación de 7 o más cartas) y cerrar manos hasta superar los 2000 puntos.
+El Burraco es un juego de rummy italiano para cuatro jugadores en dos parejas fijas: Sur y Norte juegan contra Oeste y Este, y los compañeros se sientan enfrente. Se juega con dos barajas de 54 cartas (comodines incluidos). Los compañeros combinan juntos, toman el pozzetto de su pareja, forman al menos un burraco (una combinación de 7 o más cartas) y cierran manos hasta que una pareja supera los 2000 puntos.
 
 ## Preparación
 
-- **Baraja**: 108 cartas (dos barajas estándar de 52 más 4 comodines).
-- **Jugadores**: 2 jugadores (J1 contra J2).
+- **Baraja**: 108 cartas (dos barajas estándar de 52 cartas más 4 comodines).
+- **Jugadores**: 4 jugadores en dos parejas, S y N contra O y E.
 - **Valor de las cartas**:
   - Comodín: 30
   - 2: 20
   - A: 15
   - K, Q, J, 10, 9, 8: 10
   - 7, 6, 5, 4, 3: 5
+- **Repartidor**: se elige al azar para la primera mano; después el turno de repartir pasa a la izquierda.
 - **Reparto**:
   - Cada jugador recibe 11 cartas.
-  - Se preparan dos pozzetti boca abajo de 11 cartas.
-  - Se vuelve una carta boca arriba para empezar el descarte.
-  - El resto es el mazo de robo, boca abajo.
+  - Se apartan dos pozzetti boca abajo de 11 cartas cada uno.
+  - Se vuelve una carta boca arriba para iniciar el descarte.
+  - Las 41 cartas restantes forman el mazo, boca abajo.
+- Empieza el jugador a la izquierda del repartidor, y el juego sigue en el sentido de las agujas del reloj.
 
 ## Estructura del turno
 
 Cada turno tiene tres pasos:
 
 1. **Robar**:
-   - Roba la carta de arriba del mazo, o
-   - coge todo el descarte.
-2. **Bajar (opcional)**:
-   - Baja nuevas combinaciones desde la mano.
-   - Añade cartas a tus combinaciones que ya están en la mesa.
+   - Roba la carta superior del mazo, o
+   - toma todo el montón de descarte.
+2. **Combinar (opcional)**:
+   - Baja combinaciones nuevas desde la mano en el lado de la mesa de tu pareja.
+   - Añade cartas a cualquier combinación de tu pareja, la empezaras tú o tu compañero. Nunca puedes añadir a las combinaciones de la otra pareja.
 3. **Descartar**:
    - Descarta exactamente una carta para terminar el turno.
+   - Si tomaste un descarte de una sola carta, no puedes descartar esa misma carta en este turno.
 
 ## Mecánicas básicas
 
 ### Tipos de combinación
 
-- **Grupo (combinazione)**: 3 o más cartas del mismo valor (de 3 a A).
-  - Como mucho un comodín (un 2 o un Joker).
-  - Un jugador no puede tener dos grupos separados del mismo valor.
+- **Grupo (combinazione)**: 3 o más cartas del mismo valor (del 3 al A).
+  - Como mucho un comodín (2 o Comodín), así que un grupo tiene como mucho 9 cartas.
+  - Una pareja no puede tener dos grupos separados del mismo valor.
 - **Escalera (sequenza)**: 3 o más cartas consecutivas de un mismo palo.
-  - El orden admite A-2-3-...-K-A (el as es bajo o alto, no ambos en la misma escalera).
+  - El orden admite A-2-3-...-K-A (as bajo o alto, no ambos en una escalera).
   - Como mucho un comodín en la escalera.
-  - El 2 del palo de la escalera puede ser natural.
+  - Un 2 del palo de la escalera puede ser natural.
 
 ### Comodines
 
-- Los jokers son siempre comodines.
-- Los doses pueden ser comodines, o naturales solo dentro de escaleras del mismo palo.
-- Una escalera puede tener como mucho un comodín.
-- Un comodín de una escalera solo se puede sustituir por la carta natural exacta que representa en ese momento.
-- Tras la sustitución, el comodín se puede mover dentro de esa escalera; si queda en un extremo, solo puede representar un As o un Rey.
-- Una escalera natural completa de 13 cartas puede conservar un comodín añadido como carta 14.
+- Los Comodines siempre son comodines.
+- Los doses pueden ser comodines, o naturales solo dentro de escaleras de su palo.
+- Una escalera puede contener como mucho un comodín.
+- Un comodín en una escalera solo puede sustituirse por la carta natural exacta que representa.
+- Tras la sustitución, el comodín puede moverse dentro de la escalera; en un extremo solo puede representar un As o un Rey.
+- Una escalera natural completa de 13 cartas puede llevar un comodín como carta 14.
 
 ### Burraco
 
 Una combinación de 7 o más cartas es un burraco:
 
-- **Burraco limpio** (sin comodín): bonificación de +200
-- **Burraco sucio** (con comodín): bonificación de +100
-- Marca visual: un burraco sucio muestra una carta girada de lado y uno limpio muestra dos.
+- **Burraco limpio** (sin comodín): +200 de bonificación
+- **Burraco sucio** (con comodín): +100 de bonificación
+- Marca visual: un burraco sucio muestra una carta de lado, uno limpio muestra dos.
 
 ### Pozzetto
 
-El jugador que vacía su mano por primera vez se lleva un pozzetto.
+Cada pareja toma un pozzetto: lo toma el primer jugador de la pareja que se queda sin cartas. El otro pozzetto es para el primer jugador de la otra pareja que se quede sin cartas.
 
-- Si baja todas las cartas antes de descartar, se lleva el pozzetto de inmediato y el juego continúa.
-- Si descarta su última carta, se lleva el pozzetto para el turno siguiente.
+- Si el jugador baja todas sus cartas, toma el pozzetto en el acto y sigue con su turno.
+- Si el jugador descarta su última carta, el pozzetto espera boca abajo. Lo recoge después de que su compañero haya descartado y lo juega como su mano en su siguiente turno.
+
+## Fin de la mano
+
+- **Cerrar**: un jugador cierra bajando todas sus cartas menos una y descartando esa última carta. La pareja debe haber tomado ya su pozzetto y tener al menos un burraco en la mesa, y la última carta no puede ser comodín. No se puede cerrar bajando todas las cartas.
+- **Mazo**: cuando un jugador roba la antepenúltima carta del mazo, la mano termina tras el descarte de ese jugador.
+- **Bloqueo**: si el descarte tiene una sola carta y los cuatro jugadores seguidos la toman y descartan otra, la mano termina.
 
 ## Puntuación y victoria
 
-Al terminar la mano, cada jugador anota:
+Al final de la mano, cada pareja suma:
 
 - `+` el valor de las cartas de sus combinaciones
 - `+` las bonificaciones de burraco
-- `+100` por cerrar (salir)
-- `-` el valor de las cartas que le quedan en la mano
-- `-100` si nunca se llevó el pozzetto
+- `+100` por cerrar (no si la mano termina por el mazo o por bloqueo)
+- `-` el valor de las cartas que quedan en la mano de ambos compañeros
+- `-100` si la pareja no ha tomado su pozzetto
+- un pozzetto que aún espera a ser recogido cuenta como tomado, y sus cartas cuentan como cartas en la mano
 
-Cerrar (salir) exige:
-
-- al menos un burraco,
-- haberse llevado ya el pozzetto,
-- que el descarte final no sea un comodín.
-
-La mano también termina cuando un jugador roba la antepenúltima carta del mazo: tras descartar, la mano acaba de inmediato.
-
-La partida termina cuando un jugador supera los 2000 puntos en total. Gana quien tenga más.
+La partida termina cuando una pareja supera los 2000 puntos en total. Gana el total más alto; los totales iguales son empate.
 
 ## Estrategia
 
-- No cojas un descarte grande si no puedes convertir enseguida la mano resultante en combinaciones.
-- Intenta hacer pronto una combinación limpia de 7 o más cartas para tener un camino seguro para cerrar.
-- Planea el paso por el pozzetto para que la mano no se atasque con una última carta imposible de jugar.
+- No tomes un descarte grande salvo que puedas convertirlo pronto en combinaciones.
+- Formad pronto con tu compañero un burraco limpio para tener un camino seguro al cierre.
+- Planead la toma del pozzetto para que ninguno se quede atascado con una última carta injugable.

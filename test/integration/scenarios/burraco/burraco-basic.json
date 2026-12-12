@@ -2,40 +2,58 @@
   "id": "burraco-basic",
   "tags": ["basic"],
   "rulesId": "burraco",
-  "seed": "BURRACO-TEST-1",
+  "seed": "BURRACO-BASIC-1",
   "players": [
-    { "id": "P1", "name": "Player 1" },
-    { "id": "P2", "name": "Player 2" }
+    {
+      "id": "S",
+      "name": "South"
+    },
+    {
+      "id": "W",
+      "name": "West"
+    },
+    {
+      "id": "N",
+      "name": "North"
+    },
+    {
+      "id": "E",
+      "name": "East"
+    }
   ],
   "intents": [
-    { "type": "action", "playerId": "P1", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "P2",
+      "playerId": "N",
       "fromPileId": "deck",
-      "toPileId": "P2-hand",
-      "cardId": 7
+      "toPileId": "N-hand",
+      "cardId": 41
     },
     {
       "type": "move",
-      "playerId": "P2",
-      "fromPileId": "P2-hand",
+      "playerId": "N",
+      "fromPileId": "N-hand",
       "toPileId": "discard",
-      "cardId": 1
+      "cardId": 37
     },
     {
       "type": "move",
-      "playerId": "P1",
+      "playerId": "E",
       "fromPileId": "deck",
-      "toPileId": "P1-hand",
-      "cardId": 84
+      "toPileId": "E-hand",
+      "cardId": 34
     },
     {
       "type": "move",
-      "playerId": "P1",
-      "fromPileId": "P1-hand",
+      "playerId": "E",
+      "fromPileId": "E-hand",
       "toPileId": "discard",
-      "cardId": 35,
+      "cardId": 76,
       "expectEvents": {
         "includeTypes": [
           "set-current-player",
@@ -47,6 +65,6 @@
     }
   ],
   "expect": {
-    "currentPlayer": "P2"
+    "currentPlayer": "S"
   }
 }

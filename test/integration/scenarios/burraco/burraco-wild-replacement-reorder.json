@@ -2,65 +2,69 @@
   "id": "burraco-wild-replacement-reorder",
   "tags": ["wild"],
   "rulesId": "burraco",
-  "seed": "BURRACO-WILD-3",
+  "seed": "BURRACO-REORDER-19",
   "players": [
-    { "id": "P1", "name": "Player 1" },
-    { "id": "P2", "name": "Player 2" }
+    {
+      "id": "S",
+      "name": "South"
+    },
+    {
+      "id": "W",
+      "name": "West"
+    },
+    {
+      "id": "N",
+      "name": "North"
+    },
+    {
+      "id": "E",
+      "name": "East"
+    }
   ],
   "intents": [
-    { "type": "action", "playerId": "P1", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "start-game"
+    },
     {
       "type": "move",
-      "playerId": "P2",
+      "playerId": "N",
       "fromPileId": "deck",
-      "toPileId": "P2-hand",
-      "cardId": 97
+      "toPileId": "N-hand",
+      "cardId": 29
     },
     {
       "type": "move",
-      "playerId": "P2",
-      "fromPileId": "P2-hand",
-      "toPileId": "discard",
-      "cardId": 84
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-1",
+      "cardIds": [101, 82, 103]
     },
     {
       "type": "move",
-      "playerId": "P1",
-      "fromPileId": "deck",
-      "toPileId": "P1-hand",
-      "cardId": 15
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "P1-hand",
-      "toPileId": "P1-meld-1",
-      "cardIds": [101, 95, 49]
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "P1-hand",
-      "toPileId": "P1-meld-1",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "A-meld-1",
       "cardId": 48
     },
     {
       "type": "move",
-      "playerId": "P1",
-      "fromPileId": "P1-meld-1",
-      "toPileId": "P1-meld-1",
-      "cardId": 95,
-      "targetIndex": 3,
+      "playerId": "N",
+      "fromPileId": "A-meld-1",
+      "toPileId": "A-meld-1",
+      "cardId": 82,
+      "targetIndex": 0,
       "expectEvents": {
         "includeTypes": ["move-cards"]
       }
     }
   ],
   "expect": {
-    "currentPlayer": "P1",
+    "currentPlayer": "N",
     "piles": {
-      "P1-meld-1": {
-        "cardIds": [101, 48, 49, 95]
+      "A-meld-1": {
+        "cardIds": [82, 101, 48, 103]
       }
     }
   }

@@ -1,22 +1,24 @@
 ## Overview
 
-Burraco is a rummy-family game played here as a fixed two-player match with two 54-card decks (including jokers). The objective is to build melds, take a pozzetto, create at least one burraco (7+ card meld), and close hands to reach more than 2000 points.
+Burraco is an Italian rummy game for four players in two fixed partnerships: South and North play against West and East, partners sitting opposite. It uses two 54-card decks (jokers included). Partners meld together, take their team's pozzetto, build at least one burraco (a meld of 7 or more cards) and close hands, until a team has more than 2000 points.
 
 ## Setup
 
 - **Deck**: 108 cards (two standard 52-card decks plus 4 jokers).
-- **Players**: 2 players (P1 vs P2).
+- **Players**: 4 players in two teams, S and N against W and E.
 - **Card values**:
   - Joker: 30
   - 2: 20
   - A: 15
   - K, Q, J, 10, 9, 8: 10
   - 7, 6, 5, 4, 3: 5
+- **Dealer**: chosen at random for the first hand; the deal then passes to the left.
 - **Deal**:
   - Each player receives 11 cards.
-  - Two face-down pozzetti of 11 cards are prepared.
+  - Two face-down pozzetti of 11 cards each are set aside.
   - One card is turned face up to start the discard pile.
-  - The remainder is the face-down draw pile.
+  - The remaining 41 cards are the face-down draw pile.
+- The player to the dealer's left begins, and play goes clockwise.
 
 ## Turn Structure
 
@@ -24,20 +26,21 @@ Each turn has three steps:
 
 1. **Draw**:
    - Draw the top card from the deck, or
-   - Take the whole discard pile.
+   - take the whole discard pile.
 2. **Meld (optional)**:
-   - Meld new combinations from hand.
-   - Add cards to the player’s own existing melds.
+   - Meld new combinations from hand onto your team's side of the table.
+   - Add cards to any of your team's melds, whether you or your partner began them. You can never add to the other team's melds.
 3. **Discard**:
    - Discard exactly one card to end the turn.
+   - If you took a discard pile of a single card, you may not discard that same card this turn.
 
 ## Core Mechanics
 
 ### Meld types
 
 - **Set (combinazione)**: 3+ cards of the same rank (3 through A).
-  - At most one wild card (2 or Joker).
-  - A player cannot have two separate sets of the same rank.
+  - At most one wild card (2 or Joker), so a set has at most 9 cards.
+  - A team cannot have two separate sets of the same rank.
 - **Sequence (sequenza)**: 3+ consecutive cards in one suit.
   - Order supports A-2-3-...-K-A (ace low or high, not both in one sequence).
   - At most one wild card in the sequence.
@@ -62,33 +65,32 @@ A meld of 7 or more cards is a burraco:
 
 ### Pozzetto
 
-A player who empties their hand for the first time takes a pozzetto.
+Each team takes one pozzetto: the first player of a team to run out of cards takes it. The other pozzetto goes to the first player of the other team who runs out.
 
-- If the player melds all cards before discarding, the pozzetto is taken immediately and play continues.
-- If the player discards their last card, the pozzetto is taken for the next turn.
+- If the player melds all their cards, they take the pozzetto at once and go on with their turn.
+- If the player discards their last card, the pozzetto waits face down. They pick it up after their partner has discarded, and play it as their hand at their next turn.
+
+## End of a Hand
+
+- **Closing**: a player closes (goes out) by melding all but one card and discarding that last card. The team must already have taken its pozzetto and have at least one burraco on the table, and the last card may not be wild. You cannot close by melding all your cards.
+- **Draw pile**: when a player draws the third-last card of the draw pile, the hand ends after that player's discard.
+- **Stalemate**: if the discard pile holds just one card and all four players in a row take it and discard another card, the hand ends.
 
 ## Scoring and Winning
 
-At hand end, each player scores:
+At the end of a hand, each team scores:
 
-- `+` value of cards in their melds
+- `+` value of the cards in its melds
 - `+` burraco bonuses
-- `+100` for closing (going out)
-- `-` value of cards still in hand
-- `-100` if pozzetto was never taken
+- `+100` for closing (not when the hand ends at the draw pile or in a stalemate)
+- `-` value of the cards still in both partners' hands
+- `-100` if the team has not taken its pozzetto
+- a pozzetto still waiting to be picked up counts as taken, and its cards count as cards in hand
 
-Closing (going out) requires:
-
-- at least one burraco,
-- pozzetto already taken,
-- final discard is not a wild card.
-
-A hand also ends when a player draws the third-last card of the deck: after that player discards, the hand ends immediately.
-
-The match ends when a player exceeds 2000 total points. Higher total wins; level totals are a tie.
+The match ends when a team has more than 2000 total points. The higher total wins; level totals are a tie.
 
 ## Game Strategy
 
 - Delay large discard-pile pickups unless the resulting hand can be shaped quickly into melds.
-- Prioritize building one clean 7+ meld early to unlock a reliable closing path.
-- Plan the pozzetto transition so the hand does not stall with an unplayable final card.
+- Build one clean 7+ meld early with your partner to unlock a reliable closing path.
+- Plan the pozzetto transition so neither partner stalls with an unplayable final card.

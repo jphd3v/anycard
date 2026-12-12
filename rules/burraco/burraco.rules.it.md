@@ -1,94 +1,96 @@
 ## Panoramica
 
-Il Burraco è un gioco della famiglia del ramino, qui giocato come partita fissa a due giocatori con due mazzi da 54 carte (con i jolly). L'obiettivo è calare combinazioni, prendere un pozzetto, fare almeno un burraco (una combinazione di 7 o più carte) e chiudere le mani fino a superare i 2000 punti.
+Il Burraco è un gioco di ramino italiano per quattro giocatori in due coppie fisse: Sud e Nord giocano contro Ovest ed Est, con i compagni seduti di fronte. Si usano due mazzi da 54 carte (jolly compresi). I compagni calano insieme, prendono il pozzetto della coppia, formano almeno un burraco (una combinazione di 7 o più carte) e chiudono le mani finché una coppia supera i 2000 punti.
 
 ## Preparazione
 
-- **Mazzo**: 108 carte (due mazzi standard da 52 più 4 jolly).
-- **Giocatori**: 2 giocatori (G1 contro G2).
+- **Mazzo**: 108 carte (due mazzi standard da 52 carte più 4 jolly).
+- **Giocatori**: 4 giocatori in due coppie, S e N contro O ed E.
 - **Valore delle carte**:
   - Jolly: 30
   - 2: 20
   - A: 15
   - K, Q, J, 10, 9, 8: 10
   - 7, 6, 5, 4, 3: 5
+- **Mazziere**: scelto a caso per la prima mano; poi il turno di distribuire passa a sinistra.
 - **Distribuzione**:
   - Ogni giocatore riceve 11 carte.
-  - Si preparano due pozzetti coperti da 11 carte.
+  - Si mettono da parte due pozzetti coperti da 11 carte ciascuno.
   - Una carta viene girata scoperta per iniziare gli scarti.
-  - Le carte rimaste formano il mazzo da cui pescare, coperto.
+  - Le 41 carte rimanenti formano il tallone, coperto.
+- Inizia il giocatore alla sinistra del mazziere, e il gioco procede in senso orario.
 
 ## Svolgimento del turno
 
-Ogni turno ha tre passi:
+Ogni turno ha tre fasi:
 
 1. **Pesca**:
-   - Pesca la carta in cima al mazzo, oppure
-   - prendi tutto lo scarto.
+   - Pesca la prima carta del tallone, oppure
+   - raccogli tutti gli scarti.
 2. **Calata (facoltativa)**:
-   - Cala nuove combinazioni dalla mano.
-   - Attacca carte alle tue combinazioni già sul tavolo.
+   - Cala nuove combinazioni dalla mano sul lato del tavolo della tua coppia.
+   - Aggiungi carte a qualsiasi combinazione della tua coppia, che l'abbia iniziata tu o il tuo compagno. Non puoi mai aggiungere alle combinazioni dell'altra coppia.
 3. **Scarto**:
    - Scarta esattamente una carta per finire il turno.
+   - Se hai raccolto uno scarto di una sola carta, non puoi scartare la stessa carta in questo turno.
 
 ## Meccaniche principali
 
 ### Tipi di combinazione
 
-- **Tris (combinazione)**: 3 o più carte dello stesso valore (da 3 ad A).
-  - Al massimo una matta (un 2 o un Jolly).
-  - Un giocatore non può avere due tris separati dello stesso valore.
+- **Combinazione**: 3 o più carte dello stesso valore (dal 3 all'A).
+  - Al massimo una matta (2 o Jolly), quindi al massimo 9 carte.
+  - Una coppia non può avere due combinazioni separate dello stesso valore.
 - **Scala (sequenza)**: 3 o più carte consecutive dello stesso seme.
-  - L'ordine ammette A-2-3-...-K-A (l'asso è basso o alto, non entrambi nella stessa scala).
+  - L'ordine ammette A-2-3-...-K-A (asso basso o alto, non entrambi nella stessa scala).
   - Al massimo una matta nella scala.
-  - Il 2 del seme della scala può essere naturale.
+  - Un 2 del seme della scala può essere naturale.
 
 ### Matte
 
-- I jolly sono sempre matte.
-- I due possono essere matte, oppure naturali solo dentro le scale dello stesso seme.
+- I Jolly sono sempre matte.
+- I due possono essere matte, oppure naturali solo in scale del loro seme.
 - Una scala può contenere al massimo una matta.
-- Una matta in una scala si può sostituire solo con l'esatta carta naturale che sta rappresentando in quel momento.
-- Dopo la sostituzione, la matta può essere spostata nella scala; se si trova a un'estremità, può rappresentare solo un Asso o un Re.
-- Una scala naturale completa di 13 carte può tenere una matta attaccata come 14ª carta.
+- Una matta in una scala può essere sostituita solo dalla carta naturale esatta che rappresenta.
+- Dopo la sostituzione la matta può essere spostata nella scala; a un'estremità può rappresentare solo un Asso o un Re.
+- Una scala naturale completa di 13 carte può tenere una matta come quattordicesima carta.
 
 ### Burraco
 
 Una combinazione di 7 o più carte è un burraco:
 
-- **Burraco pulito** (senza matta): bonus di +200
-- **Burraco sporco** (con una matta): bonus di +100
-- Segno visivo: un burraco sporco mostra una carta di traverso, uno pulito ne mostra due.
+- **Burraco pulito** (senza matta): +200 di bonus
+- **Burraco sporco** (con matta): +100 di bonus
+- Segno visivo: un burraco sporco mostra una carta di traverso, uno pulito due.
 
 ### Pozzetto
 
-Il giocatore che svuota la mano per la prima volta prende un pozzetto.
+Ogni coppia prende un pozzetto: lo prende il primo giocatore della coppia che resta senza carte. L'altro pozzetto va al primo giocatore dell'altra coppia che resta senza carte.
 
-- Se cala tutte le carte prima di scartare, prende subito il pozzetto e il gioco continua.
-- Se scarta l'ultima carta, il pozzetto viene preso per il turno successivo.
+- Se il giocatore cala tutte le sue carte, prende subito il pozzetto e continua il turno.
+- Se il giocatore scarta l'ultima carta, il pozzetto resta coperto. Lo raccoglie dopo che il compagno ha scartato e lo gioca come mano al turno successivo.
+
+## Fine della mano
+
+- **Chiusura**: un giocatore chiude calando tutte le carte tranne una e scartando quest'ultima. La coppia deve aver già preso il pozzetto e avere almeno un burraco sul tavolo, e l'ultima carta non può essere una matta. Non si può chiudere calando tutte le carte.
+- **Tallone**: quando un giocatore pesca la terzultima carta del tallone, la mano finisce dopo il suo scarto.
+- **Stallo**: se negli scarti c'è una sola carta e tutti e quattro i giocatori di fila la raccolgono e scartano un'altra carta, la mano finisce.
 
 ## Punteggio e vittoria
 
-A fine mano ogni giocatore segna:
+A fine mano ogni coppia conta:
 
-- `+` il valore delle carte nelle sue combinazioni
+- `+` il valore delle carte delle sue combinazioni
 - `+` i bonus dei burraco
-- `+100` per la chiusura (essere andati fuori)
-- `-` il valore delle carte rimaste in mano
-- `-100` se non ha mai preso il pozzetto
+- `+100` per la chiusura (non se la mano finisce per il tallone o per stallo)
+- `-` il valore delle carte rimaste in mano a entrambi i compagni
+- `-100` se la coppia non ha preso il pozzetto
+- un pozzetto ancora da raccogliere conta come preso, e le sue carte contano come carte in mano
 
-Per chiudere (andare fuori) servono:
-
-- almeno un burraco,
-- il pozzetto già preso,
-- l'ultimo scarto che non sia una matta.
-
-La mano finisce anche quando un giocatore pesca la terzultima carta del mazzo: dopo che ha scartato, la mano termina subito.
-
-La partita finisce quando un giocatore supera i 2000 punti in totale. Vince chi ha il totale più alto.
+La partita finisce quando una coppia supera i 2000 punti totali. Vince il totale più alto; totali uguali sono un pareggio.
 
 ## Strategia di gioco
 
-- Evita di prendere uno scarto grande, a meno che la mano risultante si possa trasformare in fretta in combinazioni.
-- Cerca di fare presto una combinazione pulita di 7 o più carte, così hai una strada sicura per chiudere.
-- Organizza il passaggio dal pozzetto in modo che la mano non si blocchi con un'ultima carta ingiocabile.
+- Non raccogliere scarti numerosi se non puoi trasformarli presto in combinazioni.
+- Formate presto con il compagno un burraco pulito per avere una via sicura alla chiusura.
+- Pianificate la presa del pozzetto in modo che nessuno resti bloccato con un'ultima carta ingiocabile.

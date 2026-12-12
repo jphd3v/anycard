@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { english } from "../shared/phrase.js";
 import type { ClientIntent, GameState } from "../shared/schemas.js";
+import { stringToSeed } from "../backend/src/util/random.js";
 
 const { configureGameData } = await import("../backend/src/game-data.js");
 const { fsGameData } = await import("../backend/src/game-data-fs.js");
@@ -11,15 +12,26 @@ const { stepIntent } = await import("./integration/runner/validate.js");
 
 configureGameData(fsGameData);
 
+const SEATS = ["S", "W", "N", "E"];
+const teamOf = (seat: string) => (seat === "S" || seat === "N" ? "A" : "B");
+const nextOf = (seat: string) => SEATS[(SEATS.indexOf(seat) + 1) % 4];
+const partnerOf = (seat: string) => nextOf(nextOf(seat));
+
 interface Position {
   /** Cards by label ("5♦", "Joker"), in pile order. */
   hand: string[];
+  /** The melds of the seat's team. */
   melds?: string[][];
-  opponentHand?: string[];
+  partnerHand?: string[];
+  /** The hands of the seat to the left and the seat to the right. */
+  leftHand?: string[];
+  rightHand?: string[];
   opponentMelds?: string[][];
   /** Deck cards, top last; the rest of the pack goes to the discard pile. */
   deck?: string[];
   deckSize?: number;
+  /** The whole discard pile; the rest of the pack then goes to the deck. */
+  discard?: string[];
   pozzettoTaken?: boolean;
   turnPhase?: "must-draw" | "meld-or-discard";
   totalScores?: Record<string, number>;
@@ -28,7 +40,11 @@ interface Position {
 interface Built {
   state: GameState;
   seat: string;
-  other: string;
+  partner: string;
+  left: string;
+  right: string;
+  team: string;
+  opponents: string;
   /** Card ids per label as placed, in the order of `labels`. */
   ids: (labels: string[]) => number[];
 }
@@ -38,20 +54,21 @@ interface RulesState {
   hasDealt: boolean;
   phase: string;
   dealNumber: number;
+  dealerIndex: number;
   hasTakenPozzetto: Record<string, boolean>;
-  pendingPozzettoPickup: Record<string, boolean>;
-  pozzettoPileByPlayer: Record<string, string | null>;
+  pendingPozzettoPickup: Record<string, string | null>;
+  pozzettoPileByTeam: Record<string, string | null>;
   totalScores: Record<string, number>;
   lastHandScores: Record<string, number>;
   terminalAfterDiscard: boolean;
+  singleDiscardTurns: number;
 }
 
 const rules = (state: GameState) => state.rulesState as RulesState;
 
-/** The first seat to move, at a hand laid out as `position` describes. */
-async function build(position: Position): Promise<Built> {
+async function dealt(seed: string): Promise<GameState> {
   const fresh: GameState = {
-    ...loadAndValidateGameConfig("burraco", "BURRACO-RULES-1"),
+    ...loadAndValidateGameConfig("burraco", seed),
     gameId: "burraco-rules",
   };
   const started = await stepIntent(fresh, [], {
@@ -61,9 +78,18 @@ async function build(position: Position): Promise<Built> {
     action: "start-game",
   });
   assert.ok(started.valid, "the deal starts");
-  const state = structuredClone(started.state);
+  return started.state;
+}
+
+/** The first seat to move, at a hand laid out as `position` describes. */
+async function build(position: Position): Promise<Built> {
+  const state = structuredClone(await dealt("BURRACO-RULES-1"));
   const seat = state.currentPlayer!;
-  const other = state.players.map((p) => p.id).find((id) => id !== seat)!;
+  const partner = partnerOf(seat);
+  const left = nextOf(seat);
+  const right = nextOf(partner);
+  const team = teamOf(seat);
+  const opponents = teamOf(left);
 
   const free = new Map<string, number[]>();
   for (const card of Object.values(state.cards)) {
@@ -81,37 +107,50 @@ async function build(position: Position): Promise<Built> {
 
   for (const pile of Object.values(state.piles)) pile.cardIds = [];
   state.piles[`${seat}-hand`].cardIds = take(position.hand);
-  state.piles[`${other}-hand`].cardIds = take(
-    position.opponentHand ?? ["3♣", "4♣", "9♥"]
+  state.piles[`${partner}-hand`].cardIds = take(
+    position.partnerHand ?? ["3♣", "4♣", "9♥"]
+  );
+  state.piles[`${left}-hand`].cardIds = take(
+    position.leftHand ?? ["3♦", "4♦", "9♣"]
+  );
+  state.piles[`${right}-hand`].cardIds = take(
+    position.rightHand ?? ["3♥", "4♥", "9♦"]
   );
   (position.melds ?? []).forEach((meld, i) => {
-    state.piles[`${seat}-meld-${i + 1}`].cardIds = take(meld);
+    state.piles[`${team}-meld-${i + 1}`].cardIds = take(meld);
   });
   (position.opponentMelds ?? []).forEach((meld, i) => {
-    state.piles[`${other}-meld-${i + 1}`].cardIds = take(meld);
+    state.piles[`${opponents}-meld-${i + 1}`].cardIds = take(meld);
   });
   const deckTop = take(position.deck ?? []);
+  const discard = position.discard ? take(position.discard) : null;
   const rest = [...free.values()].flat();
-  const pozzetti = position.pozzettoTaken ? 1 : 2;
   state.piles["pozzetto-1"].cardIds = rest.splice(0, 11);
-  if (pozzetti === 2) state.piles["pozzetto-2"].cardIds = rest.splice(0, 11);
-  const deckSize = position.deckSize ?? 20;
-  state.piles.deck.cardIds = [
-    ...rest.splice(0, Math.max(0, deckSize - deckTop.length)),
-    ...deckTop,
-  ];
-  state.piles.discard.cardIds = rest;
+  if (!position.pozzettoTaken) {
+    state.piles["pozzetto-2"].cardIds = rest.splice(0, 11);
+  }
+  if (discard) {
+    state.piles.deck.cardIds = [...rest, ...deckTop];
+    state.piles.discard.cardIds = discard;
+  } else {
+    const deckSize = position.deckSize ?? 20;
+    state.piles.deck.cardIds = [
+      ...rest.splice(0, Math.max(0, deckSize - deckTop.length)),
+      ...deckTop,
+    ];
+    state.piles.discard.cardIds = rest;
+  }
 
   const rulesState = rules(state);
   rulesState.turnPhase = position.turnPhase ?? "meld-or-discard";
   rulesState.hasTakenPozzetto = {
     ...rulesState.hasTakenPozzetto,
-    [seat]: position.pozzettoTaken ?? false,
+    [team]: position.pozzettoTaken ?? false,
   };
   if (position.pozzettoTaken) {
-    rulesState.pozzettoPileByPlayer = {
-      ...rulesState.pozzettoPileByPlayer,
-      [seat]: "pozzetto-2",
+    rulesState.pozzettoPileByTeam = {
+      ...rulesState.pozzettoPileByTeam,
+      [team]: "pozzetto-2",
     };
   }
   if (position.totalScores) rulesState.totalScores = position.totalScores;
@@ -124,7 +163,16 @@ async function build(position: Position): Promise<Built> {
       return placedByLabel.get(label)![n];
     });
   };
-  return { state, seat, other, ids: placed };
+  return {
+    state,
+    seat,
+    partner,
+    left,
+    right,
+    team,
+    opponents,
+    ids: placed,
+  };
 }
 
 function move(
@@ -145,27 +193,136 @@ function move(
   return stepIntent(state, [], intent);
 }
 
+async function ok(step: ReturnType<typeof move>): Promise<GameState> {
+  const result = await step;
+  assert.ok(result.valid, JSON.stringify(result));
+  return result.state;
+}
+
+/** `seat` draws the top card of the deck and discards its first card. */
+async function drawAndDiscard(state: GameState, seat: string) {
+  const top = state.piles.deck.cardIds.at(-1)!;
+  const drawn = await ok(move(state, seat, "deck", `${seat}-hand`, [top]));
+  const first = drawn.piles[`${seat}-hand`].cardIds[0];
+  return ok(move(drawn, seat, `${seat}-hand`, "discard", [first]));
+}
+
+/** `seat` takes the one-card discard pile and discards its first card. */
+async function takeSingleAndDiscard(state: GameState, seat: string) {
+  const [top] = state.piles.discard.cardIds;
+  const taken = await ok(move(state, seat, "discard", `${seat}-hand`, [top]));
+  const first = taken.piles[`${seat}-hand`].cardIds[0];
+  return ok(move(taken, seat, `${seat}-hand`, "discard", [first]));
+}
+
 const labelsOf = (state: GameState, pileId: string) =>
   state.piles[pileId].cardIds.map((id) =>
     state.cards[id].rank === "JOKER" ? "Joker" : state.cards[id].label
   );
 
-async function addToMeld(meld: string[], card: string) {
+test("Burraco is four players, partners sitting opposite, with a row of melds for each team", async () => {
+  const state = await dealt("BURRACO-RULES-1");
+  assert.deepEqual(
+    state.players.map((p) => p.id),
+    SEATS
+  );
+  for (const seat of SEATS) {
+    assert.equal(state.piles[`${seat}-hand`].cardIds.length, 11);
+  }
+  assert.equal(state.piles["pozzetto-1"].cardIds.length, 11);
+  assert.equal(state.piles["pozzetto-2"].cardIds.length, 11);
+  assert.equal(state.piles.discard.cardIds.length, 1);
+  assert.equal(state.piles.deck.cardIds.length, 41);
+  assert.deepEqual(state.piles["A-meld-1"].team, ["S", "N"]);
+  assert.deepEqual(state.piles["B-meld-1"].team, ["W", "E"]);
+});
+
+test("the first Burraco dealer comes from the seed, the player on the dealer's left begins, and the deal passes left", async () => {
+  for (const seed of ["BURRACO-DEALER-1", "BURRACO-DEALER-2"]) {
+    const state = await dealt(seed);
+    const dealer = SEATS[stringToSeed(seed) % 4];
+    assert.equal(rules(state).dealerIndex, SEATS.indexOf(dealer));
+    assert.equal(state.currentPlayer, nextOf(dealer), seed);
+  }
+  const firstDealers = new Set(
+    ["D1", "D2", "D3", "D4", "D5", "D6"].map(
+      (seed) => SEATS[stringToSeed(seed) % 4]
+    )
+  );
+  assert.ok(firstDealers.size > 1, "the seed varies the first dealer");
+
   const { state, seat } = await build({
+    hand: ["K♣"],
+    melds: [["3♠", "4♠", "5♠", "6♠", "7♠", "8♠", "9♠"]],
+    pozzettoTaken: true,
+  });
+  const dealerBefore = rules(state).dealerIndex;
+  const ended = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      "discard",
+      state.piles[`${seat}-hand`].cardIds
+    )
+  );
+  const next = await stepIntent(ended, [], {
+    type: "action",
+    gameId: ended.gameId,
+    playerId: "S",
+    action: "start-game",
+  });
+  assert.ok(next.valid, JSON.stringify(next));
+  assert.equal(rules(next.state).dealerIndex, (dealerBefore + 1) % 4);
+  assert.equal(next.state.currentPlayer, nextOf(SEATS[(dealerBefore + 1) % 4]));
+});
+
+async function addToMeld(meld: string[], card: string) {
+  const { state, seat, team } = await build({
     hand: [card, "9♥", "10♥"],
     melds: [meld],
   });
   const [cardId] = state.piles[`${seat}-hand`].cardIds;
-  const result = await move(state, seat, `${seat}-hand`, `${seat}-meld-1`, [
+  const result = await move(state, seat, `${seat}-hand`, `${team}-meld-1`, [
     cardId,
   ]);
-  return { result, seat };
+  return { result, team };
 }
 
+test("a Burraco seat adds to a meld its partner began", async () => {
+  const { state, partner, team } = await build({
+    hand: ["9♥"],
+    partnerHand: ["8♦", "K♠", "K♥"],
+    melds: [["5♦", "6♦", "7♦"]],
+  });
+  state.currentPlayer = partner;
+  const [eight] = state.piles[`${partner}-hand`].cardIds;
+  const after = await ok(
+    move(state, partner, `${partner}-hand`, `${team}-meld-1`, [eight])
+  );
+  assert.deepEqual(labelsOf(after, `${team}-meld-1`), ["5♦", "6♦", "7♦", "8♦"]);
+});
+
+test("a Burraco seat can't add to the other team's melds", async () => {
+  const { state, seat, opponents } = await build({
+    hand: ["8♦", "9♥", "10♥"],
+    opponentMelds: [["5♦", "6♦", "7♦"]],
+  });
+  const [eight] = state.piles[`${seat}-hand`].cardIds;
+  const result = await move(
+    state,
+    seat,
+    `${seat}-hand`,
+    `${opponents}-meld-1`,
+    [eight]
+  );
+  assert.equal(result.valid, false);
+});
+
 test("a Burraco wild at the top of a run keeps its card when the run grows past it", async () => {
-  const { result, seat } = await addToMeld(["5♦", "6♦", "2♣"], "8♦");
+  const { result, team } = await addToMeld(["5♦", "6♦", "2♣"], "8♦");
   assert.ok(result.valid, JSON.stringify(result));
-  assert.deepEqual(labelsOf(result.state, `${seat}-meld-1`), [
+  assert.deepEqual(labelsOf(result.state, `${team}-meld-1`), [
     "5♦",
     "6♦",
     "2♣",
@@ -174,9 +331,9 @@ test("a Burraco wild at the top of a run keeps its card when the run grows past 
 });
 
 test("a Burraco joker at the top of a run keeps its card when the run grows past it", async () => {
-  const { result, seat } = await addToMeld(["5♦", "6♦", "Joker"], "8♦");
+  const { result, team } = await addToMeld(["5♦", "6♦", "Joker"], "8♦");
   assert.ok(result.valid, JSON.stringify(result));
-  assert.deepEqual(labelsOf(result.state, `${seat}-meld-1`), [
+  assert.deepEqual(labelsOf(result.state, `${team}-meld-1`), [
     "5♦",
     "6♦",
     "Joker",
@@ -194,9 +351,9 @@ test("a Burraco wild standing for a 7 can't be moved to stand for a 4", async ()
 });
 
 test("a Burraco joker in the middle of a run is replaced by the card it stands for", async () => {
-  const { result, seat } = await addToMeld(["3♦", "Joker", "5♦"], "4♦");
+  const { result, team } = await addToMeld(["3♦", "Joker", "5♦"], "4♦");
   assert.ok(result.valid, JSON.stringify(result));
-  assert.deepEqual(labelsOf(result.state, `${seat}-meld-1`), [
+  assert.deepEqual(labelsOf(result.state, `${team}-meld-1`), [
     "3♦",
     "4♦",
     "5♦",
@@ -205,9 +362,9 @@ test("a Burraco joker in the middle of a run is replaced by the card it stands f
 });
 
 test("a Burraco 2 in the middle of a run is replaced by the card it stands for", async () => {
-  const { result, seat } = await addToMeld(["3♦", "2♣", "5♦"], "4♦");
+  const { result, team } = await addToMeld(["3♦", "2♣", "5♦"], "4♦");
   assert.ok(result.valid, JSON.stringify(result));
-  assert.deepEqual(labelsOf(result.state, `${seat}-meld-1`), [
+  assert.deepEqual(labelsOf(result.state, `${team}-meld-1`), [
     "3♦",
     "4♦",
     "5♦",
@@ -237,42 +394,41 @@ const fullRun = [
 ];
 
 test("a Burraco 13-card natural run takes one wild as a 14th card, and no more", async () => {
-  const first = await build({ hand: ["2♣", "Joker", "9♠"], melds: [fullRun] });
+  const first = await build({
+    hand: ["2♣", "Joker", "9♠"],
+    melds: [fullRun],
+    rightHand: ["3♦", "4♦", "9♦"],
+  });
   const [two, joker] = first.state.piles[`${first.seat}-hand`].cardIds;
-  const added = await move(
-    first.state,
-    first.seat,
-    `${first.seat}-hand`,
-    `${first.seat}-meld-1`,
-    [two]
+  const pile = `${first.team}-meld-1`;
+  const added = await ok(
+    move(first.state, first.seat, `${first.seat}-hand`, pile, [two])
   );
-  assert.ok(added.valid, JSON.stringify(added));
-  assert.equal(added.state.piles[`${first.seat}-meld-1`].cardIds.length, 14);
+  assert.equal(added.piles[pile].cardIds.length, 14);
 
-  const second = await move(
-    added.state,
-    first.seat,
-    `${first.seat}-hand`,
-    `${first.seat}-meld-1`,
-    [joker]
-  );
+  const second = await move(added, first.seat, `${first.seat}-hand`, pile, [
+    joker,
+  ]);
   assert.equal(second.valid, false);
 });
 
-test("a Burraco seat may not start a second set of a rank it already has on the table", async () => {
-  const { state, seat, ids } = await build({
+test("a Burraco team may not start a second set of a rank it already has on the table", async () => {
+  const { state, seat, team, ids } = await build({
     hand: ["9♣", "9♦", "9♥", "4♠", "5♠"],
     melds: [["9♠", "9♣", "9♦"]],
+    leftHand: ["3♦", "4♦", "8♣"],
+    partnerHand: ["3♣", "4♣", "8♥"],
+    rightHand: ["3♥", "4♥", "8♦"],
   });
   const result = await move(
     state,
     seat,
     `${seat}-hand`,
-    `${seat}-meld-2`,
+    `${team}-meld-2`,
     ids(["9♣", "9♦", "9♥"]).slice(0, 3)
   );
   assert.equal(result.valid, false);
-  assert.match(english(result.reason), /already have a set of 9s/);
+  assert.match(english(result.reason), /team already has a set of 9s/);
 });
 
 /** The ids of the cards a meld pile's burraco marker turns sideways. */
@@ -283,136 +439,192 @@ function sideways(state: GameState, pileId: string): number[] {
 }
 
 test("a Burraco clean burraco shows two sideways cards and a dirty one shows one", async () => {
-  const { state, seat } = await build({
+  const { state, seat, team } = await build({
     hand: ["8♠", "10♦", "4♠", "5♠"],
     melds: [
       ["2♠", "3♠", "4♠", "5♠", "6♠", "7♠"],
       ["4♦", "5♦", "6♦", "7♦", "Joker", "9♦"],
     ],
+    leftHand: ["3♦", "8♣", "9♣"],
+    rightHand: ["3♥", "4♥", "8♥"],
   });
   const [eight, ten] = state.piles[`${seat}-hand`].cardIds;
-  const clean = await move(state, seat, `${seat}-hand`, `${seat}-meld-1`, [
-    eight,
-  ]);
-  assert.ok(clean.valid, JSON.stringify(clean));
-  assert.equal(sideways(clean.state, `${seat}-meld-1`).length, 2);
-  assert.equal(sideways(clean.state, `${seat}-meld-2`).length, 0);
-
-  const dirty = await move(
-    clean.state,
-    seat,
-    `${seat}-hand`,
-    `${seat}-meld-2`,
-    [ten]
+  const clean = await ok(
+    move(state, seat, `${seat}-hand`, `${team}-meld-1`, [eight])
   );
-  assert.ok(dirty.valid, JSON.stringify(dirty));
-  assert.equal(sideways(dirty.state, `${seat}-meld-2`).length, 1);
-  assert.equal(sideways(dirty.state, `${seat}-meld-1`).length, 2);
+  assert.equal(sideways(clean, `${team}-meld-1`).length, 2);
+  assert.equal(sideways(clean, `${team}-meld-2`).length, 0);
+
+  const dirty = await ok(
+    move(clean, seat, `${seat}-hand`, `${team}-meld-2`, [ten])
+  );
+  assert.equal(sideways(dirty, `${team}-meld-2`).length, 1);
+  assert.equal(sideways(dirty, `${team}-meld-1`).length, 2);
 });
 
-test("a Burraco seat that melds its whole hand takes the pozzetto at once and plays on", async () => {
-  const { state, seat } = await build({ hand: ["9♣", "9♦", "9♥"] });
+test("a Burraco seat that melds its whole hand takes the team's pozzetto at once and plays on", async () => {
+  const { state, seat, team } = await build({ hand: ["9♣", "9♦", "9♥"] });
   const pozzetto = [...state.piles["pozzetto-1"].cardIds];
-  const result = await move(
-    state,
-    seat,
-    `${seat}-hand`,
-    `${seat}-meld-1`,
-    state.piles[`${seat}-hand`].cardIds
+  const after = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      `${team}-meld-1`,
+      state.piles[`${seat}-hand`].cardIds
+    )
   );
-  assert.ok(result.valid, JSON.stringify(result));
   assert.deepEqual(
-    [...result.state.piles[`${seat}-hand`].cardIds].sort(),
+    [...after.piles[`${seat}-hand`].cardIds].sort(),
     [...pozzetto].sort()
   );
-  assert.equal(result.state.piles["pozzetto-1"].cardIds.length, 0);
-  assert.equal(result.state.currentPlayer, seat);
-  assert.equal(rules(result.state).turnPhase, "meld-or-discard");
-  assert.equal(rules(result.state).hasTakenPozzetto[seat], true);
+  assert.equal(after.piles["pozzetto-1"].cardIds.length, 0);
+  assert.equal(after.currentPlayer, seat);
+  assert.equal(rules(after).turnPhase, "meld-or-discard");
+  assert.equal(rules(after).hasTakenPozzetto[team], true);
 });
 
-test("a Burraco seat that discards its last card gets the pozzetto at its next turn", async () => {
-  const { state, seat, other } = await build({ hand: ["9♣"] });
+test("a Burraco seat that discards its last card picks up the pozzetto after its partner has discarded", async () => {
+  const { state, seat, left, partner, right, team } = await build({
+    hand: ["9♣"],
+  });
   const pozzetto = [...state.piles["pozzetto-1"].cardIds];
-  const discarded = await move(
+  const discarded = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      "discard",
+      state.piles[`${seat}-hand`].cardIds
+    )
+  );
+  assert.equal(discarded.currentPlayer, left);
+  assert.equal(discarded.piles[`${seat}-hand`].cardIds.length, 0);
+  assert.equal(discarded.piles["pozzetto-1"].cardIds.length, 11);
+  assert.equal(rules(discarded).pendingPozzettoPickup[team], seat);
+  assert.equal(rules(discarded).hasTakenPozzetto[team], true);
+
+  const afterLeft = await drawAndDiscard(discarded, left);
+  assert.equal(afterLeft.currentPlayer, partner);
+  assert.equal(afterLeft.piles[`${seat}-hand`].cardIds.length, 0);
+  assert.equal(afterLeft.piles["pozzetto-1"].cardIds.length, 11);
+
+  const afterPartner = await drawAndDiscard(afterLeft, partner);
+  assert.equal(afterPartner.currentPlayer, right);
+  assert.deepEqual(
+    [...afterPartner.piles[`${seat}-hand`].cardIds].sort(),
+    [...pozzetto].sort()
+  );
+  assert.equal(rules(afterPartner).pendingPozzettoPickup[team], null);
+});
+
+test("the other Burraco pozzetto goes to the first player of the other team to run out", async () => {
+  const { state, seat, left, team, opponents } = await build({
+    hand: ["9♣", "9♦", "9♥"],
+    leftHand: ["8♣", "8♦"],
+    deck: ["8♥"],
+  });
+  const afterSeat = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      `${team}-meld-1`,
+      state.piles[`${seat}-hand`].cardIds
+    )
+  );
+  const first = afterSeat.piles[`${seat}-hand`].cardIds[0];
+  const passed = await ok(
+    move(afterSeat, seat, `${seat}-hand`, "discard", [first])
+  );
+  const top = passed.piles.deck.cardIds.at(-1)!;
+  const drawn = await ok(move(passed, left, "deck", `${left}-hand`, [top]));
+  const melded = await ok(
+    move(
+      drawn,
+      left,
+      `${left}-hand`,
+      `${opponents}-meld-1`,
+      drawn.piles[`${left}-hand`].cardIds
+    )
+  );
+  assert.equal(rules(melded).pozzettoPileByTeam[team], "pozzetto-1");
+  assert.equal(rules(melded).pozzettoPileByTeam[opponents], "pozzetto-2");
+  assert.equal(melded.piles[`${left}-hand`].cardIds.length, 11);
+});
+
+test("a Burraco seat whose partner already took the pozzetto can't run out by discarding without a burraco", async () => {
+  const { state, seat } = await build({
+    hand: ["K♣"],
+    melds: [["3♠", "4♠", "5♠"]],
+    pozzettoTaken: true,
+  });
+  const result = await move(
     state,
     seat,
     `${seat}-hand`,
     "discard",
     state.piles[`${seat}-hand`].cardIds
   );
-  assert.ok(discarded.valid, JSON.stringify(discarded));
-  assert.equal(discarded.state.currentPlayer, other);
-  assert.equal(discarded.state.piles[`${seat}-hand`].cardIds.length, 0);
-  assert.equal(discarded.state.piles["pozzetto-1"].cardIds.length, 11);
-  assert.equal(rules(discarded.state).pendingPozzettoPickup[seat], true);
-
-  const top = discarded.state.piles.deck.cardIds.at(-1)!;
-  const drawn = await move(discarded.state, other, "deck", `${other}-hand`, [
-    top,
-  ]);
-  assert.ok(drawn.valid, JSON.stringify(drawn));
-  const theirs = drawn.state.piles[`${other}-hand`].cardIds[0];
-  const passed = await move(drawn.state, other, `${other}-hand`, "discard", [
-    theirs,
-  ]);
-  assert.ok(passed.valid, JSON.stringify(passed));
-  assert.equal(passed.state.currentPlayer, seat);
-  assert.deepEqual(
-    [...passed.state.piles[`${seat}-hand`].cardIds].sort(),
-    [...pozzetto].sort()
-  );
-  assert.equal(rules(passed.state).pendingPozzettoPickup[seat], false);
+  assert.equal(result.valid, false);
+  assert.match(english(result.reason), /at least one burraco/);
 });
 
 const burraco = ["3♠", "4♠", "5♠", "6♠", "7♠", "8♠", "9♠"];
 
-test("a Burraco seat closes with a burraco and its pozzetto taken, and the hand is scored", async () => {
-  const { state, seat, other } = await build({
+test("a Burraco seat closes on its partner's burraco, and each team scores its melds less both partners' hands", async () => {
+  const { state, seat, team, opponents } = await build({
     hand: ["K♣"],
     melds: [burraco, ["Q♦", "Q♣", "2♥"]],
     pozzettoTaken: true,
-    opponentHand: ["A♥", "Joker"],
+    partnerHand: ["4♣"],
+    leftHand: ["A♥", "Joker"],
+    rightHand: ["5♣"],
     opponentMelds: [["5♥", "5♣", "5♦"]],
   });
-  const result = await move(
-    state,
-    seat,
-    `${seat}-hand`,
-    "discard",
-    state.piles[`${seat}-hand`].cardIds
+  const after = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      "discard",
+      state.piles[`${seat}-hand`].cardIds
+    )
   );
-  assert.ok(result.valid, JSON.stringify(result));
-  const after = rules(result.state);
-  // melds 7x5 + 10 + 10 + 10 + 20 = 85, clean burraco 200, closing 100
-  // the other seat: melds 15, minus A 15 and Joker 30, minus 100 for no pozzetto
-  assert.deepEqual(after.lastHandScores, { [seat]: 385, [other]: -130 });
-  assert.deepEqual(after.totalScores, { [seat]: 385, [other]: -130 });
-  assert.equal(after.hasDealt, false);
-  assert.equal(after.dealNumber, 1);
-  assert.equal(result.state.currentPlayer, null);
-  assert.equal(result.state.winner, null);
+  const rs = rules(after);
+  // melds 7x5 + 10 + 10 + 10 + 20 = 85, clean burraco 200, closing 100,
+  // less the partner's 4 (5)
+  // the others: melds 15, less A 15, Joker 30 and 5 (5), less 100 for no pozzetto
+  assert.deepEqual(rs.lastHandScores, { [team]: 380, [opponents]: -135 });
+  assert.deepEqual(rs.totalScores, { [team]: 380, [opponents]: -135 });
+  assert.equal(rs.hasDealt, false);
+  assert.equal(rs.dealNumber, 1);
+  assert.equal(after.currentPlayer, null);
+  assert.equal(after.winner, null);
 });
 
 test("a dirty Burraco burraco scores 100", async () => {
-  const { state, seat, other } = await build({
+  const { state, seat, team, opponents } = await build({
     hand: ["K♣"],
     melds: [["3♠", "4♠", "Joker", "6♠", "7♠", "8♠", "9♠"]],
     pozzettoTaken: true,
-    opponentHand: ["4♣"],
+    partnerHand: ["K♦"],
+    leftHand: ["4♣"],
+    rightHand: ["3♣"],
   });
-  const result = await move(
-    state,
-    seat,
-    `${seat}-hand`,
-    "discard",
-    state.piles[`${seat}-hand`].cardIds
+  const after = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      "discard",
+      state.piles[`${seat}-hand`].cardIds
+    )
   );
-  assert.ok(result.valid, JSON.stringify(result));
-  // melds 5+5+30+5+5+10+10 = 70, dirty burraco 100, closing 100
-  assert.deepEqual(rules(result.state).lastHandScores, {
-    [seat]: 270,
-    [other]: -105,
+  // melds 5+5+30+5+5+10+10 = 70, dirty burraco 100, closing 100, less K 10
+  assert.deepEqual(rules(after).lastHandScores, {
+    [team]: 260,
+    [opponents]: -110,
   });
 });
 
@@ -450,100 +662,107 @@ test("a Burraco seat can't close by discarding a wild card", async () => {
   assert.match(english(result.reason), /discarding a wild card/);
 });
 
-test("a Burraco seat that has not taken its pozzetto takes it instead of closing", async () => {
-  const { state, seat, other } = await build({
+test("a Burraco seat whose team has not taken its pozzetto takes it instead of closing", async () => {
+  const { state, seat, left } = await build({
     hand: ["K♣"],
     melds: [burraco],
   });
-  const result = await move(
-    state,
-    seat,
-    `${seat}-hand`,
-    "discard",
-    state.piles[`${seat}-hand`].cardIds
+  const after = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      "discard",
+      state.piles[`${seat}-hand`].cardIds
+    )
   );
-  assert.ok(result.valid, JSON.stringify(result));
-  assert.equal(rules(result.state).hasDealt, true, "the hand goes on");
-  assert.equal(result.state.currentPlayer, other);
+  assert.equal(rules(after).hasDealt, true, "the hand goes on");
+  assert.equal(after.currentPlayer, left);
 });
 
-test("a Burraco match ends when a seat passes 2000, and the higher total wins", async () => {
-  const { state, seat, other } = await build({
+test("a Burraco match ends when a team passes 2000, and the higher total wins for both partners", async () => {
+  const { state, seat, partner, team, opponents } = await build({
     hand: ["K♣"],
     melds: [burraco],
     pozzettoTaken: true,
-    opponentHand: ["4♣"],
-    totalScores: { P1: 1800, P2: 1800 },
+    partnerHand: ["4♦"],
+    leftHand: ["4♣"],
+    rightHand: ["3♣"],
+    totalScores: { A: 1800, B: 1800 },
   });
-  const result = await move(
-    state,
-    seat,
-    `${seat}-hand`,
-    "discard",
-    state.piles[`${seat}-hand`].cardIds
+  const after = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      "discard",
+      state.piles[`${seat}-hand`].cardIds
+    )
   );
-  assert.ok(result.valid, JSON.stringify(result));
-  // 7 spades 45 + clean 200 + closing 100 = 345; the other seat -105
-  assert.deepEqual(rules(result.state).totalScores, {
-    [seat]: 2145,
-    [other]: 1695,
+  // 7 spades 45 + clean 200 + closing 100 - 5 = 340; the others -110
+  assert.deepEqual(rules(after).totalScores, {
+    [team]: 2140,
+    [opponents]: 1690,
   });
-  assert.equal(result.state.winner, seat);
-  assert.equal(rules(result.state).phase, "ended");
-  assert.equal(result.state.currentPlayer, null);
+  assert.deepEqual(after.outcome, {
+    kind: "won",
+    winners: [seat, partner].sort((a, b) =>
+      SEATS.indexOf(a) < SEATS.indexOf(b) ? -1 : 1
+    ),
+  });
+  assert.equal(rules(after).phase, "ended");
+  assert.equal(after.currentPlayer, null);
 });
 
 test("a Burraco match whose totals are level past 2000 is a tie", async () => {
-  const { state, seat, other } = await build({
+  const { state, seat, team, opponents } = await build({
     hand: ["K♣"],
     melds: [burraco],
     pozzettoTaken: true,
-    opponentHand: ["4♣"],
+    partnerHand: ["4♦"],
+    leftHand: ["4♣"],
+    rightHand: ["3♣"],
   });
-  rules(state).totalScores = { [seat]: 1800, [other]: 2250 };
-  const result = await move(
-    state,
-    seat,
-    `${seat}-hand`,
-    "discard",
-    state.piles[`${seat}-hand`].cardIds
+  rules(state).totalScores = { [team]: 1800, [opponents]: 2250 };
+  const after = await ok(
+    move(
+      state,
+      seat,
+      `${seat}-hand`,
+      "discard",
+      state.piles[`${seat}-hand`].cardIds
+    )
   );
-  assert.ok(result.valid, JSON.stringify(result));
-  assert.deepEqual(rules(result.state).totalScores, {
-    [seat]: 2145,
-    [other]: 2145,
+  assert.deepEqual(rules(after).totalScores, {
+    [team]: 2140,
+    [opponents]: 2140,
   });
-  assert.equal(result.state.winner, null);
-  assert.deepEqual(result.state.outcome, { kind: "tie" });
-  assert.equal(rules(result.state).phase, "ended");
+  assert.equal(after.winner, null);
+  assert.deepEqual(after.outcome, { kind: "tie" });
+  assert.equal(rules(after).phase, "ended");
 });
 
 test("a Burraco hand ends at the discard after the third-last card is drawn", async () => {
-  const { state, seat, other } = await build({
+  const { state, seat, opponents } = await build({
     hand: ["K♣", "4♦"],
     melds: [["3♠", "4♠", "5♠"]],
-    opponentHand: ["4♣"],
+    leftHand: ["4♣"],
+    rightHand: ["3♣"],
     deckSize: 3,
     turnPhase: "must-draw",
   });
   const top = state.piles.deck.cardIds.at(-1)!;
-  const drawn = await move(state, seat, "deck", `${seat}-hand`, [top]);
-  assert.ok(drawn.valid, JSON.stringify(drawn));
-  assert.equal(rules(drawn.state).terminalAfterDiscard, true);
-  const discard = drawn.state.piles[`${seat}-hand`].cardIds.find(
-    (id) => id !== top
-  )!;
-  const ended = await move(drawn.state, seat, `${seat}-hand`, "discard", [
-    discard,
-  ]);
-  assert.ok(ended.valid, JSON.stringify(ended));
-  assert.equal(ended.state.piles.deck.cardIds.length, 2);
-  assert.equal(rules(ended.state).hasDealt, false);
-  assert.equal(ended.state.currentPlayer, null);
-  // nobody closed: melds minus hand minus 100 for each untaken pozzetto
-  const kept = ended.state.piles[`${seat}-hand`].cardIds;
-  assert.equal(kept.length, 2);
-  assert.equal(rules(ended.state).lastHandScores[other], -105);
+  const drawn = await ok(move(state, seat, "deck", `${seat}-hand`, [top]));
+  assert.equal(rules(drawn).terminalAfterDiscard, true);
+  const discard = drawn.piles[`${seat}-hand`].cardIds.find((id) => id !== top)!;
+  const ended = await ok(
+    move(drawn, seat, `${seat}-hand`, "discard", [discard])
+  );
+  assert.equal(ended.piles.deck.cardIds.length, 2);
+  assert.equal(rules(ended).hasDealt, false);
+  assert.equal(ended.currentPlayer, null);
+  // nobody closed: the others hold 4 and 3 (10) and have no pozzetto
+  assert.equal(rules(ended).lastHandScores[opponents], -110);
 });
 
 test("a Burraco seat can't draw from an empty deck", async () => {
@@ -562,4 +781,42 @@ test("a Burraco seat can't draw from an empty deck", async () => {
   } as ClientIntent;
   const result = await stepIntent(state, [], intent);
   assert.equal(result.valid, false);
+});
+
+const stalemate: Position = {
+  hand: ["K♣", "4♠"],
+  partnerHand: ["K♦", "4♥"],
+  leftHand: ["Q♣", "5♠"],
+  rightHand: ["Q♦", "5♥"],
+  discard: ["7♣"],
+  turnPhase: "must-draw",
+};
+
+test("a Burraco hand ends when all four players in turn take the one-card discard pile and discard another", async () => {
+  const { state, seat, left, partner, right, team, opponents } =
+    await build(stalemate);
+  let current = state;
+  for (const player of [seat, left, partner]) {
+    current = await takeSingleAndDiscard(current, player);
+    assert.equal(rules(current).hasDealt, true);
+  }
+  assert.equal(rules(current).singleDiscardTurns, 3);
+  const ended = await takeSingleAndDiscard(current, right);
+  const rs = rules(ended);
+  assert.equal(rs.hasDealt, false, "the hand is over");
+  assert.equal(rs.dealNumber, 1);
+  assert.equal(ended.currentPlayer, null);
+  // no closing bonus: hands and the missing pozzetto count against each team
+  assert.ok(rs.lastHandScores[team] < 0);
+  assert.ok(rs.lastHandScores[opponents] < 0);
+});
+
+test("a draw from the Burraco deck breaks a run of one-card discard takes", async () => {
+  const { state, seat, left, partner } = await build(stalemate);
+  let current = await takeSingleAndDiscard(state, seat);
+  current = await takeSingleAndDiscard(current, left);
+  assert.equal(rules(current).singleDiscardTurns, 2);
+  current = await drawAndDiscard(current, partner);
+  assert.equal(rules(current).singleDiscardTurns, 0);
+  assert.equal(rules(current).hasDealt, true, "the hand goes on");
 });
