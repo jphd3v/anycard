@@ -200,53 +200,92 @@ test("a Pinnacola black two counts 20, in a meld and in hand", async () => {
   assert.equal(rules(after).teamScores.A, 120);
 });
 
-test("a Pinnacola pinnacolone wins the match at once", async () => {
+const aceToKing = (suit: string) =>
+  ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"].map(
+    (rank) => `${rank}${suit}`
+  );
+
+test("a Pinnacola pinnacolone, a clean run from ace to ace, scores 1500, closes the hand and wins the match when melded", async () => {
   const state = await build({
-    hands: { S: ["K♣", "Q♣"] },
-    melds: {
-      A: [
-        [
-          "A♥",
-          "2♥",
-          "3♥",
-          "4♥",
-          "5♥",
-          "6♥",
-          "7♥",
-          "8♥",
-          "9♥",
-          "10♥",
-          "J♥",
-          "Q♥",
-          "K♥",
-        ],
-      ],
-    },
+    hands: { S: ["A♥", "Q♣", "K♣"] },
+    melds: { A: [aceToKing("♥")] },
     teamScores: { A: 200, B: 600 },
   });
-  const result = await move(state, "S-hand", "discard", ["K♣"]);
+  const result = await move(state, "S-hand", "A-meld-0", ["A♥"]);
   assert.ok(result.valid, JSON.stringify(result));
   assert.equal(result.state.winner, "Team A");
   assert.equal(rules(result.state).phase, "ended");
-  assert.deepEqual(rules(result.state).teamScores, { A: 200, B: 600 });
+  assert.equal(result.state.currentPlayer, null);
+  // A: run cards 130 doubled as a clean run + 1500 + closing 100, less
+  // South's 20 and North's 3♣ 5. B: less West's 4♠ 5 and East's 6♠ 10.
+  assert.deepEqual(rules(result.state).teamScores, { A: 2035, B: 585 });
 });
 
-test("a Pinnacola match ends once a team has 1000, and the higher total wins", async () => {
+test("a Pinnacola pinnacolone may be completed with the last card in hand", async () => {
+  const state = await build({
+    hands: { S: ["A♥"] },
+    melds: { A: [aceToKing("♥")] },
+  });
+  const result = await move(state, "S-hand", "A-meld-0", ["A♥"]);
+  assert.ok(result.valid, JSON.stringify(result));
+  assert.equal(result.state.winner, "Team A");
+});
+
+test("a Pinnacola clean run from ace to king is no pinnacolone", async () => {
+  const state = await build({
+    hands: { S: ["K♥", "Q♣"] },
+    melds: { A: [aceToKing("♥").slice(0, 12)] },
+  });
+  const result = await move(state, "S-hand", "A-meld-0", ["K♥"]);
+  assert.ok(result.valid, JSON.stringify(result));
+  assert.equal(result.state.winner, null);
+  assert.equal(rules(result.state).phase, "playing");
+});
+
+test("a Pinnacola run holds two aces only as a clean pinnacolone", async () => {
+  const short = await build({
+    hands: { S: ["A♥", "Q♣"] },
+    melds: { A: [["A♥", "2♥", "3♥"]] },
+  });
+  const refused = await move(short, "S-hand", "A-meld-0", ["A♥"]);
+  assert.equal(refused.valid, false);
+
+  const withJoker = aceToKing("♥");
+  withJoker[6] = "JOKER";
+  const dirty = await build({
+    hands: { S: ["A♥", "Q♣"] },
+    melds: { A: [withJoker] },
+  });
+  const alsoRefused = await move(dirty, "S-hand", "A-meld-0", ["A♥"]);
+  assert.equal(alsoRefused.valid, false);
+});
+
+test("a Pinnacola partnership match ends once a team has 1500, and the higher total wins", async () => {
+  const after = await goOut({
+    melds: { A: [["7♥", "8♥", "9♥"]], B: [["5♣", "5♦", "5♥"]] },
+    teamScores: { A: 1450, B: 1490 },
+  });
+  assert.deepEqual(rules(after).teamScores, { A: 1575, B: 1460 });
+  assert.equal(after.winner, "Team A");
+  assert.equal(rules(after).phase, "ended");
+});
+
+test("a Pinnacola match goes on past 1000", async () => {
   const after = await goOut({
     melds: { A: [["7♥", "8♥", "9♥"]], B: [["5♣", "5♦", "5♥"]] },
     teamScores: { A: 950, B: 990 },
   });
   assert.deepEqual(rules(after).teamScores, { A: 1075, B: 960 });
-  assert.equal(after.winner, "Team A");
-  assert.equal(rules(after).phase, "ended");
+  assert.equal(after.winner, null);
+  assert.equal(rules(after).phase, "dealing");
 });
 
-test("a Pinnacola match whose totals are level at 1000 or more is a tie", async () => {
+test("a Pinnacola match whose totals are level at 1500 or more is a tie", async () => {
   const after = await goOut({
     melds: { A: [["7♥", "8♥", "9♥"]], B: [["5♣", "5♦", "5♥"]] },
-    teamScores: { A: 950, B: 1105 },
+    teamScores: { A: 1450, B: 1605 },
   });
-  assert.deepEqual(rules(after).teamScores, { A: 1075, B: 1075 });
+  assert.deepEqual(rules(after).teamScores, { A: 1575, B: 1575 });
   assert.equal(after.winner, null);
   assert.deepEqual(after.outcome, { kind: "tie" });
   assert.equal(rules(after).phase, "ended");

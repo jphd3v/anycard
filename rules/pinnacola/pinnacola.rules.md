@@ -1,6 +1,6 @@
 ## Overview
 
-Pinnacola (Pinella-style partnership variant) is played with **four players in two teams** using **two standard 52-card decks plus jokers** (108 cards total). The rules are mostly based on the [Italian Wikipedia article on Pinnacola](https://it.wikipedia.org/wiki/Pinnacola). The objective is for a **team** to be the first to reach **1000 points**. Points are scored by forming melds (runs and sets) and collecting bonuses. A hand ends when a player **goes out by discarding the last card**.
+Pinnacola (Pinella-style partnership variant) is played with **four players in two teams** using **two standard 52-card decks plus jokers** (108 cards total). The rules are mostly based on the [Italian Wikipedia article on Pinnacola](https://it.wikipedia.org/wiki/Pinnacola). The objective is for a **team** to be the first to reach **1500 points**. Points are scored by forming melds (runs and sets) and collecting bonuses. A hand ends when a player **goes out by discarding the last card**, or at once when a team melds a **pinnacolone**.
 
 ## Setup
 
@@ -56,7 +56,7 @@ The turn ends by discarding **exactly one card** to the discard.
 - **Sets (Tris)**: 3 cards of the same rank with different suits.
 - **Poker** (for bonus purposes): 4 cards of the same rank (one of each suit), **natural-only** (no wild cards).
 - **Pinnacola** (for bonus purposes): a run of **7 or more** cards in the same suit, typically treated as **clean (natural-only)** when awarding doubling bonuses.
-- **Pinnacolone / Reale**: a complete run from Ace through King in a single suit (13 cards), **clean (natural-only)**.
+- **Pinnacolone / Reale**: a run from Ace to Ace in a single suit (A-2-3-...-K-A, 14 cards), **clean (natural-only)**. It is the only run that may hold two aces.
 
 Wild cards (Jokers and black twos) may be used in ordinary runs/sets as substitutes, subject to the movement rules above. Whether a meld containing wild cards qualifies as "clean" for doubling/tripling is handled by the table's scoring conventions below.
 
@@ -91,14 +91,14 @@ The hand score for each team is calculated as:
 - If at least one **clean pinnacola** (7+ run without jokers) is present on the table, **all card values scored in melds are doubled**.
 - In some tables, if a clean run of **10+** cards exists, **all card values scored in melds are tripled** instead of doubled.
 
-**Pinnacolone / Reale (A-to-K clean run):**
+**Pinnacolone / Reale (A-to-A clean run):**
 
-- **+1500 pts**, and the match is typically considered **immediately won** when this is achieved.
+- Melding it closes the hand at once: the hand is scored, with **+1500 pts** for the pinnacolone and the closing bonus for its team, and that team **wins the match** whatever the totals.
 
 ### Match Target
 
-- The match is played until a team reaches **1000 points** (table target for this variant).
-- When a hand takes a team to 1000 or more, the team with the higher total wins; level totals are a tie.
+- The match is played until a team reaches **1500 points**.
+- When a hand takes a team to 1500 or more, the team with the higher total wins; level totals are a tie.
 
 ## Game Strategy
 

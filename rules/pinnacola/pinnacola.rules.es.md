@@ -1,6 +1,6 @@
 ## Resumen
 
-La Pinnacola (variante de parejas al estilo de la pinella) se juega con **cuatro jugadores en dos parejas**, con **dos barajas francesas de 52 cartas más comodines** (108 cartas en total). Las reglas se basan sobre todo en el [artículo de la Wikipedia italiana sobre la Pinnacola](https://it.wikipedia.org/wiki/Pinnacola). El objetivo es que una **pareja** sea la primera en llegar a **1000 puntos**. Se puntúa formando combinaciones (escaleras y tríos) y consiguiendo bonificaciones. La mano termina cuando un jugador **se baja descartando su última carta**.
+La Pinnacola (variante de parejas al estilo de la pinella) se juega con **cuatro jugadores en dos parejas**, con **dos barajas francesas de 52 cartas más comodines** (108 cartas en total). Las reglas se basan sobre todo en el [artículo de la Wikipedia italiana sobre la Pinnacola](https://it.wikipedia.org/wiki/Pinnacola). El objetivo es que una **pareja** sea la primera en llegar a **1500 puntos**. Se puntúa formando combinaciones (escaleras y tríos) y consiguiendo bonificaciones. La mano termina cuando un jugador **se baja descartando su última carta**, o en el acto cuando una pareja baja un **pinnacolone**.
 
 ## Preparación
 
@@ -56,7 +56,7 @@ El turno termina descartando **exactamente una carta** al descarte.
 - **Tríos (tris)**: 3 cartas del mismo valor de palos distintos.
 - **Póker** (para las bonificaciones): 4 cartas del mismo valor (una de cada palo), **solo naturales** (sin comodines).
 - **Pinnacola** (para las bonificaciones): una escalera de **7 o más** cartas del mismo palo, que normalmente se considera **limpia (solo naturales)** al dar las bonificaciones de duplicar.
-- **Pinnacolone / Reale**: una escalera completa del As al Rey en un solo palo (13 cartas), **limpia (solo naturales)**.
+- **Pinnacolone / Reale**: una escalera del As al As en un solo palo (A-2-3-...-K-A, 14 cartas), **limpia (solo naturales)**. Es la única escalera que puede tener dos ases.
 
 Los comodines (jokers y doses negros) se pueden usar como sustitutos en escaleras y tríos normales, con las restricciones de movimiento de arriba. Que una combinación con comodines cuente como «limpia» para duplicar o triplicar se decide con las convenciones de puntuación de abajo.
 
@@ -91,14 +91,14 @@ La puntuación de la mano de cada pareja se calcula así:
 - Si hay al menos una **pinnacola limpia** (escalera de 7+ sin jokers) en la mesa, **se duplica el valor de todas las cartas puntuadas en combinaciones**.
 - En algunas mesas, si hay una escalera limpia de **10+** cartas, **se triplica** el valor de todas las cartas puntuadas en combinaciones en vez de duplicarse.
 
-**Pinnacolone / Reale (escalera limpia del As al Rey):**
+**Pinnacolone / Reale (escalera limpia del As al As):**
 
-- **+1500 pts**, y normalmente se considera que la partida **se gana de inmediato** al conseguirlo.
+- Bajarlo cierra la mano en el acto: la mano se puntúa, con **+1500 pts** por el pinnacolone y la bonificación de cierre para su pareja, y esa pareja **gana la partida** sean cuales sean los totales.
 
 ### Objetivo de la partida
 
-- Se juega hasta que una pareja llegue a **1000 puntos** (objetivo de mesa de esta variante).
-- Cuando una mano lleva a una pareja a 1000 o más, gana la pareja con más puntos; con el mismo total es empate.
+- Se juega hasta que una pareja llegue a **1500 puntos**.
+- Cuando una mano lleva a una pareja a 1500 o más, gana la pareja con más puntos; con el mismo total es empate.
 
 ## Estrategia
 

@@ -1,6 +1,6 @@
 ## Panoramica
 
-La Pinnacola (variante a coppie in stile pinella) si gioca in **quattro giocatori divisi in due coppie** con **due mazzi francesi da 52 carte più i jolly** (108 carte in tutto). Le regole si basano in gran parte sulla [voce di Wikipedia italiana sulla Pinnacola](https://it.wikipedia.org/wiki/Pinnacola). L'obiettivo è che la propria **coppia** sia la prima ad arrivare a **1000 punti**. I punti si fanno formando combinazioni (scale e tris) e ottenendo bonus. La mano finisce quando un giocatore **chiude scartando l'ultima carta**.
+La Pinnacola (variante a coppie in stile pinella) si gioca in **quattro giocatori divisi in due coppie** con **due mazzi francesi da 52 carte più i jolly** (108 carte in tutto). Le regole si basano in gran parte sulla [voce di Wikipedia italiana sulla Pinnacola](https://it.wikipedia.org/wiki/Pinnacola). L'obiettivo è che la propria **coppia** sia la prima ad arrivare a **1500 punti**. I punti si fanno formando combinazioni (scale e tris) e ottenendo bonus. La mano finisce quando un giocatore **chiude scartando l'ultima carta**, oppure subito quando una coppia cala un **pinnacolone**.
 
 ## Preparazione
 
@@ -56,7 +56,7 @@ Il turno finisce scartando **esattamente una carta** negli scarti.
 - **Tris**: 3 carte dello stesso valore di semi diversi.
 - **Poker** (per i bonus): 4 carte dello stesso valore (una per seme), **solo naturali** (senza matte).
 - **Pinnacola** (per i bonus): una scala di **7 o più** carte dello stesso seme, di solito considerata **pulita (solo naturali)** quando si assegnano i bonus di raddoppio.
-- **Pinnacolone / Reale**: una scala completa dall'Asso al Re in un solo seme (13 carte), **pulita (solo naturali)**.
+- **Pinnacolone / Reale**: una scala da Asso ad Asso in un solo seme (A-2-3-...-K-A, 14 carte), **pulita (solo naturali)**. È l'unica scala che può contenere due assi.
 
 Le matte (jolly e due neri) si possono usare come sostituti in scale e tris normali, nel rispetto delle restrizioni di movimento qui sopra. Se una combinazione con matte conta come «pulita» per raddoppiare o triplicare lo stabiliscono le convenzioni di punteggio qui sotto.
 
@@ -91,14 +91,14 @@ Il punteggio della mano di ogni coppia si calcola così:
 - Se sul tavolo c'è almeno una **pinnacola pulita** (scala di 7+ carte senza jolly), **tutti i valori delle carte calate nelle combinazioni sono raddoppiati**.
 - In alcuni tavoli, se esiste una scala pulita di **10+** carte, **tutti i valori delle carte calate nelle combinazioni sono triplicati** invece che raddoppiati.
 
-**Pinnacolone / Reale (scala pulita dall'Asso al Re):**
+**Pinnacolone / Reale (scala pulita da Asso ad Asso):**
 
-- **+1500 punti**, e di solito la partita si considera **vinta subito** quando si ottiene.
+- Calarlo chiude subito la mano: la mano viene conteggiata, con **+1500 punti** per il pinnacolone e il bonus di chiusura per la sua coppia, e quella coppia **vince la partita** qualunque siano i totali.
 
 ### Obiettivo della partita
 
-- Si gioca finché una coppia raggiunge **1000 punti** (obiettivo di tavolo di questa variante).
-- Quando una mano porta una coppia a 1000 o più, vince la coppia con il totale più alto; a parità di totale è pareggio.
+- Si gioca finché una coppia raggiunge **1500 punti**.
+- Quando una mano porta una coppia a 1500 o più, vince la coppia con il totale più alto; a parità di totale è pareggio.
 
 ## Strategia
 

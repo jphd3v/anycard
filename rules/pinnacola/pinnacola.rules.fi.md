@@ -1,6 +1,6 @@
 ## Yleiskatsaus
 
-Pinnacola (pinella-tyylinen paripelimuunnelma) pelataan **neljän pelaajan kesken kahdessa parissa** kahdella **tavallisella 52 kortin pakalla ja jokereilla** (yhteensä 108 korttia). Säännöt perustuvat pääosin [Pinnacolan italiankieliseen Wikipedia-artikkeliin](https://it.wikipedia.org/wiki/Pinnacola). Tavoitteena on, että **parisi** on ensimmäisenä **1000 pisteessä**. Pisteitä saa laskemalla sarjoja (jonoja ja ryhmiä) ja keräämällä bonuksia. Jako päättyy, kun joku **pääsee ulos poistamalla viimeisen korttinsa**.
+Pinnacola (pinella-tyylinen paripelimuunnelma) pelataan **neljän pelaajan kesken kahdessa parissa** kahdella **tavallisella 52 kortin pakalla ja jokereilla** (yhteensä 108 korttia). Säännöt perustuvat pääosin [Pinnacolan italiankieliseen Wikipedia-artikkeliin](https://it.wikipedia.org/wiki/Pinnacola). Tavoitteena on, että **parisi** on ensimmäisenä **1500 pisteessä**. Pisteitä saa laskemalla sarjoja (jonoja ja ryhmiä) ja keräämällä bonuksia. Jako päättyy, kun joku **pääsee ulos poistamalla viimeisen korttinsa**, tai heti, kun pari laskee **pinnacolonen**.
 
 ## Valmistelut
 
@@ -56,7 +56,7 @@ Vuoro päättyy poistamalla **täsmälleen yksi kortti** poistopakkaan.
 - **Ryhmät (tris)**: 3 samanarvoista korttia eri maista.
 - **Poker** (bonuksia varten): 4 samanarvoista korttia (yksi kustakin maasta), **vain luonnollisia kortteja** (ei villejä).
 - **Pinnacola** (bonuksia varten): **7 tai useamman** saman maan kortin jono, jota kaksinkertaistusbonuksia annettaessa pidetään yleensä **puhtaana (vain luonnollisia kortteja)**.
-- **Pinnacolone / Reale**: täydellinen jono ässästä kuninkaaseen yhdessä maassa (13 korttia), **puhdas (vain luonnollisia kortteja)**.
+- **Pinnacolone / Reale**: jono ässästä ässään yhdessä maassa (A-2-3-...-K-A, 14 korttia), **puhdas (vain luonnollisia kortteja)**. Se on ainoa jono, jossa saa olla kaksi ässää.
 
 Villikortteja (jokereita ja mustia kakkosia) voi käyttää tavallisissa jonoissa ja ryhmissä korvaajina yllä olevien siirtosääntöjen mukaan. Se, onko villikortteja sisältävä sarja ”puhdas” kaksin- tai kolminkertaistusta varten, ratkeaa alla olevilla pisteytyskäytännöillä.
 
@@ -91,14 +91,14 @@ Parin jaon pisteet lasketaan näin:
 - Jos pöydässä on vähintään yksi **puhdas pinnacola** (7+ jono ilman jokereita), **kaikkien sarjoissa laskettujen korttien arvot kaksinkertaistuvat**.
 - Joissakin pöydissä **kolminkertaistuvat** kaikkien sarjoissa laskettujen korttien arvot kaksinkertaistumisen sijaan, jos pöydässä on puhdas **10+** kortin jono.
 
-**Pinnacolone / Reale (puhdas jono ässästä kuninkaaseen):**
+**Pinnacolone / Reale (puhdas jono ässästä ässään):**
 
-- **+1500 p.**, ja ottelu katsotaan yleensä **heti voitetuksi**, kun tämä saavutetaan.
+- Sen laskeminen päättää jaon heti: jako pisteytetään, pinnacolonesta saa **+1500 p.** ja sen pari saa ulosmenobonuksen, ja tämä pari **voittaa ottelun** pisteistä riippumatta.
 
 ### Ottelun tavoite
 
-- Ottelua pelataan, kunnes jokin pari saavuttaa **1000 pistettä** (tämän muunnelman pöytätavoite).
-- Kun jako vie parin 1000 pisteeseen tai yli, voittaa pari, jolla on enemmän pisteitä; tasapisteillä peli päättyy tasan.
+- Ottelua pelataan, kunnes jokin pari saavuttaa **1500 pistettä**.
+- Kun jako vie parin 1500 pisteeseen tai yli, voittaa pari, jolla on enemmän pisteitä; tasapisteillä peli päättyy tasan.
 
 ## Pelistrategia
 

@@ -58,9 +58,9 @@ function getOtherPlayer(current: string): string {
   return TURN_ORDER[(idx + 1) % TURN_ORDER.length];
 }
 
-/** The match ends once a team has 1000; the higher total wins, level totals tie. */
+/** The match ends once a team has 1500; the higher total wins, level totals tie. */
 function matchEndEvent(scores: Record<Team, number>): EngineEvent | null {
-  if (scores.A < 1000 && scores.B < 1000) return null;
+  if (scores.A < 1500 && scores.B < 1500) return null;
   if (scores.A === scores.B)
     return { type: "set-winner", winner: null, outcome: { kind: "tie" } };
   return {
@@ -209,6 +209,32 @@ interface MeldValidation {
   cardCount?: number;
 }
 
+const TWO_TO_KING = [
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "J",
+  "Q",
+  "K",
+];
+
+/** A-2-...-K-A of one suit, without wild cards: 14 cards. */
+function isPinnacoloneCards(cards: SimpleCard[]): boolean {
+  if (cards.length !== 14 || cards.some(isWild)) return false;
+  if (!cards.every((c) => c.suit === cards[0].suit)) return false;
+  const ranks = cards.map((c) => c.rank);
+  return (
+    ranks.filter((r) => r === "A").length === 2 &&
+    TWO_TO_KING.every((r) => ranks.includes(r))
+  );
+}
+
 function validateMeld(cards: SimpleCard[]): MeldValidation {
   if (cards.length < 3) return { valid: false };
 
@@ -269,6 +295,21 @@ function validateMeld(cards: SimpleCard[]): MeldValidation {
   const firstSuit = naturals[0].suit;
   if (!naturals.every((c) => c.suit === firstSuit)) return { valid: false };
 
+  // The pinnacolone, a clean run from ace to ace, is the one run that holds
+  // a rank twice.
+  if (isPinnacoloneCards(cards)) {
+    return {
+      valid: true,
+      type: "run",
+      cardPoints: cards.reduce((sum, c) => sum + getCardPoints(c), 0),
+      bonusPoints: 1500,
+      isPinnacolone: true,
+      isPinnacola: true,
+      isClean: true,
+      cardCount: cards.length,
+    };
+  }
+
   // Check sequence with wilds filling gaps
   const checkSequence = (vals: number[]) => {
     vals.sort((a, b) => a - b);
@@ -291,20 +332,6 @@ function validateMeld(cards: SimpleCard[]): MeldValidation {
   if (lowSeq.valid || highSeq.valid) {
     const cardPoints = cards.reduce((sum, c) => sum + getCardPoints(c), 0);
 
-    // Check for Pinnacolone (A-K complete clean run)
-    const isPinnacolone = isClean && cards.length === 13;
-    if (isPinnacolone) {
-      return {
-        valid: true,
-        type: "run",
-        cardPoints,
-        bonusPoints: 1500,
-        isPinnacolone: true,
-        isClean: true,
-        cardCount: 13,
-      };
-    }
-
     // Check for Pinnacola (7+ clean run)
     const isPinnacola = isClean && cards.length >= 7;
 
@@ -324,6 +351,11 @@ function validateMeld(cards: SimpleCard[]): MeldValidation {
 function validateMeldOrder(cards: SimpleCard[]): boolean {
   const result = validateMeld(cards);
   if (!result.valid || result.type !== "run") return true;
+  if (result.isPinnacolone) {
+    return cards.every(
+      (c, i) => RANK_TO_NUM[c.rank] === (i === cards.length - 1 ? 1 : i + 1)
+    );
+  }
 
   const naturals = cards.filter((c) => !isWild(c));
   if (naturals.length <= 1) return true;
@@ -459,6 +491,11 @@ function computeRunInsertIndex(
 
   // If the new card doesn't match the suit, it's not valid for this run
   if (newCard.suit !== suit) return undefined;
+
+  // A second ace goes at the end the first one isn't at.
+  if (newCard.rank === "A" && naturals.some((c) => c.rank === "A")) {
+    return existingCards[0].rank === "A" ? existingCards.length : 0;
+  }
 
   const newRankNum = RANK_TO_NUM[newCard.rank] ?? 0;
 
@@ -639,7 +676,11 @@ function generatePinnacolaMeldCandidates(hand: SimpleCard[]): number[][] {
   return melds;
 }
 
-function calculateScores(projected: ProjectedPiles): {
+/** `closedBy` closes the hand without going out: it melded a pinnacolone. */
+function calculateScores(
+  projected: ProjectedPiles,
+  closedBy: Team | null = null
+): {
   scores: Record<Team, number>;
   hasCleanPinnacola: Record<Team, boolean>;
   pinnacoloneTeams: Team[];
@@ -689,7 +730,7 @@ function calculateScores(projected: ProjectedPiles): {
     const anyHandEmpty = teamPlayers.some(
       (pid) => (projected[`${pid}-hand`]?.cards?.length ?? 0) === 0
     );
-    if (anyHandEmpty) {
+    if (anyHandEmpty || closedBy === team) {
       scores[team] += 100;
     }
   }
@@ -782,6 +823,64 @@ function recomputeDerived(
   engineEvents: EngineEvent[]
 ): void {
   engineEvents.push({ type: "set-rules-state", rulesState: { ...rulesState } });
+}
+
+function scoreboardEvent(teamScores: Record<Team, number>): EngineEvent {
+  const cells: ScoreboardCell[] = [
+    { row: 0, col: 0, text: phrase("Team"), role: "header" },
+    { row: 0, col: 1, text: phrase("Score"), role: "header" },
+    { row: 1, col: 0, text: teamLabel("A"), role: "body" },
+    { row: 1, col: 1, text: String(teamScores.A), role: "body" },
+    { row: 2, col: 0, text: teamLabel("B"), role: "body" },
+    { row: 2, col: 1, text: String(teamScores.B), role: "body" },
+  ];
+  return {
+    type: "set-scoreboards",
+    scoreboards: [
+      {
+        id: "pinnacola-score",
+        title: phrase("Score"),
+        rows: 3,
+        cols: 2,
+        cells,
+      },
+    ],
+  };
+}
+
+/**
+ * Closes the hand when the meld just made gives the seat's team a
+ * pinnacolone: the hand is scored, and the team wins the match whatever the
+ * totals. False, with nothing pushed, when there is none.
+ */
+function closeOnPinnacolone(
+  state: ValidationState,
+  nextRS: PinnacolaRulesState,
+  engineEvents: EngineEvent[],
+  playerId: string
+): boolean {
+  const team = teamFor(playerId);
+  const projected = projectPilesAfterEvents(state, engineEvents);
+  if (!teamHasPinnacolone(projected, team)) return false;
+
+  const { scores } = calculateScores(projected, team);
+  nextRS.teamScores = {
+    A: nextRS.teamScores.A + scores.A,
+    B: nextRS.teamScores.B + scores.B,
+  };
+  nextRS.phase = "ended";
+  nextRS.mandatoryMeldCardId = null;
+  engineEvents.push({
+    type: "announce",
+    text: phrase("Pinnacolone! {team} wins the match.", {
+      team: teamLabel(team),
+    }),
+    anchor: { type: "screen" },
+  });
+  engineEvents.push({ type: "set-current-player", player: null });
+  engineEvents.push({ type: "set-winner", winner: `Team ${team}` });
+  engineEvents.push(scoreboardEvent(nextRS.teamScores));
+  return true;
 }
 
 export const pinnacolaRules: GameRuleModule = {
@@ -1252,45 +1351,7 @@ function validatePinnacola(
         anchor: { type: "screen" },
       });
       engineEvents.push({ type: "set-current-player", player: null });
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: [
-          {
-            id: "pinnacola-score",
-            title: phrase("Score"),
-            rows: 3,
-            cols: 2,
-            cells: [
-              { row: 0, col: 0, text: phrase("Team"), role: "header" },
-              { row: 0, col: 1, text: phrase("Score"), role: "header" },
-              {
-                row: 1,
-                col: 0,
-                text: teamLabel("A"),
-                role: "body",
-              },
-              {
-                row: 1,
-                col: 1,
-                text: String(nextRS.teamScores.A),
-                role: "body",
-              },
-              {
-                row: 2,
-                col: 0,
-                text: teamLabel("B"),
-                role: "body",
-              },
-              {
-                row: 2,
-                col: 1,
-                text: String(nextRS.teamScores.B),
-                role: "body",
-              },
-            ],
-          },
-        ],
-      });
+      engineEvents.push(scoreboardEvent(nextRS.teamScores));
       recomputeDerived(state, nextRS, engineEvents);
       return { valid: true, engineEvents };
     }
@@ -1441,8 +1502,13 @@ function validatePinnacola(
         const intentCardIds =
           intent.cardId !== undefined ? [intent.cardId] : intent.cardIds!;
         if (intent.fromPileId === `${intent.playerId}-hand`) {
-          const handSize = state.piles[`${intent.playerId}-hand`]?.size ?? 0;
-          if (handSize - intentCardIds.length <= 0) {
+          const handCards = state.piles[`${intent.playerId}-hand`]?.cards ?? [];
+          // A pinnacolone closes the hand, so it needs no card left to discard.
+          const closes = validateMeld([
+            ...(state.piles[intent.toPileId]?.cards ?? []),
+            ...handCards.filter((c) => intentCardIds.includes(c.id)),
+          ]).isPinnacolone;
+          if (handCards.length - intentCardIds.length <= 0 && !closes) {
             return {
               valid: false,
               reason: phrase(
@@ -1504,6 +1570,12 @@ function validatePinnacola(
             ...nextRS.cardsPlayedToMeldsThisTurn,
             ...intentCardIds,
           ];
+          if (
+            closeOnPinnacolone(state, nextRS, engineEvents, intent.playerId)
+          ) {
+            recomputeDerived(state, nextRS, engineEvents);
+            return { valid: true, engineEvents };
+          }
           if (
             rs.turnPhase === "must-meld-deepest" ||
             rs.turnPhase === "must-reuse-joker"
@@ -1611,6 +1683,10 @@ function validatePinnacola(
             intent.cardId!,
           ];
         }
+        if (closeOnPinnacolone(state, nextRS, engineEvents, intent.playerId)) {
+          recomputeDerived(state, nextRS, engineEvents);
+          return { valid: true, engineEvents };
+        }
         if (
           rs.turnPhase === "must-meld-deepest" ||
           rs.turnPhase === "must-reuse-joker"
@@ -1675,19 +1751,7 @@ function validatePinnacola(
         const hand = projected[`${intent.playerId}-hand`];
         const wentOut = hand.size === 0;
 
-        const teamWithPinnacolone = teamHasPinnacolone(projected, "A")
-          ? "A"
-          : teamHasPinnacolone(projected, "B")
-            ? "B"
-            : null;
-
-        if (teamWithPinnacolone) {
-          nextRS.phase = "ended";
-          engineEvents.push({
-            type: "set-winner",
-            winner: `Team ${teamWithPinnacolone}`,
-          });
-        } else if (wentOut) {
+        if (wentOut) {
           engineEvents.push({
             type: "announce",
             text: phrase("{player} goes out!", {
@@ -1725,37 +1789,7 @@ function validatePinnacola(
           });
         }
 
-        // Update scoreboard
-        const cells: ScoreboardCell[] = [
-          { row: 0, col: 0, text: phrase("Team"), role: "header" },
-          { row: 0, col: 1, text: phrase("Score"), role: "header" },
-          {
-            row: 1,
-            col: 0,
-            text: teamLabel("A"),
-            role: "body",
-          },
-          { row: 1, col: 1, text: String(nextRS.teamScores.A), role: "body" },
-          {
-            row: 2,
-            col: 0,
-            text: teamLabel("B"),
-            role: "body",
-          },
-          { row: 2, col: 1, text: String(nextRS.teamScores.B), role: "body" },
-        ];
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: [
-            {
-              id: "pinnacola-score",
-              title: phrase("Score"),
-              rows: 3,
-              cols: 2,
-              cells,
-            },
-          ],
-        });
+        engineEvents.push(scoreboardEvent(nextRS.teamScores));
         recomputeDerived(state, nextRS, engineEvents);
         return { valid: true, engineEvents };
       }

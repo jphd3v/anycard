@@ -50,5 +50,6 @@
   "{meld} must have at least 3 cards before discarding.": "{meld} tarvitsee vähintään 3 korttia ennen poistoa.",
   "{meld}: {issue}": "{meld}: {issue}",
   "{player} goes out!": "{player} pääsee ulos!",
+  "Pinnacolone! {team} wins the match.": "Pinnacolone! {team} voittaa ottelun.",
   "The card you had to meld stays in its meld.": "Kortti, joka sinun piti laittaa esille, pysyy yhdistelmässään."
 }
