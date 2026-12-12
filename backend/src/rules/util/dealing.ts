@@ -59,7 +59,7 @@ export function gatherAllCards(
  *
  * @param state Current validation state (contains seed and allCards)
  * @param shuffleIndex A counter that increments every time we reshuffle the deck
- *                     (usually dealNumber, but some games like Katko reshuffle less often)
+ *                     (usually derived from dealNumber)
  * @param defaultSeed Fallback seed string if state.seed is missing
  * @param options Configuration options:
  *        - useCurrentDeckIfFull: If true, and the "deck" pile already contains all cards,
