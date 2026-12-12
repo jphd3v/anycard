@@ -494,3 +494,28 @@ test("a team's won cards are kept with the teammate whose turn it is", () => {
     ["NS-won"]
   );
 });
+
+test("a middle squeezed below a readable card says so, and laid cards give up room for it", () => {
+  const table = { width: 390, height: 750, cardAspect: 0.7, handCount: 8 };
+  const piles = [
+    { count: 11, layout: "complete" as const },
+    { count: 49, layout: "complete" as const },
+  ];
+  const squeezed = roleTableSizes({
+    ...table,
+    middle: { width: 374, height: 50, piles },
+  });
+  assert.equal(squeezed.middleCramped, true);
+  assert.ok(squeezed.middle.height < 56);
+
+  const roomy = roleTableSizes({
+    ...table,
+    middle: { width: 374, height: 200, piles },
+  });
+  assert.equal(roomy.middleCramped, false);
+
+  const shrunk = roleTableSizes({ ...table, laidShrink: 16 });
+  assert.equal(shrunk.laid.height, roomy.laid.height - 16);
+  const floor = roleTableSizes({ ...table, laidShrink: 500 });
+  assert.equal(floor.laid.height, 44, "laid cards never go below 44");
+});

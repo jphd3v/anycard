@@ -15,6 +15,8 @@ export type RoleTableSizes = {
   middle: AreaSize;
   /** Each middle pile's fan, and whether it scrolls sideways to fit. */
   middlePiles: MiddlePileSize[];
+  /** The middle's cards are below a readable size for want of height. */
+  middleCramped: boolean;
   laid: AreaSize;
   hand: AreaSize;
 };
@@ -31,6 +33,8 @@ type Input = {
   handBeside?: number;
   /** The room the middle has and the piles drawn there, in order. */
   middle?: { width: number; height: number; piles: MiddlePile[] };
+  /** Taken off the laid cards' height, to leave the middle more room. */
+  laidShrink?: number;
 };
 
 export type MiddlePile = {
@@ -68,6 +72,8 @@ const SPREAD_STABLE_COUNT = 9;
 /** Room the pile's title takes above its cards. */
 const SPREAD_TITLE = 24;
 const MIN_MIDDLE = 36;
+/** Smallest laid card, which a cramped middle may take room from down to. */
+export const MIN_LAID = 44;
 /** Smallest middle card a row may keep before it scrolls instead. */
 const READABLE_MIDDLE = 56;
 
@@ -149,6 +155,7 @@ export function roleTableSizes({
   exposedCount = 0,
   handBeside = 0,
   middle,
+  laidShrink = 0,
 }: Input): RoleTableSizes {
   const area = (h: number, fanShare: number): AreaSize => ({
     height: h,
@@ -182,7 +189,10 @@ export function roleTableSizes({
     middleH = fit.h;
     middlePiles = fit.piles;
   }
-  const laidH = clamp(height * 0.1, 44, 90);
+  const laidH = Math.max(
+    clamp(height * 0.1, MIN_LAID, 90) - laidShrink,
+    MIN_LAID
+  );
 
   const usable = Math.max(width - SIDE_GUTTER - 2 * handBeside, 120);
   const n = Math.max(handCount, exposedCount, 1);
@@ -202,6 +212,7 @@ export function roleTableSizes({
     exposed: { height: handH, fan: fanFor(exposedCount) },
     middle: area(middleH, AREA_FAN),
     middlePiles,
+    middleCramped: middle !== undefined && middleH < READABLE_MIDDLE,
     laid: area(laidH, AREA_FAN),
     hand: { height: handH, fan: fanFor(handCount) },
   };

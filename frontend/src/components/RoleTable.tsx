@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type {
   GameLayout,
@@ -12,6 +12,7 @@ import {
   FAN_Y,
   MIDDLE_COLUMN_GAP,
   MIDDLE_ROW_GAP,
+  MIN_LAID,
   roleTableSizes,
 } from "../table/roleTableSizes";
 import { pileLayoutOf } from "../table/resolvePile";
@@ -59,6 +60,10 @@ const seatCaption = (seat: SeatView | undefined, seatId: string) =>
 const px = (value: number) => `${Math.round(value)}px`;
 /** About the width of the viewer's pod and its gap, beside the hand. */
 const POD_BESIDE = 130;
+/** Room the laid cards give up at a time to a middle squeezed too small. */
+const LAID_SHRINK_STEP = 8;
+/** How long the middle's measure must hold before the laid cards shrink. */
+const LAID_SETTLE_MS = 400;
 
 function SeatTarget({
   view,
@@ -120,6 +125,20 @@ export function RoleTable({
   // caption (cards, tricks, bid) changes width as the game goes on; the
   // columns only widen, so the middle between them does not shift.
   const [sideRoom, setSideRoom] = useState({ left: 0, right: 0 });
+  // How much the laid cards have given up to a middle squeezed below a
+  // readable size. It only grows while the table keeps its size and its laid
+  // cards (melds grow in a deal), so the two areas never trade room back and
+  // forth; a new size or a cleared table starts again from full size. Each
+  // step waits for the middle's measure to settle, as piles ease into their
+  // size, and for the middle to be measured again after the step
+  // (`measured`): sizes caught mid-transition would shrink the laid cards
+  // all the way.
+  const [laidShrink, setLaidShrink] = useState<{
+    table: string;
+    cards: number;
+    px: number;
+    measured: { width: number; height: number } | null;
+  }>({ table: "", cards: 0, px: 0, measured: null });
   const hasDealt = describeLifecycle(view).hasDealt;
   useLayoutEffect(() => {
     const el = ref.current;
@@ -255,6 +274,18 @@ export function RoleTable({
     rowStarts,
   } = planMiddle(middlePiles, upright, gridPlace);
   const splitMiddle = middleRows.length > 1;
+  const tableKey = `${box.width}x${box.height}`;
+  const laidCards = [arrangement.mine, ...arrangement.others]
+    .flatMap((seat) => seat?.pileIds ?? [])
+    .reduce(
+      (sum, id) =>
+        sum + (view.piles.find((pile) => pile.id === id)?.cards.length ?? 0),
+      0
+    );
+  const shrink =
+    laidShrink.table === tableKey && laidCards >= laidShrink.cards
+      ? laidShrink.px
+      : 0;
   const sizes = roleTableSizes({
     width: box.width,
     height: box.height,
@@ -277,7 +308,26 @@ export function RoleTable({
           })),
         }
       : undefined,
+    laidShrink: shrink,
   });
+  const giveMiddleRoom =
+    sizes.middleCramped &&
+    sizes.laid.height > MIN_LAID &&
+    laidShrink.measured !== middleBox;
+  useEffect(() => {
+    if (!giveMiddleRoom) return;
+    const settled = setTimeout(
+      () =>
+        setLaidShrink({
+          table: tableKey,
+          cards: laidCards,
+          px: shrink + LAID_SHRINK_STEP,
+          measured: middleBox,
+        }),
+      LAID_SETTLE_MS
+    );
+    return () => clearTimeout(settled);
+  }, [giveMiddleRoom, tableKey, laidCards, shrink, middleBox]);
 
   const area = (size: { height: number; fan: number }): CSSProperties =>
     ({
