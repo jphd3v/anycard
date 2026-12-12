@@ -22,7 +22,7 @@ Dentro de cada palo, las cartas van de A (la más alta) a 6 (la más baja).
 
 ## Reparto y triunfo
 
-Las cartas se reparten de una en una a cada jugador. La carta superior del mazo restante se vuelve boca arriba para fijar el triunfo.
+Las cartas se reparten de una en una a cada jugador. La carta superior del mazo restante se vuelve boca arriba para fijar el triunfo y queda boca arriba junto al mazo durante toda la mano.
 En las manos de 9 cartas (cuando se reparten todas), la **última carta** del repartidor se vuelve boca arriba para fijar el triunfo:
 
 - Si la carta de triunfo es un Joker: **no hay triunfo** en esa mano

@@ -24,11 +24,12 @@
     {
       "id": "center-table",
       "cell": { "row": 1, "col": 1 },
-      "piles": ["deck", "trick"],
-      "subgrid": { "rows": 2, "cols": 1 },
+      "piles": ["deck", "trump-card", "trick"],
+      "subgrid": { "rows": 2, "cols": 2 },
       "pileGrid": {
         "deck": { "row": 0, "col": 0 },
-        "trick": { "row": 1, "col": 0 }
+        "trump-card": { "row": 0, "col": 1 },
+        "trick": { "row": 1, "col": 0, "colspan": 2 }
       }
     },
     {
@@ -139,6 +140,10 @@
     },
     "deck": {
       "layout": "stacked"
+    },
+    "trump-card": {
+      "label": "Trump",
+      "layout": "complete"
     }
   }
 }

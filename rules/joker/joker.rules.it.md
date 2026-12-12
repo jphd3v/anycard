@@ -22,7 +22,7 @@ In ogni seme le carte vanno dall'A (la più alta) al 6 (la più bassa).
 
 ## Distribuzione e briscola
 
-Le carte sono distribuite una alla volta a ogni giocatore. La carta in cima al mazzo rimasto viene girata scoperta per stabilire la briscola.
+Le carte sono distribuite una alla volta a ogni giocatore. La carta in cima al mazzo rimasto viene girata scoperta per stabilire la briscola e resta scoperta accanto al mazzo per tutta la mano.
 Nelle mani da 9 carte (quando si distribuiscono tutte), è l'**ultima carta** del mazziere a essere girata scoperta per stabilire la briscola:
 
 - Se la carta di briscola è un Joker: in quella mano **non c'è briscola**

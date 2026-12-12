@@ -23,7 +23,7 @@ Cards rank A (high) to 6 (low) within each suit.
 
 ## Dealing and Trump
 
-Cards are dealt one at a time to each player. The top card of the remaining deck is turned face-up to determine trump.
+Cards are dealt one at a time to each player. The top card of the remaining deck is turned face-up to determine trump and stays face up beside the deck for the whole hand.
 In 9-card hands (when all cards are dealt), the dealer's **last card** is turned face-up to determine trump:
 
 - If the trump card is a Joker: **No Trump** for that hand

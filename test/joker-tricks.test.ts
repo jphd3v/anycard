@@ -462,3 +462,17 @@ test("Joker: equal top totals after the 24th hand make the game a tie", async ()
   assert.equal(state.winner, null);
   assert.equal(state.outcome?.kind, "tie");
 });
+
+test("Joker: in a 1-8 card hand the turned-up card lies face up on the table and names trumps", async () => {
+  const { state } = await dealt();
+  const turned = state.piles["trump-card"];
+  assert.ok(turned, "trump-card pile");
+  assert.equal(turned.visibility, "public");
+  assert.equal(turned.cardIds?.length, 1);
+  const card = state.cards[turned.cardIds![0]];
+  const trump = (state.rulesState as { trumpSuit: string | null }).trumpSuit;
+  assert.equal(card.rank === "Joker" ? null : card.suit, trump);
+  for (const seat of SEATS) {
+    assert.equal(state.piles[`hand-${seat}`].cardIds?.length, 1);
+  }
+});

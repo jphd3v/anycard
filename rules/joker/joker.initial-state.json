@@ -73,6 +73,12 @@
       "visibility": "owner",
       "cardIds": []
     },
+    "trump-card": {
+      "id": "trump-card",
+      "ownerId": null,
+      "visibility": "public",
+      "cardIds": []
+    },
     "trick": {
       "id": "trick",
       "ownerId": null,

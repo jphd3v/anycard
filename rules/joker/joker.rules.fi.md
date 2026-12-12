@@ -22,7 +22,7 @@ Kortit ovat maan sisällä järjestyksessä A (korkein) – 6 (matalin).
 
 ## Jako ja valtti
 
-Kortit jaetaan yksi kerrallaan jokaiselle pelaajalle. Jäljellä olevan pakan päällimmäinen kortti käännetään näkyviin valtin määrittämiseksi.
+Kortit jaetaan yksi kerrallaan jokaiselle pelaajalle. Jäljellä olevan pakan päällimmäinen kortti käännetään näkyviin valtin määrittämiseksi, ja se pysyy näkyvissä pakan vieressä koko jaon ajan.
 Kun jaetaan 9 korttia (kaikki kortit jaetaan), jakajan **viimeinen kortti** käännetään näkyviin valtin määrittämiseksi:
 
 - Jos valttikortti on jokeri: jaossa **ei ole valttia**

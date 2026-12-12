@@ -24,7 +24,7 @@
     {
       "id": "center-table",
       "cell": { "row": 1, "col": 1 },
-      "piles": ["trick", "deck"]
+      "piles": ["trick", "deck", "trump-card"]
     },
     {
       "id": "east",
@@ -134,6 +134,10 @@
     },
     "deck": {
       "layout": "stacked"
+    },
+    "trump-card": {
+      "label": "Trump",
+      "layout": "complete"
     }
   }
 }

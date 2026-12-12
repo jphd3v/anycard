@@ -335,6 +335,12 @@ function buildDealEvents(
       // For non-9-card hands, trump is the next card from the shuffled deck
       if (nextIndex < shuffled.length) {
         trumpCardId = shuffled[nextIndex];
+        events.push({
+          type: "move-cards",
+          fromPileId: "deck",
+          toPileId: "trump-card",
+          cardIds: [trumpCardId],
+        });
       }
     }
 
@@ -2033,7 +2039,7 @@ export const gamePlugin: GamePlugin = {
     },
   },
   validationHints: {
-    sharedPileIds: ["deck", "trick"],
+    sharedPileIds: ["deck", "trump-card", "trick"],
     isPileAlwaysVisibleToRules: (pileId) =>
       pileId.startsWith("hand-") || pileId.startsWith("tricks-"),
   },
