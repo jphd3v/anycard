@@ -6,7 +6,7 @@ Cribbage a sei carte per 2 giocatori con un mazzo francese da 52 carte, basato s
 
 - **Mazzo**: mazzo francese da 52 carte.
 - **Giocatori**: 2 giocatori.
-- **Distribuzione**: si danno 6 carte a ogni giocatore. Il mazziere cambia a ogni mano.
+- **Distribuzione**: si danno 6 carte a ogni giocatore. Il primo mazziere è scelto a caso, come se entrambi alzassero e desse le carte chi alza la carta più bassa. Poi il mazziere cambia a ogni mano.
 - **Il crib**: dopo la distribuzione, ogni giocatore mette 2 carte a faccia in giù per formare il crib, una mano speciale che appartiene al mazziere e che si conta dopo le mani di entrambi i giocatori.
 
 ## Valore delle carte

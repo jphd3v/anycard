@@ -3,6 +3,7 @@
   "tags": ["scoring"],
   "rulesId": "cribbage",
   "seed": "CRIB-S-0",
+  "initialRulesState": { "dealer": "P1" },
   "description": "Both say Go at 30: P2 played last and scores the go point (1), P1 leads the next count. The hand's last card makes 31: P1 scores 2 for thirty-one and no last-card point.",
   "intents": [
     {

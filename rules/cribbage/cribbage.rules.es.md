@@ -6,7 +6,7 @@ Cribbage de seis cartas para 2 jugadores con una baraja francesa de 52 cartas, b
 
 - **Baraja**: baraja francesa de 52 cartas.
 - **Jugadores**: 2 jugadores.
-- **Reparto**: se reparten 6 cartas a cada jugador. El repartidor se alterna en cada mano.
+- **Reparto**: se reparten 6 cartas a cada jugador. El primer repartidor se elige al azar, como si ambos cortaran y repartiera quien saca la carta más baja. Después, el repartidor se alterna en cada mano.
 - **El crib**: tras el reparto, cada jugador descarta 2 cartas boca abajo para formar el crib, una mano especial que pertenece al repartidor y que se cuenta después de las manos de ambos jugadores.
 
 ## Valor de las cartas

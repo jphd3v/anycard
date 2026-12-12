@@ -2,6 +2,7 @@
   "id": "cribbage-go-turn-order",
   "rulesId": "cribbage",
   "seed": "CRIB-GO-TURN",
+  "initialRulesState": { "dealer": "P1" },
   "description": "Player who said Go cannot immediately play out of turn.",
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },

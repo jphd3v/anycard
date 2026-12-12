@@ -24,6 +24,7 @@ import {
   shuffleAllCards,
   distributeRoundRobin,
 } from "../util/dealing.js";
+import { stringToSeed } from "../../util/random.js";
 import { points, seatNotes } from "../util/seat-status.js";
 import { cardsOf, standingFromLead } from "../util/standing.js";
 import { phrase, seatRef, type Text } from "../../../../shared/phrase.js";
@@ -44,6 +45,7 @@ interface CribbageRulesState {
   phase: Phase;
   hasDealt: boolean;
   dealNumber: number;
+  /** Unset until the first deal, which cuts for it from the seed. */
   dealer: string;
   scores: Record<string, number>;
   playCount: number;
@@ -823,6 +825,10 @@ export const cribbageRuleModule: GameRuleModule = {
 
       pushCribHideEvents(engineEvents);
 
+      const dealer =
+        rs.dealer ||
+        players[stringToSeed(state.seed || "CRIBBAGE") % players.length]!.id;
+
       if (rs.dealNumber > 0) {
         engineEvents.push(
           ...gatherAllCards(state, { previousEvents: engineEvents })
@@ -870,6 +876,7 @@ export const cribbageRuleModule: GameRuleModule = {
 
       const nextRs: CribbageRulesState = {
         ...rs,
+        dealer,
         phase: "discard",
         hasDealt: true,
         playCount: 0,
@@ -881,7 +888,7 @@ export const cribbageRuleModule: GameRuleModule = {
         playedCardsByPlayer: createEmptyPlayedCardsByPlayer(players),
       };
 
-      const nonDealer = getNonDealer(rs.dealer, players);
+      const nonDealer = getNonDealer(dealer, players);
 
       engineEvents.push({ type: "set-rules-state", rulesState: nextRs });
       engineEvents.push({ type: "set-current-player", player: nonDealer });

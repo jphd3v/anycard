@@ -2,6 +2,7 @@
   "id": "cribbage-next-round-auto",
   "rulesId": "cribbage",
   "seed": "CRIB-NEXT-ROUND",
+  "initialRulesState": { "dealer": "P1" },
   "mode": "auto",
   "auto": {
     "policy": "first-legal",

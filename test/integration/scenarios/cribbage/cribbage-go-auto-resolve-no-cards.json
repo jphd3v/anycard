@@ -2,6 +2,7 @@
   "id": "cribbage-go-auto-resolve-no-cards",
   "rulesId": "cribbage",
   "seed": "CRIB-GO-TURN",
+  "initialRulesState": { "dealer": "P1" },
   "description": "When opponent has already said Go and the acting player cannot continue after their play, resolve the sequence automatically.",
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },

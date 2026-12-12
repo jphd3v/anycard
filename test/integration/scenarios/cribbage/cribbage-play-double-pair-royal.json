@@ -3,6 +3,7 @@
   "tags": ["scoring"],
   "rulesId": "cribbage",
   "seed": "CRIB-S-123",
+  "initialRulesState": { "dealer": "P1" },
   "description": "Play: the fourth 4 in a row is a double pair royal (12) and makes 31 (2). P1 has no cards left, so P2 leads the new count.",
   "intents": [
     {

@@ -3,6 +3,7 @@
   "tags": ["scoring"],
   "rulesId": "cribbage",
   "seed": "CRIB-S-123",
+  "initialRulesState": { "dealer": "P1" },
   "description": "Play: P1 pairs P2's 4 and, after P2's Go, plays a third 4 for a pair royal (6). Fifteen 2 + pair 2 + pair royal 6.",
   "intents": [
     {

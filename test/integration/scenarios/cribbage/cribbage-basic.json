@@ -2,6 +2,7 @@
   "id": "cribbage-basic",
   "rulesId": "cribbage",
   "seed": "CRIB-TEST-1",
+  "initialRulesState": { "dealer": "P1" },
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },
     {

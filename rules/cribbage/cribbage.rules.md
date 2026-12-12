@@ -6,7 +6,7 @@ Six-Card Cribbage for 2 players using a standard 52-card deck, based on [rules o
 
 - **Deck**: Standard 52-card deck.
 - **Players**: 2 players.
-- **Dealing**: 6 cards are dealt to each player. The dealer alternates each hand.
+- **Dealing**: 6 cards are dealt to each player. The first dealer is chosen at random, as if both players cut and the lower card dealt. The dealer then alternates each hand.
 - **The Crib**: After dealing, each player discards 2 cards face-down to form the crib, a special hand that belongs to the dealer and is scored after both players' hands.
 
 ## Card Values

@@ -6,7 +6,7 @@ Kuuden kortin kribbage kahdelle pelaajalle tavallisella 52 kortin pakalla, perus
 
 - **Pakka**: tavallinen 52 kortin pakka.
 - **Pelaajat**: 2 pelaajaa.
-- **Jako**: Kummallekin pelaajalle jaetaan 6 korttia. Jakaja vaihtuu joka jaolla.
+- **Jako**: Kummallekin pelaajalle jaetaan 6 korttia. Ensimmäinen jakaja arvotaan, ikään kuin kumpikin nostaisi pakasta ja pienemmän kortin nostanut jakaisi. Sen jälkeen jakaja vaihtuu joka jaolla.
 - **Kribi**: Jaon jälkeen kumpikin pelaaja laskee 2 korttia kuvapuoli alaspäin kribiin, joka kuuluu jakajalle ja lasketaan pisteiksi molempien käsien jälkeen.
 
 ## Korttien arvot

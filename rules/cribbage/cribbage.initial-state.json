@@ -132,7 +132,6 @@
     "phase": "initial",
     "hasDealt": false,
     "dealNumber": 0,
-    "dealer": "P1",
     "scores": {
       "P1": 0,
       "P2": 0

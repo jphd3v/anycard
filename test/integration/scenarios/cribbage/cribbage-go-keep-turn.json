@@ -2,6 +2,7 @@
   "id": "cribbage-go-keep-turn",
   "rulesId": "cribbage",
   "seed": "CRIB-GO-TURN",
+  "initialRulesState": { "dealer": "P1" },
   "description": "After an opponent says Go, the current player can keep playing while they still have legal continuation cards.",
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },

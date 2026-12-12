@@ -2,6 +2,7 @@
   "id": "cribbage-crib-flush-same",
   "rulesId": "cribbage",
   "seed": "CRIB-SEED-8",
+  "initialRulesState": { "dealer": "P1" },
   "description": "Crib flush counts when starter matches the crib suit.",
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },

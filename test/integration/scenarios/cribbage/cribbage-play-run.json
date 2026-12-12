@@ -2,6 +2,7 @@
   "id": "cribbage-play-run",
   "rulesId": "cribbage",
   "seed": "CRIB-RUN-26",
+  "initialRulesState": { "dealer": "P1" },
   "description": "Play phase: scoring a run of three.",
   "intents": [
     { "type": "action", "playerId": "P1", "action": "start-game" },
