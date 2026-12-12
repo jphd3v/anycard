@@ -5,7 +5,7 @@ Katko (also known as "Last Trick") is a traditional Finnish trick-taking game fo
 - **Deck**: Standard 52-card deck (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K in clubs ♣️, diamonds ♦️, hearts ♥️, spades ♠️).
 - **Ranking**: Aces high (A K Q J 10 9 8 7 6 5 4 3 2).
 - **Players**: 2 (Player 1 vs Player 2).
-- **Deal**: 5 cards are dealt to each player. Each new hand is dealt from the **remaining cards** in the deck. The deck is only reshuffled once it is exhausted (fewer than 10 cards left).
+- **Deal**: 5 cards are dealt to each player. Before every hand all 52 cards are gathered and shuffled, so each hand is a fresh deal from the whole pack.
 
 ## Gameplay
 
@@ -25,7 +25,6 @@ Katko (also known as "Last Trick") is a traditional Finnish trick-taking game fo
 
 - The first player to reach **3 game points** wins the match.
 - The winner of the last trick becomes the **dealer** for the next hand.
-- If the deck runs out before anyone reaches 3 points, all cards are gathered and reshuffled to continue the match.
 
 ## Game Strategy
 

@@ -25,7 +25,7 @@ import {
 
 interface KatkoRulesState {
   hasDealt: boolean;
-  dealNumber: number; // NEW: tracks rounds for deterministic seed
+  dealNumber: number;
   phase: "deal" | "play" | "game-over";
   scores: Record<string, number>;
   dealer: string;
@@ -279,25 +279,10 @@ export const katkoRules: GameRuleModule = {
         }
 
         const nextDealNumber = (rulesState.dealNumber || 0) + 1;
-        const currentDeckCards = deckPile.cards;
-        let cardsToDeal: number[] = [];
-
-        if (nextDealNumber === 1 || currentDeckCards.length < 10) {
-          // Time to shuffle (first deal or deck empty)
-          engineEvents.push(...gatherAllCards(state));
-
-          // Use a specific shuffle seed based on how many times we've shuffled
-          const shuffleCount = Math.floor((nextDealNumber - 1) / 5); // Approx 5 deals per deck
-          const shuffledCardIds = shuffleAllCards(state, shuffleCount, "KATKO");
-          cardsToDeal = shuffledCardIds;
-        } else {
-          // Deal from remaining cards
-          cardsToDeal = currentDeckCards.map((c) => c.id);
-        }
-
-        if (cardsToDeal.length < 10) {
-          return { valid: false, reason: "Deck exhausted.", engineEvents: [] };
-        }
+        // Every hand is a fresh deal: gather the whole pack and shuffle it
+        // from the seed and the deal number.
+        engineEvents.push(...gatherAllCards(state));
+        const cardsToDeal = shuffleAllCards(state, nextDealNumber - 1, "KATKO");
 
         const p1Cards = cardsToDeal.slice(0, 5);
         const p2Cards = cardsToDeal.slice(5, 10);

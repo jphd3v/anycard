@@ -5,7 +5,7 @@ Katko on perinteinen suomalainen kahden pelaajan tikkipeli, joka perustuu [Wikip
 - **Pakka**: Tavallinen 52 kortin pakka (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K maissa risti ♣️, ruutu ♦️, hertta ♥️ ja pata ♠️).
 - **Arvojärjestys**: Ässä on korkein (A K Q J 10 9 8 7 6 5 4 3 2).
 - **Pelaajat**: 2 (Pelaaja 1 vastaan Pelaaja 2).
-- **Jako**: Kummallekin pelaajalle jaetaan 5 korttia. Jokainen uusi jako jaetaan pakan **jäljellä olevista korteista**. Pakka sekoitetaan uudelleen vasta, kun se loppuu (alle 10 korttia jäljellä).
+- **Jako**: Kummallekin pelaajalle jaetaan 5 korttia. Ennen jokaista jakoa kaikki 52 korttia kerätään ja sekoitetaan, joten jokainen jako jaetaan koko pakasta.
 
 ## Pelin kulku
 
@@ -25,7 +25,6 @@ Katko on perinteinen suomalainen kahden pelaajan tikkipeli, joka perustuu [Wikip
 
 - Ensimmäisenä **3 pisteeseen** päässyt pelaaja voittaa ottelun.
 - Viimeisen tikin voittaja on seuraavan jaon **jakaja**.
-- Jos pakka loppuu ennen kuin kukaan on saanut 3 pistettä, kaikki kortit kerätään ja sekoitetaan uudelleen, ja ottelu jatkuu.
 
 ## Pelivinkkejä
 

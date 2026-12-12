@@ -5,7 +5,7 @@ Il Katko (detto anche «Ultima presa») è un tradizionale gioco di prese finlan
 - **Mazzo**: Mazzo standard da 52 carte (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K nei semi fiori ♣️, quadri ♦️, cuori ♥️ e picche ♠️).
 - **Valore**: L'asso è la carta più alta (A K Q J 10 9 8 7 6 5 4 3 2).
 - **Giocatori**: 2 (Giocatore 1 contro Giocatore 2).
-- **Distribuzione**: Ogni giocatore riceve 5 carte. Ogni nuova mano si distribuisce con le **carte rimaste** nel mazzo. Il mazzo si rimescola solo quando è esaurito (meno di 10 carte rimaste).
+- **Distribuzione**: Ogni giocatore riceve 5 carte. Prima di ogni mano si raccolgono e si rimescolano tutte le 52 carte, quindi ogni mano si distribuisce dal mazzo completo.
 
 ## Svolgimento
 
@@ -25,7 +25,6 @@ Il Katko (detto anche «Ultima presa») è un tradizionale gioco di prese finlan
 
 - Il primo giocatore che arriva a **3 punti** vince la partita.
 - Chi vince l'ultima presa è il **mazziere** della mano successiva.
-- Se il mazzo finisce prima che qualcuno arrivi a 3 punti, tutte le carte vengono raccolte e rimescolate e la partita continua.
 
 ## Strategia
 

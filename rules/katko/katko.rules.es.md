@@ -5,7 +5,7 @@ El Katko (también llamado «Última baza») es un juego de bazas tradicional fi
 - **Baraja**: Baraja estándar de 52 cartas (A, 2, 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K en tréboles ♣️, diamantes ♦️, corazones ♥️ y picas ♠️).
 - **Orden**: El as es la carta más alta (A K Q J 10 9 8 7 6 5 4 3 2).
 - **Jugadores**: 2 (Jugador 1 contra Jugador 2).
-- **Reparto**: Cada jugador recibe 5 cartas. Cada mano nueva se reparte con las **cartas que quedan** en el mazo. El mazo solo se vuelve a barajar cuando se agota (quedan menos de 10 cartas).
+- **Reparto**: Cada jugador recibe 5 cartas. Antes de cada mano se recogen y se barajan las 52 cartas, así que cada mano se reparte con el mazo completo.
 
 ## Desarrollo
 
@@ -25,7 +25,6 @@ El Katko (también llamado «Última baza») es un juego de bazas tradicional fi
 
 - El primer jugador que llega a **3 puntos** gana la partida.
 - El ganador de la última baza es quien **reparte** en la mano siguiente.
-- Si el mazo se agota antes de que alguien llegue a 3 puntos, se recogen y se barajan todas las cartas para seguir jugando.
 
 ## Estrategia
 
