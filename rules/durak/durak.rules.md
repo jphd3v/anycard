@@ -8,6 +8,7 @@ The goal is to get rid of all your cards. The last player left with cards in the
 - **Trump**: The bottom card of the deck is revealed at the start to determine the trump suit for the entire game.
 - **Deal**: Each player is dealt 6 cards.
 - **First Attacker**: The player who holds the lowest trump card in their hand starts the first bout.
+- **Six of trumps**: The player who was dealt the six of trumps, or draws it from the stock, may exchange it for the face-up trump card on their turn with **"Exchange the six of trumps"**, as long as the face-up trump is still there. A six of trumps picked up from the table can't be exchanged.
 
 ## Turn Structure (The Bout)
 
@@ -30,7 +31,7 @@ The game consists of a series of "bouts." In each bout, one player is the **atta
 There are two ways a bout ends:
 
 1.  **Done (Successful Defense)**: If the attacker cannot or chooses not to play more cards, they click **"Done"**. All cards on the table are moved to the **discard pile** and are out of play. The defender becomes the new attacker for the next bout.
-2.  **Take (Failed Defense)**: If the defender cannot or chooses not to beat an attack card, they click **"Take cards"**. They must add all cards from the table to their hand. In this case, the defender's turn to attack is skipped, and the current attacker starts a new bout.
+2.  **Take (Failed Defense)**: If the defender cannot or chooses not to beat an attack card, they click **"Take cards"**. The attacker may then still add further cards of ranks on the table, within the same limits (at most 6 attacks, and no more unbeaten cards than the defender holds), and clicks **"Done"** when finished. The defender then adds all cards from the table to their hand. In this case, the defender's turn to attack is skipped, and the current attacker starts a new bout.
 
 ### Phase 4: Drawing
 
@@ -38,9 +39,10 @@ At the end of every bout, players draw cards from the deck to bring their hand s
 
 ## Winning and Losing
 
-- The game continues until the deck is empty and at least one player has run out of cards.
+- The game can only end at the end of a bout. It ends when the deck is empty and at least one player has run out of cards.
 - If you run out of cards while the other player still has some, you have finished and are safe.
 - The last player left with cards is the **Durak**.
+- If the defender beats the final attack with their last card and the attacker has no cards left either, the game is a draw.
 
 ## Game Strategy
 

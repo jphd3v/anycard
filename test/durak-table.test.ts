@@ -38,6 +38,8 @@ type RulesState = {
   defenderId: string;
   trumpSuit: string;
   bout: Attack[];
+  taking?: boolean;
+  trumpSixHolder?: string | null;
 };
 const rules = (state: GameState) => state.rulesState as RulesState;
 
@@ -60,6 +62,7 @@ async function table(options: {
   bout?: string[];
   attacker: string;
   current?: string;
+  sixHolder?: string;
 }): Promise<GameState> {
   const started = await stepIntent(fresh(), [], {
     type: "action",
@@ -104,6 +107,8 @@ async function table(options: {
     attackerId: options.attacker,
     defenderId: defender,
     bout,
+    taking: false,
+    trumpSixHolder: options.sixHolder ?? null,
   };
   state.currentPlayer =
     options.current ??
@@ -124,7 +129,10 @@ function playCard(state: GameState, card: string): ClientIntent {
     cardId: id(card),
   };
 }
-const action = (state: GameState, name: "done" | "take"): ClientIntent => ({
+const action = (
+  state: GameState,
+  name: "done" | "take" | "exchange-trump"
+): ClientIntent => ({
   type: "action",
   gameId: state.gameId,
   playerId: state.currentPlayer!,
@@ -273,7 +281,7 @@ test("Take puts the table into the defender's hand and the attacker attacks agai
       attacker: "P1",
     }),
     { type: "action", gameId: "table", playerId: "P2", action: "take" }
-  );
+  ).then((giving) => play(giving, action(giving, "done")));
   assert.deepEqual(pile(state, "P1-hand"), ids("6s 7s 8s 9s Ac Kc"));
   assert.deepEqual(pile(state, "P2-hand"), ids("Js Qs 6c 7c 6h Qc"));
   assert.deepEqual(pile(state, "deck"), []);
@@ -298,33 +306,161 @@ test("with the stock empty, the defender who beats with the last card is safe an
   assert.equal(state.currentPlayer, null);
 });
 
-test("with the stock empty, an attacker who plays the last card is safe at once, before the defence", async () => {
-  // The rules text ends the game when the stock is empty and one player is
-  // out; it does not give the defender a chance to draw by beating it.
+test("with the stock empty, an attacker who plays the last card waits for the bout to end", async () => {
   const start = await table({ P1: "9c", P2: "Jc 6s", attacker: "P1" });
   const state = await play(start, playCard(start, "9c"));
-  assert.equal(state.winner, "P1");
-  assert.deepEqual(pile(state, "table"), ids("9c"));
+  assert.equal(state.winner, null);
+  assert.equal(state.currentPlayer, "P2");
+
+  const taken = await play(state, action(state, "take"));
+  assert.equal(taken.winner, "P1");
+  assert.deepEqual(pile(taken, "P2-hand"), ids("Jc 6s 9c"));
+});
+
+test("with the stock empty, beating the last attack with the last card is a draw", async () => {
+  const start = await table({ P1: "9c", P2: "Jc", attacker: "P1" });
+  const attacked = await play(start, playCard(start, "9c"));
+  const state = await play(attacked, playCard(attacked, "Jc"));
+  assert.equal(state.winner, "DRAW");
+  assert.deepEqual(state.outcome, { kind: "tie" });
 });
 
 test("cards remaining in the stock keep the game going when a hand empties", async () => {
+  const start = await table({
+    P1: "6s 7s",
+    P2: "Jc",
+    deck: "Ac Kc Qc Jh Qh",
+    bout: ["9c"],
+    attacker: "P1",
+  });
+  const state = await play(start, playCard(start, "Jc"));
+  // The defender has nothing left to meet another attack, so the bout ends.
+  assert.equal(state.winner, null);
+  assert.deepEqual(pile(state, "P1-hand"), ids("6s 7s Ac Kc Qc Jh"));
+  assert.deepEqual(pile(state, "P2-hand"), ids("Qh"));
+  assert.equal(rules(state).attackerId, "P2");
+  assert.equal(state.currentPlayer, "P2");
+});
+
+test("after the defender gives up, the attacker may add cards of ranks on the table before the defender takes", async () => {
+  const start = await table({
+    P1: "9s 6h Qc",
+    P2: "Js Qs As",
+    deck: "Ac Kc Qh 6s 7s 8s",
+    bout: ["6c/7c", "9c"],
+    attacker: "P1",
+  });
+  const giving = await play(start, action(start, "take"));
+  assert.equal(giving.currentPlayer, "P1");
+  assert.equal(rules(giving).taking, true);
+  assert.deepEqual(pile(giving, "P2-hand"), ids("Js Qs As"));
+  await refused(giving, playCard(giving, "Qc"), "rank already on the table");
+  await refused(giving, { ...action(giving, "take"), playerId: "P2" }, "turn");
+
+  const added = await play(giving, playCard(giving, "9s"));
+  assert.equal(added.currentPlayer, "P1");
+  const more = await play(added, playCard(added, "6h"));
+  // The defender holds three cards and faces three unbeaten attacks: the
+  // limit is reached, so the defender takes at once.
+  assert.equal(rules(more).taking, false);
+  assert.deepEqual(pile(more, "P2-hand"), ids("Js Qs As 6c 7c 9c 9s 6h"));
+  assert.deepEqual(pile(more, "P1-hand"), ids("Qc Ac Kc Qh 6s 7s"));
+  assert.equal(rules(more).attackerId, "P1");
+  assert.equal(more.currentPlayer, "P1");
+});
+
+test("the attacker may decline to add more and let the defender take", async () => {
+  const start = await table({
+    P1: "9s Qc",
+    P2: "Js Qs As",
+    deck: "Ac Kc",
+    bout: ["9c"],
+    attacker: "P1",
+  });
+  const giving = await play(start, action(start, "take"));
+  const taken = await play(giving, action(giving, "done"));
+  assert.deepEqual(pile(taken, "P2-hand"), ids("Js Qs As 9c"));
+  assert.deepEqual(pile(taken, "P1-hand"), ids("9s Qc Ac Kc"));
+  assert.equal(taken.currentPlayer, "P1");
+});
+
+test("no additions once six attacks are on the table: the defender takes at once", async () => {
+  const start = await table({
+    P1: "6s 7s",
+    P2: "Js Qs As Ks 10s 9s",
+    deck: "Ac",
+    bout: ["6c/7c", "6h/7h", "7d/8d", "8c/9c", "8h/9h", "9d"],
+    attacker: "P1",
+  });
+  const taken = await play(start, action(start, "take"));
+  assert.equal(taken.currentPlayer, "P1");
+  assert.equal(pile(taken, "P2-hand").length, 17);
+  assert.deepEqual(pile(taken, "table"), []);
+});
+
+test("the holder of the six of trumps may exchange it for the face-up trump", async () => {
+  const start = await table({
+    P1: "6d 7s",
+    P2: "Js Qs",
+    deck: "Ac",
+    trump: "Kd",
+    attacker: "P1",
+    sixHolder: "P1",
+  });
+  const swapped = await play(start, action(start, "exchange-trump"));
+  assert.deepEqual(pile(swapped, "P1-hand"), ids("7s Kd"));
+  assert.deepEqual(pile(swapped, "trump-card"), ids("6d"));
+  assert.equal(swapped.currentPlayer, "P1");
+  await refused(swapped, action(swapped, "exchange-trump"), "six of trumps");
+});
+
+test("only the player dealt or drawing the six of trumps may exchange it, and only while the talon lasts", async () => {
+  const notHolder = await table({
+    P1: "6d 7s",
+    P2: "Js Qs",
+    deck: "Ac",
+    trump: "Kd",
+    attacker: "P1",
+  });
+  await refused(
+    notHolder,
+    action(notHolder, "exchange-trump"),
+    "six of trumps"
+  );
+  const noTalon = await table({
+    P1: "6d 7s",
+    P2: "Js Qs",
+    attacker: "P1",
+    sixHolder: "P1",
+  });
+  await refused(noTalon, action(noTalon, "exchange-trump"), "six of trumps");
+});
+
+test("drawing the six of trumps from the talon lets that player exchange it", async () => {
   const state = await play(
     await table({
-      P1: "6s 7s",
-      P2: "Jc",
-      deck: "Ac Kc",
-      bout: ["9c"],
+      P1: "6s 7s 8s 9s 10s",
+      P2: "Js Qs Ks As",
+      deck: "6d Kc Qc",
+      trump: "Ad",
+      bout: ["6c/7c", "6h/7h"],
       attacker: "P1",
     }),
-    {
-      type: "move",
-      gameId: "table",
-      playerId: "P2",
-      fromPileId: "P2-hand",
-      toPileId: "table",
-      cardId: id("Jc"),
-    }
+    { type: "action", gameId: "table", playerId: "P1", action: "done" }
   );
-  assert.equal(state.winner, null);
-  assert.equal(state.currentPlayer, "P1");
+  assert.equal(rules(state).trumpSixHolder, "P1");
+  assert.equal(state.currentPlayer, "P2");
+});
+
+test("the six of trumps played to the table can no longer be exchanged", async () => {
+  const start = await table({
+    P1: "6d 7s",
+    P2: "Js 6s",
+    deck: "Ac",
+    trump: "Kd",
+    attacker: "P1",
+    sixHolder: "P1",
+  });
+  const attacked = await play(start, playCard(start, "6d"));
+  assert.equal(rules(attacked).trumpSixHolder, null);
 });

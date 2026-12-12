@@ -28,7 +28,9 @@
       "attackerId": "P2",
       "defenderId": "P1",
       "result": null,
-      "bout": []
+      "bout": [],
+      "taking": false,
+      "trumpSixHolder": null
     }
   }
 }

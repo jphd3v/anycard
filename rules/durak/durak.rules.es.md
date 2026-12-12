@@ -8,6 +8,7 @@ El objetivo es quedarte sin cartas. El último jugador que se queda con cartas e
 - **Triunfo**: al empezar se muestra la carta de abajo del mazo, que fija el palo de triunfo para toda la partida.
 - **Reparto**: cada jugador recibe 6 cartas.
 - **Primer atacante**: empieza el primer asalto el jugador que tiene en la mano el triunfo más bajo.
+- **Seis de triunfo**: el jugador que recibió el seis de triunfo en el reparto, o lo robó del mazo, puede cambiarlo en su turno por la carta de triunfo descubierta con **«Cambiar el seis de triunfo»**, mientras esa carta siga en la mesa. Un seis de triunfo recogido de la mesa no se puede cambiar.
 
 ## Estructura del turno (el asalto)
 
@@ -30,7 +31,7 @@ La partida se compone de una serie de «asaltos». En cada asalto, un jugador es
 Un asalto termina de dos maneras:
 
 1.  **Listo (defensa lograda)**: si el atacante no puede o no quiere jugar más cartas, pulsa **«Listo»**. Todas las cartas de la mesa pasan al **montón de descartes** y quedan fuera del juego. El defensor pasa a ser el atacante del siguiente asalto.
-2.  **Recoger (defensa fallida)**: si el defensor no puede o no quiere ganar una carta de ataque, pulsa **«Recoger»**. Debe añadir todas las cartas de la mesa a su mano. En ese caso se salta su turno de atacar y el atacante actual empieza un nuevo asalto.
+2.  **Recoger (defensa fallida)**: si el defensor no puede o no quiere ganar una carta de ataque, pulsa **«Recoger»**. El atacante aún puede añadir más cartas de valores que ya estén en la mesa, con los mismos límites (como máximo 6 ataques y no más cartas sin ganar de las que tiene el defensor), y pulsa **«Listo»** al terminar. Entonces el defensor añade todas las cartas de la mesa a su mano. En ese caso se salta su turno de atacar y el atacante actual empieza un nuevo asalto.
 
 ### Fase 4: Robar
 
@@ -38,9 +39,10 @@ Al final de cada asalto, los jugadores roban cartas del mazo hasta volver a tene
 
 ## Ganar y perder
 
-- La partida continúa hasta que el mazo está vacío y al menos un jugador se ha quedado sin cartas.
+- La partida solo puede terminar al final de un asalto. Termina cuando el mazo está vacío y al menos un jugador se ha quedado sin cartas.
 - Si te quedas sin cartas mientras el otro jugador aún tiene, has terminado y estás a salvo.
 - El último jugador que se queda con cartas es el **durak**.
+- Si el defensor gana el último ataque con su última carta y el atacante tampoco tiene cartas, la partida es un empate.
 
 ## Estrategia
 

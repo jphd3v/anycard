@@ -11,7 +11,8 @@
       "toPileId": "table",
       "cardId": 31
     },
-    { "type": "action", "playerId": "P2", "action": "take" }
+    { "type": "action", "playerId": "P2", "action": "take" },
+    { "type": "action", "playerId": "P1", "action": "done" }
   ],
   "expect": {
     "currentPlayer": "P1",

@@ -8,6 +8,7 @@ Tavoitteena on päästä eroon kaikista korteistaan. Viimeinen pelaaja, jolle j�
 - **Valtti**: Pakan alimmainen kortti käännetään näkyviin pelin alussa, ja sen maa on valttina koko pelin ajan.
 - **Jako**: Kumpikin pelaaja saa 6 korttia.
 - **Ensimmäinen hyökkääjä**: Ensimmäisen kierroksen aloittaa pelaaja, jolla on kädessään pienin valttikortti.
+- **Valttikutonen**: Pelaaja, joka sai valttikutosen jaossa tai nosti sen pakasta, voi omalla vuorollaan vaihtaa sen näkyvään valttikorttiin painamalla **”Vaihda valttikutonen”**, kunhan näkyvä valtti on vielä pöydässä. Pöydästä käteen otettua valttikutosta ei voi vaihtaa.
 
 ## Vuoron rakenne (kierros)
 
@@ -30,7 +31,7 @@ Peli koostuu useista ”kierroksista”. Jokaisella kierroksella toinen pelaaja 
 Kierros voi päättyä kahdella tavalla:
 
 1.  **Valmis (onnistunut puolustus)**: Jos hyökkääjä ei voi tai halua pelata lisää kortteja, hän painaa **”Valmis”**. Kaikki pöydällä olevat kortit siirtyvät **poistopakkaan** ja poistuvat pelistä. Puolustajasta tulee seuraavan kierroksen hyökkääjä.
-2.  **Otto (epäonnistunut puolustus)**: Jos puolustaja ei voi tai halua kaataa hyökkäyskorttia, hän painaa **”Ota kortit”**. Hänen on otettava kaikki pöydän kortit käteensä. Tällöin puolustajan hyökkäysvuoro jää väliin ja nykyinen hyökkääjä aloittaa uuden kierroksen.
+2.  **Otto (epäonnistunut puolustus)**: Jos puolustaja ei voi tai halua kaataa hyökkäyskorttia, hän painaa **”Ota kortit”**. Hyökkääjä voi vielä lisätä pöytään kortteja, joiden arvo on jo pöydässä, samoissa rajoissa (enintään 6 hyökkäystä, eikä kaatamattomia kortteja enempää kuin puolustajalla on kädessä), ja painaa lopuksi **”Valmis”**. Sitten puolustaja ottaa kaikki pöydän kortit käteensä. Tällöin puolustajan hyökkäysvuoro jää väliin ja nykyinen hyökkääjä aloittaa uuden kierroksen.
 
 ### Vaihe 4: Nosto
 
@@ -38,9 +39,10 @@ Jokaisen kierroksen päätteeksi pelaajat nostavat pakasta kortteja, kunnes heil
 
 ## Voittaminen ja häviäminen
 
-- Peli jatkuu, kunnes pakka on tyhjä ja vähintään yhdeltä pelaajalta on kortit loppu.
+- Peli voi päättyä vain kierroksen lopussa. Se päättyy, kun pakka on tyhjä ja vähintään yhdeltä pelaajalta on kortit loppu.
 - Jos sinulta loppuvat kortit, vaikka toisella on vielä kortteja, olet selvinnyt ja turvassa.
 - Viimeinen pelaaja, jolle jää kortteja, on **durak**.
+- Jos puolustaja kaataa viimeisen hyökkäyksen viimeisellä kortillaan eikä hyökkääjälläkään ole enää kortteja, peli päättyy tasapeliin.
 
 ## Pelistrategia
 

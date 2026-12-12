@@ -8,6 +8,7 @@ L'obiettivo è liberarsi di tutte le proprie carte. L'ultimo giocatore che resta
 - **Briscola**: la carta in fondo al mazzo viene scoperta all'inizio e determina il seme di briscola per tutta la partita.
 - **Distribuzione**: ogni giocatore riceve 6 carte.
 - **Primo attaccante**: il primo attacco lo apre il giocatore che ha in mano la briscola più bassa.
+- **Sei di briscola**: il giocatore che ha ricevuto il sei di briscola nella distribuzione, o lo ha pescato dal mazzo, può scambiarlo nel suo turno con la briscola scoperta premendo **«Scambia il sei di briscola»**, finché quella carta è ancora sul tavolo. Un sei di briscola raccolto dal tavolo non si può scambiare.
 
 ## Struttura del turno (l'attacco)
 
@@ -30,7 +31,7 @@ Il gioco è una serie di «attacchi». In ogni attacco un giocatore è l'**attac
 Un attacco finisce in due modi:
 
 1.  **Fatto (difesa riuscita)**: se l'attaccante non può o non vuole giocare altre carte, preme **«Fatto»**. Tutte le carte sul tavolo vanno negli **scarti** e sono fuori dal gioco. Il difensore diventa l'attaccante del prossimo attacco.
-2.  **Raccogli (difesa fallita)**: se il difensore non può o non vuole battere una carta d'attacco, preme **«Raccogli»**. Deve prendere in mano tutte le carte dal tavolo. In questo caso il suo turno di attacco viene saltato e l'attaccante attuale apre un nuovo attacco.
+2.  **Raccogli (difesa fallita)**: se il difensore non può o non vuole battere una carta d'attacco, preme **«Raccogli»**. L'attaccante può ancora aggiungere altre carte di valori già sul tavolo, entro gli stessi limiti (al massimo 6 attacchi e non più carte non battute di quante ne abbia il difensore), e alla fine preme **«Fatto»**. Poi il difensore prende in mano tutte le carte dal tavolo. In questo caso il suo turno di attacco viene saltato e l'attaccante attuale apre un nuovo attacco.
 
 ### Fase 4: Pescare
 
@@ -38,9 +39,10 @@ Alla fine di ogni attacco i giocatori pescano dal mazzo fino a tornare ad avere 
 
 ## Vincere e perdere
 
-- La partita continua finché il mazzo è vuoto e almeno un giocatore ha finito le carte.
+- La partita può finire solo alla fine di un attacco. Finisce quando il mazzo è vuoto e almeno un giocatore ha finito le carte.
 - Se finisci le carte mentre l'altro giocatore ne ha ancora, hai finito e sei salvo.
 - L'ultimo giocatore che resta con carte in mano è il **durak**.
+- Se il difensore batte l'ultimo attacco con la sua ultima carta e anche l'attaccante non ha più carte, la partita è pari.
 
 ## Strategia
 

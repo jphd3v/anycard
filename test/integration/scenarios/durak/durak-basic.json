@@ -25,7 +25,8 @@
       "toPileId": "table",
       "cardId": 15
     },
-    { "type": "action", "playerId": "P2", "action": "take" }
+    { "type": "action", "playerId": "P2", "action": "take" },
+    { "type": "action", "playerId": "P1", "action": "done" }
   ],
   "expect": {
     "currentPlayer": "P1",
@@ -35,7 +36,9 @@
       "attackerId": "P1",
       "defenderId": "P2",
       "result": null,
-      "bout": []
+      "bout": [],
+      "taking": false,
+      "trumpSixHolder": null
     }
   }
 }
