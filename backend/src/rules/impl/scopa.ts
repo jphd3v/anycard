@@ -5,9 +5,11 @@
  *
  * 2-player Italian fishing game with:
  * - 40-card deck (A,2,3,4,5,6,7,J,Q,K in each suit)
- * - Capture by same rank or by sum of values
+ * - Capture by same rank or by sum of values; the player chooses among
+ *   several possible captures
  * - Scopas when you clear the table
  * - Scoring: cards, coins (diamonds), settebello, primiera, scopas
+ * - Hands are played until someone has 11 points and more than the other
  */
 
 import type {
@@ -17,6 +19,7 @@ import type {
 } from "../interface.js";
 import type { ValidationState } from "../../validation-state.js";
 import type {
+  ActionGrid,
   ClientIntent,
   GameState,
   Scoreboard,
@@ -25,7 +28,7 @@ import type {
   EngineEvent,
   ValidationResult,
 } from "../../../../shared/validation.js";
-import { getSuitSymbol } from "../../util/card-notation.js";
+import { formatCard, getSuitSymbol } from "../../util/card-notation.js";
 import { createRandom, fisherYates, stringToSeed } from "../../util/random.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import { gatherAllCards, distributeRoundRobin } from "../util/dealing.js";
@@ -44,16 +47,32 @@ import {
  */
 const CAPTURE_PILE = "capture";
 
+const TARGET_SCORE = 11;
+const TAKE_ACTION_PREFIX = "take-";
+
 type ScopaPhase = "dealing" | "playing" | "ended";
+
+/**
+ * A card on the capture place that can take more than one set of table
+ * cards, waiting for its player to choose one.
+ */
+interface PendingCapture {
+  cardId: number;
+  options: number[][];
+}
 
 interface ScopaRulesState {
   hasDealt: boolean;
-  dealNumber: number; // NEW: tracks full deck deals
+  /** Hands dealt so far; also the number of the hand in play. */
+  dealNumber: number;
   phase: ScopaPhase;
   roundNumber: number;
   players: string[];
   lastCapturer: string | null;
   scopas: Record<string, number>;
+  /** Points from the hands already finished. */
+  scores: Record<string, number>;
+  pending: PendingCapture | null;
   result: Text | null;
 }
 
@@ -103,6 +122,8 @@ function getScopaRulesState(raw: unknown, players: string[]): ScopaRulesState {
     players,
     lastCapturer: null,
     scopas: Object.fromEntries(players.map((p) => [p, 0])),
+    scores: Object.fromEntries(players.map((p) => [p, 0])),
+    pending: null,
     result: null,
   };
 
@@ -120,12 +141,17 @@ function getScopaRulesState(raw: unknown, players: string[]): ScopaRulesState {
         : base.players,
     lastCapturer: obj.lastCapturer ?? base.lastCapturer,
     scopas: { ...base.scopas, ...(obj.scopas ?? {}) },
+    scores: { ...base.scores, ...(obj.scores ?? {}) },
+    pending: obj.pending ?? base.pending,
     result: obj.result ?? base.result,
   };
 
   for (const p of merged.players) {
     if (typeof merged.scopas[p] !== "number") {
       merged.scopas[p] = 0;
+    }
+    if (typeof merged.scores[p] !== "number") {
+      merged.scores[p] = 0;
     }
   }
 
@@ -145,7 +171,7 @@ function primieraValue(rank: string): number {
   return PRIMIERA_VALUE[rank] ?? 0;
 }
 
-function computePrimiera(cards: SimpleCard[]): number {
+function bestPrimieraBySuit(cards: SimpleCard[]): Record<string, number> {
   const bestBySuit: Record<string, number> = {
     clubs: 0,
     diamonds: 0,
@@ -159,25 +185,41 @@ function computePrimiera(cards: SimpleCard[]): number {
       bestBySuit[c.suit] = v;
     }
   }
-
-  return SUITS.reduce((sum, s) => sum + (bestBySuit[s] ?? 0), 0);
+  return bestBySuit;
 }
 
+/** The best prime, or 0 without a card of every suit: no prime at all. */
+function computePrimiera(cards: SimpleCard[]): number {
+  const bestBySuit = bestPrimieraBySuit(cards);
+  if (SUITS.some((s) => bestBySuit[s] === 0)) return 0;
+  return SUITS.reduce((sum, s) => sum + bestBySuit[s], 0);
+}
+
+/** The prime built so far, missing suits counting 0: a bot's progress. */
+function partialPrimiera(cards: SimpleCard[]): number {
+  const bestBySuit = bestPrimieraBySuit(cards);
+  return SUITS.reduce((sum, s) => sum + bestBySuit[s], 0);
+}
+
+/**
+ * A new hand shuffles all 40 cards and lays four on the table; a later round
+ * of the same hand deals three each from what is left of the deck.
+ */
 function dealCards(
   state: ValidationState,
-  rulesState: ScopaRulesState
+  rulesState: ScopaRulesState,
+  newHand: boolean
 ): EngineEvent[] {
   const deck = state.piles["deck"];
   if (!deck || !deck.cards) {
     throw new Error("[scopa] No deck pile or deck.cards missing");
   }
 
-  const players = rulesState.players;
+  const players = dealOrder(rulesState);
   let cardIds = deck.cards.map((c) => c.id);
-  const deckSize = cardIds.length;
   const events: EngineEvent[] = [];
 
-  if (deckSize === 40) {
+  if (newHand) {
     let tableValid = false;
     let seedIndex = state.moveIndex;
 
@@ -232,74 +274,69 @@ function dealCards(
   return events;
 }
 
-type CaptureResult = {
-  capturedTableCardIds: number[];
-  isCapture: boolean;
-  isScopa: boolean;
-};
-
-function computeCapture(
+/**
+ * Every set of table cards the played card may take, in table order. Cards
+ * of its value come first: if any lies on the table only those may be taken,
+ * one at a time; otherwise each set adding up to its value.
+ */
+function captureOptions(
   playedCard: SimpleCard,
   tableCards: SimpleCard[]
-): CaptureResult {
-  const tableIds = tableCards.map((c) => c.id);
-  const playedVal = cardValue(playedCard.rank);
-  const equalValueCards = tableCards.filter(
-    (c) => cardValue(c.rank) === playedVal
-  );
-  if (equalValueCards.length > 0) {
-    const chosen = equalValueCards[0];
-    const capturedTableCardIds = [chosen.id];
-    const remainingCount = tableIds.length - capturedTableCardIds.length;
-    return {
-      capturedTableCardIds,
-      isCapture: true,
-      isScopa: remainingCount === 0,
-    };
-  }
-
+): number[][] {
   const target = cardValue(playedCard.rank);
-  if (target <= 0) {
-    return { capturedTableCardIds: [], isCapture: false, isScopa: false };
-  }
+  const equal = tableCards.filter((c) => cardValue(c.rank) === target);
+  if (equal.length > 0) return equal.map((c) => [c.id]);
 
-  let best: SimpleCard[] = [];
-
+  const options: number[][] = [];
   function search(idx: number, chosen: SimpleCard[], sum: number) {
-    if (sum > target) return;
     if (sum === target) {
-      if (
-        chosen.length > best.length ||
-        (chosen.length === best.length &&
-          chosen.reduce((a, c) => a + cardValue(c.rank), 0) >
-            best.reduce((a, c) => a + cardValue(c.rank), 0))
-      ) {
-        best = [...chosen];
-      }
+      options.push(chosen.map((c) => c.id));
       return;
     }
-    if (idx >= tableCards.length) return;
-    if (chosen.length + (tableCards.length - idx) <= best.length) return;
-    search(idx + 1, chosen, sum);
+    if (sum > target || idx >= tableCards.length) return;
     const c = tableCards[idx];
     search(idx + 1, [...chosen, c], sum + cardValue(c.rank));
+    search(idx + 1, chosen, sum);
   }
-
   search(0, [], 0);
+  return options;
+}
 
-  if (best.length === 0) {
-    return { capturedTableCardIds: [], isCapture: false, isScopa: false };
-  }
+function leaderOf(rulesState: ScopaRulesState): string {
+  const { players } = rulesState;
+  const hand = Math.max(rulesState.dealNumber, 1);
+  return players[(hand - 1) % players.length];
+}
 
-  const capturedTableCardIds = best.map((c) => c.id);
-  const remainingCount = tableIds.length - capturedTableCardIds.length;
+/** The non-dealer, who leads, gets the first card of each round of dealing. */
+function dealOrder(rulesState: ScopaRulesState): string[] {
+  const leader = leaderOf(rulesState);
+  return [leader, ...rulesState.players.filter((p) => p !== leader)];
+}
 
+function takeActions(
+  state: ValidationState,
+  pending: PendingCapture
+): ActionGrid {
+  const cols = Math.min(pending.options.length, 3);
   return {
-    capturedTableCardIds,
-    isCapture: true,
-    isScopa: remainingCount === 0,
+    rows: Math.ceil(pending.options.length / cols),
+    cols,
+    cells: pending.options.map((ids, index) => ({
+      id: `${TAKE_ACTION_PREFIX}${index}`,
+      label: ids
+        .map((id) =>
+          formatCard(state.allCards[id].rank, state.allCards[id].suit)
+        )
+        .join(" + "),
+      enabled: true,
+      row: Math.floor(index / cols),
+      col: index % cols,
+    })),
   };
 }
+
+const NO_ACTIONS: ActionGrid = { rows: 0, cols: 0, cells: [] };
 
 type PerPlayerScore = {
   cards: number;
@@ -399,7 +436,7 @@ function buildScoreboard(
   const players = rulesState.players;
   const scores = computeScores(projected, rulesState);
 
-  const rows = 7;
+  const rows = 8;
   const cols = players.length + 1;
   const cells: Scoreboard["cells"] = [];
 
@@ -418,7 +455,6 @@ function buildScoreboard(
   const categories: Array<{
     label: Text;
     value: (s: PerPlayerScore) => string;
-    total?: boolean;
   }> = [
     { label: phrase("Cards"), value: (s) => String(s.cards) },
     {
@@ -431,16 +467,14 @@ function buildScoreboard(
     },
     { label: phrase("Primiera"), value: (s) => String(s.primiera) },
     { label: phrase("Scopas"), value: (s) => String(s.scopas) },
-    {
-      label: phrase("Total"),
-      value: (s) => String(s.totalPoints),
-      total: true,
-    },
+    { label: phrase("Hand total"), value: (s) => String(s.totalPoints) },
   ];
+  const gameScore = (pid: string) =>
+    String((rulesState.scores[pid] ?? 0) + scores[pid].totalPoints);
 
   categories.forEach((category, rowIndex) => {
     const row = rowIndex + 1;
-    const role = category.total ? "total" : "body";
+    const role = "body";
 
     cells.push({ row, col: 0, text: category.label, role });
 
@@ -452,6 +486,23 @@ function buildScoreboard(
         align: "center",
         role,
       });
+    });
+  });
+
+  const totalRow = categories.length + 1;
+  cells.push({
+    row: totalRow,
+    col: 0,
+    text: phrase("Game score"),
+    role: "total",
+  });
+  players.forEach((pid, idx) => {
+    cells.push({
+      row: totalRow,
+      col: idx + 1,
+      text: gameScore(pid),
+      align: "center",
+      role: "total",
     });
   });
 
@@ -468,22 +519,209 @@ function pointsText(n: number): Text {
   return n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
 }
 
-function determineWinner(
-  projected: ProjectedPiles,
+/**
+ * The seat with the most points once anyone has 11: level leaders, or no
+ * one at 11 yet, play another hand.
+ */
+function matchWinner(scores: Record<string, number>): string | null {
+  const best = Math.max(...Object.values(scores));
+  if (best < TARGET_SCORE) return null;
+  const leaders = Object.keys(scores).filter((p) => scores[p] === best);
+  return leaders.length === 1 ? leaders[0] : null;
+}
+
+/** Who plays next, the next round of dealing or the hand's end, after a play. */
+function finishPlay(
+  state: ValidationState,
+  playerId: string,
+  engineEvents: EngineEvent[],
   rulesState: ScopaRulesState
-): string | null {
-  const scores = computeScores(projected, rulesState);
+): EngineEvent[] {
   const players = rulesState.players;
+  let nextRulesState = rulesState;
+  const nextPlayer: string | null = getOtherPlayer(playerId, players);
 
-  if (players.length !== 2) return null;
+  const projected = projectPilesAfterEvents(state, engineEvents);
+  const deckAfter = projected["deck"];
+  const tableAfter = projected["table"];
 
-  const [p1, p2] = players;
-  const s1 = scores[p1].totalPoints;
-  const s2 = scores[p2].totalPoints;
+  const deckEmpty = !deckAfter || deckAfter.size === 0;
+  const handsEmpty = players.every(
+    (p) => (projected[`${p}-hand`]?.size ?? 0) === 0
+  );
 
-  if (s1 > s2) return p1;
-  if (s2 > s1) return p2;
-  return null;
+  if (handsEmpty) {
+    if (!deckEmpty) {
+      engineEvents.push(...dealCards(state, nextRulesState, false));
+      engineEvents.push({
+        type: "set-current-player",
+        player: nextPlayer,
+      });
+
+      nextRulesState = {
+        ...nextRulesState,
+        phase: "playing",
+      };
+
+      const projectedAfterDeal = projectPilesAfterEvents(state, engineEvents);
+      const sb = buildScoreboard(projectedAfterDeal, nextRulesState);
+      engineEvents.push({
+        type: "set-scoreboards",
+        scoreboards: [sb],
+      });
+    } else {
+      const lastCapturer = nextRulesState.lastCapturer;
+      const table = tableAfter;
+
+      if (lastCapturer && table && table.size > 0 && table.cardIds) {
+        engineEvents.push({
+          type: "move-cards",
+          fromPileId: "table",
+          toPileId: `${lastCapturer}-won`,
+          cardIds: [...table.cardIds] as [number, ...number[]],
+        });
+      }
+
+      const finalProjected = projectPilesAfterEvents(state, engineEvents);
+      const handScores = computeScores(finalProjected, nextRulesState);
+      const sb = buildScoreboard(finalProjected, nextRulesState);
+      const scores = Object.fromEntries(
+        players.map((p) => [
+          p,
+          (nextRulesState.scores[p] ?? 0) + handScores[p].totalPoints,
+        ])
+      );
+      const [first, second] = players;
+      const winner = matchWinner(scores);
+      nextRulesState = {
+        ...nextRulesState,
+        scores,
+        // Counted in the scores now; the next hand starts its own.
+        scopas: Object.fromEntries(players.map((p) => [p, 0])),
+        result: phrase(
+          "Hand {hand} result: {p1} {s1} (total {t1}), {p2} {s2} (total {t2}).",
+          {
+            hand: nextRulesState.dealNumber,
+            p1: first,
+            s1: pointsText(handScores[first].totalPoints),
+            t1: scores[first],
+            p2: second,
+            s2: pointsText(handScores[second].totalPoints),
+            t2: scores[second],
+          }
+        ),
+        phase: winner ? "ended" : "dealing",
+        hasDealt: false,
+      };
+
+      engineEvents.push({
+        type: "set-scoreboards",
+        scoreboards: [sb],
+      });
+
+      // Between hands the cards stay where they lie until the next deal
+      // gathers them.
+      if (winner) {
+        engineEvents.push({
+          type: "set-winner",
+          winner,
+        });
+        engineEvents.push(
+          ...gatherAllCards(state, { previousEvents: engineEvents })
+        );
+      }
+
+      for (const player of players) {
+        engineEvents.push({
+          type: "set-pile-visibility",
+          pileId: `${player}-hand`,
+          visibility: "owner",
+        });
+      }
+    }
+  } else {
+    const sb = buildScoreboard(projected, nextRulesState);
+    engineEvents.push({
+      type: "set-scoreboards",
+      scoreboards: [sb],
+    });
+
+    engineEvents.push({
+      type: "set-current-player",
+      player: nextPlayer,
+    });
+  }
+
+  engineEvents.push({
+    type: "set-rules-state",
+    rulesState: { ...nextRulesState },
+  });
+  return engineEvents;
+}
+
+/**
+ * The played card, already on the capture place, takes the chosen table
+ * cards; all go to the player's won pile. Clearing the table is a Scopa,
+ * except with the hand's very last card.
+ */
+function takeCards(
+  state: ValidationState,
+  playerId: string,
+  playedId: number,
+  capturedIds: number[],
+  engineEvents: EngineEvent[],
+  rulesState: ScopaRulesState
+): ScopaRulesState {
+  engineEvents.push({
+    type: "move-cards",
+    fromPileId: "table",
+    toPileId: CAPTURE_PILE,
+    cardIds: capturedIds as [number, ...number[]],
+  });
+  engineEvents.push({
+    type: "move-cards",
+    fromPileId: CAPTURE_PILE,
+    toPileId: `${playerId}-won`,
+    cardIds: [playedId, ...capturedIds],
+  });
+
+  let next: ScopaRulesState = {
+    ...rulesState,
+    lastCapturer: playerId,
+    pending: null,
+  };
+
+  const projected = projectPilesAfterEvents(state, engineEvents);
+  const tableEmpty = (projected["table"]?.size ?? 0) === 0;
+  const isLastCard =
+    (projected["deck"]?.size ?? 0) === 0 &&
+    rulesState.players.every((p) => (projected[`${p}-hand`]?.size ?? 0) === 0);
+
+  if (tableEmpty && !isLastCard) {
+    engineEvents.push({
+      type: "announce",
+      text: phrase("Scopa by {player}!", {
+        player: seatRef(playerId),
+      }),
+      anchor: { type: "pile", pileId: "table" },
+    });
+    next = {
+      ...next,
+      scopas: {
+        ...next.scopas,
+        [playerId]: (next.scopas[playerId] ?? 0) + 1,
+      },
+    };
+  }
+  return next;
+}
+
+function seatsOf(state: ValidationState): string[] {
+  return state.piles
+    ? Object.keys(state.piles)
+        .filter((id) => id.endsWith("-hand"))
+        .map((id) => id.replace("-hand", ""))
+    : ["P1", "P2"];
 }
 
 const scopaRules: GameRuleModule = {
@@ -493,19 +731,22 @@ const scopaRules: GameRuleModule = {
     if (state.winner) return state.winner === seat ? 1 : 0;
     const players = state.players.map((player) => player.id);
     const rulesState = getScopaRulesState(state.rulesState, players);
-    // Scopas and the settebello count whole; the majorities for cards (of
-    // 40), coins (of 10) and primiera (best 84) count a share, so each
-    // capture moves the standing before the hand decides them.
+    // Points from finished hands, scopas and the settebello count whole; the
+    // majorities for cards (of 40), coins (of 10) and primiera (best 84)
+    // count a share, so each capture moves the standing before the hand
+    // decides them.
     const worth = (pid: string) => {
+      if (!rulesState.hasDealt) return rulesState.scores[pid] ?? 0;
       const won = cardsOf(state, `${pid}-won`);
       return (
+        (rulesState.scores[pid] ?? 0) +
         (rulesState.scopas[pid] ?? 0) +
         won.length / 21 +
         won.filter((card) => card.suit === "diamonds").length / 6 +
         (won.some((card) => card.suit === "diamonds" && card.rank === "7")
           ? 1
           : 0) +
-        computePrimiera(won) / 84
+        partialPrimiera(won) / 84
       );
     };
     const best = Math.max(...players.filter((pid) => pid !== seat).map(worth));
@@ -516,9 +757,20 @@ const scopaRules: GameRuleModule = {
     const seatIds = gameState.players.map((player) => player.id);
     const rulesState = getScopaRulesState(gameState.rulesState, seatIds);
     const scores = computeScores(projectGamePiles(gameState), rulesState);
+    // Once a hand is over its points are in the running scores.
+    const inHand = rulesState.hasDealt;
     return seatNotes(seatIds, (seatId) =>
-      points(scores[seatId]?.totalPoints ?? 0)
+      points(
+        (rulesState.scores[seatId] ?? 0) +
+          (inHand ? (scores[seatId]?.totalPoints ?? 0) : 0)
+      )
     );
+  },
+
+  deriveTurnPromptForView(gameState) {
+    const seatIds = gameState.players.map((player) => player.id);
+    const rulesState = getScopaRulesState(gameState.rulesState, seatIds);
+    return rulesState.pending ? phrase("choose which cards to take") : null;
   },
 
   listLegalIntentsForPlayer(
@@ -526,13 +778,7 @@ const scopaRules: GameRuleModule = {
     playerId: string
   ): ClientIntent[] {
     const intents: ClientIntent[] = [];
-    const players = state.piles
-      ? Object.keys(state.piles)
-          .filter((id) => id.endsWith("-hand"))
-          .map((id) => id.replace("-hand", ""))
-      : ["P1", "P2"];
-
-    const rulesState = getScopaRulesState(state.rulesState, players);
+    const rulesState = getScopaRulesState(state.rulesState, seatsOf(state));
     const gameId = state.gameId;
 
     if (!rulesState.hasDealt) {
@@ -551,6 +797,15 @@ const scopaRules: GameRuleModule = {
 
     if (!state.currentPlayer || state.currentPlayer !== playerId) {
       return intents;
+    }
+
+    if (rulesState.pending) {
+      return rulesState.pending.options.map((_, index) => ({
+        type: "action",
+        gameId,
+        playerId,
+        action: `${TAKE_ACTION_PREFIX}${index}`,
+      }));
     }
 
     const playerHandPileId = `${playerId}-hand`;
@@ -592,15 +847,9 @@ const scopaRules: GameRuleModule = {
   },
 
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
-    const players = state.piles
-      ? Object.keys(state.piles)
-          .filter((id) => id.endsWith("-hand"))
-          .map((id) => id.replace("-hand", ""))
-      : ["P1", "P2"];
-
+    const players = seatsOf(state);
     const rulesState = getScopaRulesState(state.rulesState, players);
     const engineEvents: EngineEvent[] = [];
-    let nextRulesState: ScopaRulesState = { ...rulesState };
 
     if (!rulesState.hasDealt) {
       if (intent.type !== "action" || intent.action !== "start-game") {
@@ -613,18 +862,15 @@ const scopaRules: GameRuleModule = {
         };
       }
 
-      const nextDealNumber = rulesState.dealNumber + 1;
-
-      // Gather all cards back to deck explicitly (avoid using 'any')
       engineEvents.push(...gatherAllCards(state));
 
-      // A tied hand is replayed from scratch: its scopas don't carry over.
-      nextRulesState = {
+      const nextRulesState: ScopaRulesState = {
         ...rulesState,
         hasDealt: true,
-        dealNumber: nextDealNumber,
+        dealNumber: rulesState.dealNumber + 1,
         phase: "playing",
         lastCapturer: null,
+        pending: null,
         scopas: Object.fromEntries(rulesState.players.map((p) => [p, 0])),
       };
 
@@ -633,20 +879,17 @@ const scopaRules: GameRuleModule = {
         rulesState: nextRulesState,
       });
 
-      engineEvents.push(...dealCards(state, nextRulesState));
+      engineEvents.push(...dealCards(state, nextRulesState, true));
 
-      const firstPlayer = rulesState.players[0] ?? null;
       engineEvents.push({
         type: "set-current-player",
-        player: firstPlayer,
+        player: leaderOf(nextRulesState),
       });
 
       const projected = projectPilesAfterEvents(state, engineEvents);
-      const scoreboard = buildScoreboard(projected, nextRulesState);
-
       engineEvents.push({
         type: "set-scoreboards",
-        scoreboards: [scoreboard],
+        scoreboards: [buildScoreboard(projected, nextRulesState)],
       });
 
       return { valid: true, engineEvents };
@@ -656,14 +899,6 @@ const scopaRules: GameRuleModule = {
       return {
         valid: false,
         reason: phrase("The game is over."),
-        engineEvents: [],
-      };
-    }
-
-    if (intent.type !== "move") {
-      return {
-        valid: false,
-        reason: phrase("In Scopa you only play cards from your hand."),
         engineEvents: [],
       };
     }
@@ -681,6 +916,43 @@ const scopaRules: GameRuleModule = {
       return {
         valid: false,
         reason: phrase("It's not your turn yet."),
+        engineEvents: [],
+      };
+    }
+
+    const pending = rulesState.pending;
+    if (pending) {
+      const index =
+        intent.type === "action" && intent.action.startsWith(TAKE_ACTION_PREFIX)
+          ? Number(intent.action.slice(TAKE_ACTION_PREFIX.length))
+          : NaN;
+      const chosen = pending.options[index];
+      if (!chosen) {
+        return {
+          valid: false,
+          reason: phrase("Choose which cards to take with the buttons."),
+          engineEvents: [],
+        };
+      }
+      const next = takeCards(
+        state,
+        playerId,
+        pending.cardId,
+        chosen,
+        engineEvents,
+        rulesState
+      );
+      engineEvents.push({ type: "set-actions", actions: NO_ACTIONS });
+      return {
+        valid: true,
+        engineEvents: finishPlay(state, playerId, engineEvents, next),
+      };
+    }
+
+    if (intent.type !== "move") {
+      return {
+        valid: false,
+        reason: phrase("In Scopa you only play cards from your hand."),
         engineEvents: [],
       };
     }
@@ -717,11 +989,8 @@ const scopaRules: GameRuleModule = {
 
     // Engine guarantees card exists in source pile
     const played = handPile.cards.find((c) => c.id === intent.cardId)!;
-
-    const tableCards = tablePile.cards;
-    const capture = computeCapture(played, tableCards);
-    const capturedTableIds = capture.capturedTableCardIds;
-    const isCapture = capture.isCapture;
+    const options = captureOptions(played, tablePile.cards);
+    const isCapture = options.length > 0;
 
     if (isCapture && isTrail) {
       return {
@@ -742,188 +1011,54 @@ const scopaRules: GameRuleModule = {
       };
     }
 
-    if (isCapture) {
-      // Laid face up on the capture place, so everyone sees the card that
-      // captures, and the cards it takes join it there before all go to
-      // the player's won pile.
-      engineEvents.push({
-        type: "move-cards",
-        fromPileId: `${playerId}-hand`,
-        toPileId: CAPTURE_PILE,
-        cardIds: [intent.cardId!],
-      });
-      engineEvents.push({
-        type: "move-cards",
-        fromPileId: "table",
-        toPileId: CAPTURE_PILE,
-        cardIds: capturedTableIds as [number, ...number[]],
-      });
-      engineEvents.push({
-        type: "move-cards",
-        fromPileId: CAPTURE_PILE,
-        toPileId: `${playerId}-won`,
-        cardIds: [intent.cardId!, ...capturedTableIds],
-      });
-
-      nextRulesState = {
-        ...nextRulesState,
-        lastCapturer: playerId,
-      };
-
-      const projectedAfterCapture = projectPilesAfterEvents(
-        state,
-        engineEvents
-      );
-      const projectedTable = projectedAfterCapture["table"];
-      if (projectedTable && projectedTable.size === 0) {
-        const deckSize = state.piles["deck"]?.size ?? 0;
-        const otherPlayer = getOtherPlayer(playerId, players);
-        const myHandSizeBefore = state.piles[`${playerId}-hand`]?.size ?? 0;
-        const otherHandSize = state.piles[`${otherPlayer}-hand`]?.size ?? 0;
-
-        const isLastTrick =
-          deckSize === 0 && myHandSizeBefore - 1 === 0 && otherHandSize === 0;
-
-        if (!isLastTrick) {
-          const prev = nextRulesState.scopas[playerId] ?? 0;
-
-          engineEvents.push({
-            type: "announce",
-            text: phrase("Scopa by {player}!", {
-              player: seatRef(playerId),
-            }),
-            anchor: { type: "pile", pileId: "table" },
-          });
-
-          nextRulesState = {
-            ...nextRulesState,
-            scopas: {
-              ...nextRulesState.scopas,
-              [playerId]: prev + 1,
-            },
-          };
-        }
-      }
-    } else {
+    if (!isCapture) {
       engineEvents.push({
         type: "move-cards",
         fromPileId: `${playerId}-hand`,
         toPileId: "table",
-        cardIds: [intent.cardId!],
+        cardIds: [played.id],
       });
+      return {
+        valid: true,
+        engineEvents: finishPlay(state, playerId, engineEvents, rulesState),
+      };
     }
 
-    const nextPlayer: string | null = getOtherPlayer(playerId, players);
-
-    const projected = projectPilesAfterEvents(state, engineEvents);
-    const deckAfter = projected["deck"];
-    const p1Hand = projected["P1-hand"];
-    const p2Hand = projected["P2-hand"];
-    const tableAfter = projected["table"];
-
-    const deckEmpty = !deckAfter || deckAfter.size === 0;
-    const handsEmpty =
-      (!p1Hand || p1Hand.size === 0) && (!p2Hand || p2Hand.size === 0);
-
-    if (handsEmpty) {
-      if (!deckEmpty) {
-        const dealEvents = dealCards(state, nextRulesState);
-        engineEvents.push(...dealEvents);
-        engineEvents.push({
-          type: "set-current-player",
-          player: nextPlayer,
-        });
-
-        nextRulesState = {
-          ...nextRulesState,
-          phase: "playing",
-        };
-
-        const projectedAfterDeal = projectPilesAfterEvents(state, engineEvents);
-        const sb = buildScoreboard(projectedAfterDeal, nextRulesState);
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: [sb],
-        });
-      } else {
-        const lastCapturer = nextRulesState.lastCapturer;
-        const table = tableAfter;
-
-        if (lastCapturer && table && table.size > 0 && table.cardIds) {
-          engineEvents.push({
-            type: "move-cards",
-            fromPileId: "table",
-            toPileId: `${lastCapturer}-won`,
-            cardIds: [...table.cardIds] as [number, ...number[]],
-          });
-        }
-
-        const finalProjected = projectPilesAfterEvents(state, engineEvents);
-        const finalScores = computeScores(finalProjected, nextRulesState);
-        const [first, second] = players;
-        nextRulesState.result = phrase(
-          "Hand {hand} result: {p1} {s1}, {p2} {s2}.",
-          {
-            hand: nextRulesState.dealNumber,
-            p1: first,
-            s1: pointsText(finalScores[first].totalPoints),
-            p2: second,
-            s2: pointsText(finalScores[second].totalPoints),
-          }
-        );
-        nextRulesState.phase = "ended";
-        nextRulesState.hasDealt = false;
-
-        const sb = buildScoreboard(finalProjected, nextRulesState);
-        const winner = determineWinner(finalProjected, nextRulesState);
-
-        engineEvents.push({
-          type: "set-scoreboards",
-          scoreboards: [sb],
-        });
-
-        if (winner) {
-          engineEvents.push({
-            type: "set-winner",
-            winner,
-          });
-        }
-
-        // Standard gather for next hand
-        engineEvents.push(
-          ...gatherAllCards(state, { previousEvents: engineEvents })
-        );
-
-        // Reset all hand visibilities to owner-only for the next deal
-        for (const player of nextRulesState.players) {
-          engineEvents.push({
-            type: "set-pile-visibility",
-            pileId: `${player}-hand`,
-            visibility: "owner",
-          });
-        }
-      }
-    } else {
-      const sb = buildScoreboard(projected, nextRulesState);
-      engineEvents.push({
-        type: "set-scoreboards",
-        scoreboards: [sb],
-      });
-
-      engineEvents.push({
-        type: "set-current-player",
-        player: nextPlayer,
-      });
-    }
-
+    // Laid face up on the capture place, so everyone sees the card that
+    // captures, and the cards it takes join it there before all go to the
+    // player's won pile.
     engineEvents.push({
-      type: "set-rules-state",
-      rulesState: {
-        ...nextRulesState,
-      },
+      type: "move-cards",
+      fromPileId: `${playerId}-hand`,
+      toPileId: CAPTURE_PILE,
+      cardIds: [played.id],
     });
 
-    return { valid: true, engineEvents };
+    if (options.length > 1) {
+      const nextPending: PendingCapture = { cardId: played.id, options };
+      engineEvents.push({
+        type: "set-rules-state",
+        rulesState: { ...rulesState, pending: nextPending },
+      });
+      engineEvents.push({
+        type: "set-actions",
+        actions: takeActions(state, nextPending),
+      });
+      return { valid: true, engineEvents };
+    }
+
+    const next = takeCards(
+      state,
+      playerId,
+      played.id,
+      options[0],
+      engineEvents,
+      rulesState
+    );
+    return {
+      valid: true,
+      engineEvents: finishPlay(state, playerId, engineEvents, next),
+    };
   },
 };
 

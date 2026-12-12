@@ -37,7 +37,12 @@
         "P1": 0,
         "P2": 0
       },
-      "result": null
+      "result": null,
+      "scores": {
+        "P1": 0,
+        "P2": 0
+      },
+      "pending": null
     }
   },
   "comment": "A capturing card is played to the shared capture place; the table refuses it, since a capture is required."

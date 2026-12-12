@@ -49,6 +49,9 @@ for (const rulesId of ["kasino", "scopa"]) {
         );
         assert.equal(played?.fromPileId, capture.fromPileId);
         assert.equal(played?.toPileId, "capture");
+        // A card with several possible captures waits there for the choice.
+        const choice = legalIntentsForPlayer(state, events, player)[0];
+        if (choice?.type === "action") await play(choice);
         assert.ok(
           state.piles[`${player}-won`].cardIds.includes(capture.cardId!),
           "the card ends in the won pile"

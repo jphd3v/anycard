@@ -5,5 +5,5 @@
   "tagline": "Capture by matching or adding up, and sweep the table.",
   "players": 2,
   "category": "Capture",
-  "supportsActions": false
+  "supportsActions": true
 }

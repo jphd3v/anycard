@@ -114,7 +114,7 @@
     {
       "id": "scopa-main",
       "title": "Scopa score",
-      "rows": 7,
+      "rows": 8,
       "cols": 3,
       "cells": [
         { "row": 0, "col": 0, "text": "Category", "role": "header" },
@@ -147,9 +147,12 @@
         { "row": 5, "col": 0, "text": "Scopas", "role": "body" },
         { "row": 5, "col": 1, "text": "0", "align": "center", "role": "body" },
         { "row": 5, "col": 2, "text": "0", "align": "center", "role": "body" },
-        { "row": 6, "col": 0, "text": "Total", "role": "total" },
-        { "row": 6, "col": 1, "text": "0", "align": "center", "role": "total" },
-        { "row": 6, "col": 2, "text": "0", "align": "center", "role": "total" }
+        { "row": 6, "col": 0, "text": "Hand total", "role": "body" },
+        { "row": 6, "col": 1, "text": "0", "align": "center", "role": "body" },
+        { "row": 6, "col": 2, "text": "0", "align": "center", "role": "body" },
+        { "row": 7, "col": 0, "text": "Game score", "role": "total" },
+        { "row": 7, "col": 1, "text": "0", "align": "center", "role": "total" },
+        { "row": 7, "col": 2, "text": "0", "align": "center", "role": "total" }
       ]
     }
   ],
