@@ -1,8 +1,10 @@
 /**
- * Marjapussi (original scoring, 4-player partnerships).
+ * Marjapussi (original card values, 4-player partnerships).
  *
- * Implements marriages and trump declarations, following suit and
- * trumping, and game points to 12.
+ * The winner of a trick may make one attempt to declare a marriage before
+ * leading: its own, partner's (partner names the suit), or the other half
+ * of a lone King or Queen. The first marriage sets trumps. Hands score game
+ * points, and a side wins on exactly 10.
  */
 import type {
   GameRuleModule,
@@ -24,6 +26,7 @@ import {
   ValidationResult,
 } from "../../../../shared/validation.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
+import { stringToSeed } from "../../util/random.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
   gatherAllCards,
@@ -49,6 +52,13 @@ const SIDE_SEATS: Record<Partnership, string[]> = {
 };
 const wonPileOf = (seat: string) => `${seat}-won`;
 const SUITS = ["clubs", "diamonds", "hearts", "spades"] as const;
+const TARGET = 10;
+const OVER_TARGET_SCORE = 7;
+
+const DECLARE_SELF = "declare-marriage-self-";
+const ASK_MARRIAGE = "ask-partner-marriage";
+const ASK_HALF = "ask-half-";
+const ANSWER_MARRIAGE = "answer-marriage-";
 
 type Suit = (typeof SUITS)[number];
 type Partnership = "NS" | "EW";
@@ -65,6 +75,7 @@ interface PlayedCard {
 interface MarriageEntry {
   suit: Suit;
   team: Partnership;
+  /** Game points: 2 for the marriage that set trumps, 1 for a later one. */
   points: number;
 }
 
@@ -72,16 +83,20 @@ interface MarjapussiRulesState {
   hasDealt: boolean;
   phase: Phase;
   dealNumber: number;
-  dealerIndex: number;
+  /** Null until the first deal, which draws the dealer from the seed. */
+  dealerIndex: number | null;
   trickNumber: number;
   trickLeader: string | null;
   currentTrick: { cards: PlayedCard[]; leadSuit: Suit | null };
   trumpSuit: Suit | null;
   marriages: MarriageEntry[];
   gamePoints: Record<Partnership, number>;
-  marriagePoints: Record<Partnership, number>; // Points from marriages in the CURRENT hand
-  inTheBag: Record<Partnership, boolean>; // Whether team is currently "pussissa"
+  /** A seat whose marriages are broken can't declare them or be asked for one. */
+  broken: Record<string, boolean>;
+  /** Partner holds more than one marriage and must name the suit. */
+  pendingAsk: { asker: string } | null;
   lastTrickWinner: string | null;
+  /** The leader has just won a trick and has not yet tried to declare. */
   canDeclare: boolean;
   result: Text | null;
 }
@@ -108,6 +123,13 @@ const CARD_POINT_VALUE: Record<string, number> = {
   "8": 0,
   "7": 0,
   "6": 0,
+};
+
+const NO_BROKEN: Record<string, boolean> = {
+  N: false,
+  E: false,
+  S: false,
+  W: false,
 };
 
 function partnershipFor(playerId: string | null): Partnership {
@@ -143,20 +165,26 @@ function cardPointValue(rank: string): number {
   return CARD_POINT_VALUE[rank] ?? 0;
 }
 
+function teamName(team: Partnership): Text {
+  return team === "NS"
+    ? phrase("Team NS (North & South)")
+    : phrase("Team EW (East & West)");
+}
+
 function getRulesState(raw: unknown): MarjapussiRulesState {
   const base: MarjapussiRulesState = {
     hasDealt: false,
     phase: "setup",
     dealNumber: 0,
-    dealerIndex: 0,
+    dealerIndex: null,
     trickNumber: 1,
     trickLeader: null,
     currentTrick: { cards: [], leadSuit: null },
     trumpSuit: null,
     marriages: [],
     gamePoints: { NS: 0, EW: 0 },
-    marriagePoints: { NS: 0, EW: 0 },
-    inTheBag: { NS: false, EW: false },
+    broken: NO_BROKEN,
+    pendingAsk: null,
     lastTrickWinner: null,
     canDeclare: false,
     result: null,
@@ -167,20 +195,13 @@ function getRulesState(raw: unknown): MarjapussiRulesState {
   }
 
   const obj = raw as Partial<MarjapussiRulesState>;
-  const leadSuit =
-    obj.currentTrick &&
-    typeof obj.currentTrick === "object" &&
-    "leadSuit" in obj.currentTrick
-      ? ((obj.currentTrick as { leadSuit?: Suit | null }).leadSuit ?? null)
-      : null;
-
   const currentTrick =
     obj.currentTrick && typeof obj.currentTrick === "object"
       ? {
           cards: Array.isArray(obj.currentTrick.cards)
             ? obj.currentTrick.cards
             : [],
-          leadSuit,
+          leadSuit: obj.currentTrick.leadSuit ?? null,
         }
       : base.currentTrick;
 
@@ -188,10 +209,11 @@ function getRulesState(raw: unknown): MarjapussiRulesState {
     ...base,
     ...obj,
     currentTrick,
+    dealerIndex: obj.dealerIndex ?? null,
     marriages: Array.isArray(obj.marriages) ? obj.marriages : base.marriages,
     gamePoints: obj.gamePoints ?? base.gamePoints,
-    marriagePoints: obj.marriagePoints ?? base.marriagePoints,
-    inTheBag: obj.inTheBag ?? base.inTheBag,
+    broken: obj.broken ?? base.broken,
+    pendingAsk: obj.pendingAsk ?? null,
     phase: (obj.phase as Phase) ?? base.phase,
     result: obj.result ?? base.result,
   };
@@ -229,6 +251,21 @@ function pileCards(pile?: ValidationPileSummary | null): PlayedCard[] {
     .filter((c): c is PlayedCard => Boolean(c && c.rank && c.suit));
 }
 
+function beats(
+  card: PlayedCard,
+  best: PlayedCard,
+  trumpSuit: Suit | null
+): boolean {
+  if (card.suit === best.suit) {
+    return rankValueForTrick(card.rank) > rankValueForTrick(best.rank);
+  }
+  return trumpSuit !== null && card.suit === trumpSuit;
+}
+
+/**
+ * Follow suit; void, play a trump; and among those, beat the highest card
+ * in the trick if any of them can, even when partner holds the trick.
+ */
 function allowedCardsForPlay(
   hand: PlayedCard[],
   trick: PlayedCard[],
@@ -241,18 +278,16 @@ function allowedCardsForPlay(
 
   const lead = leadSuit ?? trick[0]?.suit ?? null;
   const leadSuitCards = lead ? hand.filter((c) => c.suit === lead) : [];
-
-  if (leadSuitCards.length > 0) {
-    return leadSuitCards;
-  }
-
-  // MUST trump if void in led suit
   const trumps = trumpSuit ? hand.filter((c) => c.suit === trumpSuit) : [];
-  if (trumps.length > 0) {
-    return trumps;
-  }
+  const bySuit =
+    leadSuitCards.length > 0 ? leadSuitCards : trumps.length > 0 ? trumps : [];
+  if (bySuit.length === 0) return hand;
 
-  return hand;
+  const best = plainTrickWinner(trick, rankValueForTrick, trumpSuit);
+  const beaters = best
+    ? bySuit.filter((c) => beats(c, best, trumpSuit))
+    : bySuit;
+  return beaters.length > 0 ? beaters : bySuit;
 }
 
 function sideWonSize(projected: ProjectedPiles, side: Partnership): number {
@@ -281,17 +316,13 @@ function calculateCardPoints(
   return totals;
 }
 
-function winnerText(gamePoints: Record<Partnership, number>): string | null {
-  const ns = gamePoints.NS ?? 0;
-  const ew = gamePoints.EW ?? 0;
-  if (ns >= 12 && ew >= 12) {
-    if (ns > ew) return english(phrase("Team NS (North & South)"));
-    if (ew > ns) return english(phrase("Team EW (East & West)"));
-    return "Tie at " + ns;
-  }
-  if (ns >= 12) return english(phrase("Team NS (North & South)"));
-  if (ew >= 12) return english(phrase("Team EW (East & West)"));
-  return null;
+function marriagePointsOf(
+  rulesState: MarjapussiRulesState,
+  team: Partnership
+): number {
+  return rulesState.marriages
+    .filter((m) => m.team === team)
+    .reduce((sum, m) => sum + m.points, 0);
 }
 
 function suitsDeclaredByAny(rulesState: MarjapussiRulesState): Set<Suit> {
@@ -303,145 +334,113 @@ function hasFullMarriage(hand: PlayedCard[], suit: Suit): boolean {
   return ranks.includes("K") && ranks.includes("Q");
 }
 
+/** The King or Queen of `suit` the hand holds alone, if exactly one. */
+function loneHalf(hand: PlayedCard[], suit: Suit): "K" | "Q" | null {
+  const ranks = hand.filter((c) => c.suit === suit).map((c) => c.rank);
+  const king = ranks.includes("K");
+  const queen = ranks.includes("Q");
+  if (king === queen) return null;
+  return king ? "K" : "Q";
+}
+
+function handOf(state: ValidationState, seat: string): PlayedCard[] {
+  return pileCards(state.piles[`${seat}-hand`]);
+}
+
+/** Undeclared suits in which `seat` holds King and Queen. */
+function marriageSuitsOf(
+  state: ValidationState,
+  rulesState: MarjapussiRulesState,
+  seat: string
+): Suit[] {
+  const declared = suitsDeclaredByAny(rulesState);
+  const hand = handOf(state, seat);
+  return SUITS.filter((s) => !declared.has(s) && hasFullMarriage(hand, s));
+}
+
 function recordMarriage(
   rulesState: MarjapussiRulesState,
   suit: Suit,
   team: Partnership
 ): MarjapussiRulesState {
-  if (rulesState.inTheBag[team]) return rulesState;
-
-  const isFirst = rulesState.marriages.length === 0;
-  const points = isFirst ? 40 : 20;
-
-  const nextMarriagePoints = { ...rulesState.marriagePoints };
-  nextMarriagePoints[team] += points;
-
-  const newEntry: MarriageEntry = { suit, team, points };
-
+  const setsTrumps = rulesState.trumpSuit === null;
   return {
     ...rulesState,
-    trumpSuit: suit,
-    marriages: [...rulesState.marriages, newEntry],
-    marriagePoints: nextMarriagePoints,
+    trumpSuit: setsTrumps ? suit : rulesState.trumpSuit,
+    marriages: [
+      ...rulesState.marriages,
+      { suit, team, points: setsTrumps ? 2 : 1 },
+    ],
   };
 }
 
-function legalDeclarationIntents(
-  state: ValidationState,
-  rulesState: MarjapussiRulesState,
-  playerId: string
-): ClientIntent[] {
-  if (!rulesState.canDeclare) return [];
-  if (rulesState.currentTrick.cards.length !== 0) return [];
-  if (state.currentPlayer !== playerId) return [];
-
-  const team = partnershipFor(playerId);
-  if (rulesState.inTheBag[team]) return [];
-
-  const gameId = state.gameId;
-  const intents: ClientIntent[] = [];
-  const hand = pileCards(state.piles[`${playerId}-hand`]);
-  const partnerId = partnerOf(playerId);
-  const partnerHand = pileCards(state.piles[`${partnerId}-hand`]);
-  const declared = suitsDeclaredByAny(rulesState);
-
-  for (const suit of SUITS) {
-    if (declared.has(suit)) continue;
-    if (hasFullMarriage(hand, suit)) {
-      intents.push({
-        type: "action",
-        gameId,
-        playerId,
-        action: `declare-marriage-self-${suit}`,
-      });
-    }
-    if (hasFullMarriage(partnerHand, suit)) {
-      intents.push({
-        type: "action",
-        gameId,
-        playerId,
-        action: `declare-marriage-partner-${suit}`,
-      });
-    }
-  }
-
-  return intents;
+function parseSuit(action: string, prefix: string): Suit | null {
+  const suit = action.slice(prefix.length);
+  return SUITS.includes(suit as Suit) ? (suit as Suit) : null;
 }
 
-function deriveActions(
-  state: ValidationState,
-  rulesState: MarjapussiRulesState,
-  currentPlayer: string | null
-): ActionGrid {
-  if (
-    state.winner ||
-    rulesState.phase === "game-over" ||
-    !rulesState.hasDealt
-  ) {
-    return { rows: 0, cols: 0, cells: [] };
+function candidateActions(): string[] {
+  return [
+    ...SUITS.map((s) => DECLARE_SELF + s),
+    ASK_MARRIAGE,
+    ...SUITS.map((s) => ASK_HALF + s),
+    ...SUITS.map((s) => ANSWER_MARRIAGE + s),
+  ];
+}
+
+function actionLabel(action: string): Text {
+  if (action === ASK_MARRIAGE) return phrase("Ask partner for a marriage");
+  const suitOf = (prefix: string) => getSuitSymbol(action.slice(prefix.length));
+  if (action.startsWith(DECLARE_SELF)) {
+    return phrase("Declare marriage ({suit})", { suit: suitOf(DECLARE_SELF) });
   }
-
-  if (
-    !currentPlayer ||
-    !rulesState.canDeclare ||
-    rulesState.currentTrick.cards.length !== 0
-  ) {
-    return { rows: 0, cols: 0, cells: [] };
-  }
-
-  const intents = legalDeclarationIntents(state, rulesState, currentPlayer);
-  if (intents.length === 0) {
-    return { rows: 0, cols: 0, cells: [] };
-  }
-
-  const cells: ActionCell[] = [];
-  let row = 0;
-  let col = 0;
-  for (const intent of intents) {
-    if (intent.type !== "action") continue;
-    let label: Text = intent.action;
-    if (intent.action.startsWith("declare-marriage-self-")) {
-      const suit = intent.action.replace("declare-marriage-self-", "");
-      label = phrase("Declare marriage ({suit})", {
-        suit: getSuitSymbol(suit),
-      });
-    } else if (intent.action.startsWith("declare-marriage-partner-")) {
-      const suit = intent.action.replace("declare-marriage-partner-", "");
-      label = phrase("Declare partner's marriage ({suit})", {
-        suit: getSuitSymbol(suit),
-      });
-    }
-
-    cells.push({
-      id: intent.action,
-      label,
-      enabled: true,
-      row,
-      col,
+  if (action.startsWith(ASK_HALF)) {
+    return phrase("Ask partner for the other half ({suit})", {
+      suit: suitOf(ASK_HALF),
     });
-    col++;
-    if (col >= 2) {
-      col = 0;
-      row++;
-    }
   }
+  if (action.startsWith(ANSWER_MARRIAGE)) {
+    return phrase("Announce the {suit} marriage", {
+      suit: suitOf(ANSWER_MARRIAGE),
+    });
+  }
+  return action;
+}
 
-  const maxRow = Math.max(...cells.map((c) => c.row), 0);
-  const maxCol = Math.max(...cells.map((c) => c.col), 1);
+function deriveActions(state: ValidationState): ActionGrid {
+  const player = state.currentPlayer;
+  const empty = { rows: 0, cols: 0, cells: [] };
+  if (!player) return empty;
+  const legal = candidateActions().filter(
+    (action) =>
+      marjapussiRuleModule.validate(state, {
+        type: "action",
+        gameId: state.gameId,
+        playerId: player,
+        action,
+      }).valid
+  );
+  if (legal.length === 0) return empty;
 
+  const cells: ActionCell[] = legal.map((action, i) => ({
+    id: action,
+    label: actionLabel(action),
+    enabled: true,
+    row: Math.floor(i / 2),
+    col: i % 2,
+  }));
   return {
-    rows: maxRow + 1,
-    cols: Math.max(maxCol + 1, 2),
+    rows: Math.ceil(cells.length / 2),
+    cols: 2,
     cells,
   };
 }
 
 function deriveScoreboards(
   state: ValidationState,
-  rulesState: MarjapussiRulesState,
-  engineEvents: EngineEvent[]
+  rulesState: MarjapussiRulesState
 ): Scoreboard[] {
-  const projected = projectPilesAfterEvents(state, engineEvents);
+  const projected = projectPilesAfterEvents(state, []);
   const rankLookup = buildRankLookup(state);
   const cardPoints = calculateCardPoints(projected, rankLookup);
   const tricks: Record<Partnership, number> = {
@@ -459,10 +458,11 @@ function deriveScoreboards(
 
   const teamLabel = (team: Partnership): Text => {
     const [a, b] = SIDE_SEATS[team];
-    const params = { team, a: seatRef(a), b: seatRef(b) };
-    return rulesState.inTheBag[team]
-      ? phrase("Team {team} ({a}, {b}), in the bag", params)
-      : phrase("Team {team} ({a}, {b})", params);
+    return phrase("Team {team} ({a}, {b})", {
+      team,
+      a: seatRef(a),
+      b: seatRef(b),
+    });
   };
 
   const cells: Scoreboard["cells"] = [
@@ -477,7 +477,7 @@ function deriveScoreboards(
     {
       row: 0,
       col: 2,
-      text: phrase("Hand pts"),
+      text: phrase("Card pts"),
       role: "header",
       align: "right",
     },
@@ -488,47 +488,21 @@ function deriveScoreboards(
       role: "header",
       align: "left",
     },
-    {
-      row: 1,
-      col: 0,
-      text: teamLabel("NS"),
-      role: "header",
-      align: "left",
-    },
-    {
-      row: 1,
-      col: 1,
-      text: String(rulesState.gamePoints.NS ?? 0),
-      align: "right",
-    },
-    {
-      row: 1,
-      col: 2,
-      text: String(cardPoints.NS + rulesState.marriagePoints.NS),
-      align: "right",
-    },
-    { row: 1, col: 3, text: marriageSummary("NS"), align: "left" },
-    {
-      row: 2,
-      col: 0,
-      text: teamLabel("EW"),
-      role: "header",
-      align: "left",
-    },
-    {
-      row: 2,
-      col: 1,
-      text: String(rulesState.gamePoints.EW ?? 0),
-      align: "right",
-    },
-    {
-      row: 2,
-      col: 2,
-      text: String(cardPoints.EW + rulesState.marriagePoints.EW),
-      align: "right",
-    },
-    { row: 2, col: 3, text: marriageSummary("EW"), align: "left" },
   ];
+  (["NS", "EW"] as Partnership[]).forEach((team, i) => {
+    const row = i + 1;
+    cells.push(
+      { row, col: 0, text: teamLabel(team), role: "header", align: "left" },
+      {
+        row,
+        col: 1,
+        text: String(rulesState.gamePoints[team] ?? 0),
+        align: "right",
+      },
+      { row, col: 2, text: String(cardPoints[team]), align: "right" },
+      { row, col: 3, text: marriageSummary(team), align: "left" }
+    );
+  });
 
   const metaRow = 3;
   const trumpLabel: Text = rulesState.trumpSuit
@@ -584,16 +558,11 @@ function buildDeal(
   events: EngineEvent[];
   nextRulesState: MarjapussiRulesState;
   nextPlayer: string;
-} | null {
+} {
   const nextDealNumber = rulesState.dealNumber + 1;
 
-  // Gather all cards back to deck
   const events: EngineEvent[] = gatherAllCards(state);
-
-  // SHUFFLE all cards deterministically
   const shuffled = shuffleAllCards(state, nextDealNumber, "MARJAPUSSI");
-
-  // Deal 9 each
   const { events: dealEvents } = distributeRoundRobin(
     shuffled,
     PLAYERS.map((p) => `${p}-hand`),
@@ -601,7 +570,9 @@ function buildDeal(
   );
   events.push(...dealEvents);
 
-  const dealerIndex = rulesState.dealerIndex % PLAYERS.length;
+  const dealerIndex =
+    rulesState.dealerIndex ??
+    stringToSeed(state.seed || "MARJAPUSSI") % PLAYERS.length;
   const leader = PLAYERS[(dealerIndex + 1) % PLAYERS.length];
 
   const nextRulesState: MarjapussiRulesState = {
@@ -609,21 +580,25 @@ function buildDeal(
     hasDealt: true,
     phase: "play",
     dealNumber: nextDealNumber,
+    dealerIndex,
     trickNumber: 1,
     trickLeader: leader,
     currentTrick: { cards: [], leadSuit: null },
     trumpSuit: null,
     marriages: [],
-    marriagePoints: { NS: 0, EW: 0 },
+    broken: NO_BROKEN,
+    pendingAsk: null,
     lastTrickWinner: null,
-    canDeclare: true,
+    canDeclare: false,
   };
 
   return { events, nextRulesState, nextPlayer: leader };
 }
 
-function pointsText(n: number): Text {
-  return n === 1 ? phrase("{n} point", { n }) : phrase("{n} points", { n });
+function gamePointsText(n: number): Text {
+  return n === 1
+    ? phrase("{n} game point", { n })
+    : phrase("{n} game points", { n });
 }
 
 function finishHand(
@@ -633,96 +608,306 @@ function finishHand(
   lastTrickWinner: string
 ): {
   nextRulesState: MarjapussiRulesState;
-  winner: string | null;
+  announcements: Text[];
+  end: EngineEvent | null;
   nextPlayer: string | null;
 } {
   const rankLookup = buildRankLookup(state);
   const projected = projectPilesAfterEvents(state, engineEvents);
   const cardPoints = calculateCardPoints(projected, rankLookup);
 
-  // Last trick is worth 10 points
-  const lastTrickTeam = partnershipFor(lastTrickWinner);
-  cardPoints[lastTrickTeam] += 10;
-
-  const tricksWon: Record<Partnership, number> = {
-    NS: Math.floor(sideWonSize(projected, "NS") / 4),
-    EW: Math.floor(sideWonSize(projected, "EW") / 4),
+  const handPoints: Record<Partnership, number> = {
+    NS: marriagePointsOf(rulesState, "NS"),
+    EW: marriagePointsOf(rulesState, "EW"),
   };
+  handPoints[partnershipFor(lastTrickWinner)] += 1;
+  if (cardPoints.NS > cardPoints.EW) handPoints.NS += 1;
+  else if (cardPoints.EW > cardPoints.NS) handPoints.EW += 1;
 
-  const totalPoints: Record<Partnership, number> = {
-    NS: cardPoints.NS + rulesState.marriagePoints.NS,
-    EW: cardPoints.EW + rulesState.marriagePoints.EW,
-  };
-
+  const announcements: Text[] = [];
   const nextGamePoints = { ...rulesState.gamePoints };
-  const nextInTheBag = { ...rulesState.inTheBag };
-
-  let handWinner: Partnership | null = null;
-  if (totalPoints.NS > totalPoints.EW) {
-    if (!rulesState.inTheBag.NS) handWinner = "NS";
-  } else if (totalPoints.EW > totalPoints.NS) {
-    if (!rulesState.inTheBag.EW) handWinner = "EW";
+  for (const team of ["NS", "EW"] as Partnership[]) {
+    const tricksWon = Math.floor(sideWonSize(projected, team) / 4);
+    let total = (nextGamePoints[team] ?? 0) + handPoints[team];
+    if (tricksWon === 0) {
+      total = 0;
+      announcements.push(
+        phrase("{team} took no trick: its score drops to 0.", {
+          team: teamName(team),
+        })
+      );
+    } else if (total > TARGET) {
+      total = OVER_TARGET_SCORE;
+      announcements.push(
+        phrase("{team} went over 10: its score drops to 7.", {
+          team: teamName(team),
+        })
+      );
+    }
+    nextGamePoints[team] = total;
   }
 
-  if (handWinner) {
-    const loser = handWinner === "NS" ? "EW" : "NS";
-    const gp = totalPoints[loser] < 20 ? 2 : 1;
-    nextGamePoints[handWinner] += gp;
+  const atTarget = (["NS", "EW"] as Partnership[]).filter(
+    (team) => nextGamePoints[team] === TARGET
+  );
+  let end: EngineEvent | null = null;
+  if (atTarget.length === 2) {
+    end = { type: "set-winner", winner: null, outcome: { kind: "tie" } };
+  } else if (atTarget.length === 1) {
+    end = { type: "set-winner", winner: english(teamName(atTarget[0])) };
   }
 
-  // Update Bag status for NEXT hand
-  nextInTheBag.NS = tricksWon.NS === 0;
-  nextInTheBag.EW = tricksWon.EW === 0;
-
+  const dealerIndex = rulesState.dealerIndex ?? 0;
   const updated: MarjapussiRulesState = {
     ...rulesState,
     hasDealt: false,
-    phase: "setup",
+    phase: end ? "game-over" : "setup",
     trumpSuit: null,
     marriages: [],
-    marriagePoints: { NS: 0, EW: 0 },
+    broken: NO_BROKEN,
+    pendingAsk: null,
     currentTrick: { cards: [], leadSuit: null },
     trickLeader: null,
     trickNumber: 1,
     lastTrickWinner,
     canDeclare: false,
     gamePoints: nextGamePoints,
-    inTheBag: nextInTheBag,
-    dealerIndex: (rulesState.dealerIndex + 1) % PLAYERS.length,
-    result: phrase("Hand {hand} result: Team NS {ns}, Team EW {ew}.", {
-      hand: rulesState.dealNumber,
-      ns: pointsText(totalPoints.NS),
-      ew: pointsText(totalPoints.EW),
-    }),
+    dealerIndex: (dealerIndex + 1) % PLAYERS.length,
+    result: phrase(
+      "Hand {hand}: Team NS {ns} ({nsCards} card points), Team EW {ew} ({ewCards} card points).",
+      {
+        hand: rulesState.dealNumber,
+        ns: gamePointsText(handPoints.NS),
+        nsCards: cardPoints.NS,
+        ew: gamePointsText(handPoints.EW),
+        ewCards: cardPoints.EW,
+      }
+    ),
   };
 
-  const winnerStr = winnerText(nextGamePoints);
-  if (winnerStr) {
-    updated.phase = "game-over";
+  const nextPlayer = end ? null : PLAYERS[updated.dealerIndex ?? 0];
+  return { nextRulesState: updated, announcements, end, nextPlayer };
+}
+
+function refuse(reason: Text): ValidationResult {
+  return { valid: false, reason, engineEvents: [] };
+}
+
+function announce(text: Text): EngineEvent {
+  return { type: "announce", text, anchor: { type: "screen" } };
+}
+
+/** Partner names one of their marriages after an ask. */
+function validateAnswer(
+  state: ValidationState,
+  rulesState: MarjapussiRulesState,
+  playerId: string,
+  action: string
+): ValidationResult {
+  const pending = rulesState.pendingAsk;
+  if (!pending) return refuse(phrase("That isn't possible right now."));
+  if (!action.startsWith(ANSWER_MARRIAGE)) {
+    return refuse(phrase("Name the suit of your marriage first."));
+  }
+  const suit = parseSuit(action, ANSWER_MARRIAGE);
+  if (!suit) return refuse(phrase("Choose one of the four suits."));
+  if (!marriageSuitsOf(state, rulesState, playerId).includes(suit)) {
+    return refuse(
+      phrase("You need both the King and the Queen of {suit} to declare it.", {
+        suit: getSuitSymbol(suit),
+      })
+    );
+  }
+  const next: MarjapussiRulesState = {
+    ...recordMarriage(rulesState, suit, partnershipFor(playerId)),
+    broken: { ...rulesState.broken, [pending.asker]: true },
+    pendingAsk: null,
+  };
+  return {
+    valid: true,
+    engineEvents: [
+      announce(
+        phrase("{player} declares the {suit} marriage", {
+          player: seatRef(playerId),
+          suit: getSuitSymbol(suit),
+        })
+      ),
+      { type: "set-current-player", player: pending.asker },
+      { type: "set-rules-state", rulesState: next },
+    ],
+  };
+}
+
+/** The trick winner's one attempt to declare before leading. */
+function validateDeclaration(
+  state: ValidationState,
+  rulesState: MarjapussiRulesState,
+  playerId: string,
+  action: string
+): ValidationResult {
+  if (action.startsWith(ANSWER_MARRIAGE)) {
+    return refuse(phrase("That isn't possible right now."));
+  }
+  if (!rulesState.canDeclare || rulesState.currentTrick.cards.length !== 0) {
+    return refuse(
+      phrase(
+        "Only the winner of the last trick may make one attempt to declare, before leading."
+      )
+    );
   }
 
-  const nextPlayer = winnerStr ? null : PLAYERS[updated.dealerIndex];
-  return { nextRulesState: updated, winner: winnerStr, nextPlayer };
+  const team = partnershipFor(playerId);
+  const partner = partnerOf(playerId);
+  const declared = suitsDeclaredByAny(rulesState);
+  const events: EngineEvent[] = [];
+  let next: MarjapussiRulesState = { ...rulesState, canDeclare: false };
+  let nextPlayer: string | null = null;
+
+  const suitFrom = (prefix: string): Suit | Text => {
+    const suit = parseSuit(action, prefix);
+    if (!suit) return phrase("Choose one of the four suits.");
+    if (declared.has(suit)) {
+      return phrase("The {suit} marriage has already been declared.", {
+        suit: getSuitSymbol(suit),
+      });
+    }
+    return suit;
+  };
+  const isSuit = (value: Suit | Text): value is Suit =>
+    typeof value === "string" && SUITS.includes(value as Suit);
+
+  if (action.startsWith(DECLARE_SELF)) {
+    const suit = suitFrom(DECLARE_SELF);
+    if (!isSuit(suit)) return refuse(suit);
+    if (rulesState.broken[playerId]) {
+      return refuse(
+        phrase("Your marriages are broken: you can no longer declare them.")
+      );
+    }
+    if (!hasFullMarriage(handOf(state, playerId), suit)) {
+      return refuse(
+        phrase(
+          "You need both the King and the Queen of {suit} to declare it.",
+          {
+            suit: getSuitSymbol(suit),
+          }
+        )
+      );
+    }
+    next = recordMarriage(next, suit, team);
+    events.push(
+      announce(
+        phrase("{player} declares the {suit} marriage", {
+          player: seatRef(playerId),
+          suit: getSuitSymbol(suit),
+        })
+      )
+    );
+  } else if (action === ASK_MARRIAGE) {
+    if (rulesState.broken[partner]) {
+      return refuse(
+        phrase("Your partner's marriages are broken: you can't ask for one.")
+      );
+    }
+    if (declared.size === SUITS.length) {
+      return refuse(phrase("That isn't possible right now."));
+    }
+    events.push(
+      announce(
+        phrase("{player} asks partner for a marriage", {
+          player: seatRef(playerId),
+        })
+      )
+    );
+    const suits = marriageSuitsOf(state, rulesState, partner);
+    if (suits.length === 0) {
+      events.push(
+        announce(
+          phrase("{player} has no marriage", { player: seatRef(partner) })
+        )
+      );
+    } else if (suits.length === 1) {
+      next = recordMarriage(next, suits[0], team);
+      next.broken = { ...next.broken, [playerId]: true };
+      events.push(
+        announce(
+          phrase("{player} declares the {suit} marriage", {
+            player: seatRef(partner),
+            suit: getSuitSymbol(suits[0]),
+          })
+        )
+      );
+    } else {
+      next.pendingAsk = { asker: playerId };
+      nextPlayer = partner;
+    }
+  } else if (action.startsWith(ASK_HALF)) {
+    const suit = suitFrom(ASK_HALF);
+    if (!isSuit(suit)) return refuse(suit);
+    const half = loneHalf(handOf(state, playerId), suit);
+    if (!half) {
+      return refuse(
+        phrase(
+          "Ask for the other half only when you hold the King or the Queen of {suit}, not both.",
+          { suit: getSuitSymbol(suit) }
+        )
+      );
+    }
+    const other = half === "K" ? "Q" : "K";
+    const params = { player: seatRef(partner), suit: getSuitSymbol(suit) };
+    events.push(
+      announce(
+        phrase("{player} asks partner for the other half of {suit}", {
+          player: seatRef(playerId),
+          suit: getSuitSymbol(suit),
+        })
+      )
+    );
+    if (
+      handOf(state, partner).some((c) => c.suit === suit && c.rank === other)
+    ) {
+      next = recordMarriage(next, suit, team);
+      next.broken = { ...next.broken, [playerId]: true, [partner]: true };
+      events.push(
+        announce(phrase("{player} has the other half of {suit}", params))
+      );
+    } else {
+      events.push(
+        announce(
+          phrase("{player} doesn't have the other half of {suit}", params)
+        )
+      );
+    }
+  } else {
+    return refuse(phrase("That isn't possible right now."));
+  }
+
+  if (nextPlayer) {
+    events.push({ type: "set-current-player", player: nextPlayer });
+  }
+  events.push({ type: "set-rules-state", rulesState: next });
+  return { valid: true, engineEvents: events };
 }
 
 const marjapussiRuleModule: GameRuleModule = {
   evaluateForSeat(state, seat) {
     const rulesState = getRulesState(state.rulesState);
     const inHand = rulesState.phase === "play" && rulesState.hasDealt;
-    // Game points, plus the hand's card and marriage points so far, where
-    // a lead of 60 is about the game point the hand would give. A side in
-    // the bag cannot score this hand, so its points count nothing.
+    // Game points, plus the hand's marriages and card points so far, where
+    // a lead of 60 card points is about the majority point.
     const worth = (side: Partnership) => {
       let handPoints = 0;
-      if (inHand && !rulesState.inTheBag[side]) {
-        handPoints = rulesState.marriagePoints[side] ?? 0;
+      if (inHand) {
+        handPoints = marriagePointsOf(rulesState, side);
+        let cards = 0;
         for (const pid of SIDE_SEATS[side]) {
           for (const card of cardsOf(state, wonPileOf(pid))) {
-            handPoints += cardPointValue(card.rank);
+            cards += cardPointValue(card.rank);
           }
         }
+        handPoints += cards / 60;
       }
-      return (rulesState.gamePoints[side] ?? 0) + handPoints / 60;
+      return (rulesState.gamePoints[side] ?? 0) + handPoints;
     };
     const mine = partnershipFor(seat);
     const lead = worth(mine) - worth(mine === "NS" ? "EW" : "NS");
@@ -742,11 +927,10 @@ const marjapussiRuleModule: GameRuleModule = {
     playerId: string
   ): ClientIntent[] {
     const rulesState = getRulesState(state.rulesState);
-    const intents: ClientIntent[] = [];
     const gameId = state.gameId;
 
     if (state.winner || rulesState.phase === "game-over") {
-      return intents;
+      return [];
     }
 
     const candidates: ClientIntent[] = [];
@@ -759,52 +943,32 @@ const marjapussiRuleModule: GameRuleModule = {
         action: "start-game",
       });
     } else {
-      // Moves
       const hand = state.piles[`${playerId}-hand`];
-      if (hand && hand.cards) {
-        for (const card of hand.cards) {
-          candidates.push({
-            type: "move",
-            gameId,
-            playerId,
-            fromPileId: `${playerId}-hand`,
-            toPileId: "trick",
-            cardId: card.id,
-          });
-        }
+      for (const card of hand?.cards ?? []) {
+        candidates.push({
+          type: "move",
+          gameId,
+          playerId,
+          fromPileId: `${playerId}-hand`,
+          toPileId: "trick",
+          cardId: card.id,
+        });
       }
-
-      // Declarations
-      for (const suit of SUITS) {
-        candidates.push({
-          type: "action",
-          gameId,
-          playerId,
-          action: `declare-marriage-self-${suit}`,
-        });
-        candidates.push({
-          type: "action",
-          gameId,
-          playerId,
-          action: `declare-marriage-partner-${suit}`,
-        });
+      for (const action of candidateActions()) {
+        candidates.push({ type: "action", gameId, playerId, action });
       }
     }
 
-    for (const c of candidates) {
-      if (this.validate(state, c).valid) {
-        intents.push(c);
-      }
-    }
-
-    return intents;
+    return candidates.filter((c) => this.validate(state, c).valid);
   },
 
   deriveDisplay(state: ValidationState) {
     const rulesState = getRulesState(state.rulesState);
+    const playing =
+      !state.winner && rulesState.phase === "play" && rulesState.hasDealt;
     return {
-      actions: deriveActions(state, rulesState, state.currentPlayer),
-      scoreboards: deriveScoreboards(state, rulesState, []),
+      actions: playing ? deriveActions(state) : { rows: 0, cols: 0, cells: [] },
+      scoreboards: deriveScoreboards(state, rulesState),
     };
   },
 
@@ -813,257 +977,77 @@ const marjapussiRuleModule: GameRuleModule = {
     const engineEvents: EngineEvent[] = [];
 
     if (state.winner || rulesState.phase === "game-over") {
-      return {
-        valid: false,
-        reason: phrase("The game is over."),
-        engineEvents: [],
-      };
+      return refuse(phrase("The game is over."));
     }
 
-    // Start / redeal
     if (intent.type === "action" && intent.action === "start-game") {
       if (rulesState.hasDealt && rulesState.phase === "play") {
-        return {
-          valid: false,
-          reason: phrase("This hand is still being played."),
-          engineEvents: [],
-        };
+        return refuse(phrase("This hand is still being played."));
       }
 
       const dealResult = buildDeal(state, rulesState);
-      if (!dealResult) {
-        return {
-          valid: false,
-          reason: "Cannot start deal: missing cards.",
-          engineEvents: [],
-        };
-      }
-
       engineEvents.push(...dealResult.events);
       engineEvents.push({
         type: "set-current-player",
         player: dealResult.nextPlayer,
       });
-      const nextRulesState = dealResult.nextRulesState;
       engineEvents.push({
         type: "set-rules-state",
-        rulesState: nextRulesState,
+        rulesState: dealResult.nextRulesState,
       });
 
       return { valid: true, engineEvents };
     }
 
     if (!rulesState.hasDealt || rulesState.phase !== "play") {
-      return {
-        valid: false,
-        reason: phrase("Deal the cards first."),
-        engineEvents: [],
-      };
+      return refuse(phrase("Deal the cards first."));
     }
 
     if (
       !intent.playerId ||
       !PLAYERS.includes(intent.playerId as (typeof PLAYERS)[number])
     ) {
-      return {
-        valid: false,
-        reason: phrase("You aren't playing in this game."),
-        engineEvents: [],
-      };
-    }
-
-    // Declaration actions
-    if (intent.type === "action" && intent.action !== "start-game") {
-      if (
-        !rulesState.canDeclare ||
-        rulesState.currentTrick.cards.length !== 0
-      ) {
-        return {
-          valid: false,
-          reason: phrase(
-            "You can declare a marriage only when you lead, before you play your card."
-          ),
-          engineEvents: [],
-        };
-      }
-
-      if (state.currentPlayer !== intent.playerId) {
-        return {
-          valid: false,
-          reason: phrase("It's {player}'s turn to lead.", {
-            player: state.currentPlayer ? seatRef(state.currentPlayer) : "-",
-          }),
-          engineEvents: [],
-        };
-      }
-
-      const playerId = intent.playerId;
-      const team = partnershipFor(playerId);
-      if (rulesState.inTheBag[team]) {
-        return {
-          valid: false,
-          reason: phrase(
-            "Your team is in the bag this hand, so it can't declare marriages."
-          ),
-          engineEvents: [],
-        };
-      }
-
-      const declared = suitsDeclaredByAny(rulesState);
-      let nextRulesState = { ...rulesState };
-      let declaredMarriageSuit: Suit | null = null;
-
-      if (intent.action.startsWith("declare-marriage-self-")) {
-        const suitStr = intent.action.replace("declare-marriage-self-", "");
-        if (!SUITS.includes(suitStr as Suit)) {
-          return {
-            valid: false,
-            reason: phrase("Choose one of the four suits."),
-            engineEvents: [],
-          };
-        }
-        const suit = suitStr as Suit;
-        if (declared.has(suit)) {
-          return {
-            valid: false,
-            reason: phrase("The {suit} marriage has already been declared.", {
-              suit: getSuitSymbol(suit),
-            }),
-            engineEvents: [],
-          };
-        }
-        const hand = pileCards(state.piles[`${playerId}-hand`]);
-        if (!hasFullMarriage(hand, suit)) {
-          return {
-            valid: false,
-            reason: phrase(
-              "You need both the King and the Queen of {suit} to declare it.",
-              { suit: getSuitSymbol(suit) }
-            ),
-            engineEvents: [],
-          };
-        }
-
-        nextRulesState = recordMarriage(nextRulesState, suit, team);
-        declaredMarriageSuit = suit;
-      } else if (intent.action.startsWith("declare-marriage-partner-")) {
-        const suitStr = intent.action.replace("declare-marriage-partner-", "");
-        if (!SUITS.includes(suitStr as Suit)) {
-          return {
-            valid: false,
-            reason: phrase("Choose one of the four suits."),
-            engineEvents: [],
-          };
-        }
-        const suit = suitStr as Suit;
-        if (declared.has(suit)) {
-          return {
-            valid: false,
-            reason: phrase("The {suit} marriage has already been declared.", {
-              suit: getSuitSymbol(suit),
-            }),
-            engineEvents: [],
-          };
-        }
-        const partnerId = partnerOf(playerId);
-        const partnerHand = pileCards(state.piles[`${partnerId}-hand`]);
-        if (!hasFullMarriage(partnerHand, suit)) {
-          return {
-            valid: false,
-            reason: phrase(
-              "Your partner doesn't hold both the King and the Queen of {suit}.",
-              { suit: getSuitSymbol(suit) }
-            ),
-            engineEvents: [],
-          };
-        }
-
-        nextRulesState = recordMarriage(nextRulesState, suit, team);
-        declaredMarriageSuit = suit;
-      } else {
-        return {
-          valid: false,
-          reason: phrase("That isn't possible right now."),
-          engineEvents: [],
-        };
-      }
-
-      const winner = winnerText(nextRulesState.gamePoints);
-      if (winner) {
-        nextRulesState = { ...nextRulesState, phase: "game-over" };
-      }
-
-      if (declaredMarriageSuit) {
-        engineEvents.push({
-          type: "announce",
-          text: phrase("{player} declares the {suit} marriage", {
-            player: seatRef(playerId),
-            suit: getSuitSymbol(declaredMarriageSuit),
-          }),
-          anchor: { type: "screen" },
-        });
-      }
-
-      engineEvents.push({
-        type: "set-rules-state",
-        rulesState: nextRulesState,
-      });
-
-      if (winner) {
-        engineEvents.push({ type: "set-winner", winner });
-      }
-
-      return { valid: true, engineEvents };
-    }
-
-    // Card play
-    if (intent.type !== "move") {
-      return {
-        valid: false,
-        reason: phrase("Play a card from your hand to the trick."),
-        engineEvents: [],
-      };
+      return refuse(phrase("You aren't playing in this game."));
     }
 
     const playerId = intent.playerId;
     if (state.currentPlayer !== playerId) {
-      return {
-        valid: false,
-        reason: phrase("It's {player}'s turn.", {
+      return refuse(
+        phrase("It's {player}'s turn.", {
           player: state.currentPlayer ? seatRef(state.currentPlayer) : "-",
-        }),
-        engineEvents: [],
-      };
+        })
+      );
+    }
+
+    if (intent.type === "action") {
+      return rulesState.pendingAsk
+        ? validateAnswer(state, rulesState, playerId, intent.action)
+        : validateDeclaration(state, rulesState, playerId, intent.action);
+    }
+
+    if (intent.type !== "move") {
+      return refuse(phrase("Play a card from your hand to the trick."));
+    }
+    if (rulesState.pendingAsk) {
+      return refuse(phrase("Name the suit of your marriage first."));
     }
 
     const fromPileId = `${playerId}-hand`;
     if (intent.fromPileId !== fromPileId || intent.toPileId !== "trick") {
-      return {
-        valid: false,
-        reason: phrase("Play a card from your hand to the trick."),
-        engineEvents: [],
-      };
+      return refuse(phrase("Play a card from your hand to the trick."));
     }
 
     const handPile = state.piles[fromPileId];
     if (!handPile || !handPile.cards) {
-      return {
-        valid: false,
-        reason: phrase("That isn't possible right now."),
-        engineEvents: [],
-      };
+      return refuse(phrase("That isn't possible right now."));
     }
 
-    if (intent.cardId! === undefined) {
-      return {
-        valid: false,
-        reason: phrase("Choose a card from your hand."),
-        engineEvents: [],
-      };
+    if (intent.cardId === undefined) {
+      return refuse(phrase("Choose a card from your hand."));
     }
 
     // Engine guarantees card exists in source pile
-    const played = handPile.cards.find((c) => c.id === intent.cardId!)!;
+    const played = handPile.cards.find((c) => c.id === intent.cardId)!;
 
     const handCards = pileCards(handPile);
     const lead =
@@ -1076,13 +1060,9 @@ const marjapussiRuleModule: GameRuleModule = {
       : [];
 
     if (leadSuitCards.length > 0 && played.suit !== lead && lead !== null) {
-      return {
-        valid: false,
-        reason: phrase("Follow suit: play a {suit}.", {
-          suit: getSuitSymbol(lead),
-        }),
-        engineEvents: [],
-      };
+      return refuse(
+        phrase("Follow suit: play a {suit}.", { suit: getSuitSymbol(lead) })
+      );
     }
 
     if (
@@ -1092,17 +1072,12 @@ const marjapussiRuleModule: GameRuleModule = {
       played.suit !== rulesState.trumpSuit &&
       rulesState.trumpSuit !== null
     ) {
-      return {
-        valid: false,
-        reason: phrase(
-          "You have no {lead}, so you must play a trump ({trump}).",
-          {
-            lead: getSuitSymbol(lead),
-            trump: getSuitSymbol(rulesState.trumpSuit),
-          }
-        ),
-        engineEvents: [],
-      };
+      return refuse(
+        phrase("You have no {lead}, so you must play a trump ({trump}).", {
+          lead: getSuitSymbol(lead),
+          trump: getSuitSymbol(rulesState.trumpSuit),
+        })
+      );
     }
 
     const allowedCards = allowedCardsForPlay(
@@ -1111,16 +1086,14 @@ const marjapussiRuleModule: GameRuleModule = {
       rulesState.currentTrick.leadSuit,
       rulesState.trumpSuit
     );
-    if (!allowedCards.some((c) => c.cardId === intent.cardId!)) {
-      return {
-        valid: false,
-        reason: phrase("You can't play that card now."),
-        engineEvents: [],
-      };
+    if (!allowedCards.some((c) => c.cardId === intent.cardId)) {
+      return refuse(
+        phrase("You must beat the highest card in the trick if you can.")
+      );
     }
 
     const playedCard: PlayedCard = {
-      cardId: intent.cardId!,
+      cardId: intent.cardId,
       player: playerId,
       suit: played.suit as Suit,
       rank: played.rank as Rank,
@@ -1130,7 +1103,7 @@ const marjapussiRuleModule: GameRuleModule = {
       type: "move-cards",
       fromPileId,
       toPileId: "trick",
-      cardIds: [intent.cardId!],
+      cardIds: [intent.cardId],
     });
 
     let nextRulesState: MarjapussiRulesState = {
@@ -1139,7 +1112,7 @@ const marjapussiRuleModule: GameRuleModule = {
         cards: [...rulesState.currentTrick.cards, playedCard],
         leadSuit: rulesState.currentTrick.leadSuit ?? (played.suit as Suit),
       },
-      canDeclare: false, // Once a card is played, can no longer declare in this turn
+      canDeclare: false,
     };
     engineEvents.push(
       trickCaption(
@@ -1164,18 +1137,13 @@ const marjapussiRuleModule: GameRuleModule = {
         nextRulesState.trumpSuit
       );
       if (!winner) {
-        return {
-          valid: false,
-          reason: "Could not determine trick winner.",
-          engineEvents: [],
-        };
+        return refuse("Could not determine trick winner.");
       }
       const targetPile = wonPileOf(winner.player);
       const trickCardIds = nextRulesState.currentTrick.cards.map(
         (c) => c.cardId
       );
 
-      // Announce trick winner
       engineEvents.push({
         type: "announce",
         text: phrase("{player} takes the trick", {
@@ -1203,11 +1171,9 @@ const marjapussiRuleModule: GameRuleModule = {
           winner.player
         );
         nextRulesState = finish.nextRulesState;
-
         nextPlayer = finish.nextPlayer;
-        if (finish.winner) {
-          engineEvents.push({ type: "set-winner", winner: finish.winner });
-        }
+        engineEvents.push(...finish.announcements.map(announce));
+        if (finish.end) engineEvents.push(finish.end);
         engineEvents.push({ type: "set-current-player", player: nextPlayer });
       } else {
         nextRulesState = {

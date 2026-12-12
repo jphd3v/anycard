@@ -1,11 +1,57 @@
 {
   "id": "marjapussi-marriage-once",
   "tags": ["basic", "illegal"],
-  "description": "E declares the diamond marriage (40, trumps diamonds) and then the spade marriage (20, trumps spades) before leading. Each is refused a second time, at once and at E's next lead. N cannot declare hearts holding only the King. E, out of hearts, must trump and takes the trick with the Queen of spades.",
+  "description": "W leads the first trick and cannot declare. E must beat N's King of clubs with the Ace and takes the trick, declares diamonds (trumps, 2 game points), and is refused a second attempt. After E's next trick, the spade marriage scores 1 and trumps stay diamonds. S, out of clubs, must trump; S then asks N for a marriage and N has none.",
   "rulesId": "marjapussi",
   "seed": "MARJAPUSSI-MARRIAGE-142",
   "intents": [
-    { "type": "action", "playerId": "N", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "action",
+      "playerId": "W",
+      "action": "ask-partner-marriage",
+      "expectedError": "Only the winner of the last trick"
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 2
+    },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 7
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 1,
+      "expectedError": "beat the highest card"
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 9
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 4
+    },
     {
       "type": "action",
       "playerId": "E",
@@ -14,13 +60,8 @@
     {
       "type": "action",
       "playerId": "E",
-      "action": "declare-marriage-self-spades"
-    },
-    {
-      "type": "action",
-      "playerId": "E",
-      "action": "declare-marriage-self-diamonds",
-      "expectedError": "marriage has already been declared"
+      "action": "declare-marriage-self-spades",
+      "expectedError": "one attempt"
     },
     {
       "type": "move",
@@ -28,12 +69,6 @@
       "fromPileId": "E-hand",
       "toPileId": "trick",
       "cardId": 27
-    },
-    {
-      "type": "action",
-      "playerId": "S",
-      "action": "declare-marriage-partner-hearts",
-      "expectedError": "only when you lead"
     },
     {
       "type": "move",
@@ -59,8 +94,13 @@
     {
       "type": "action",
       "playerId": "E",
-      "action": "declare-marriage-self-spades",
-      "expectedError": "marriage has already been declared"
+      "action": "declare-marriage-self-diamonds",
+      "expectedError": "already been declared"
+    },
+    {
+      "type": "action",
+      "playerId": "E",
+      "action": "declare-marriage-self-spades"
     },
     {
       "type": "move",
@@ -74,100 +114,98 @@
       "playerId": "S",
       "fromPileId": "S-hand",
       "toPileId": "trick",
-      "cardId": 4
-    },
-    {
-      "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "trick",
-      "cardId": 2
-    },
-    {
-      "type": "move",
-      "playerId": "N",
-      "fromPileId": "N-hand",
-      "toPileId": "trick",
-      "cardId": 7
-    },
-    {
-      "type": "action",
-      "playerId": "N",
-      "action": "declare-marriage-self-hearts",
-      "expectedError": "You need both the King and the Queen"
-    },
-    {
-      "type": "move",
-      "playerId": "N",
-      "fromPileId": "N-hand",
-      "toPileId": "trick",
-      "cardId": 23
-    },
-    {
-      "type": "move",
-      "playerId": "E",
-      "fromPileId": "E-hand",
-      "toPileId": "trick",
-      "cardId": 1,
+      "cardId": 31,
       "expectedError": "you must play a trump"
     },
     {
       "type": "move",
-      "playerId": "E",
-      "fromPileId": "E-hand",
-      "toPileId": "trick",
-      "cardId": 33
-    },
-    {
-      "type": "move",
       "playerId": "S",
       "fromPileId": "S-hand",
       "toPileId": "trick",
-      "cardId": 18,
-      "expectedError": "Follow suit"
-    },
-    {
-      "type": "move",
-      "playerId": "S",
-      "fromPileId": "S-hand",
-      "toPileId": "trick",
-      "cardId": 19
+      "cardId": 12
     },
     {
       "type": "move",
       "playerId": "W",
       "fromPileId": "W-hand",
       "toPileId": "trick",
-      "cardId": 26
+      "cardId": 5
+    },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 11
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ask-partner-marriage"
+    },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "ask-partner-marriage",
+      "expectedError": "one attempt"
     }
   ],
   "expect": {
     "winner": null,
-    "currentPlayer": "E",
+    "currentPlayer": "S",
+    "actions": {
+      "rows": 0,
+      "cols": 0,
+      "cells": []
+    },
     "piles": {
-      "trick": { "size": 0 },
-      "E-won": { "cardIds": [27, 20, 21, 22, 23, 33, 19, 26] },
-      "N-won": { "cardIds": [6, 4, 2, 7] },
-      "E-hand": { "cardIds": [9, 15, 1, 3, 16, 34] }
+      "trick": {
+        "size": 0
+      },
+      "E-won": {
+        "cardIds": [2, 7, 9, 4, 27, 20, 21, 22]
+      },
+      "S-won": {
+        "cardIds": [6, 12, 5, 11]
+      }
     },
     "rulesState": {
       "hasDealt": true,
       "phase": "play",
       "dealNumber": 1,
-      "dealerIndex": 0,
+      "dealerIndex": 2,
       "trickNumber": 4,
-      "trickLeader": "E",
-      "currentTrick": { "cards": [], "leadSuit": null },
-      "trumpSuit": "spades",
+      "trickLeader": "S",
+      "currentTrick": {
+        "cards": [],
+        "leadSuit": null
+      },
+      "trumpSuit": "diamonds",
       "marriages": [
-        { "suit": "diamonds", "team": "EW", "points": 40 },
-        { "suit": "spades", "team": "EW", "points": 20 }
+        {
+          "suit": "diamonds",
+          "team": "EW",
+          "points": 2
+        },
+        {
+          "suit": "spades",
+          "team": "EW",
+          "points": 1
+        }
       ],
-      "gamePoints": { "NS": 0, "EW": 0 },
-      "marriagePoints": { "NS": 0, "EW": 60 },
-      "inTheBag": { "NS": false, "EW": false },
-      "lastTrickWinner": "E",
-      "canDeclare": true,
+      "gamePoints": {
+        "NS": 0,
+        "EW": 0
+      },
+      "broken": {
+        "N": false,
+        "E": false,
+        "S": false,
+        "W": false
+      },
+      "pendingAsk": null,
+      "lastTrickWinner": "S",
+      "canDeclare": false,
       "result": null
     }
   }

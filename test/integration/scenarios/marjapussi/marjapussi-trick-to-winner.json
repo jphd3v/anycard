@@ -3,40 +3,48 @@
   "rulesId": "marjapussi",
   "seed": "MARJAPUSSI-WINNER-1",
   "intents": [
-    { "type": "action", "playerId": "N", "action": "start-game" },
     {
-      "type": "move",
-      "playerId": "E",
-      "fromPileId": "E-hand",
-      "toPileId": "trick",
-      "cardId": 23
-    },
-    {
-      "type": "move",
-      "playerId": "S",
-      "fromPileId": "S-hand",
-      "toPileId": "trick",
-      "cardId": 27
-    },
-    {
-      "type": "move",
-      "playerId": "W",
-      "fromPileId": "W-hand",
-      "toPileId": "trick",
-      "cardId": 26
+      "type": "action",
+      "playerId": "N",
+      "action": "start-game"
     },
     {
       "type": "move",
       "playerId": "N",
       "fromPileId": "N-hand",
       "toPileId": "trick",
-      "cardId": 22
+      "cardId": 2
+    },
+    {
+      "type": "move",
+      "playerId": "E",
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 4
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 9
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 3
     }
   ],
   "expect": {
     "piles": {
-      "trick": { "size": 0 },
-      "S-won": { "size": 4 }
+      "trick": {
+        "size": 0
+      },
+      "S-won": {
+        "size": 4
+      }
     }
   }
 }

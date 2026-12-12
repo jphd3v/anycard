@@ -1,63 +1,48 @@
 ## Yleistä
 
-Marjapussi on suomalainen korttipeli. Tätä neljän pelaajan versiota pelataan 36 kortin pakalla, [Pagat.comin sääntöjen](https://www.pagat.com/marriage/marjapussi.html) mukaan. Pelaajat muodostavat parit (N & S vastaan E & W). Tavoitteena on olla ensimmäinen pari, joka saa **12 pelipistettä**. Pisteitä saa voittamalla tikkejä ja ilmoittamalla pareja (saman maan kuningas ja rouva).
+Marjapussi on suomalainen korttipeli neljälle pelaajalle kahtena parina (N & S vastaan E & W), [Pagat.comin sääntöjen](https://www.pagat.com/marriage/marjapussi.html) mukaan. Parit saavat **pelipisteitä** korttipisteiden enemmistöstä, parien (saman maan kuningas ja rouva) ilmoittamisesta ja viimeisestä tikistä. Voittaja on se pari, joka kerää ensimmäisenä **tasan 10 pelipistettä**.
 
 ## Valmistelu
 
-- **Pakka**: 36 kortin pakka (6, 7, 8, 9, J, Q, K, 10, A).
-- **Järjestys**: A 10 K Q J 9 8 7 6 (ässät ja kympit ovat korkeita).
-- **Pelaajat**: 4 pelaajaa kiinteissä pareissa: **N & S vastaan E & W**.
-- **Jako**: Jokainen pelaaja saa 9 korttia.
-- **Aloittaja**: Jakajan vasemmalla puolella istuva pelaaja aloittaa ensimmäisen tikin.
+- **Pakka**: 36 korttia (6, 7, 8, 9, J, Q, K, 10, A joka maassa).
+- **Järjestys**: A 10 K Q J 9 8 7 6 (kymppi on ässän ja kuninkaan välissä).
+- **Jako**: jokainen saa 9 korttia. Ensimmäinen jakaja arvotaan, sen jälkeen jako siirtyy vasemmalle.
+- **Aloitus**: jakajan vasemmalla puolella istuva aloittaa ensimmäisen tikin. Jaon alussa ei ole valttia.
 
-## Vuoron kulku
+## Pelaaminen
 
-### Vaihe 1: Aloitus ja ilmoitukset
+1. **Maata on tunnustettava**, jos voit.
+2. Jos et voi tunnustaa ja valtti on ilmoitettu, **sinun on lyötävä valtilla**.
+3. **Ylitä, jos pystyt**: niistä korteista, joita saat pelata, sinun on pelattava sellainen, joka ylittää tikin korkeimman kortin, jos sinulla on sellainen, vaikka korkein kortti olisi kaverisi. Jos tikkiin on lyöty valtti, aloitusmaan kortti ei voi ylittää sitä, joten mikä tahansa sen maan kortti käy; valtilla lyövän on ylitettävä aiempi valtti, jos pystyy.
+4. Jos sinulla ei ole aloitusmaata eikä valttia, pelaa mikä tahansa kortti.
+5. Korkein valtti vie tikin; jos valttia ei ole, aloitusmaan korkein kortti. Tikin voittaja aloittaa seuraavan.
 
-Tikin aloittava pelaaja (edellisen tikin voittaja tai ensimmäisen tikin aloittaja) voi ilmoittaa parin **ennen** kortin pelaamista.
+## Parit ja valtti
 
-- Ilmoittaaksesi sinulla on oltava saman maan kuningas ja rouva.
-- Parin voi ilmoittaa myös silloin, kun _kumppanillasi_ on kuningas ja rouva, mutta vain omalla aloitusvuorollasi.
-- Jaon **ensimmäinen pari** määrää valtin ja on arvoltaan **40 pistettä**.
-- **Seuraavat parit** vaihtavat valtin kyseiseen maahan ja ovat arvoltaan **20 pistettä**.
-- Paria ei voi ilmoittaa, jos oma puoli on pussissa (pussin sisällä).
+Pelaaja, joka on juuri **voittanut tikin**, saa tehdä **yhden yrityksen** ilmoittaa pari ennen kuin aloittaa seuraavan tikin. Jaon ensimmäinen aloittaja ei ole voittanut tikkiä, joten hän ei voi ilmoittaa. Tapoja on kolme:
 
-### Vaihe 2: Tikinpeli
+- **Oma pari**: kun sinulla on saman maan kuningas ja rouva, ilmoita se.
+- **Kysy kaverilta paria**: jos kaverillasi on pari, hän kertoo sen maan (valiten, jos pareja on useampi). Jos kaverilla ei ole paria, yritys menee hukkaan. Onnistuneen kysymyksen jälkeen omat ilmoittamattomat parisi **rikkoutuvat**: et voi enää ilmoittaa niitä, eikä kaverisi voi kysyä sinulta paria.
+- **Kysy toista puolikasta**: kun sinulla on maan kuningas tai rouva (ei molempia), kysy kaverilta toista korttia. Jos kaverilla on se, pari on ilmoitettu. Jos ei, yritys menee hukkaan. Onnistuneen kysymyksen jälkeen kummankin käden ilmoittamattomat parit rikkoutuvat: kumpikaan ei voi ilmoittaa paria tai kysyä toiselta paria, mutta toisia puolikkaita voi yhä kysyä.
 
-1. **Aloitus**: Vuorossa oleva pelaaja aloittaa millä tahansa kortilla.
-2. **Maahan tunnustaminen**: Pelaajan on tunnustettava aloitusmaata, jos pystyy.
-3. **Valtin pelaaminen**: Jos pelaajalla ei ole aloitusmaata, hänen **täytyy** pelata valtti, jos sellainen on.
-4. **Voittaminen**: Korkein valtti voittaa. Jos valtteja ei pelata, aloitusmaan korkein kortti voittaa.
-5. **Ei ylittämispakkoa**: Pöydällä olevaa korttia ei tarvitse ylittää.
+Jaon **ensimmäinen pari** tekee maastaan **valtin** jaon loppuun asti. Myöhemmät parit tuovat pisteitä, mutta eivät vaihda valttia. Parin kortit jäävät käteen, ja niiden on oltava kädessä ilmoitushetkellä. Kunkin maan parin voi ilmoittaa kerran jaossa.
 
 ## Pisteet
 
-### Korttipisteet (jaossa)
+Korttien arvot: **A 11, 10 10, K 4, Q 3, J 2**, 9–6 ei mitään; pakassa yhteensä 120.
 
-- **A**: 11 pistettä
-- **10**: 10 pistettä
-- **K**: 4 pistettä
-- **Q**: 3 pistettä
-- **J**: 2 pistettä
-- **9, 8, 7, 6**: 0 pistettä
-- **Viimeinen tikki**: 10 pistettä
-- **Korttipisteitä yhteensä**: tikeissä on tarjolla 120 pistettä.
+Jaon lopussa pari saa pelipisteitä:
 
-### Pelipisteet
+- **2** valtin ilmoittamisesta (ensimmäinen pari);
+- **1** jokaisesta myöhemmästä parista;
+- **1** viimeisestä tikistä;
+- **1** korttipisteiden enemmistöstä (ei kummallekaan, jos molemmilla on 60).
 
-Jaon päätteeksi korttipisteet ja ilmoitettujen parien pisteet lasketaan yhteen:
+Sen jälkeen:
 
-- **1 pelipiste**: Saa se puoli, joka saavuttaa vähintään 100 pistettä, TAI se puoli, jolla on enemmän pisteitä, jos kumpikaan (tai molemmat) ei yltänyt sataan.
-- **2 pelipistettä**: Annetaan yhden sijaan, jos häviäjäpuolella on alle 20 pistettä.
-- **Tasapeli**: Jos molemmilla on täsmälleen yhtä monta pistettä, pelipisteitä ei jaeta.
-- **Pussi**: Jos puoli ei voita **yhtään tikkiä**, se on "pussissa". Pussissa ollessaan se ei voi saada pelipisteitä eikä ilmoittaa pareja. Pussista pääsee ulos voittamalla vähintään yhden tikin myöhemmässä jaossa.
+- Pari, joka **ei saanut yhtään tikkiä** jaossa, putoaa **nollaan**.
+- Pari, jonka pisteet menevät **yli 10:n**, putoaa **seitsemään**.
 
-### Voittoehto
+## Pelin loppu
 
-- **Tavoite**: Ensimmäinen pari, joka saa **12 pelipistettä**, voittaa.
-
-## Pelistrategia
-
-- **Valtin hallinta**: Uuden parin ilmoittaminen vaihtaa valtin. Sillä voi kumota vastustajan vahvan valttikäden.
-- **Kilpajuoksu sataan**: Koska pelipisteet ratkeavat usein sadan pisteen rajasta, parien pisteiden ja korkeiden korttien (ässät ja kympit) seuraaminen on tärkeää.
-- **Pussin välttäminen**: Jos kätesi on heikko, yritä voittaa vähintään yksi tikki, ettet joudu pussiin.
+Pari, jolla on jaon lopussa **tasan 10** pelipistettä, voittaa. Jos molemmat parit saavuttavat tasan 10 samassa jaossa, peli päättyy tasapeliin.

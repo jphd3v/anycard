@@ -1,7 +1,7 @@
 {
   "rulesId": "marjapussi",
   "gameName": "Marjapussi",
-  "description": "Traditional Finnish partnership game for four. Win tricks and declare royal marriages to be the first team to reach 12 points.",
+  "description": "Traditional Finnish partnership game for four. Win tricks and declare royal marriages to collect exactly 10 game points.",
   "tagline": "Take tricks and declare marriages with your partner.",
   "players": 4,
   "category": "Trick-taking",

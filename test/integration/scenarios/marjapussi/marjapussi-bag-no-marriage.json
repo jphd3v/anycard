@@ -1,46 +1,103 @@
 {
   "id": "marjapussi-bag-no-marriage",
   "tags": ["illegal"],
-  "description": "EW starts the hand in the bag. E leads holding the diamond and spade marriages, yet no declaration is offered and declaring one is refused.",
+  "description": "N must beat W's Jack of spades with the Ace and takes the trick. N may ask for the other half only of a lone King or Queen. N asks S for the Queen of hearts; S does not have it, so no trumps are set, the attempt is used and nothing is broken.",
   "rulesId": "marjapussi",
   "seed": "MARJAPUSSI-MARRIAGE-142",
-  "initialRulesState": {
-    "inTheBag": { "NS": false, "EW": true }
-  },
   "intents": [
-    { "type": "action", "playerId": "N", "action": "start-game" },
     {
       "type": "action",
+      "playerId": "N",
+      "action": "start-game"
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "trick",
+      "cardId": 32
+    },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 28,
+      "expectedError": "beat the highest card"
+    },
+    {
+      "type": "move",
+      "playerId": "N",
+      "fromPileId": "N-hand",
+      "toPileId": "trick",
+      "cardId": 36
+    },
+    {
+      "type": "move",
       "playerId": "E",
-      "action": "declare-marriage-self-diamonds",
-      "expectedError": "Your team is in the bag this hand"
+      "fromPileId": "E-hand",
+      "toPileId": "trick",
+      "cardId": 33
+    },
+    {
+      "type": "move",
+      "playerId": "S",
+      "fromPileId": "S-hand",
+      "toPileId": "trick",
+      "cardId": 35
     },
     {
       "type": "action",
-      "playerId": "E",
-      "action": "declare-marriage-self-spades",
-      "expectedError": "Your team is in the bag this hand"
+      "playerId": "N",
+      "action": "ask-half-diamonds",
+      "expectedError": "only when you hold the King or the Queen"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ask-half-hearts"
+    },
+    {
+      "type": "action",
+      "playerId": "N",
+      "action": "ask-half-clubs",
+      "expectedError": "one attempt"
     }
   ],
   "expect": {
     "winner": null,
-    "currentPlayer": "E",
-    "actions": { "rows": 0, "cols": 0, "cells": [] },
+    "currentPlayer": "N",
+    "actions": {
+      "rows": 0,
+      "cols": 0,
+      "cells": []
+    },
     "rulesState": {
       "hasDealt": true,
       "phase": "play",
       "dealNumber": 1,
-      "dealerIndex": 0,
-      "trickNumber": 1,
-      "trickLeader": "E",
-      "currentTrick": { "cards": [], "leadSuit": null },
+      "dealerIndex": 2,
+      "trickNumber": 2,
+      "trickLeader": "N",
+      "currentTrick": {
+        "cards": [],
+        "leadSuit": null
+      },
       "trumpSuit": null,
       "marriages": [],
-      "gamePoints": { "NS": 0, "EW": 0 },
-      "marriagePoints": { "NS": 0, "EW": 0 },
-      "inTheBag": { "NS": false, "EW": true },
-      "lastTrickWinner": null,
-      "canDeclare": true,
+      "gamePoints": {
+        "NS": 0,
+        "EW": 0
+      },
+      "broken": {
+        "N": false,
+        "E": false,
+        "S": false,
+        "W": false
+      },
+      "pendingAsk": null,
+      "lastTrickWinner": "N",
+      "canDeclare": false,
       "result": null
     }
   }

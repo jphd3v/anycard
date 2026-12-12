@@ -19,8 +19,8 @@ interface HandEndSetup {
   won: Partial<Record<(typeof SEATS)[number], string[]>>;
   /** The one card each seat holds for the last trick, led by N. */
   last: Record<(typeof SEATS)[number], string>;
-  inTheBag?: Record<Side, boolean>;
   gamePoints?: Record<Side, number>;
+  marriages?: { suit: string; team: Side; points: number }[];
 }
 
 /**
@@ -81,8 +81,8 @@ async function playLastTrick(setup: HandEndSetup) {
       trickNumber: 9,
       trickLeader: "N",
       canDeclare: false,
-      ...(setup.inTheBag ? { inTheBag: setup.inTheBag } : {}),
       ...(setup.gamePoints ? { gamePoints: setup.gamePoints } : {}),
+      ...(setup.marriages ? { marriages: setup.marriages } : {}),
     },
   };
   for (const seat of SEATS) {
@@ -96,105 +96,117 @@ async function playLastTrick(setup: HandEndSetup) {
   }
   const after = state.rulesState as {
     gamePoints: Record<Side, number>;
-    inTheBag: Record<Side, boolean>;
+    phase: string;
     result: Parameters<typeof english>[0];
   };
   return {
     gamePoints: after.gamePoints,
-    inTheBag: after.inTheBag,
+    phase: after.phase,
     result: english(after.result),
     winner: state.winner,
+    outcome: state.outcome,
   };
 }
 
 const ZERO_CARDS = ["7", "8", "9"].flatMap((rank) =>
   ["s", "h", "d", "c"].map((suit) => rank + suit)
 );
-// N leads the only spade, so N takes the last trick and its 10 points.
+// N leads the only spade, so N takes the last trick.
 const LAST_TRICK_TO_N = { N: "6s", E: "6h", S: "6d", W: "6c" } as const;
 const ALL_POINT_CARDS = ["A", "10", "K", "Q", "J"].flatMap((rank) =>
   ["s", "h", "d", "c"].map((suit) => rank + suit)
 );
+// EW takes one trick of four zero cards; NS everything else.
+const EW_ONE_TRICK = {
+  E: ZERO_CARDS.slice(0, 4),
+  N: [...ALL_POINT_CARDS, ...ZERO_CARDS.slice(4)],
+};
 
-test("Marjapussi: equal hand totals give neither side a game point", async () => {
-  // EW 65 in cards; NS 55 in cards plus 10 for the last trick.
-  const ewCards = ["As", "Ah", "Ad", "Ac", "10s", "Ks", "Qs", "Kh"];
+test("Marjapussi: the card majority and the last trick are a game point each", async () => {
+  const outcome = await playLastTrick({
+    won: EW_ONE_TRICK,
+    last: LAST_TRICK_TO_N,
+    gamePoints: { NS: 3, EW: 4 },
+  });
+  assert.equal(
+    outcome.result,
+    "Hand 1: Team NS 2 game points (120 card points), Team EW 0 game points (0 card points)."
+  );
+  assert.deepEqual(outcome.gamePoints, { NS: 5, EW: 4 });
+});
+
+test("Marjapussi: 60 card points each gives no majority point", async () => {
+  const ewCards = ["As", "Ah", "Ad", "Ac", "10s", "Ks", "Jh"];
   const nsCards = ALL_POINT_CARDS.filter((code) => !ewCards.includes(code));
   const outcome = await playLastTrick({
     won: {
-      E: [...ewCards, ...ZERO_CARDS.slice(0, 8)],
-      N: [...nsCards, ...ZERO_CARDS.slice(8)],
+      E: [...ewCards, ...ZERO_CARDS.slice(0, 1)],
+      N: [...nsCards, ...ZERO_CARDS.slice(1)],
     },
     last: LAST_TRICK_TO_N,
   });
   assert.equal(
     outcome.result,
-    "Hand 1 result: Team NS 65 points, Team EW 65 points."
-  );
-  assert.deepEqual(outcome.gamePoints, { NS: 0, EW: 0 });
-  assert.deepEqual(outcome.inTheBag, { NS: false, EW: false });
-});
-
-test("Marjapussi: a side that takes no trick loses by 2 game points and is in the bag next hand", async () => {
-  const outcome = await playLastTrick({
-    won: { N: [...ALL_POINT_CARDS, ...ZERO_CARDS] },
-    last: LAST_TRICK_TO_N,
-  });
-  assert.equal(
-    outcome.result,
-    "Hand 1 result: Team NS 130 points, Team EW 0 points."
-  );
-  assert.deepEqual(outcome.gamePoints, { NS: 2, EW: 0 });
-  assert.deepEqual(outcome.inTheBag, { NS: false, EW: true });
-});
-
-test("Marjapussi: a side in the bag scores no game point, and leaves the bag by taking a trick", async () => {
-  const outcome = await playLastTrick({
-    won: { N: [...ALL_POINT_CARDS, ...ZERO_CARDS] },
-    last: LAST_TRICK_TO_N,
-    inTheBag: { NS: true, EW: false },
-  });
-  // NS has the higher total but is in the bag: neither side scores.
-  assert.deepEqual(outcome.gamePoints, { NS: 0, EW: 0 });
-  assert.deepEqual(outcome.inTheBag, { NS: false, EW: true });
-});
-
-test("Marjapussi: the side in the bag cannot stop its opponents scoring", async () => {
-  const outcome = await playLastTrick({
-    won: { N: [...ALL_POINT_CARDS, ...ZERO_CARDS] },
-    last: LAST_TRICK_TO_N,
-    inTheBag: { NS: false, EW: true },
-  });
-  assert.deepEqual(outcome.gamePoints, { NS: 2, EW: 0 });
-  assert.deepEqual(outcome.inTheBag, { NS: false, EW: true });
-});
-
-test("Marjapussi: one game point when the loser has 20 or more", async () => {
-  // EW takes exactly 20 in cards: 10h and 10d.
-  const ewCards = ["10h", "10d"];
-  const outcome = await playLastTrick({
-    won: {
-      E: [...ewCards, ...ZERO_CARDS.slice(0, 2)],
-      N: [
-        ...ALL_POINT_CARDS.filter((code) => !ewCards.includes(code)),
-        ...ZERO_CARDS.slice(2),
-      ],
-    },
-    last: LAST_TRICK_TO_N,
-  });
-  assert.equal(
-    outcome.result,
-    "Hand 1 result: Team NS 110 points, Team EW 20 points."
+    "Hand 1: Team NS 1 game point (60 card points), Team EW 0 game points (60 card points)."
   );
   assert.deepEqual(outcome.gamePoints, { NS: 1, EW: 0 });
 });
 
-test("Marjapussi: the side reaching 12 game points wins the match", async () => {
+test("Marjapussi: declared marriages add their game points at the end of the hand", async () => {
+  const outcome = await playLastTrick({
+    won: EW_ONE_TRICK,
+    last: LAST_TRICK_TO_N,
+    marriages: [
+      { suit: "spades", team: "NS", points: 2 },
+      { suit: "hearts", team: "EW", points: 1 },
+    ],
+  });
+  assert.deepEqual(outcome.gamePoints, { NS: 4, EW: 1 });
+});
+
+test("Marjapussi: a side that takes no trick drops to 0 game points", async () => {
   const outcome = await playLastTrick({
     won: { N: [...ALL_POINT_CARDS, ...ZERO_CARDS] },
     last: LAST_TRICK_TO_N,
-    gamePoints: { NS: 10, EW: 11 },
+    gamePoints: { NS: 1, EW: 6 },
   });
-  assert.deepEqual(outcome.gamePoints, { NS: 12, EW: 11 });
+  assert.deepEqual(outcome.gamePoints, { NS: 3, EW: 0 });
+  assert.equal(outcome.winner, null);
+});
+
+test("Marjapussi: going over 10 drops a side to 7", async () => {
+  const outcome = await playLastTrick({
+    won: EW_ONE_TRICK,
+    last: LAST_TRICK_TO_N,
+    gamePoints: { NS: 9, EW: 0 },
+  });
+  assert.deepEqual(outcome.gamePoints, { NS: 7, EW: 0 });
+  assert.equal(outcome.winner, null);
+  assert.equal(outcome.phase, "setup");
+});
+
+test("Marjapussi: exactly 10 game points wins the match", async () => {
+  const outcome = await playLastTrick({
+    won: EW_ONE_TRICK,
+    last: LAST_TRICK_TO_N,
+    gamePoints: { NS: 8, EW: 9 },
+    marriages: [{ suit: "hearts", team: "EW", points: 2 }],
+  });
+  // EW goes to 11 and back to 7; NS reaches 10 exactly.
+  assert.deepEqual(outcome.gamePoints, { NS: 10, EW: 7 });
   assert.equal(outcome.winner, "Team NS (North & South)");
+  assert.equal(outcome.phase, "game-over");
+});
+
+test("Marjapussi: both sides reaching exactly 10 on the same deal is a tie", async () => {
+  const outcome = await playLastTrick({
+    won: EW_ONE_TRICK,
+    last: LAST_TRICK_TO_N,
+    gamePoints: { NS: 8, EW: 9 },
+    marriages: [{ suit: "hearts", team: "EW", points: 1 }],
+  });
+  assert.deepEqual(outcome.gamePoints, { NS: 10, EW: 10 });
+  assert.equal(outcome.winner, null);
+  assert.deepEqual(outcome.outcome, { kind: "tie" });
+  assert.equal(outcome.phase, "game-over");
 });

@@ -1,63 +1,48 @@
 ## Panoramica
 
-Marjapussi è un gioco di carte finlandese. Questa versione per quattro giocatori usa un mazzo da 36 carte, basata sulle [regole di Pagat.com](https://www.pagat.com/marriage/marjapussi.html). I giocatori formano coppie (N e S contro E e O). L'obiettivo è essere la prima coppia a raggiungere **12 punti partita**. I punti si ottengono vincendo le prese e accusando (re e donna dello stesso seme).
+Marjapussi è un gioco di carte finlandese per quattro giocatori in due coppie (N e S contro E e W), secondo le [regole di Pagat.com](https://www.pagat.com/marriage/marjapussi.html). Le coppie segnano **punti partita** per la maggioranza dei punti carte, per le accuse (re e donna dello stesso seme) e per l'ultima presa. Vince la prima coppia che raccoglie **esattamente 10 punti partita**.
 
 ## Preparazione
 
-- **Mazzo**: 36 carte (6, 7, 8, 9, J, Q, K, 10, A).
-- **Ordine**: A 10 K Q J 9 8 7 6 (assi e dieci sono i più alti).
-- **Giocatori**: 4 giocatori in coppie fisse: **N e S contro E e O**.
-- **Distribuzione**: ogni giocatore riceve 9 carte.
-- **Giocatore di mano**: il giocatore a sinistra di chi dà le carte gioca la prima presa.
+- **Mazzo**: 36 carte (6, 7, 8, 9, J, Q, K, 10, A per seme).
+- **Ordine**: A 10 K Q J 9 8 7 6 (il 10 sta tra l'asso e il re).
+- **Distribuzione**: 9 carte a ciascuno. Il primo mazziere è estratto a sorte; poi la distribuzione passa a sinistra.
+- **Uscita**: esce il giocatore alla sinistra del mazziere. All'inizio di ogni mano non c'è briscola.
 
-## Svolgimento del turno
+## Gioco
 
-### Fase 1: Uscita e accuse
+1. **Rispondi al seme** se puoi.
+2. Se non puoi rispondere ed è già stata dichiarata la briscola, **devi giocare una briscola**.
+3. **Supera se puoi**: tra le carte che puoi giocare, devi giocarne una che superi la carta più alta della presa, se ne hai una, anche se quella carta è del tuo compagno. Se la presa è già stata tagliata, nessuna carta del seme di uscita la supera, quindi va bene qualsiasi carta di quel seme; chi deve giocare briscola deve surtagliare se può.
+4. Senza carte del seme di uscita né briscole, gioca qualsiasi carta.
+5. Vince la presa la briscola più alta; senza briscole, la carta più alta del seme di uscita. Chi vince la presa esce alla successiva.
 
-Il giocatore che apre una presa (il vincitore della presa precedente, o chi apre la prima) può accusare **prima** di giocare la sua carta.
+## Accuse e briscola
 
-- Per accusare devi avere sia il re sia la donna di un seme.
-- Puoi accusare anche se re e donna li ha il tuo _compagno_, ma solo quando tocca a te aprire.
-- La **prima accusa** di una mano stabilisce la briscola e vale **40 punti**.
-- Le **accuse successive** cambiano la briscola in quel seme e valgono **20 punti**.
-- Non puoi accusare se la tua coppia è "nel sacco" (pussissa).
+Chi ha appena **vinto una presa** può fare **un tentativo** di accusa prima di uscire alla presa successiva. Il primo a uscire in ogni mano non ha vinto prese, quindi non può accusare. I modi sono tre:
 
-### Fase 2: Gioco della presa
+- **Accusa propria**: con il re e la donna di un seme, accusala.
+- **Chiedere un'accusa al compagno**: se il compagno ha un'accusa, ne dice il seme (scegliendo, se ne ha più d'una). Se non ne ha, il tentativo è perso. Dopo una richiesta riuscita, le tue accuse non ancora fatte sono **rotte**: non puoi più accusarle e il compagno non può chiedertele.
+- **Chiedere l'altra metà**: con il re o la donna (non entrambi) di un seme, chiedi al compagno l'altra carta. Se ce l'ha, l'accusa è fatta. Se no, il tentativo è perso. Dopo una richiesta riuscita, le accuse non ancora fatte di entrambe le mani sono rotte: nessuno dei due può accusare o chiedere un'accusa all'altro, ma entrambi possono ancora chiedere altre metà.
 
-1. **Uscita**: il giocatore di turno apre con una carta qualsiasi.
-2. **Rispondere al seme**: bisogna rispondere al seme di uscita, se si può.
-3. **Briscola**: se un giocatore non ha il seme di uscita, **deve** giocare una briscola, se ne ha.
-4. **Vincere**: vince la briscola più alta. Se non si gioca nessuna briscola, vince la carta più alta del seme di uscita.
-5. **Nessun obbligo di superare**: non c'è l'obbligo di giocare una carta più alta di quelle già in tavola.
+La **prima accusa** della mano rende **briscola** il suo seme fino alla fine della mano. Le accuse successive segnano punti ma non cambiano la briscola. Le carte dell'accusa restano in mano e devono esserci al momento dell'accusa. Ogni seme si può accusare una volta per mano.
 
 ## Punteggio
 
-### Punti delle carte (per mano)
+Valore delle carte: **A 11, 10 10, K 4, Q 3, J 2**, dal 9 al 6 nulla; 120 nel mazzo.
 
-- **A**: 11 punti
-- **10**: 10 punti
-- **K**: 4 punti
-- **Q**: 3 punti
-- **J**: 2 punti
-- **9, 8, 7, 6**: 0 punti
-- **Ultima presa**: 10 punti
-- **Totale dei punti delle carte**: nelle prese ci sono 120 punti disponibili.
+Alla fine di ogni mano una coppia segna punti partita:
 
-### Punti partita
+- **2** per aver dichiarato la briscola (la prima accusa);
+- **1** per ogni accusa successiva;
+- **1** per l'ultima presa;
+- **1** per la maggioranza dei punti carte (a nessuno se entrambe hanno 60).
 
-A fine mano si sommano i punti delle carte e quelli delle accuse:
+Poi:
 
-- **1 punto partita**: alla coppia che arriva a 100 punti o più, OPPURE alla coppia con più punti se nessuna delle due (o entrambe) ha raggiunto 100.
-- **2 punti partita**: al posto di 1, se la coppia perdente ha meno di 20 punti.
-- **Pareggio**: se le due coppie hanno esattamente lo stesso totale, non si assegnano punti partita.
-- **Il sacco (Pussi)**: se una coppia non vince **nessuna presa**, finisce "nel sacco". Finché è nel sacco non può fare punti partita né accusare. Ne esce solo vincendo almeno una presa in una mano successiva.
+- Una coppia che **non ha fatto prese** nella mano scende a **0**.
+- Una coppia che **supera 10** scende a **7**.
 
-### Condizione di vittoria
+## Fine della partita
 
-- **Obiettivo**: vince la prima coppia che raggiunge **12 punti partita**.
-
-## Strategia
-
-- **Gestire la briscola**: una nuova accusa cambia la briscola. Usala per neutralizzare una mano forte di briscole degli avversari.
-- **La corsa ai 100 punti**: poiché i punti partita si decidono spesso sul traguardo dei 100, tieni il conto dei punti delle accuse e delle carte alte (assi e dieci).
-- **Evitare il sacco**: se la tua mano è debole, cerca di vincere almeno una presa per non finire nel sacco.
+Vince la coppia che ha **esattamente 10** punti partita alla fine di una mano. Se entrambe arrivano a esattamente 10 nella stessa mano, la partita è un pareggio.

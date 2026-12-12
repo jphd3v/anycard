@@ -127,16 +127,16 @@
     "hasDealt": false,
     "phase": "setup",
     "dealNumber": 0,
-    "dealerIndex": 0,
+    "dealerIndex": null,
     "trickNumber": 1,
     "currentTrick": { "cards": [], "leadSuit": null },
     "trumpSuit": null,
     "marriages": [],
     "gamePoints": { "NS": 0, "EW": 0 },
-    "marriagePoints": { "NS": 0, "EW": 0 },
-    "inTheBag": { "NS": false, "EW": false },
+    "broken": { "N": false, "E": false, "S": false, "W": false },
+    "pendingAsk": null,
     "lastTrickWinner": null,
-    "canDeclare": true
+    "canDeclare": false
   },
   "actions": {
     "rows": 1,

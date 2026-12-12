@@ -1,63 +1,48 @@
 ## Resumen
 
-Marjapussi es un juego de cartas finlandés. Esta versión para cuatro jugadores utiliza una baraja de 36 cartas, basada en las [reglas de Pagat.com](https://www.pagat.com/marriage/marjapussi.html). Los jugadores forman parejas (N y S contra E y O). El objetivo es ser la primera pareja en llegar a **12 puntos de partida**. Los puntos se consiguen ganando bazas y cantando (rey y reina del mismo palo).
+Marjapussi es un juego de cartas finlandés para cuatro jugadores en dos parejas (N y S contra E y W), según las [reglas de Pagat.com](https://www.pagat.com/marriage/marjapussi.html). Las parejas ganan **puntos de partida** por la mayoría de los puntos de cartas, por cantar (rey y reina del mismo palo) y por ganar la última baza. Gana la primera pareja que reúne **exactamente 10 puntos de partida**.
 
 ## Preparación
 
-- **Baraja**: 36 cartas (6, 7, 8, 9, J, Q, K, 10, A).
-- **Orden**: A 10 K Q J 9 8 7 6 (los ases y los dieces son los más altos).
-- **Jugadores**: 4 jugadores en parejas fijas: **N y S contra E y O**.
-- **Reparto**: Cada jugador recibe 9 cartas.
-- **Jugador inicial**: El jugador a la izquierda del repartidor sale en la primera baza.
+- **Baraja**: 36 cartas (6, 7, 8, 9, J, Q, K, 10, A de cada palo).
+- **Orden**: A 10 K Q J 9 8 7 6 (el 10 va entre el as y el rey).
+- **Reparto**: 9 cartas a cada jugador. El primer repartidor se elige al azar; después el reparto pasa a la izquierda.
+- **Salida**: sale el jugador a la izquierda del repartidor. Al empezar cada mano no hay triunfo.
 
-## Desarrollo del turno
+## Juego
 
-### Fase 1: Salida y cantes
+1. **Asiste** al palo de salida si puedes.
+2. Si no puedes asistir y ya hay triunfo, **debes fallar con triunfo**.
+3. **Supera si puedes**: entre las cartas que puedes jugar, debes jugar una que supere la carta más alta de la baza, si tienes alguna, aunque esa carta sea de tu compañero. Si la baza ya está fallada, ninguna carta del palo de salida la supera, así que vale cualquiera de ese palo; quien debe fallar debe contrafallar si puede.
+4. Sin cartas del palo de salida ni triunfos, juega cualquier carta.
+5. Gana la baza el triunfo más alto; si no hay triunfos, la carta más alta del palo de salida. Quien gana la baza sale a la siguiente.
 
-El jugador que sale en una baza (el ganador de la baza anterior, o quien sale en la primera) puede cantar **antes** de jugar su carta.
+## Cantes y triunfo
 
-- Para cantar, debes tener el rey y la reina de un mismo palo.
-- También puedes cantar si es tu _compañero_ quien tiene el rey y la reina, pero solo cuando te toca salir.
-- El **primer cante** de una mano fija el triunfo y vale **40 puntos**.
-- Los **cantes siguientes** cambian el triunfo a ese palo y valen **20 puntos**.
-- No puedes cantar si tu pareja está "en la bolsa" (pussissa).
+Quien acaba de **ganar una baza** puede hacer **un intento** de cantar antes de salir a la siguiente. El primero en salir de cada mano no ha ganado ninguna baza, así que no puede cantar. Hay tres formas:
 
-### Fase 2: Juego de la baza
+- **Cante propio**: con el rey y la reina de un palo, cántalo.
+- **Pedir cante al compañero**: si tu compañero tiene un cante, dice su palo (y elige si tiene más de uno). Si no tiene ninguno, el intento se pierde. Tras una petición con éxito, tus propios cantes sin hacer quedan **rotos**: ya no puedes cantarlos y tu compañero no puede pedírtelos.
+- **Pedir la otra mitad**: con el rey o la reina (no ambos) de un palo, pide a tu compañero la otra carta. Si la tiene, el cante queda hecho. Si no, el intento se pierde. Tras una petición con éxito, los cantes sin hacer de las dos manos quedan rotos: ninguno puede cantar ni pedir un cante al otro, pero los dos pueden seguir pidiendo otras mitades.
 
-1. **Salida**: El jugador al que le toca sale con cualquier carta.
-2. **Asistir**: Hay que jugar del palo de salida si se puede.
-3. **Triunfo**: Si un jugador no tiene del palo de salida, **debe** jugar un triunfo si lo tiene.
-4. **Ganar**: Gana el triunfo más alto. Si no se juega ningún triunfo, gana la carta más alta del palo de salida.
-5. **Sin obligación de superar**: No hay que jugar una carta más alta que las que ya están en la mesa.
+El **primer cante** de la mano hace **triunfo** su palo hasta el final de la mano. Los cantes posteriores puntúan, pero no cambian el triunfo. Las cartas del cante se quedan en la mano y deben seguir en ella al cantar. Cada palo se puede cantar una vez por mano.
 
 ## Puntuación
 
-### Puntos de las cartas (por mano)
+Valor de las cartas: **A 11, 10 10, K 4, Q 3, J 2**, del 9 al 6 nada; 120 en la baraja.
 
-- **A**: 11 puntos
-- **10**: 10 puntos
-- **K**: 4 puntos
-- **Q**: 3 puntos
-- **J**: 2 puntos
-- **9, 8, 7, 6**: 0 puntos
-- **Última baza**: 10 puntos
-- **Total de puntos de cartas**: hay 120 puntos disponibles en las bazas.
+Al final de cada mano, una pareja gana puntos de partida:
 
-### Puntos de partida
+- **2** por cantar el triunfo (el primer cante);
+- **1** por cada cante posterior;
+- **1** por ganar la última baza;
+- **1** por la mayoría de los puntos de cartas (nadie si ambas tienen 60).
 
-Al final de la mano se suman los puntos de las cartas y los de los cantes:
+Después:
 
-- **1 punto de partida**: Para la pareja que llega a 100 puntos o más, O para la pareja con más puntos si ninguna (o las dos) llegó a 100.
-- **2 puntos de partida**: En lugar de 1, si la pareja perdedora tiene menos de 20 puntos.
-- **Empate**: Si las dos parejas tienen exactamente los mismos puntos, no se da ningún punto de partida.
-- **La bolsa (Pussi)**: Si una pareja no gana **ninguna baza**, queda "en la bolsa". Mientras esté en la bolsa, no puede sumar puntos de partida ni cantar. Solo sale de la bolsa ganando al menos una baza en una mano posterior.
+- Una pareja que **no ganó ninguna baza** en la mano baja a **0**.
+- Una pareja que **pasa de 10** baja a **7**.
 
-### Condición de victoria
+## Fin de la partida
 
-- **Objetivo**: La primera pareja que llegue a **12 puntos de partida** gana.
-
-## Estrategia
-
-- **Gestión del triunfo**: Un nuevo cante cambia el triunfo. Úsalo para neutralizar una mano fuerte de triunfos del rival.
-- **La carrera hasta 100**: Como los puntos de partida suelen decidirse por llegar a 100, conviene llevar la cuenta de los cantes y de las cartas altas (ases y dieces).
-- **Evitar la bolsa**: Si tu mano es floja, intenta ganar al menos una baza para no caer en la bolsa.
+Gana la pareja que tiene **exactamente 10** puntos de partida al final de una mano. Si las dos llegan a exactamente 10 en la misma mano, la partida es un empate.

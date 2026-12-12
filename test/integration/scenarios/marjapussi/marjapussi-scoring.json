@@ -1,6 +1,7 @@
 {
   "id": "marjapussi-scoring",
   "tags": ["scoring"],
+  "description": "First-legal play through hand 1: EW takes the majority of card points and the last trick for 2 game points.",
   "rulesId": "marjapussi",
   "seed": "MARJAPUSSI-AUTO-SCORING-1",
   "mode": "auto",
@@ -13,14 +14,14 @@
   },
   "expect": {
     "winner": null,
-    "currentPlayer": "S",
+    "currentPlayer": "E",
     "rulesState": {
       "hasDealt": true,
       "phase": "play",
       "dealNumber": 2,
-      "dealerIndex": 1,
+      "dealerIndex": 0,
       "trickNumber": 1,
-      "trickLeader": "S",
+      "trickLeader": "E",
       "currentTrick": {
         "cards": [],
         "leadSuit": null
@@ -28,27 +29,19 @@
       "trumpSuit": null,
       "marriages": [],
       "gamePoints": {
-        "NS": 1,
-        "EW": 0
-      },
-      "marriagePoints": {
         "NS": 0,
-        "EW": 0
+        "EW": 2
       },
-      "inTheBag": {
-        "NS": false,
-        "EW": false
+      "broken": {
+        "N": false,
+        "E": false,
+        "S": false,
+        "W": false
       },
+      "pendingAsk": null,
       "lastTrickWinner": null,
-      "canDeclare": true,
-      "result": {
-        "key": "Hand {hand} result: Team NS {ns}, Team EW {ew}.",
-        "params": {
-          "hand": 1,
-          "ns": { "key": "{n} points", "params": { "n": 76 } },
-          "ew": { "key": "{n} points", "params": { "n": 54 } }
-        }
-      }
+      "canDeclare": false,
+      "result": "Hand 1: Team NS 0 game points (16 card points), Team EW 2 game points (104 card points)."
     }
   }
 }
