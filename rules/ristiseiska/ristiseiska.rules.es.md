@@ -5,7 +5,7 @@ Ristiseiska para tres jugadores con una baraja estándar de 52 cartas, según la
 ## Preparación
 
 - **Baraja**: baraja estándar de 52 cartas.
-- **Orden**: las escaleras suben del 7 al rey y bajan hasta el 2. El as es la última carta y cierra el palo.
+- **Orden**: las escaleras suben del 7 al rey y bajan hasta el 2. El as va en el extremo de su palo que se complete primero.
 - **Jugadores**: 3 jugadores (P1, P2 y P3).
 - **Reparto**: se reparten las 52 cartas lo más igualado posible (17 o 18 cartas por jugador).
 - **Quién empieza**: empieza quien recibe el 7♣️.
@@ -21,10 +21,9 @@ En cada turno se juega una carta o se pasa:
 2. **Colocarla en la mesa**: la carta va al montón de su palo.
 3. **Cambio de turno**: después de jugar, el turno pasa al siguiente jugador.
 
-### Pasar (prenda)
+### Pasar
 
-- **Sin jugada posible**: si no se puede jugar ninguna carta, hay que pasar.
-- **Prenda**: al pasar, el jugador toma una carta al azar de la mano del siguiente jugador (la «prenda», en finés «pantti»).
+- **Sin jugada posible**: si no se puede jugar ninguna carta, hay que pasar. No ocurre nada más: no se toma ni se da ninguna carta.
 - **Obligación de jugar**: no se puede pasar si hay alguna jugada posible.
 - **Cambio de turno**: al pasar, el turno pasa al siguiente jugador.
 
@@ -40,18 +39,18 @@ En cada turno se juega una carta o se pasa:
 #### El seis antes que el ocho
 
 - **La regla**: hay que jugar el **6** de un palo antes que el **8** de ese mismo palo.
-- **Orden**: 7 → 6 → 8. Con el 6 y el 8 en la mesa, la escalera puede seguir en las dos direcciones.
+- **Orden**: 7 → 6 → 8. Solo con el 6 y el 8 en la mesa puede seguir la escalera en las dos direcciones, así que el 5 también espera al 8.
 
 #### Ampliar las escaleras
 
-- **Hacia abajo**: del 6 al 2 (6, 5, 4, 3, 2).
+- **Hacia abajo**: del 6 al 2 (6, 5, 4, 3, 2), el 5 solo después del 8.
 - **Hacia arriba**: del 8 al rey (8, 9, 10, J, Q, K).
 - **Sin huecos**: no se puede saltar ningún número.
 
-#### El as cierra el palo
+#### El as en un extremo completo
 
-- **Cerrar el palo**: el **as** solo se puede jugar cuando todo el resto del palo (del 2 al rey) ya está en la mesa.
-- **Última carta**: el as es la última carta de cada palo.
+- **Completar un extremo**: el **as** de un palo se puede jugar en cuanto ese palo llega a su 2 o a su rey. Quien completa primero un extremo pone allí el as.
+- **Última carta**: el as cierra ese extremo; el otro extremo del palo se puede seguir ampliando.
 
 ## Desarrollo de la partida
 
@@ -59,7 +58,7 @@ En cada turno se juega una carta o se pasa:
 
 - **Empieza el 7♣**: quien tiene el 7♣ hace la primera jugada.
 - **Abrir palos**: jugar los demás sietes permite empezar las escaleras de esos palos.
-- **Habilitar los ochos**: jugar un 6 es clave, porque permite jugar el 8 y las cartas más altas de ese palo.
+- **Habilitar los ochos**: jugar un 6 es clave, porque permite jugar el 8, y solo el 8 permite el 5 y el 9.
 
 ### Mitad de la partida
 
@@ -75,8 +74,8 @@ En cada turno se juega una carta o se pasa:
 
 - **Bloqueo**: guardarse sietes o seises es la mejor forma de frenar a los rivales. Como el 6 va antes que el 8, quien retiene un 6 impide a los demás jugar las cartas altas (8–K) o bajas (5–2) de ese palo.
 - **Abrir tu propia mano**: juega primero las cartas que abren el camino a otras que tienes. Si tienes el 9 y el 10 de un palo, te interesa que salga el 8 cuanto antes.
-- **Evitar la prenda**: pasar sale caro, porque tomar una carta al azar de un rival hace crecer tu mano y le ayuda a ganar antes. Busca siempre una jugada antes de pasar.
-- **Ases y reyes**: vigila las cartas de los extremos. Como los ases se juegan al final, procura no quedarte con un as que no se puede jugar porque su palo nunca se completó.
+- **Pasar**: pasar solo te cuesta el turno, pero en cada pase los demás se descargan de cartas. Solo puedes pasar si no te cabe ninguna carta.
+- **Ases y reyes**: un as entra en cuanto su palo llega al 2 o al rey, así que guardar la última carta de un extremo también retiene ese as.
 
 ## Puntuación
 

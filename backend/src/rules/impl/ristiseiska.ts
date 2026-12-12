@@ -9,7 +9,6 @@ import {
   ValidationResult,
   EngineEvent,
 } from "../../../../shared/validation.js";
-import { createRandom, fisherYates, stringToSeed } from "../../util/random.js";
 import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
 import {
   gatherAllCards,
@@ -220,7 +219,13 @@ function isCardPlayable(
     return ranksForSuit.has("6");
   }
 
-  if (["5", "4", "3", "2"].includes(card.rank)) {
+  // After the 7 come the 6 and then the 8; only then does the suit grow at
+  // either end, so the 5 waits for the 8 as well as the 6.
+  if (card.rank === "5") {
+    return ranksForSuit.has("6") && ranksForSuit.has("8");
+  }
+
+  if (["4", "3", "2"].includes(card.rank)) {
     const rankIndex = RANK_ORDER.indexOf(card.rank);
     const higherRank = RANK_ORDER[rankIndex + 1];
     return ranksForSuit.has(higherRank);
@@ -233,7 +238,8 @@ function isCardPlayable(
   }
 
   if (card.rank === "A") {
-    return RANK_ORDER.slice(0, 12).every((r) => ranksForSuit.has(r));
+    // Whoever first completes an end of the suit puts the Ace there.
+    return ranksForSuit.has("2") || ranksForSuit.has("K");
   }
 
   return false;
@@ -416,92 +422,6 @@ export const ristiseiskaRules: GameRuleModule = {
         player: getNextPlayer(state, intent.playerId),
       });
 
-      const nextId = getNextPlayer(state, intent.playerId);
-      const nextHand = state.piles[`${nextId}-hand`];
-      if (nextHand && nextHand.size > 0) {
-        const tableCardIds = new Set<number>();
-        for (const suit of SUITS) {
-          const pile = state.piles[getSuitPileId(suit)];
-          if (pile?.cards) {
-            for (const c of pile.cards) tableCardIds.add(c.id);
-          }
-        }
-
-        const myHandCardIds = new Set<number>();
-        const myHand = state.piles[`${intent.playerId}-hand`];
-        if (myHand?.cards) {
-          for (const c of myHand.cards) myHandCardIds.add(c.id);
-        }
-
-        const otherCardIds: number[] = [];
-        const allCardIds = Object.keys(state.allCards)
-          .map(Number)
-          .sort((a, b) => a - b);
-        for (const cardId of allCardIds) {
-          if (!tableCardIds.has(cardId) && !myHandCardIds.has(cardId)) {
-            // Check if card belongs to next player's hand specifically
-            const isNextPlayerCard = (
-              state.piles[`${nextId}-hand`]?.cards ?? []
-            ).some((c) => c.id === cardId);
-            if (isNextPlayerCard) {
-              otherCardIds.push(cardId);
-            }
-          }
-        }
-
-        if (otherCardIds.length > 0) {
-          const baseSeed = stringToSeed(state.seed || "RISTISEISKA_PASS");
-          const tableCardCount = SUITS.reduce(
-            (sum, suit) => sum + (state.piles[getSuitPileId(suit)]?.size || 0),
-            0
-          );
-          // A pass right after a pass also draws on the move number. Else a
-          // table where nobody can play sends the same cards round forever,
-          // as nothing else in the seed changes; a pass after a play picks
-          // as it always has, so saved games replay the same.
-          const lastCardMove = [...state.recentEvents]
-            .reverse()
-            .find((event) => event.type === "move-cards");
-          const afterPass =
-            !!lastCardMove?.fromPileId?.endsWith("-hand") &&
-            !!lastCardMove.toPileId?.endsWith("-hand");
-          const random = createRandom(
-            baseSeed +
-              tableCardCount +
-              nextHand.size +
-              (afterPass ? state.moveIndex : 0)
-          );
-          const shuffled = fisherYates(otherCardIds, random);
-          const penaltyCardId = shuffled[0];
-
-          engineEvents.push({
-            type: "move-cards",
-            fromPileId: `${nextId}-hand`,
-            toPileId: `${intent.playerId}-hand`,
-            cardIds: [penaltyCardId],
-          });
-          // Giving away the last card empties that hand as surely as playing it.
-          if (nextHand.size === 1) {
-            engineEvents.push(
-              { type: "set-winner", winner: nextId },
-              {
-                type: "set-rules-state",
-                rulesState: { ...rulesState, phase: "ended", result: nextId },
-              },
-              { type: "set-current-player", player: null }
-            );
-            return { valid: true, reason: null, engineEvents };
-          }
-        }
-      }
-
-      engineEvents.push({
-        type: "set-rules-state",
-        rulesState: {
-          ...rulesState,
-        },
-      });
-
       return { valid: true, reason: null, engineEvents };
     }
 
@@ -540,7 +460,7 @@ export const ristiseiskaRules: GameRuleModule = {
         valid: false,
         reason: clubsSevenDown
           ? phrase(
-              "That card doesn't fit yet. Play a 7, or a card next to one already on the table. A 6 comes before the 8, and the Ace comes last."
+              "That card doesn't fit yet. Play a 7, or a card next to one already on the table. The 6 comes before the 8, the 8 before the 5, and the Ace goes on once a 2 or King is down."
             )
           : phrase("The 7♣ must be played first."),
         engineEvents: [],

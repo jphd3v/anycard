@@ -5,7 +5,7 @@ Ristiseiska per tre giocatori con un mazzo standard da 52 carte, secondo le [reg
 ## Preparazione
 
 - **Mazzo**: mazzo standard da 52 carte.
-- **Ordine**: le scale salgono dal 7 al re e scendono fino al 2. L'asso è l'ultima carta e chiude il seme.
+- **Ordine**: le scale salgono dal 7 al re e scendono fino al 2. L'asso va all'estremità del suo seme che si completa per prima.
 - **Giocatori**: 3 giocatori (P1, P2 e P3).
 - **Distribuzione**: tutte le 52 carte vengono distribuite il più possibile in parti uguali (17 o 18 carte a testa).
 - **Chi comincia**: comincia chi riceve il 7♣️.
@@ -21,10 +21,9 @@ A ogni turno si gioca una carta oppure si passa:
 2. **Metterla in tavola**: la carta va sul mazzetto del suo seme.
 3. **Cambio di turno**: dopo aver giocato, il turno passa al giocatore successivo.
 
-### Passare (pegno)
+### Passare
 
-- **Nessuna giocata possibile**: se nessuna carta si può giocare, bisogna passare.
-- **Pegno**: chi passa prende una carta a caso dalla mano del giocatore successivo (il «pegno», in finlandese «pantti»).
+- **Nessuna giocata possibile**: se nessuna carta si può giocare, bisogna passare. Non succede altro: nessuna carta viene presa o data.
 - **Obbligo di giocare**: non si può passare se c'è una giocata possibile.
 - **Cambio di turno**: dopo aver passato, il turno va al giocatore successivo.
 
@@ -40,18 +39,18 @@ A ogni turno si gioca una carta oppure si passa:
 #### Il sei prima dell'otto
 
 - **La regola**: il **6** di un seme va giocato prima dell'**8** dello stesso seme.
-- **Ordine**: 7 → 6 → 8. Con il 6 e l'8 in tavola, la scala può continuare in entrambe le direzioni.
+- **Ordine**: 7 → 6 → 8. Solo con il 6 e l'8 in tavola la scala può continuare in entrambe le direzioni, quindi anche il 5 aspetta l'8.
 
 #### Allungare le scale
 
-- **In discesa**: dal 6 al 2 (6, 5, 4, 3, 2).
+- **In discesa**: dal 6 al 2 (6, 5, 4, 3, 2), il 5 solo dopo l'8.
 - **In salita**: dall'8 al re (8, 9, 10, J, Q, K).
 - **Niente buchi**: non si può saltare nessun valore.
 
-#### L'asso chiude il seme
+#### L'asso a un'estremità completa
 
-- **Chiudere il seme**: l'**asso** si può giocare solo quando tutto il resto del seme (dal 2 al re) è già in tavola.
-- **Ultima carta**: l'asso è l'ultima carta di ogni seme.
+- **Completare un'estremità**: l'**asso** di un seme si può giocare appena quel seme arriva al suo 2 o al suo re. Chi completa per primo un'estremità vi mette l'asso.
+- **Ultima carta**: l'asso chiude quell'estremità; l'altra estremità del seme si può ancora allungare.
 
 ## Svolgimento della partita
 
@@ -59,7 +58,7 @@ A ogni turno si gioca una carta oppure si passa:
 
 - **Si parte dal 7♣**: chi ha il 7♣ fa la prima mossa.
 - **Aprire i semi**: giocare gli altri sette permette di cominciare le scale di quei semi.
-- **Sbloccare gli otto**: giocare un 6 è fondamentale, perché sblocca l'8 e le carte più alte di quel seme.
+- **Sbloccare gli otto**: giocare un 6 è fondamentale, perché sblocca l'8, e solo l'8 sblocca il 5 e il 9.
 
 ### Metà partita
 
@@ -75,8 +74,8 @@ A ogni turno si gioca una carta oppure si passa:
 
 - **Bloccare**: tenersi i sette o i sei è il modo migliore per frenare gli avversari. Poiché il 6 va prima dell'8, chi trattiene un 6 impedisce agli altri di giocare le carte alte (8–K) o basse (5–2) di quel seme.
 - **Sbloccare la propria mano**: gioca prima le carte che aprono la strada alle altre che hai. Se hai il 9 e il 10 di un seme, ti conviene che esca l'8 il prima possibile.
-- **Evitare il pegno**: passare costa caro, perché prendere una carta a caso da un avversario ingrossa la tua mano e lo aiuta a vincere prima. Cerca sempre una giocata prima di passare.
-- **Assi e re**: tieni d'occhio le carte alle estremità. Gli assi si giocano per ultimi, quindi evita di restare con un asso che non puoi giocare perché il suo seme non è mai stato completato.
+- **Passare**: passare costa solo il turno, ma a ogni passo gli altri si liberano di carte. Puoi passare solo se nessuna carta va bene.
+- **Assi e re**: un asso entra appena il suo seme arriva al 2 o al re, quindi tenere l'ultima carta di un'estremità trattiene anche quell'asso.
 
 ## Punteggio
 

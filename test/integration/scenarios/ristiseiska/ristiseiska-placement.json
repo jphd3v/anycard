@@ -14,7 +14,7 @@
       "id": "P3"
     }
   ],
-  "description": "The 7♣ goes first and only to its own pile; no pass while a card fits; no gaps, the 6 before the 8 and the Ace last. A player who cannot play passes and takes a card from the next player's hand (P3 takes 10♦ from P2, P1 takes 9♠ from P3).",
+  "description": "The 7♣ goes first and only to its own pile; no pass while a card fits; no gaps, the 6 before the 8, the 8 before the 5, and no Ace before its suit reaches the 2 or the King. A player who cannot play passes and keeps their hand.",
   "intents": [
     {
       "type": "action",
@@ -110,6 +110,14 @@
       "playerId": "P3",
       "fromPileId": "P3-hand",
       "toPileId": "clubs-table",
+      "cardId": 4,
+      "expectedError": "That card doesn't fit yet."
+    },
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "clubs-table",
       "cardId": 7
     }
   ],
@@ -125,14 +133,14 @@
     "piles": {
       "P1-hand": {
         "cardIds": [
-          40, 12, 27, 42, 2, 13, 36, 24, 34, 29, 35, 50, 25, 3, 11, 14, 16, 47
+          40, 12, 27, 42, 2, 13, 36, 24, 34, 29, 35, 50, 25, 3, 11, 14, 16
         ]
       },
       "P2-hand": {
-        "cardIds": [20, 18, 45, 52, 31, 39, 49, 44, 28, 8, 1, 10, 33, 23]
+        "cardIds": [20, 18, 45, 52, 31, 39, 49, 44, 28, 8, 1, 22, 10, 33, 23]
       },
       "P3-hand": {
-        "cardIds": [21, 30, 51, 43, 41, 15, 37, 48, 4, 9, 38, 17, 26, 46, 22]
+        "cardIds": [21, 30, 51, 43, 41, 15, 37, 48, 4, 9, 38, 47, 17, 26, 46]
       },
       "clubs-table": {
         "cardIds": [6, 5, 7]

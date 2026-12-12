@@ -13,9 +13,8 @@ const { legalIntentsForPlayer, stepIntent } =
 configureGameData(fsGameData);
 
 /**
- * A pass takes a card from the next hand. When nobody can play, a pick that
- * came out the same on every pass sent the same cards round the table for
- * ever; every game must still end.
+ * A player who cannot play passes. Some card always fits in some hand, so
+ * however long a run of passes lasts, every game must still end.
  */
 test("Ristiseiska ends even when nobody can play for a while", async () => {
   for (let seedIndex = 0; seedIndex < 40; seedIndex += 1) {

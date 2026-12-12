@@ -5,7 +5,7 @@ Ristiseiska kolmelle pelaajalle tavallisella 52 kortin pakalla, [suomenkielisen 
 ## Valmistelu
 
 - **Pakka**: tavallinen 52 kortin pakka.
-- **Järjestys**: rivit rakentuvat seiskasta ylöspäin kuninkaaseen ja alaspäin kakkoseen. Ässä pelataan viimeisenä, ja se sulkee maan.
+- **Järjestys**: rivit rakentuvat seiskasta ylöspäin kuninkaaseen ja alaspäin kakkoseen. Ässä laitetaan siihen maan päähän, joka valmistuu ensin.
 - **Pelaajat**: 3 pelaajaa (P1, P2 ja P3).
 - **Jako**: kaikki 52 korttia jaetaan mahdollisimman tasan (17 tai 18 korttia kullekin).
 - **Aloittaja**: se, jolle tulee ristiseiska 7♣️, aloittaa pelin.
@@ -21,10 +21,9 @@ Vuorollaan pelaaja joko pelaa kortin tai passaa:
 2. **Kortti pöytään**: kortti siirtyy oman maansa riviin pöydälle.
 3. **Vuoro vaihtuu**: kortin jälkeen vuoro siirtyy seuraavalle pelaajalle.
 
-### Passaaminen (pantti)
+### Passaaminen
 
-- **Ei pelattavaa**: jos yhtään korttia ei voi pelata, pelaajan on passattava.
-- **Pantti**: kun pelaaja passaa, hän ottaa seuraavan pelaajan kädestä yhden satunnaisen kortin (”pantti”).
+- **Ei pelattavaa**: jos yhtään korttia ei voi pelata, pelaajan on passattava. Muuta ei tapahdu: kortteja ei oteta eikä anneta.
 - **Pakko pelata**: passata ei saa, jos jonkin kortin voi pelata.
 - **Vuoro vaihtuu**: passin jälkeen vuoro siirtyy seuraavalle pelaajalle.
 
@@ -40,18 +39,18 @@ Vuorollaan pelaaja joko pelaa kortin tai passaa:
 #### Kutonen ennen kasia
 
 - **Sääntö**: maan **kutonen** on pelattava ennen saman maan **kasia**.
-- **Järjestys**: 7 → 6 → 8. Kun kutonen ja kasi ovat pöydässä, riviä voi jatkaa kumpaankin suuntaan.
+- **Järjestys**: 7 → 6 → 8. Vasta kun kutonen ja kasi ovat pöydässä, riviä voi jatkaa kumpaankin suuntaan, joten vitonenkin odottaa kasia.
 
 #### Rivin jatkaminen
 
-- **Alaspäin**: kutosesta kakkoseen (6, 5, 4, 3, 2).
+- **Alaspäin**: kutosesta kakkoseen (6, 5, 4, 3, 2), vitonen vasta kasin jälkeen.
 - **Ylöspäin**: kasista kuninkaaseen (8, 9, 10, J, Q, K).
 - **Ei aukkoja**: rivistä ei saa hypätä yhtään korttia yli.
 
-#### Ässä sulkee maan
+#### Ässä valmiiseen päähän
 
-- **Maan sulkeminen**: **ässän** saa pelata vasta, kun koko muu maa (kakkosesta kuninkaaseen) on pöydässä.
-- **Viimeinen kortti**: ässä on maan rivin viimeinen kortti.
+- **Pään sulkeminen**: maan **ässän** saa pelata heti, kun maan kakkonen tai kuningas on pöydässä. Joka ensimmäisenä päättää rivin kakkoseen tai kuninkaaseen, laittaa ässän siihen päähän.
+- **Viimeinen kortti**: ässä sulkee sen pään; maan toista päätä voi yhä jatkaa.
 
 ## Pelin kulku
 
@@ -59,7 +58,7 @@ Vuorollaan pelaaja joko pelaa kortin tai passaa:
 
 - **Ristiseiska aloittaa**: ristiseiskan saanut pelaa ensimmäisenä.
 - **Maiden avaaminen**: muiden seiskojen pelaaminen avaa rivit niissä maissa.
-- **Kasien avaaminen**: kutosen pelaaminen on tärkeää, koska vasta se sallii kasin ja sitä suuremmat kortit.
+- **Kasien avaaminen**: kutosen pelaaminen on tärkeää, koska vasta se sallii kasin, ja vasta kasi sallii vitosen ja ysin.
 
 ### Keskipeli
 
@@ -75,8 +74,8 @@ Vuorollaan pelaaja joko pelaa kortin tai passaa:
 
 - **Jarruttaminen**: seiskojen tai kutosten pitäminen kädessä on tehokkain tapa jarruttaa muita. Koska kutonen pelataan ennen kasia, kutosen pidättäminen estää muita pelaamasta saman maan suuria (8–K) tai pieniä (5–2) kortteja.
 - **Avaa omaa kättäsi**: pelaa ensin kortteja, jotka avaavat rivin muille kädessäsi oleville korteille. Jos sinulla on maan 9 ja 10, haluat kasin pöytään mahdollisimman pian.
-- **Vältä panttia**: passaaminen on huono asia, koska satunnainen kortti vastustajalta kasvattaa omaa kättäsi ja vie häntä lähemmäs voittoa. Etsi aina pelattava kortti ennen kuin passaat.
-- **Ässät ja kuninkaat**: muista rivien päissä olevat kortit. Ässät pelataan viimeisinä, joten varo jäämästä ässän kanssa, jos sen maata ei koskaan saada valmiiksi.
+- **Passaaminen**: passi maksaa vain vuoron, mutta jokaisen passin aikana muut pääsevät eroon korteistaan. Passata saa vain, kun mikään kortti ei sovi.
+- **Ässät ja kuninkaat**: ässän voi pelata, kun maan kakkonen tai kuningas on pöydässä, joten rivin viimeisen kortin pidättäminen jarruttaa myös ässää.
 
 ## Pisteet
 

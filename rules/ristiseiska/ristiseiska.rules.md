@@ -5,7 +5,7 @@ Three-player Ristiseiska using a standard 52-card deck, based on [rules on Finni
 ## Setup
 
 - **Deck**: Standard 52-card deck.
-- **Ranking**: Sequences build from 7 up to King and down to 2. Ace is the final card played to close a suit.
+- **Ranking**: Sequences build from 7 up to King and down to 2. The Ace goes at whichever end of its suit is completed first.
 - **Players**: 3 players (P1, P2, and P3).
 - **Dealing**: All 52 cards are dealt as evenly as possible (17 or 18 cards per player).
 - **Starting Player**: The player who receives the 7♣️ starts the game.
@@ -21,10 +21,9 @@ Each turn consists of either playing a card or passing:
 2. **Placing on the table**: The card is moved to its suit's table pile.
 3. **Turn alternation**: After playing a card, the turn switches to the next player.
 
-### Pass Option (Pawn)
+### Passing
 
-- **Unable to play**: If no cards are playable, the player must pass.
-- **Pawn penalty**: In the multi-player game, passing requires taking one random card from the next player's hand ("pawn" or "pantti").
+- **Unable to play**: If no cards are playable, the player must pass. Nothing else happens: no card is taken or given.
 - **Mandatory play**: A player cannot pass if any legal moves exist.
 - **Turn alternation**: Passing switches the turn to the next player.
 
@@ -40,18 +39,18 @@ Each turn consists of either playing a card or passing:
 #### Six Before Eight
 
 - **The Rule**: A **6** of a suit must be played before an **8** of that same suit can be played.
-- **Flow**: 7 → 6 → 8. Once 6 and 8 are down, the sequence can continue in both directions.
+- **Flow**: 7 → 6 → 8. Only once the 6 and the 8 are down can the suit continue in both directions, so the 5 also waits for the 8.
 
 #### Extending Sequences
 
-- **Descending**: From 6 down to 2 (6, 5, 4, 3, 2).
+- **Descending**: From 6 down to 2 (6, 5, 4, 3, 2), the 5 only after the 8.
 - **Ascending**: From 8 up to King (8, 9, 10, J, Q, K).
 - **No gaps**: Sequences must be built without skipping ranks.
 
-#### Ace as the Closer
+#### The Ace at a Finished End
 
-- **Closing the suit**: An **Ace** can only be played once the entire rest of the suit (2 through King) is already on the table.
-- **Final card**: The Ace is the last card for any suit pile.
+- **Finishing an end**: The **Ace** of a suit can be played as soon as that suit reaches its 2 or its King. Whoever first completes an end puts the Ace there.
+- **Final card**: The Ace closes that end; the other end of the suit can still be built.
 
 ## Game Flow
 
@@ -59,7 +58,7 @@ Each turn consists of either playing a card or passing:
 
 - **7♣ Start**: The holder of 7♣ makes the first move.
 - **Unlocking suits**: Playing other 7s allows sequences to start in those suits.
-- **Enabling 8s**: Playing a 6 is critical as it unlocks the ability to play the 8 and higher cards of that suit.
+- **Enabling 8s**: Playing a 6 is critical as it unlocks the 8, and only the 8 unlocks the 5 and the 9.
 
 ### Mid Game
 
@@ -75,8 +74,8 @@ Each turn consists of either playing a card or passing:
 
 - **Strategic Blocking**: Holding onto 7s or 6s is the most powerful way to block opponents. Since a 6 must be played before an 8, holding a 6 prevents anyone else from playing higher cards (8-K) or lower cards (5-2) in that suit.
 - **Unlocking Your Hand**: Prioritize playing cards that "open up" the sequence for other cards you hold. If you have the 9 and 10 of a suit, you want to encourage the play of the 8 as soon as possible.
-- **Pawn Avoidance**: Passing is highly disadvantageous because taking a random card from an opponent increases your hand size and helps them win faster. Always look for a legal move before considering a pass.
-- **Aces and Kings**: Be mindful of the cards at the ends of the sequences. Since Aces are played last, ensure you aren't left with an Ace that cannot be played because the suit sequence was never completed.
+- **Passing**: A pass costs you nothing but a turn, yet every pass lets the others shed cards. You may pass only when no card fits.
+- **Aces and Kings**: An Ace can go on once its suit reaches the 2 or the King, so holding the last card of an end also holds back that Ace.
 
 ## Scoring
 

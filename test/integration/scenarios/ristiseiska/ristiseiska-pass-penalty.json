@@ -1,7 +1,83 @@
 {
   "id": "ristiseiska-pass-penalty",
+  "tags": ["basic"],
   "rulesId": "ristiseiska",
   "seed": "RISTISEISKA-INTEGRATION-1",
-  "players": [{ "id": "P1" }, { "id": "P2" }, { "id": "P3" }],
-  "intents": [{ "type": "action", "playerId": "P1", "action": "start-game" }]
+  "players": [
+    {
+      "id": "P1"
+    },
+    {
+      "id": "P2"
+    },
+    {
+      "id": "P3"
+    }
+  ],
+  "description": "P3 opens with the 7♣. P2 holds no card that fits and passes: there is no penalty, no card changes hands and P2 keeps 17 cards. P1 holds the 6♣ and may not pass.",
+  "intents": [
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
+    {
+      "type": "move",
+      "playerId": "P3",
+      "fromPileId": "P3-hand",
+      "toPileId": "clubs-table",
+      "cardId": 6
+    },
+    {
+      "type": "action",
+      "playerId": "P2",
+      "action": "pass"
+    },
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "pass",
+      "expectedError": "You can play a card, so you can't pass."
+    }
+  ],
+  "expect": {
+    "winner": null,
+    "currentPlayer": "P1",
+    "rulesState": {
+      "hasDealt": true,
+      "phase": "playing",
+      "starter": "P3",
+      "result": null
+    },
+    "piles": {
+      "deck": {
+        "size": 0
+      },
+      "P1-hand": {
+        "cardIds": [
+          1, 32, 45, 27, 2, 40, 26, 15, 31, 22, 16, 5, 9, 46, 51, 47, 43, 12
+        ]
+      },
+      "P2-hand": {
+        "cardIds": [
+          42, 11, 35, 44, 50, 21, 34, 30, 18, 3, 38, 24, 49, 25, 13, 33, 48
+        ]
+      },
+      "P3-hand": {
+        "cardIds": [4, 23, 19, 14, 36, 8, 10, 52, 28, 41, 7, 37, 17, 39, 20, 29]
+      },
+      "clubs-table": {
+        "size": 1
+      },
+      "diamonds-table": {
+        "size": 0
+      },
+      "hearts-table": {
+        "size": 0
+      },
+      "spades-table": {
+        "size": 0
+      }
+    }
+  }
 }

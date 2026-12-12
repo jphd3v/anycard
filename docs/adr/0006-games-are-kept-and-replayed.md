@@ -26,3 +26,4 @@ Fixing a rule sometimes means old games of that game no longer replay the same. 
 - 2026-12-09 canasta: the cards that took the discard pile stay in their meld; old moves replay unchanged and the saved final state gains `pileTakeMeldCardIds`.
 - 2026-12-09 skruuvi: the doubling partner's signal binds only the opening lead, so later leads in another suit cost nothing; old deals with such a lead score 5 more.
 - 2026-12-11 canasta: a side that has not melded takes the discard pile, or starts a meld, only if the cards it can lay down as melds this turn reach its first-meld minimum; old moves that started a first meld it could not complete are refused.
+- 2026-12-12 ristiseiska: a pass takes no card from the next hand, the 5 waits for the 8 of its suit, and the Ace goes on once its suit reaches the 2 or the King; old games with a pass or an early 5 are refused.
