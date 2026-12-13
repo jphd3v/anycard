@@ -41,7 +41,7 @@ A played card can capture any number of cards or sets of cards from the table th
 - **Sum Match**: Capture a set of cards that sum to the hand value (e.g., a 10 takes a 7 and a 3).
 - **Multiple Captures**: You can capture multiple cards and sets in a single turn if they all individually match or sum to your played card's value.
 
-**Capture Optimization**: If multiple combinations are possible, the game automatically selects the one that yields the **highest number of cards** (to help win the Most Cards point). If there is a tie, it prioritizes cards with higher point values (Aces, Kasinos, and Spades).
+**Choosing the capture**: If the card can take more than one set, pick the table cards it takes by moving them to **Capture**, then press **Take**. You may leave sets behind: Pagat says "it is legal and can sometimes be advantageous to leave behind some cards or sets that could have been captured". Once no other table card can join the cards picked, the capture is made at once; a card that can take only one set takes it straight away. Bots take the capture with the **most cards**, then the one with the most point cards (Aces, Kasinos and spades).
 
 _Captures are not mandatory; you may choose to trail even if a capture is possible._
 

@@ -41,7 +41,7 @@ La carta jugada puede llevarse cualquier número de cartas o grupos de cartas de
 - **Suma**: Se lleva un grupo de cartas que suman el valor desde la mano (por ejemplo, un 10 se lleva un 7 y un 3).
 - **Varias a la vez**: En un mismo turno puedes llevarte varias cartas y grupos, siempre que cada uno por separado iguale o sume el valor de la carta jugada.
 
-**Mejor jugada**: Si hay varias combinaciones posibles, el juego elige automáticamente la que da **más cartas** (para ayudar a ganar el punto de más cartas). Si hay empate, da prioridad a las cartas que puntúan (ases, el 10♦️, el 2♠️ y las picas).
+**Elegir qué llevarse**: Si la carta puede llevarse más de un grupo, elige las cartas de la mesa que se lleva moviéndolas a **Captura** y pulsa **Llevar**. Puedes dejar grupos en la mesa. Cuando ninguna otra carta de la mesa puede unirse a las elegidas, la captura se hace en el acto; si la carta solo puede llevarse un grupo, se lo lleva directamente. Los bots eligen la captura con **más cartas** y, si hay empate, la que tiene más cartas que puntúan (ases, el 10♦️, el 2♠️ y las picas).
 
 _Llevarse cartas no es obligatorio; puedes dejar la carta en la mesa aunque pudieras llevarte algo._
 

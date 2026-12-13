@@ -41,7 +41,7 @@ Pelatulla kortilla voi ottaa pöydästä kuinka monta korttia tai korttiryhmää
 - **Summa**: Otetaan kortteja, joiden arvot yhteensä vastaavat kädestä pelatun kortin arvoa (esim. 10 ottaa 7:n ja 3:n).
 - **Useita kerralla**: Samalla vuorolla voi ottaa useita kortteja ja ryhmiä, kunhan jokainen niistä erikseen vastaa pelatun kortin arvoa.
 
-**Paras otto**: Jos mahdollisia yhdistelmiä on useita, peli valitsee automaattisesti sen, jolla saa **eniten kortteja** (eniten kortteja -pisteen saamiseksi). Tasatilanteessa se suosii pisteitä tuovia kortteja (ässät, ruutu kymppi, pata kakkonen ja padat).
+**Oton valinta**: Jos kortilla voi ottaa useamman ryhmän, valitse otettavat pöydän kortit siirtämällä ne kohtaan **Otto** ja paina **Ota**. Ryhmiä saa jättää pöytään. Kun valittuihin kortteihin ei voi enää liittää muita pöydän kortteja, otto tehdään heti; jos kortilla voi ottaa vain yhden ryhmän, se otetaan suoraan. Botit ottavat yhdistelmän, jolla saa **eniten kortteja**, ja tasatilanteessa eniten pistekortteja (ässät, kasinot ja padat).
 
 _Ottaminen ei ole pakollista: kortin saa jättää pöytään, vaikka sillä voisi ottaa._
 

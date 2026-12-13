@@ -13,6 +13,34 @@
     },
     {
       "type": "move",
+      "playerId": "P1",
+      "fromPileId": "table",
+      "toPileId": "capture",
+      "cardId": 46
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "table",
+      "toPileId": "capture",
+      "cardId": 24
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "table",
+      "toPileId": "capture",
+      "cardId": 2
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "table",
+      "toPileId": "capture",
+      "cardId": 32
+    },
+    {
+      "type": "move",
       "playerId": "P2",
       "fromPileId": "P2-hand",
       "toPileId": "table",

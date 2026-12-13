@@ -9,6 +9,7 @@ const { loadAndValidateGameConfig } =
   await import("../backend/src/game-config.js");
 const { legalIntentsForPlayer, stepIntent } =
   await import("./integration/runner/validate.js");
+const { kasinoPlugin } = await import("../backend/src/rules/impl/kasino.js");
 
 configureGameData(fsGameData);
 
@@ -142,13 +143,33 @@ test("kasino: an Ace from hand takes cards worth 14 on the table, a table Ace co
   assert.equal(rules(after).handPoints.P1, 2);
 });
 
+/** P1 moves table cards to the capture place, one at a time. */
+async function pickAll(state: GameState, cards: string[]): Promise<GameState> {
+  for (const name of cards) {
+    state = accepted(
+      await stepIntent(state, [], {
+        type: "move",
+        gameId: state.gameId,
+        playerId: "P1",
+        fromPileId: "table",
+        toPileId: "capture",
+        cardId: cardId(state, name),
+      })
+    ).state;
+  }
+  return state;
+}
+
 test("kasino: one card takes every disjoint rank match and sum at once", async () => {
   const state = await setUp({
     ...midHand,
     "P1-hand": ["10H", "3C"],
     table: ["7C", "3D", "6H", "4S", "10S", "9C"],
   });
-  const after = accepted(await play(state, "10H", "capture")).state;
+  const played = accepted(await play(state, "10H", "capture")).state;
+  // Nothing else on the table can join the last pick, so it completes the
+  // capture.
+  const after = await pickAll(played, ["10S", "7C", "3D", "6H", "4S"]);
   assert.deepEqual(won(after, "P1").sort(), [
     "10H",
     "10S",
@@ -197,16 +218,25 @@ test("kasino: a card that could capture may still trail", async () => {
 
 /**
  * Two captures of three cards each: A♥ 3♥ J♥ (1 point) or 10♦ 3♥ 2♥
- * (2 points). rules.md breaks the tie by "higher point values (Aces, Kasinos,
- * and Spades)"; the code weighs an Ace above the Big Kasino and takes the Ace.
+ * (2 points). A bot breaks the tie by weighing an Ace above the Big Kasino
+ * and takes the Ace.
  */
-test("kasino: between equal-size captures the one with the Ace is taken over the 10 of diamonds", async () => {
+test("kasino: between equal-size captures a bot takes the one with the Ace over the 10 of diamonds", async () => {
   const state = await setUp({
     ...midHand,
     "P1-hand": ["2S", "3C"],
     table: ["AH", "3H", "JH", "10D", "2H"],
   });
-  const after = accepted(await play(state, "2S", "capture")).state;
+  let after = accepted(await play(state, "2S", "capture")).state;
+  while ((after.rulesState as { pending?: unknown }).pending) {
+    const choice = kasinoPlugin.ruleModule.botIntent!(
+      after,
+      "P1",
+      legalIntentsForPlayer(after, [], "P1")
+    );
+    assert.ok(choice, "the bot picks");
+    after = accepted(await stepIntent(after, [], choice)).state;
+  }
   assert.deepEqual(won(after, "P1"), ["2S", "AH", "3H", "JH"]);
   assert.deepEqual(names(after, after.piles.table.cardIds), ["10D", "2H"]);
   assert.equal(rules(after).handPoints.P1, 2);

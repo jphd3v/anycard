@@ -13,6 +13,20 @@
     },
     {
       "type": "move",
+      "playerId": "P1",
+      "fromPileId": "table",
+      "toPileId": "capture",
+      "cardId": 48
+    },
+    {
+      "type": "move",
+      "playerId": "P1",
+      "fromPileId": "table",
+      "toPileId": "capture",
+      "cardId": 22
+    },
+    {
+      "type": "move",
       "playerId": "P2",
       "fromPileId": "P2-hand",
       "toPileId": "table",
