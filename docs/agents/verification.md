@@ -137,6 +137,13 @@ visibility and round-reset scenarios for the behaviour being changed.
 
 `test:integration:liveness` is a separate, longer exploration command. Exhausting
 its budget is a failure, not proof of termination or necessarily a game bug.
+At a seeded tenth of its steps it also sends one acting seat intents no rule
+allows: a card from a pile the seat is never offered to move from, a listed
+move sent to a hidden or another seat's pile, the same card twice, a button
+it is not offered, and its intent sent by a seat not to move. Each must be
+refused (`illegal-intent-accepted` otherwise) and leave the table unchanged.
+A module that plays a card where it belongs whatever pile it was dropped on
+passes, as long as the result equals that of a listed move.
 The existing coverage explorer is useful for branch discovery; coverage alone
 is not evidence that a game's scoring is correct.
 

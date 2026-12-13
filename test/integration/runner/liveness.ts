@@ -26,6 +26,7 @@ import "../../../backend/src/game-data-fs.js";
 import { dealMarker, runBotMatch } from "./bot-completion.js";
 import {
   checkHiddenCards,
+  checkIllegalIntents,
   checkOfferedIntents,
   checkSaveReplay,
   stateFingerprint,
@@ -40,6 +41,7 @@ type LivenessFailure = {
     | "loop-detected"
     | "listed-intent-invalid"
     | "offered-intent-invalid"
+    | "illegal-intent-accepted"
     | "hidden-card-shown"
     | "replay-differs"
     | "apply-events-failed"
@@ -158,6 +160,9 @@ function describeIntent(intent: ClientIntent): string {
   return JSON.stringify(intent);
 }
 
+/** The share of steps at which illegal intents are sent. */
+const ILLEGAL_INTENT_SHARE = 0.1;
+
 /** A seat acting this many times in a row triggers the exit search. */
 const LONG_TURN = 20;
 const EXIT_SEARCH_NODES = 2000;
@@ -245,6 +250,7 @@ async function runSingleVariant(
   const random = createRandom(stringToSeed(seed));
   // Its own stream, so sampling doesn't change which moves are played.
   const sampling = createRandom(stringToSeed(`${seed}-offered`));
+  const fuzzing = createRandom(stringToSeed(`${seed}-illegal`));
   let state = loadAndValidateGameConfig(rulesId, seed);
   state = withAiProfile(state, variant);
   state = { ...state, gameId: `${rulesId}-liveness-${variant}` };
@@ -412,6 +418,10 @@ async function runSingleVariant(
     }
     const offered = await checkOfferedIntents(state, events, seats, sampling);
     if (offered) return fail("offered-intent-invalid", step, offered);
+    if (fuzzing() < ILLEGAL_INTENT_SHARE) {
+      const accepted = await checkIllegalIntents(state, events, seats, fuzzing);
+      if (accepted) return fail("illegal-intent-accepted", step, accepted);
+    }
 
     const chosen = plan.shift() ?? pickCandidate(state, candidates, random);
     const intent = { ...chosen, gameId: state.gameId } as ClientIntent;

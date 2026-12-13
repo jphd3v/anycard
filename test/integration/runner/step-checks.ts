@@ -338,3 +338,198 @@ export async function checkSaveReplay(run: PlayedRun): Promise<string | null> {
     closeGame(gameId);
   }
 }
+
+function pick<T>(items: T[], random: () => number): T | undefined {
+  return items.length > 0
+    ? items[Math.floor(random() * items.length)]
+    : undefined;
+}
+
+type MoveIntent = Extract<ClientIntent, { type: "move" }>;
+
+type IllegalIntent = {
+  why: string;
+  intent: ClientIntent;
+  /**
+   * Listed moves of the same cards from the same pile. A module may play a
+   * card where it belongs whatever pile it was dropped on; landing where one
+   * of these lands is no illegal move.
+   */
+  sameCards?: ClientIntent[];
+};
+
+function cardsOf(intent: MoveIntent): string {
+  return [...(intent.cardIds ?? [intent.cardId])].sort().join(",");
+}
+
+/**
+ * Intents no list offers `seat` and no rule allows: a listed move with a
+ * card taken from a pile the seat never moves from, a listed move sent to a
+ * hidden or another seat's pile it is never offered, the same card twice, a
+ * button nobody offered it, and a listed intent sent by a seat that is not
+ * to move. Each comes with what makes it illegal, for the failure message.
+ */
+function illegalIntents(
+  state: GameState,
+  events: GameEvent[],
+  seat: string,
+  random: () => number
+): IllegalIntent[] {
+  const listed = [
+    ...legalIntentsForPlayer(state, events, seat),
+    ...legalIntentsForView(state, events, seat),
+  ];
+  const built: IllegalIntent[] = [];
+  const moves = listed.filter(
+    (intent): intent is MoveIntent => intent.type === "move"
+  );
+  const move = pick(moves, random);
+  if (move) {
+    const rest = { ...move, cardId: undefined, cardIds: undefined };
+    const sources = new Set(moves.map((intent) => intent.fromPileId));
+    const foreign = pick(
+      Object.values(state.piles).filter(
+        (pile) =>
+          !sources.has(pile.id) &&
+          pile.id !== move.toPileId &&
+          pile.cardIds.length > 0
+      ),
+      random
+    );
+    const card = foreign && pick(foreign.cardIds, random);
+    if (foreign && card !== undefined) {
+      built.push({
+        why: `a card from ${foreign.id}, a pile ${seat} is never offered to move from`,
+        intent: { ...rest, fromPileId: foreign.id, cardId: card },
+      });
+    }
+    const targets = new Set(
+      moves
+        .filter((intent) => intent.fromPileId === move.fromPileId)
+        .map((intent) => intent.toPileId)
+    );
+    // Public piles nobody owns are left out: a module may offer one empty
+    // meld pile of several and accept any of them.
+    const elsewhere = pick(
+      Object.values(state.piles).filter(
+        (pile) =>
+          pile.id !== move.fromPileId &&
+          !targets.has(pile.id) &&
+          (!isPileVisibleToPlayer(pile, seat) ||
+            (pile.ownerId != null && pile.ownerId !== seat))
+      ),
+      random
+    );
+    if (elsewhere) {
+      built.push({
+        why: `${move.fromPileId} to ${elsewhere.id}, a pile ${seat} is never offered to move it to`,
+        intent: { ...move, toPileId: elsewhere.id },
+        sameCards: moves.filter(
+          (intent) =>
+            intent.fromPileId === move.fromPileId &&
+            cardsOf(intent) === cardsOf(move)
+        ),
+      });
+    }
+    const first = move.cardIds?.[0] ?? move.cardId;
+    if (first !== undefined) {
+      built.push({
+        why: "the same card twice",
+        intent: { ...rest, cardIds: [first, ...(move.cardIds ?? [first])] },
+      });
+    }
+  }
+  const offered = new Set(actionIds(listed));
+  const unoffered = state.actions.cells
+    .map((cell) => cell.id)
+    .filter((id) => id !== "start-game" && !offered.has(id));
+  const action = pick([...unoffered, "no-such-action"], random) as string;
+  built.push({
+    why: `a button ${seat} is not offered`,
+    intent: { type: "action", gameId: state.gameId, playerId: seat, action },
+  });
+  const other = pick(
+    state.players.filter((player) => player.id !== seat),
+    random
+  );
+  const intent = pick(listed, random);
+  // Any seat may start the game or the next deal, whoever is to move.
+  const anySeat = intent?.type === "action" && intent.action === "start-game";
+  if (state.currentPlayer === seat && other && intent && !anySeat) {
+    const theirs =
+      intent.type === "action" &&
+      [
+        ...legalIntentsForPlayer(state, events, other.id),
+        ...legalIntentsForView(state, events, other.id),
+      ].some(
+        (offer) => offer.type === "action" && offer.action === intent.action
+      );
+    if (!theirs) {
+      built.push({
+        why: `${seat}'s intent sent by ${other.id}, who is not to move`,
+        intent: { ...intent, playerId: other.id },
+      });
+    }
+  }
+  return built.map((entry) => ({
+    ...entry,
+    intent: { ...entry.intent, gameId: state.gameId } as ClientIntent,
+  }));
+}
+
+/** The fingerprint the intent leaves, or why the step failed. */
+async function landing(
+  state: GameState,
+  events: GameEvent[],
+  intent: ClientIntent
+): Promise<{ fingerprint: string } | { refused: true } | { error: string }> {
+  try {
+    const stepped = await stepIntent(state, events, intent);
+    return stepped.valid
+      ? { fingerprint: stateFingerprint(stepped.state) }
+      : { refused: true };
+  } catch (err) {
+    return { error: String(err) };
+  }
+}
+
+/**
+ * Sends one acting seat's illegal intents through the engine's intent step:
+ * each must be refused and leave the table as it was.
+ */
+export async function checkIllegalIntents(
+  state: GameState,
+  events: GameEvent[],
+  seats: string[],
+  random: () => number
+): Promise<string | null> {
+  const seat = pick(seats, random);
+  if (!seat) return null;
+  const before = stateFingerprint(state);
+  const built = illegalIntents(state, events, seat, random);
+  for (const { why, intent, sameCards = [] } of built) {
+    const landed = await landing(state, events, intent);
+    if ("error" in landed) {
+      return `${seat}: illegal intent accepted by the rules, then failed (${why}) ${describe(intent)}: ${landed.error}`;
+    }
+    if ("fingerprint" in landed) {
+      let legal = false;
+      for (const listed of sameCards) {
+        const expected = await landing(state, events, {
+          ...listed,
+          gameId: state.gameId,
+        } as ClientIntent);
+        legal ||=
+          "fingerprint" in expected &&
+          expected.fingerprint === landed.fingerprint;
+      }
+      if (!legal) {
+        return `${seat}: illegal intent accepted (${why}) ${describe(intent)}`;
+      }
+    }
+    if (stateFingerprint(state) !== before) {
+      return `${seat}: a refused intent changed the table (${why}) ${describe(intent)}`;
+    }
+  }
+  return null;
+}
