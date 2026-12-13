@@ -5,7 +5,7 @@ Skruuvi on neljän pelaajan huutokauppatikkipeli, jota pelataan tavallisella 52 
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-Ottelu käsittää 24 jakoa kolmessa 8 jaon sarjassa vaihtuvilla pareilla, molemmilla tavallisilla jakotavoilla (keskikorttijako ja Kotka). Bolshevik-sarjoja, jotka Pagat mainitsee valinnaisena lisänä, ei pelata.
+Ottelu käsittää 24 jakoa kolmessa 8 jaon sarjassa vaihtuvilla pareilla, molemmilla tavallisilla jakotavoilla (keskikorttijako ja Kotka). Bolshevik-sarjoja, joita käsikirjan ja Pagatin mukaan pelataan vain kaikkien pelaajien sopiessa niin, ei pelata.
 
 ## Osat ja käsitteet
 

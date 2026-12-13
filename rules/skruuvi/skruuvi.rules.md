@@ -5,7 +5,7 @@ Skruuvi is a four-player auction trick-taking game played with a standard 52-car
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-Normal match play uses 24 deals in three sets of 8 with rotating partnerships, in both normal modes (Kitty and Kotka). Bolshevik sets, which Pagat lists as an optional extra, are not played.
+Normal match play uses 24 deals in three sets of 8 with rotating partnerships, in both normal modes (Kitty and Kotka). Bolshevik sets, which the handbook and Pagat say are played only when all players agree, are not played.
 
 ## Components and Terms
 

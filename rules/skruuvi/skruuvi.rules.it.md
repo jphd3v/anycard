@@ -5,7 +5,7 @@ Lo Skruuvi è un gioco di prese con licita per quattro giocatori, che si gioca c
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-La partita normale prevede 24 mani in tre serie da 8 con coppie a rotazione, nelle due modalità normali (Kitty e Kotka). Le serie Bolshevik, che Pagat indica come aggiunta facoltativa, non si giocano.
+La partita normale prevede 24 mani in tre serie da 8 con coppie a rotazione, nelle due modalità normali (Kitty e Kotka). Le serie Bolshevik, che secondo il manuale e Pagat si giocano solo se tutti i giocatori sono d'accordo, non si giocano.
 
 ## Componenti e termini
 

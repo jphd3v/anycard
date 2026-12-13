@@ -5,7 +5,7 @@ Skruuvi es un juego de bazas con subasta para cuatro jugadores, que se juega con
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-La partida normal consta de 24 manos en tres series de 8 con parejas rotativas, en los dos modos normales (Kitty y Kotka). No se juegan las series Bolshevik, que Pagat presenta como un añadido opcional.
+La partida normal consta de 24 manos en tres series de 8 con parejas rotativas, en los dos modos normales (Kitty y Kotka). No se juegan las series Bolshevik, que según el manual y Pagat solo se juegan si todos los jugadores lo acuerdan.
 
 ## Componentes y términos
 
