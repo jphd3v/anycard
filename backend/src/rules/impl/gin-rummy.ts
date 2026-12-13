@@ -2025,6 +2025,15 @@ export const ginRules: GameRuleModule = {
             (pileId) => (state.piles[pileId]?.size ?? 0) > 0
           );
           if (!hasMeldCards) {
+            if ((state.piles["deck"]?.size ?? 0) <= 2) {
+              return {
+                valid: false,
+                reason: phrase(
+                  "The stock is down to two cards: discard without knocking."
+                ),
+                engineEvents: [],
+              };
+            }
             const handCards = cardsInPile(state, handPileId);
             const minDeadwood = minDeadwoodAfterDiscard(handCards);
             if (minDeadwood > MAX_KNOCK_DEADWOOD) {
@@ -2146,6 +2155,16 @@ export const ginRules: GameRuleModule = {
 
           const projected = projectPilesAfterEvents(state, engineEvents);
           const meldInfo = collectMeldInfo(projected, currentPlayer);
+          // The player who draws the third-last card discards without knocking.
+          if (meldInfo.meldCards.length > 0 && projected["deck"].size <= 2) {
+            return {
+              valid: false,
+              reason: phrase(
+                "The stock is down to two cards: discard without knocking."
+              ),
+              engineEvents: [],
+            };
+          }
           if (meldInfo.meldCards.length > 0) {
             if (meldInfo.invalidReason) {
               return {

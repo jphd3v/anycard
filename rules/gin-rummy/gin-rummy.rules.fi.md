@@ -67,7 +67,7 @@ Jos sarjasi eivät kelpaa tai irtopisteitä on liikaa, poisto hylätään ja sin
 
 ### Tukkeutunut jako
 
-Jos nostopakassa on jäljellä vain 2 korttia eikä kukaan ole koputtanut, jako mitätöidään eikä pisteitä anneta. Sama jakaja jakaa uudelleen.
+Nostopakan kolmanneksi viimeisen kortin nostanut pelaaja ei saa koputtaa: hän poistaa kortin, ja kun pakassa on jäljellä vain 2 korttia eikä kukaan ole koputtanut, jako mitätöidään eikä pisteitä anneta. Sama jakaja jakaa uudelleen.
 
 ## Pelin pisteytys
 

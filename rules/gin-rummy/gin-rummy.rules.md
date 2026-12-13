@@ -67,7 +67,7 @@ If your melds are invalid or your deadwood is too high, the discard is rejected 
 
 ### Blocked Hand
 
-If only 2 cards remain in the deck and no one has knocked, the hand is cancelled and no points are awarded. The same dealer deals again.
+The player who draws the third-last card of the deck may not knock: they discard, and with only 2 cards left and no one having knocked, the hand is cancelled and no points are awarded. The same dealer deals again.
 
 ## Match Scoring
 

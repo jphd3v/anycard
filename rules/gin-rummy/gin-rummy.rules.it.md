@@ -67,7 +67,7 @@ Se le combinazioni non sono valide o i punti morti sono troppi, lo scarto viene 
 
 ### Mano bloccata
 
-Se nel mazzo restano solo 2 carte e nessuno ha bussato, la mano viene annullata e non si assegna nessun punto. Dà di nuovo le carte lo stesso giocatore.
+Chi pesca la terzultima carta del mazzo non può bussare: scarta, e con solo 2 carte nel mazzo e nessuno che abbia bussato, la mano viene annullata e non si assegna nessun punto. Dà di nuovo le carte lo stesso giocatore.
 
 ## Punteggio della partita
 

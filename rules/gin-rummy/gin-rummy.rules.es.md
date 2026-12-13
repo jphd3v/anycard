@@ -67,7 +67,7 @@ Si tus combinaciones no son válidas o tienes demasiados puntos sueltos, el desc
 
 ### Mano bloqueada
 
-Si en el mazo quedan solo 2 cartas y nadie ha cerrado, la mano se anula y no se da ningún punto. Vuelve a repartir el mismo repartidor.
+Quien roba la antepenúltima carta del mazo no puede cerrar: descarta, y con solo 2 cartas en el mazo y sin que nadie haya cerrado, la mano se anula y no se da ningún punto. Vuelve a repartir el mismo repartidor.
 
 ## Puntuación de la partida
 
