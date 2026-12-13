@@ -859,6 +859,14 @@ function buildDealStart(
 
   const seatChange = seatChangeText(nextDealNumber);
   const events: EngineEvent[] = [];
+  // Announced first, so it shows while the cards go to the new places.
+  if (seatChange) {
+    events.push({
+      type: "announce",
+      text: seatChange,
+      anchor: { type: "screen" },
+    });
+  }
   events.push(...gatherAllCards(state));
 
   const shuffled = shuffleAllCards(state, nextDealNumber, "SKRUUVI", {
@@ -916,13 +924,6 @@ function buildDealStart(
     ],
   };
 
-  if (seatChange) {
-    events.push({
-      type: "announce",
-      text: seatChange,
-      anchor: { type: "screen" },
-    });
-  }
   withUiEvents(nextRulesState, events, dealer);
   return { valid: true, engineEvents: events };
 }
