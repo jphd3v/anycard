@@ -193,6 +193,9 @@ function preValidateIntent(
   if (hasCardId && intent.cardIds && intent.cardIds.length > 0) {
     return "Cannot specify both 'cardId' and 'cardIds'.";
   }
+  if (new Set(cardIds).size !== cardIds.length) {
+    return "Each card may appear only once in 'cardIds'.";
+  }
 
   // Same-pile moves are only meaningful as reorders.
   const hasTargetIndex = typeof intent.targetIndex === "number";

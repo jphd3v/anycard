@@ -515,7 +515,7 @@ Examples:
 - When `cardIds` is used, all cards move atomically from `fromPileId` to `toPileId`.
 - Validation occurs on the complete group, not individual cards.
 - Use cases: melding multiple cards in rummy-style games (Canasta, Gin Rummy), playing sequences, etc.
-- The engine validates that all card IDs exist in the source pile before calling the rule module.
+- The engine validates that all card IDs exist in the source pile, and that none appears twice, before calling the rule module.
 
 ### 1.2 Output: `ValidationResult`
 

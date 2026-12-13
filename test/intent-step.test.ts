@@ -29,9 +29,9 @@ sessionNotifier.setSessionNotifier({
   status: () => {},
 });
 
-async function dealt(): Promise<GameState> {
+async function dealt(rulesId = "crazy-eights"): Promise<GameState> {
   const initial = {
-    ...loadAndValidateGameConfig("crazy-eights", "STEP-1"),
+    ...loadAndValidateGameConfig(rulesId, "STEP-1"),
     gameId: "step-1",
   };
   const result = await runIntentStep(
@@ -71,6 +71,22 @@ test("intent step applies pre-validation before the rule module", async () => {
     kind: "invalid",
     reason: { key: "It's not your turn yet." },
   });
+});
+
+test("intent step refuses a move naming the same card twice", async () => {
+  // Gin rummy's rules accept such a draw; only the engine refuses it.
+  const game = await dealt("gin-rummy");
+  const move = firstMove(game, game.currentPlayer!);
+  assert.equal(move.type, "move");
+  const cardId = move.cardId ?? move.cardIds![0];
+  const result = await runIntentStep(
+    game,
+    [],
+    { ...move, cardId: undefined, cardIds: [cardId, cardId] },
+    { eventId: (index) => index + 1 }
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.ok === false && result.kind, "invalid");
 });
 
 test("intent step returns each event with the state right after it, leaving its inputs alone", async () => {

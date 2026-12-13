@@ -1010,6 +1010,7 @@ The engine performs several pre-validations before your rule module's `validate(
 - ✅ Game is not already finished (winner is not set)
 - ✅ `cardId` XOR `cardIds` is present (exactly one, never both, never neither)
 - ✅ `cardIds` array is non-empty when used
+- ✅ No card appears twice in `cardIds`
 - ✅ The source pile (`fromPileId`) exists
 - ✅ Every `cardId` in the intent exists in the source pile (`fromPile.cardIds.includes(cardId)`)
 - ✅ The move is not a no-op (`fromPileId !== toPileId`)
