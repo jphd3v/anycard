@@ -37,5 +37,6 @@
   "Discard": "Poistetut",
   "P1 Hand": "Pelaajan 1 käsi",
   "P2 Hand": "Pelaajan 2 käsi",
-  "Game Status": "Pelin tilanne"
+  "Game Status": "Pelin tilanne",
+  "Play a card from your hand.": "Pelaa kortti kädestäsi."
 }

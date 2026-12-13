@@ -37,5 +37,6 @@
   "Discard": "Descartes",
   "P1 Hand": "Mano del jugador 1",
   "P2 Hand": "Mano del jugador 2",
-  "Game Status": "Estado de la partida"
+  "Game Status": "Estado de la partida",
+  "Play a card from your hand.": "Juega una carta de tu mano."
 }

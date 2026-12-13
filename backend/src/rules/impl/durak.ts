@@ -544,6 +544,13 @@ export const durakRules: GameRuleModule = {
     let boutEnded = false;
 
     if (intent.type === "move") {
+      if (intent.fromPileId !== `${intent.playerId}-hand`) {
+        return {
+          valid: false,
+          reason: phrase("Play a card from your hand."),
+          engineEvents: [],
+        };
+      }
       const fromPile = state.piles[intent.fromPileId];
       // Engine guarantees card exists in source pile
       const card = fromPile.cards!.find((c) => c.id === intent.cardId)!;
