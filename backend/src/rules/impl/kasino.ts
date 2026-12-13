@@ -316,7 +316,7 @@ function coveredByGroups(
  */
 interface PendingCapture {
   cardId: number;
-  picked: number[];
+  pickedCardIds: number[];
 }
 
 const TAKE_ACTION = "take";
@@ -329,7 +329,7 @@ function pendingGroups(
 ): number[][] {
   return captureGroups(
     allCards[pending.cardId],
-    [...tableIds, ...pending.picked].map((id) => allCards[id])
+    [...tableIds, ...pending.pickedCardIds].map((id) => allCards[id])
   );
 }
 
@@ -730,10 +730,10 @@ function bestCaptureStep(
   const table = (world.piles["table"]?.cardIds ?? []).map(card);
   const best = calculateCaptures(card(pending.cardId), [
     ...table,
-    ...pending.picked.map(card),
+    ...pending.pickedCardIds.map(card),
   ]);
-  const next = pending.picked.every((id) => best.includes(id))
-    ? best.find((id) => !pending.picked.includes(id))
+  const next = pending.pickedCardIds.every((id) => best.includes(id))
+    ? best.find((id) => !pending.pickedCardIds.includes(id))
     : undefined;
   return (
     intents.find(
@@ -926,9 +926,9 @@ export const kasinoRules: GameRuleModule = {
     const { pending } = rulesState;
     const canTake =
       pending !== undefined &&
-      pending.picked.length > 0 &&
+      pending.pickedCardIds.length > 0 &&
       coveredByGroups(
-        pending.picked,
+        pending.pickedCardIds,
         pendingGroups(
           state.allCards,
           state.piles["table"]?.cards?.map((c) => c.id) ?? [],
@@ -1098,8 +1098,8 @@ export const kasinoRules: GameRuleModule = {
       const groups = pendingGroups(state.allCards, tableIds, pending);
       if (intent.type === "action" && intent.action === TAKE_ACTION) {
         if (
-          pending.picked.length === 0 ||
-          !coveredByGroups(pending.picked, groups, true)
+          pending.pickedCardIds.length === 0 ||
+          !coveredByGroups(pending.pickedCardIds, groups, true)
         ) {
           return {
             valid: false,
@@ -1113,7 +1113,7 @@ export const kasinoRules: GameRuleModule = {
           state,
           intent.playerId,
           pending.cardId,
-          pending.picked,
+          pending.pickedCardIds,
           engineEvents,
           rulesState
         );
@@ -1132,7 +1132,7 @@ export const kasinoRules: GameRuleModule = {
           engineEvents: [],
         };
       }
-      const picked = [...pending.picked, intent.cardId];
+      const picked = [...pending.pickedCardIds, intent.cardId];
       if (!coveredByGroups(picked, groups, false)) {
         return {
           valid: false,
@@ -1164,7 +1164,7 @@ export const kasinoRules: GameRuleModule = {
           rulesState
         );
       }
-      rulesState.pending = { cardId: pending.cardId, picked };
+      rulesState.pending = { cardId: pending.cardId, pickedCardIds: picked };
       engineEvents.push({ type: "set-rules-state", rulesState });
       return { valid: true, engineEvents };
     }
@@ -1252,7 +1252,7 @@ export const kasinoRules: GameRuleModule = {
           rulesState
         );
       }
-      rulesState.pending = { cardId, picked: [] };
+      rulesState.pending = { cardId, pickedCardIds: [] };
       engineEvents.push({ type: "set-rules-state", rulesState });
       return { valid: true, engineEvents };
     }
