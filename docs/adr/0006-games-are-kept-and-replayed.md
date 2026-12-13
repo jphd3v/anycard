@@ -40,3 +40,4 @@ Fixing a rule sometimes means old games of that game no longer replay the same. 
 - 2026-12-12 cribbage: the first dealer is cut for from the seed instead of always P1; old games whose seed picks P2 replay with the other seat dealing.
 - 2026-12-12 joker: the card turned up for trumps in a 1-8 card hand lies on a public trump-card pile instead of staying in the deck; old moves replay unchanged and the saved final state gains the trump-card pile.
 - 2026-12-12 burraco: four players in two partnerships (S/N against W/E) with team melds, one pozzetto per team picked up after the partner's discard, team scores, a stalemate end, and a first dealer drawn from the seed; old two-player saves no longer replay.
+- 2026-12-13 gin-rummy: the recorded save is played again for 300 moves over five deals; the one before had stopped in the first deal, so nothing checked a following deal.
