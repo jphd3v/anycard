@@ -44,6 +44,7 @@ type RulesState = {
   phase: string;
   hasDealt: boolean;
   dealNumber: number;
+  dealerIndex: number;
   knockedBy: string | null;
   scores: Record<string, number>;
   lastHandScores: Record<string, number>;
@@ -268,4 +269,121 @@ test("no tenth deal is dealt", async () => {
     },
     "nine deals"
   );
+});
+
+test("Pagat: 'The dealer deals four cards to each player', the next card starts the discard pile and the player to the dealer's left begins", async () => {
+  let state: GameState = {
+    ...loadAndValidateGameConfig("golf", "GOLF-TABLE-1"),
+    gameId: "table",
+  };
+  state = await play(state, {
+    type: "action",
+    gameId: state.gameId,
+    playerId: "P1",
+    action: "start-game",
+  });
+  for (const seat of ["P1", "P2"]) {
+    for (const position of POSITIONS) {
+      assert.equal(state.piles[`${seat}-${position}`].cardIds.length, 1);
+    }
+    // "each player may look once at the two nearest cards"
+    assert.equal(state.piles[`${seat}-near-left`].visibility, "owner");
+    assert.equal(state.piles[`${seat}-near-right`].visibility, "owner");
+    assert.equal(state.piles[`${seat}-far-left`].visibility, "hidden");
+    assert.equal(state.piles[`${seat}-far-right`].visibility, "hidden");
+  }
+  assert.equal(state.piles.discard.cardIds.length, 1);
+  assert.equal(state.piles.deck.cardIds.length, 52 - 8 - 1);
+  assert.equal(state.currentPlayer, "P2");
+});
+
+test("Pagat: the deal passes on, so the player to the next dealer's left begins the next deal", async () => {
+  const state = await table({
+    ...LAYOUTS,
+    deck: "3s 4s",
+    discard: "6s",
+    current: "P1",
+    rulesState: {
+      dealNumber: 1,
+      phase: "deal",
+      hasDealt: false,
+      dealerIndex: 1,
+    },
+  });
+  state.currentPlayer = null;
+  const dealt = await play(state, {
+    type: "action",
+    gameId: state.gameId,
+    playerId: "P1",
+    action: "start-game",
+  });
+  assert.equal(dealt.currentPlayer, "P1");
+});
+
+test("Pagat: 'If you take the discard, you must use it in your layout'", async () => {
+  let state = await table({
+    ...LAYOUTS,
+    deck: "3s 4s",
+    discard: "6s",
+    current: "P1",
+  });
+  state = await play(state, move(state, "discard", "P1-draw", "6s"));
+  await refused(state, move(state, "P1-draw", "discard", "6s"), "swapped");
+  await refused(state, knock(state), "First use the card you took");
+  state = await play(state, move(state, "P1-draw", "P1-far-right", "6s"));
+  assert.deepEqual(state.piles["P1-far-right"].cardIds, ids("6s"));
+  assert.equal(state.piles.discard.cardIds.at(-1), id("Qc"));
+});
+
+test("Pagat: a card drawn from the stock may be discarded, leaving the layout unchanged", async () => {
+  let state = await table({
+    ...LAYOUTS,
+    deck: "3s 4s",
+    discard: "6s",
+    current: "P1",
+  });
+  state = await play(state, move(state, "deck", "P1-draw", "4s"));
+  state = await play(state, move(state, "P1-draw", "discard", "4s"));
+  assert.deepEqual(
+    POSITIONS.map((position) => state.piles[`P1-${position}`].cardIds[0]),
+    ids(LAYOUTS.P1)
+  );
+  assert.equal(state.piles.discard.cardIds.at(-1), id("4s"));
+  assert.equal(state.currentPlayer, "P2");
+});
+
+test("Pagat: 'A player who knocks takes no other action', and knocking comes instead of drawing", async () => {
+  let state = await table({
+    ...LAYOUTS,
+    deck: "3s 4s",
+    discard: "6s",
+    current: "P1",
+  });
+  const drawn = await play(state, move(state, "deck", "P1-draw", "4s"));
+  await refused(drawn, knock(drawn), "First use the card you took");
+  state = await play(state, knock(state));
+  assert.equal(state.currentPlayer, "P2");
+  await refused(
+    state,
+    { ...move(state, "deck", "P1-draw", "4s"), playerId: "P1" },
+    "turn"
+  );
+});
+
+test("Pagat: after a knock each other player has one final turn, then the hand is scored", async () => {
+  let state = await table({
+    ...LAYOUTS,
+    deck: "3s 4s",
+    discard: "6s",
+    current: "P1",
+    rulesState: { dealNumber: 2, scores: { P1: 10, P2: 20 } },
+  });
+  state = await play(state, knock(state));
+  state = await play(state, move(state, "deck", "P2-draw", "4s"));
+  state = await play(state, move(state, "P2-draw", "P2-far-right", "4s"));
+  assert.equal(rules(state).phase, "deal");
+  assert.equal(state.currentPlayer, null);
+  // P1: A K J Q = 1 + 0 + 10 + 10; P2: 2 5 9 4 = 20.
+  assert.deepEqual(rules(state).lastHandScores, { P1: 21, P2: 20 });
+  assert.deepEqual(rules(state).scores, { P1: 31, P2: 40 });
 });
