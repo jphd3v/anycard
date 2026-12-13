@@ -357,3 +357,86 @@ test("crazy-eights: a player holding a Two must play it on an undrawable penalty
   const after = accepted(await play(state, "P2", "2D"));
   assert.equal(rules(after).drawPenalty, 4);
 });
+
+test("crazy-eights: Pagat deals 'seven each if there are only two players' and turns the next card to start the discard pile", async () => {
+  const fresh: GameState = {
+    ...loadAndValidateGameConfig("crazy-eights", "END-OF-HAND-1"),
+    gameId: "deal",
+  };
+  const dealt = accepted(await action(fresh, "P1", "start-game"));
+  assert.equal(hand(dealt, "P1").length, 7);
+  assert.equal(hand(dealt, "P2").length, 7);
+  assert.equal(dealt.piles.discard.cardIds.length, 1);
+  assert.equal(dealt.piles.deck.cardIds.length, 52 - 14 - 1);
+});
+
+test("crazy-eights: a legal play matches the top card's rank or suit; anything else is refused", async () => {
+  const state = await setUp({
+    P1: ["9H", "5C", "4D", "KS"],
+    P2: ["7C", "KH"],
+    discard: ["9C"],
+    deck: "rest",
+    toMove: "P1",
+  });
+  refused(await play(state, "P1", "4D"), /same suit or rank/);
+  const byRank = accepted(await play(state, "P1", "9H"));
+  assert.equal(byRank.currentPlayer, "P2");
+  accepted(await play(state, "P1", "5C"));
+});
+
+test("crazy-eights: an Eight 'may be played on any card' and its player nominates a suit", async () => {
+  const state = await setUp({
+    P1: ["8H", "5C", "4D"],
+    P2: ["7C", "KH"],
+    discard: ["9S"],
+    deck: "rest",
+    toMove: "P1",
+  });
+  const after = accepted(await play(state, "P1", "8H"));
+  assert.equal(rules(after).pendingSuitPlayer, "P1");
+});
+
+test("crazy-eights: with two players a Queen gives the same player another turn", async () => {
+  const state = await setUp({
+    P1: ["QC", "5C", "4D"],
+    P2: ["7C", "KH"],
+    discard: ["9C"],
+    deck: "rest",
+    toMove: "P1",
+  });
+  const after = accepted(await play(state, "P1", "QC"));
+  assert.equal(after.currentPlayer, "P1");
+  accepted(await play(after, "P1", "5C"));
+});
+
+for (const [card, name] of [
+  ["AC", "an Ace"],
+  ["JC", "a Jack"],
+]) {
+  test(`crazy-eights: with two players ${name} has no special effect`, async () => {
+    const state = await setUp({
+      P1: [card, "5C", "4D"],
+      P2: ["7C", "KH"],
+      discard: ["9C"],
+      deck: "rest",
+      toMove: "P1",
+    });
+    const after = accepted(await play(state, "P1", card));
+    assert.equal(after.currentPlayer, "P2");
+    assert.equal(rules(after).drawPenalty, 0);
+  });
+}
+
+test("crazy-eights: a player who doesn't say 'last card' before the next player's turn 'must draw two cards'", async () => {
+  const state = await setUp({
+    P1: ["5C", "6H"],
+    P2: ["7C", "KS"],
+    discard: ["9C"],
+    deck: "rest",
+    toMove: "P1",
+  });
+  const afterPlay = accepted(await play(state, "P1", "5C"));
+  assert.equal(rules(afterPlay).lastCardPending, "P1");
+  const afterP2 = accepted(await play(afterPlay, "P2", "7C"));
+  assert.equal(hand(afterP2, "P1").length, 3);
+});
