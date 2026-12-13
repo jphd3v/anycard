@@ -2368,8 +2368,7 @@ const validate: GameRuleModule["validate"] = (
         trickCaption(
           state,
           "table",
-          trickCards.map((entry) => entry.player),
-          SEATS.length
+          trickCards.map((entry) => entry.player)
         )
       );
       const nextState: SkruuviRulesState = {

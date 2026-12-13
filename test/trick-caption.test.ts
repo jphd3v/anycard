@@ -50,9 +50,7 @@ for (const [rulesId, trickPileId] of [
       if (state.piles[trickPileId].cardIds.length > 0) {
         // The seat whose card it is: Bridge's declarer plays for dummy.
         played.push(state.piles[intent.fromPileId].ownerId ?? intent.playerId);
-        const places = [...played];
-        while (places.length < 4) places.push("");
-        assert.equal(english(caption()!), places.join("-"));
+        assert.equal(english(caption()!), played.join(" · "));
       } else {
         assert.equal(caption(), undefined, "taken with its names");
         played.length = 0;

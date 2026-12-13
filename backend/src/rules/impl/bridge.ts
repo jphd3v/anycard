@@ -1243,8 +1243,7 @@ function handlePlay(
     trickCaption(
       state,
       "trick",
-      trickCards.map((card) => card.player),
-      4
+      trickCards.map((card) => card.player)
     )
   );
 

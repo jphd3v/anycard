@@ -61,7 +61,7 @@ test("a trick with no cards has no winner", () => {
 });
 
 test("a caption keeps the other piles' properties", () => {
-  const event = trickCaption({ pileProperties: held }, "trick", ["N"], 4);
+  const event = trickCaption({ pileProperties: held }, "trick", ["N"]);
   assert.equal(event.type, "set-pile-properties");
   if (event.type !== "set-pile-properties") return;
   assert.deepEqual(event.properties.crib, { layout: "horizontal" });

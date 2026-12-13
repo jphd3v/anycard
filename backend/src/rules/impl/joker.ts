@@ -903,8 +903,7 @@ const validate: GameRuleModule["validate"] = (
         trickCaption(
           state,
           "trick",
-          newTrick.map((entry) => entry.player),
-          4
+          newTrick.map((entry) => entry.player)
         )
       );
 
@@ -1266,8 +1265,7 @@ const validate: GameRuleModule["validate"] = (
         trickCaption(
           state,
           "trick",
-          newTrick.map((entry) => entry.player),
-          4
+          newTrick.map((entry) => entry.player)
         )
       );
 

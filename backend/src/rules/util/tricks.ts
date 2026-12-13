@@ -81,23 +81,20 @@ function withPile(
 }
 
 /**
- * Names under the trick who played its cards, in order, with an empty place
- * for each seat still to play: "W-S-N-" after three cards of four. Clear it
- * with `clearTrickCaption` once the trick is taken.
+ * Names under the trick who played its cards, in order: "W · S · N" after
+ * three cards. Clear it with `clearTrickCaption` once the trick is taken.
  */
 export function trickCaption(
   held: Held,
   trickPileId: string,
-  players: readonly string[],
-  seatCount: number
+  players: readonly string[]
 ): EngineEvent {
-  const places = Array.from({ length: seatCount }, (_, i) => players[i] ?? "");
   const params = Object.fromEntries(
-    places.map((player, i) => [`p${i}`, player ? seatRef(player) : ""])
+    players.map((player, i) => [`p${i}`, seatRef(player)])
   );
   return withPile(held, trickPileId, {
     ...held.pileProperties?.[trickPileId],
-    caption: phrase(places.map((_, i) => `{p${i}}`).join("-"), params),
+    caption: phrase(players.map((_, i) => `{p${i}}`).join(" · "), params),
   });
 }
 

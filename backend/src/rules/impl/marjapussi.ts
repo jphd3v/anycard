@@ -1118,8 +1118,7 @@ const marjapussiRuleModule: GameRuleModule = {
       trickCaption(
         state,
         "trick",
-        nextRulesState.currentTrick.cards.map((card) => card.player),
-        PLAYERS.length
+        nextRulesState.currentTrick.cards.map((card) => card.player)
       )
     );
 

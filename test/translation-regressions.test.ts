@@ -79,17 +79,15 @@ test("seat captions and trick winners use the viewer's language", () => {
         "West & Alex"
       );
       setActiveGame("bridge");
-      const event = trickCaption(
-        { pileProperties: undefined },
-        "trick",
-        ["W", "E"],
-        4
-      );
+      const event = trickCaption({ pileProperties: undefined }, "trick", [
+        "W",
+        "E",
+      ]);
       assert.equal(event.type, "set-pile-properties");
       if (event.type !== "set-pile-properties") throw new Error("wrong event");
       assert.equal(
         say(event.properties.trick.caption),
-        `${initial}-${east[0]}--`
+        `${initial} · ${east[0]}`
       );
       assert.match(
         say(phrase("Trick won by {player}", { player: phrase("W") })),
