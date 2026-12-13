@@ -714,6 +714,12 @@ export const GameViewCoreSchema = z.object({
   lastFatalErrors: z.array(FatalErrorEventPayloadSchema).optional(),
   lastAction: LastActionSchema.optional(),
   seats: z.array(SeatViewSchema).optional(),
+  /**
+   * The seats clockwise round the table, when the game moves its players
+   * between places during a match; the table places seats by it instead of
+   * by the layout file.
+   */
+  seatOrder: z.array(z.string()).optional(),
   /** On the viewer's turn, the game's words for what to do now. */
   prompt: TextSchema.optional(),
 });

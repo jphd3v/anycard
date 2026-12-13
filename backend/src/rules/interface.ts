@@ -137,6 +137,15 @@ export interface GameRuleModule {
     viewerId: string
   ): Record<string, Text>;
 
+  /**
+   * Optional: the seats clockwise round the table now, for a game whose
+   * players change places during a match (between sets of deals, say). The
+   * table places each seat by this order instead of the layout file's; seat
+   * ids, hands and scores stay with the player. Public: it must not depend on
+   * hidden information. Null keeps the layout's places.
+   */
+  deriveSeatOrderForView?(gameState: GameState): string[] | null;
+
   /** The public seat whose cards are played, when another player controls them. */
   deriveTurnSeatForView?(gameState: GameState): string | null;
 

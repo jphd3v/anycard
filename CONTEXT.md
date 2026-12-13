@@ -9,7 +9,7 @@ The person a seat belongs to: whoever sat down there first keeps it for the life
 _Avoid_: seat claim, host (both removed: there is no expiry and nobody owns a game)
 
 **Seat Order**:
-A game's physical clockwise seating arrangement, as declared by that game's own layout file (e.g. `rules/<game>/<game>.layout-landscape.json`). Not necessarily the same order seat ids happen to appear in `state.players` — a rule module must declare its own canonical seat order (see `backend/src/rules/util/turn-order.ts`) rather than assume array order is seating order. Confusing the two produced a live turn-order bug in both Shithead and Ristiseiska (see `docs/adr/0003-shared-turn-order-seam.md`).
+A game's physical clockwise seating arrangement, as declared by that game's own layout file (e.g. `rules/<game>/<game>.layout-landscape.json`). Not necessarily the same order seat ids happen to appear in `state.players` — a rule module must declare its own canonical seat order (see `backend/src/rules/util/turn-order.ts`) rather than assume array order is seating order. Confusing the two produced a live turn-order bug in both Shithead and Ristiseiska (see `docs/adr/0003-shared-turn-order-seam.md`). A game whose players change places during a match (Skruuvi between sets) gives its current Seat Order in the view (`deriveSeatOrderForView`, `GameView.seatOrder`); the table then draws each seat at its new place while the seat id, hands and scores stay with the player ([ADR 0008](docs/adr/0008-games-move-players-by-seat-order.md)).
 _Avoid_: player order, array order (as a stand-in for seat order — they coincide only by luck)
 
 **Intent pipeline**:

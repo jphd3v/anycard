@@ -817,6 +817,20 @@ played. The projection puts it in `GameView.currentSeatId` for every viewer;
 other players' status line use the playing seat. Without the hook, the seat
 is the current player.
 
+A game whose players change places during a match (Skruuvi, between its
+sets of 8 deals) gives the seats' clockwise order round the table with the
+optional public hook `deriveSeatOrderForView(state)`. The projection puts it
+in `GameView.seatOrder` when it names exactly the game's seats. Nothing about
+a seat changes: its id, its hands (still seen only by the seat's player),
+its scores and who sits in it (**Seating**) stay as they were; only where the
+table draws it moves. The frontend swaps the seats' piles between the
+layout's seat zones (`frontend/src/table/reseatLayout.ts`) before turning the
+layout for the viewer, so the viewer stays at the bottom and the others take
+their new places. The first seat in the order keeps its zone; the rest
+follow clockwise. Without the hook the layout file's places stand. The rule
+module plays turns in the same order and announces the change itself
+([ADR 0008](docs/adr/0008-games-move-players-by-seat-order.md)).
+
 During an auction the optional hook `deriveSeatCallsForView(state,
 viewerId)` gives each seat's calls so far (`GameView.seats[].calls`, "1♠",
 "Pass"); the pod shows the last few as small bidding cards, the newest

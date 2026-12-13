@@ -249,6 +249,24 @@ function buildView(
       error,
     });
   }
+  let seatOrder: string[] | null | undefined;
+  try {
+    seatOrder = ruleModule?.deriveSeatOrderForView?.(state);
+  } catch (error) {
+    inputs.warn?.("[view] deriveSeatOrderForView failed", {
+      rulesId: state.rulesId,
+      error,
+    });
+  }
+  // Only an order of exactly the game's seats places them.
+  const seatIds = state.players.map((player: Player) => player.id);
+  if (
+    seatOrder &&
+    (seatOrder.length !== seatIds.length ||
+      !seatIds.every((id) => seatOrder!.includes(id)))
+  ) {
+    seatOrder = null;
+  }
   const players = state.players.map((player: Player) => ({
     seatId: player.id,
     name: player.name,
@@ -341,6 +359,7 @@ function buildView(
     rulesState,
     scoreboards,
     seats: players,
+    ...(seatOrder ? { seatOrder } : {}),
     ...(prompt ? { prompt } : {}),
     metadata,
   };
