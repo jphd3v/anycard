@@ -309,6 +309,8 @@ export const es: Readonly<Record<string, string>> = {
   "This action is not available right now.":
     "Esta acción no está disponible ahora.",
   "{first} or {last}": "{first} o {last}",
+  "{name} is away; a bot plays for them in a minute":
+    "{name} no está; dentro de un minuto un bot jugará en su lugar",
   "{name} is playing": "Juega {name}",
   "Your turn: {what}": "Tu turno: {what}",
   "take a card from {piles}": "roba una carta ({piles})",

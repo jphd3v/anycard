@@ -359,3 +359,20 @@ test("another player's turn uses the same translated name as the table", async (
     setLanguage("en");
   }
 });
+
+test("on the turn of a player who is away, the prompt says so and that a bot plays soon", () => {
+  assert.equal(
+    turnPrompt(
+      view({
+        currentPlayer: "P2",
+        seats: [
+          { seatId: "P1", name: "Anna", bot: false, presence: "here" },
+          { seatId: "P2", name: "Ben", bot: false, presence: "away" },
+        ],
+      }),
+      "P1",
+      null
+    ),
+    "Ben is away; a bot plays for them in a minute"
+  );
+});

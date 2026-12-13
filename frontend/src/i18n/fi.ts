@@ -311,6 +311,8 @@ export const fi: Readonly<Record<string, string>> = {
   "This action is not available right now.":
     "Tämä toiminto ei ole juuri nyt käytettävissä.",
   "{first} or {last}": "{first} tai {last}",
+  "{name} is away; a bot plays for them in a minute":
+    "{name} on poissa; botti pelaa hänen puolestaan minuutin päästä",
   "{name} is playing": "{name} pelaa",
   "Your turn: {what}": "Vuorosi: {what}",
   "take a card from {piles}": "ota kortti ({piles})",

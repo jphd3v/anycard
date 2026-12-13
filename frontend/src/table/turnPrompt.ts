@@ -26,9 +26,17 @@ export function turnPrompt(
   if (isOver(view)) return null;
   const nameOf = (seatId: string) => seatName(view.seats ?? [], seatId);
   if (view.currentPlayer && view.currentPlayer !== viewerSeatId) {
-    return t("{name} is playing", {
-      name: nameOf(turnSeat(view, viewerSeatId) ?? view.currentPlayer),
-    });
+    const seatId = turnSeat(view, viewerSeatId) ?? view.currentPlayer;
+    const away =
+      view.seats?.find((seat) => seat.seatId === view.currentPlayer)
+        ?.presence === "away";
+    // The server gives an away player's turn to a bot after a minute
+    // (AWAY_TURN_MS), so the others know the table goes on.
+    return away
+      ? t("{name} is away; a bot plays for them in a minute", {
+          name: nameOf(seatId),
+        })
+      : t("{name} is playing", { name: nameOf(seatId) });
   }
   const legal = view.legalIntents ?? [];
   if (legal.length === 0) {
