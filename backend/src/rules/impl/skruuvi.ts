@@ -648,8 +648,12 @@ function buildBidActions(
   const minOpenLevel =
     !isExtended && rs.auction.highestBid === null && mode === "kotka" ? 6 : 1;
   const minFinal = contractMinLevel(mode);
+  // A main player may pass below the minimum, as long as the pass does not
+  // end the bidding there.
   const passEnabled =
-    !isExtended || (rs.auction.highestBid?.level ?? 0) >= minFinal;
+    !isExtended ||
+    (rs.auction.highestBid?.level ?? 0) >= minFinal ||
+    rs.auction.consecutivePasses < 3;
 
   // Each column is named once, above it, so a button shows only its level
   // and suit and stays one short line.

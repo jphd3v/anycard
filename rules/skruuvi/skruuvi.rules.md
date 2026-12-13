@@ -61,6 +61,7 @@ After main-player exchange:
 - Final contract minimum:
   - Kitty: level 5+
   - Kotka: level 6+
+- A main player may pass while the bid is below the minimum, but the bidding cannot end there: someone must raise it.
 
 ### Doubling Windows
 

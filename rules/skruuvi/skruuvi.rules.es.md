@@ -61,6 +61,7 @@ Tras el intercambio de los jugadores principales:
 - Nivel mínimo del contrato final:
   - Kitty: nivel 5 o más
   - Kotka: nivel 6 o más
+- Un jugador principal puede pasar mientras la apuesta esté por debajo del mínimo, pero la subasta no puede terminar ahí: alguien debe subirla.
 
 ### Ventanas de doblo
 

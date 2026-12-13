@@ -61,6 +61,7 @@ Pääpelaajien vaihdon jälkeen:
 - Lopullisen sopimuksen vähimmäistaso:
   - Keskikorttijako: taso 5+
   - Kotka: taso 6+
+- Pääpelaaja saa passata, vaikka tarjous on alle vähimmäistason, mutta tarjoaminen ei voi päättyä siihen: jonkun on korotettava.
 
 ### Kontra-vaiheet
 

@@ -61,6 +61,7 @@ Dopo lo scambio dei giocatori principali:
 - Livello minimo del contratto finale:
   - Kitty: livello 5 o più
   - Kotka: livello 6 o più
+- Un giocatore principale può passare finché la dichiarazione è sotto il minimo, ma la licita non può finire lì: qualcuno deve alzarla.
 
 ### Finestre del contro
 
