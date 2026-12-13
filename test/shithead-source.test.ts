@@ -237,3 +237,29 @@ test("'A player who cannot play, or chooses not to, must pick up the whole disca
   assert.deepEqual(pile(after, "P1-hand"), ids("8c 4c Kc 5c 7c"));
   assert.equal(after.currentPlayer, "P3");
 });
+
+test("face-up cards follow the main play rule, 'a card or a set of equal cards': two equal face-up cards go together", async () => {
+  const state = await table(
+    {
+      ...REST,
+      discard: "5c",
+      "P1-up": "9c 9s Kc",
+      "P1-down": "3c 4c 6c",
+    },
+    "P1"
+  );
+  const pair = [...ids("9c 9s")].sort().join();
+  assert.ok(
+    legalIntentsForPlayer(state, [], "P1").some(
+      (intent) =>
+        intent.type === "move" &&
+        intent.fromPileId === "P1-up" &&
+        [...(intent.cardIds ?? [])].sort().join() === pair
+    ),
+    "the pair of 9s is offered"
+  );
+  const after = await play(state, { from: "up", cards: "9c 9s" });
+  assert.deepEqual(pile(after, "discard"), ids("5c 9c 9s"));
+  assert.deepEqual(pile(after, "P1-up"), ids("Kc"));
+  assert.equal(after.currentPlayer, "P3");
+});

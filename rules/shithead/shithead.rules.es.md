@@ -34,7 +34,7 @@ Shithead es un juego de tres jugadores para deshacerse de las cartas: se juegan 
 
 ## Final de la partida
 
-- Cuando el mazo y la mano están vacíos, se sigue jugando con las cartas boca arriba de la mesa.
+- Cuando el mazo y la mano están vacíos, se sigue jugando con las cartas boca arriba de la mesa, que se juegan como las de la mano: una carta o varias del mismo valor a la vez.
 - Si no se juega ninguna carta boca arriba (porque no se puede o por elección, con **«Recoger con ...»**), se coloca una carta boca arriba en el montón de descarte y se recoge todo el montón a la mano.
 - Cuando se han acabado las cartas boca arriba y la mano está vacía, las cartas boca abajo de la mesa se juegan de una en una, girando la carta de arriba sobre el montón de descarte:
   - Si se puede jugar, se queda en el montón de descarte.

@@ -34,7 +34,7 @@ Shithead on kolmen pelaajan peli, jossa kortit pelataan yhteen poistopakkaan ja 
 
 ## Loppupeli
 
-- Kun nostopakka on tyhjä ja käsi on tyhjä, peliä jatketaan näkyvillä pöytäkorteilla.
+- Kun nostopakka on tyhjä ja käsi on tyhjä, peliä jatketaan näkyvillä pöytäkorteilla, joita pelataan kuten käsikortteja: yksi kortti tai useampi samanarvoinen kerralla.
 - Jos näkyvää korttia ei pelata (koska mitään ei voi pelata tai omasta valinnasta painikkeella **”Ota pakka kortilla ...”**), yksi näkyvä kortti laitetaan poistopakkaan ja koko pakka otetaan käteen.
 - Kun näkyvät kortit on pelattu ja käsi on tyhjä, piilossa olevat pöytäkortit pelataan yksi kerrallaan kääntämällä päällimmäinen kortti poistopakkaan:
   - Jos kortin voi pelata, se jää poistopakkaan.

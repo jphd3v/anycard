@@ -34,7 +34,7 @@ Shithead è un gioco per tre giocatori in cui ci si libera delle carte: si gioca
 
 ## Finale
 
-- Quando il mazzo da pescare e la mano sono vuoti, si continua con le carte scoperte sul tavolo.
+- Quando il mazzo da pescare e la mano sono vuoti, si continua con le carte scoperte sul tavolo, che si giocano come quelle in mano: una carta o più carte dello stesso valore insieme.
 - Se non si gioca nessuna carta scoperta (perché non si può o per scelta, con **«Raccogli con ...»**), una carta scoperta viene messa sul mazzo degli scarti e tutto il mazzo viene raccolto in mano.
 - Quando le carte scoperte sono finite e la mano è vuota, le carte coperte del tavolo si giocano una alla volta, scoprendo la carta in cima e mettendola sul mazzo degli scarti:
   - Se si può giocare, resta sul mazzo degli scarti.

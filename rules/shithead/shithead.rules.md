@@ -34,7 +34,7 @@ Shithead is a three-player shedding game in which cards are played to a single d
 
 ## Endgame
 
-- When the stock is empty and the hand is empty, play continues from the face-up table cards.
+- When the stock is empty and the hand is empty, play continues from the face-up table cards, played like hand cards: one card or several of the same rank together.
 - If no face-up card is played (because none can be, or by choice with **"Pick up with ..."**), one face-up card is placed on the discard pile and the entire pile is picked up into hand.
 - When the face-up cards are gone and the hand is empty, the face-down table cards are played one at a time by flipping the top card onto the discard pile:
   - If it can be played, it remains in the discard pile.
