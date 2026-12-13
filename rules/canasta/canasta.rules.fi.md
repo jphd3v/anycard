@@ -61,7 +61,7 @@ Ulos voi mennä poistamalla viimeisen kortin tai laskemalla viimeisen kortin sar
 ### Punaiset kolmoset (3♦️, 3♥️)
 
 - Laitetaan heti sivuun, kun ne nostetaan tai jaetaan, ja korvataan pakasta nostetulla kortilla.
-- **Pisteet**: +100 jokaisesta, jos pari on laskenut jaossa vähintään yhden sarjan, muuten −100 jokaisesta. Jos parilla on kaikki neljä punaista kolmosta, saa lisäksi +400 bonuksen.
+- **Pisteet**: +100 jokaisesta, jos pari on laskenut jaossa vähintään yhden sarjan, muuten −100 jokaisesta. Kaikki neljä punaista kolmosta lasketaan kaksinkertaisina: +800, jos pari on laskenut sarjan, muuten −800.
 
 ### Mustat kolmoset (3♣️, 3♠️)
 
@@ -102,6 +102,8 @@ Pisteet lasketaan jaon päättyessä. Jaon pistemäärä on:
   - 0–1495: 50
   - 1500–2995: 90
   - 3000+: 120
+  - Vain korttien arvot lasketaan, eivät bonukset eivätkä punaiset kolmoset. Samalla vuorolla lasketut sarjat lasketaan yhteen. Kun pelaaja ottaa poistopakan, sen päällimmäinen kortti lasketaan mutta sen alla olevat eivät.
+  - Pelaaja, jonka pari ei ole vielä laskenut sarjoja, saa mennä piilossa ulos ilman vähimmäispisteitä.
 
 ## Pakan loppuminen
 

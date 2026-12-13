@@ -61,7 +61,7 @@ Going out may occur by discarding the last card or by melding the final card (if
 ### Red Threes (3♦️, 3♥️)
 
 - Set aside immediately when drawn or dealt and replaced from the stock.
-- **Scoring**: +100 each if the partnership has made at least one meld in the hand; otherwise −100 each. A bonus +400 applies if the partnership has all four red threes.
+- **Scoring**: +100 each if the partnership has made at least one meld in the hand; otherwise −100 each. All four red threes count double: +800 for a partnership that has melded, −800 for one that has not.
 
 ### Black Threes (3♣️, 3♠️)
 
@@ -102,6 +102,8 @@ Scoring happens when the hand ends. The hand score is:
   - 0–1495: 50
   - 1500–2995: 90
   - 3000+: 120
+  - Card values count, not bonuses or red threes. Several melds laid down together count together. When the discard pile is taken, its top card counts but the cards beneath it do not.
+  - A player whose partnership has not melded may go out concealed without meeting the minimum.
 
 ### Winning
 

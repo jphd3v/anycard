@@ -61,7 +61,7 @@ Si può chiudere scartando l'ultima carta o calando l'ultima carta (se i requisi
 ### Tre rossi (3♦️, 3♥️)
 
 - Si mettono da parte subito quando vengono pescati o distribuiti e si sostituiscono con carte del mazzo.
-- **Punteggio**: +100 ciascuno se la coppia ha calato almeno una combinazione nella mano; altrimenti −100 ciascuno. Se la coppia ha tutti e quattro i tre rossi, c'è un bonus di +400.
+- **Punteggio**: +100 ciascuno se la coppia ha calato almeno una combinazione nella mano; altrimenti −100 ciascuno. Tutti e quattro i tre rossi valgono il doppio: +800 se la coppia ha calato, −800 se non ha calato.
 
 ### Tre neri (3♣️, 3♠️)
 
@@ -102,6 +102,8 @@ I punti si contano alla fine della mano. Il punteggio della mano è:
   - 0–1495: 50
   - 1500–2995: 90
   - 3000 o più: 120
+  - Contano i valori delle carte, non i bonus né i tre rossi. Più combinazioni calate insieme si sommano. Quando si prendono gli scarti conta la carta in cima, ma non quelle sotto.
+  - Un giocatore la cui coppia non ha ancora calato può chiudere in mano senza raggiungere il minimo.
 
 ## Fine del mazzo
 

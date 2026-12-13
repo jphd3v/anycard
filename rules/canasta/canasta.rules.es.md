@@ -61,7 +61,7 @@ Se puede cerrar descartando la última carta o bajando la última carta (si se c
 ### Treses rojos (3♦️, 3♥️)
 
 - Se apartan enseguida al robarlos o recibirlos y se reponen del mazo.
-- **Puntos**: +100 cada uno si la pareja ha bajado al menos una combinación en la mano; si no, −100 cada uno. Si la pareja tiene los cuatro treses rojos, hay una bonificación de +400.
+- **Puntos**: +100 cada uno si la pareja ha bajado al menos una combinación en la mano; si no, −100 cada uno. Los cuatro treses rojos cuentan doble: +800 si la pareja ha bajado, −800 si no.
 
 ### Treses negros (3♣️, 3♠️)
 
@@ -102,6 +102,8 @@ Los puntos se cuentan cuando termina la mano. La puntuación de la mano es:
   - 0–1495: 50
   - 1500–2995: 90
   - 3000 o más: 120
+  - Cuentan los valores de las cartas, no las bonificaciones ni los treses rojos. Varias combinaciones bajadas a la vez suman juntas. Al llevarse el montón de descartes cuenta su carta de arriba, pero no las de debajo.
+  - Un jugador cuya pareja no ha bajado puede cerrar en seco sin alcanzar el mínimo.
 
 ## Final del mazo
 
