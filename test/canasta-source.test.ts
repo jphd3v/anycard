@@ -400,6 +400,18 @@ test("Canasta: black threes 'can't normally be melded'; three of them go down on
   assert.match(english(result.reason), /only be melded when going out/);
 });
 
+test("Canasta: black threes can't take a side out before it has a canasta", async () => {
+  const result = await play(
+    {
+      hands: { S: ["3♣", "3♠", "3♣", "9♦"] },
+      melds: { A: { K: ["K♣", "K♦", "K♥"] } },
+    },
+    [["S-hand", "A-black3-out", ["3♣"]]]
+  );
+  assert.equal(result.valid, false);
+  assert.match(english(result.reason), /needs a canasta/);
+});
+
 test("Canasta: only black threes go in the black-three meld", async () => {
   const result = await play(
     { hands: { S: ["3♣", "3♠", "3♣", "9♦"] }, melds: { A: { K: kings } } },

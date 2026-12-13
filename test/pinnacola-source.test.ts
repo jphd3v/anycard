@@ -118,7 +118,33 @@ test("Pinnacola: a tris is 'tre carte di ugual valore ma tre semi diversi'", asy
   const state = await build({ hands: { S: ["7♥", "7♥", "7♠", "9♣", "4♦"] } });
   const result = await move(state, "S-hand", "A-meld-0", ["7♥", "7♥", "7♠"]);
   assert.equal(result.valid, false);
+  assert.match(english(result.reason), /two cards of the same suit/);
 });
+
+test("Pinnacola: a scala is a sequence, so it can't hold a rank twice", async () => {
+  const state = await build({
+    hands: { S: ["5♥", "6♥", "6♥", "7♥", "9♣", "4♦"] },
+  });
+  const result = await move(state, "S-hand", "A-meld-0", [
+    "5♥",
+    "6♥",
+    "6♥",
+    "7♥",
+  ]);
+  assert.equal(result.valid, false);
+  assert.match(english(result.reason), /two cards of the same rank/);
+});
+
+for (const run of [
+  ["A♥", "2♥", "3♥"],
+  ["Q♥", "K♥", "A♥"],
+]) {
+  test(`Pinnacola: a scala runs 'da Asso ad Asso', so the ace may end it low or high (${run.join(" ")})`, async () => {
+    const state = await build({ hands: { S: [...run, "9♣", "4♦"] } });
+    const result = await move(state, "S-hand", "A-meld-0", run);
+    assert.ok(result.valid, JSON.stringify(result));
+  });
+}
 
 test("Pinnacola: scale and tris 'possono essere composte anche da Jolly'", async () => {
   const position: Position = {
@@ -140,16 +166,23 @@ test("Pinnacola: scale and tris 'possono essere composte anche da Jolly'", async
 
 test("Pinnacola: 'pescare dal pozzo una carta, con l'obbligo di giocarla aggiungendo alla mano tutte le carte scartate successivamente'", async () => {
   const state = await build({
-    hands: { S: ["Q♣", "Q♥", "3♦", "7♠"] },
+    hands: { S: ["Q♣", "Q♥", "3♦", "7♠", "6♥", "7♥"] },
     discard: ["4♣", "Q♦", "9♠", "5♥"],
     turnPhase: "must-draw",
   });
   const taken = await move(state, "discard", "S-hand", ["Q♦"]);
   assert.ok(taken.valid, JSON.stringify(taken));
   assert.deepEqual(labels(taken.state, "discard"), ["4♣"]);
-  assert.equal(taken.state.piles["S-hand"].cardIds.length, 7);
+  assert.equal(taken.state.piles["S-hand"].cardIds.length, 9);
   const skipped = await move(taken.state, "S-hand", "discard", ["3♦"]);
   assert.equal(skipped.valid, false);
+  const otherMeld = await move(taken.state, "S-hand", "A-meld-0", [
+    "5♥",
+    "6♥",
+    "7♥",
+  ]);
+  assert.equal(otherMeld.valid, false);
+  assert.match(english(otherMeld.reason), /You must meld Q/);
   const played = await move(taken.state, "S-hand", "A-meld-0", [
     "Q♣",
     "Q♥",
