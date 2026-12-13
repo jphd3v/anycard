@@ -52,7 +52,8 @@ Jokaisessa vuorossa on kolme vaihetta:
 - Kakkoset ovat jokerikortteja, tai luonnollisia vain samaa maata olevassa sarjassa.
 - Sarjassa voi olla enintään yksi jokerikortti.
 - Sarjassa olevan jokerikortin voi korvata vain sillä luonnollisella kortilla, jota se juuri esittää.
-- Korvaamisen jälkeen jokerikortin voi siirtää sarjan sisällä; sarjan päässä se voi esittää vain ässää tai kuningasta.
+- Sarjan päässä oleva jokerikortti, myös juuri korvattu, voi sarjaa jatkettaessa esittää kumman tahansa pään korttia: 6-7 ja jokerikortti ottaa 4:n, 5:n, 8:n tai 9:n.
+- Sarjan alapäässä oleva luonnollinen 2 voi muuttua jokerikortiksi, jotta sarjan yläpäähän voi lisätä kortin: 2-3-4-5-6-7 ottaa 9:n, ja myöhemmin 8 palauttaa kakkosen paikalleen.
 - Valmis 13 kortin luonnollinen sarja voi saada yhden jokerikortin 14. kortiksi.
 
 ### Burraco

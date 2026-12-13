@@ -4,13 +4,29 @@
   "rulesId": "burraco",
   "seed": "BURRACO-ILLEGAL-6",
   "players": [
-    { "id": "S", "name": "South" },
-    { "id": "W", "name": "West" },
-    { "id": "N", "name": "North" },
-    { "id": "E", "name": "East" }
+    {
+      "id": "S",
+      "name": "South"
+    },
+    {
+      "id": "W",
+      "name": "West"
+    },
+    {
+      "id": "N",
+      "name": "North"
+    },
+    {
+      "id": "E",
+      "name": "East"
+    }
   ],
   "intents": [
-    { "type": "action", "playerId": "S", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "S",
+      "action": "start-game"
+    },
     {
       "type": "move",
       "playerId": "W",
@@ -30,15 +46,22 @@
       "playerId": "W",
       "fromPileId": "W-hand",
       "toPileId": "B-meld-1",
-      "cardId": 97,
-      "expectedError": "A wild card in a run can only be replaced by the card it stands for."
+      "cardId": 97
+    },
+    {
+      "type": "move",
+      "playerId": "W",
+      "fromPileId": "W-hand",
+      "toPileId": "B-meld-1",
+      "cardId": 102,
+      "expectedError": "Those cards don't make a set (same rank) or a run (same suit, in order)."
     }
   ],
   "expect": {
     "currentPlayer": "W",
     "piles": {
       "B-meld-1": {
-        "cardIds": [100, 99, 69]
+        "cardIds": [97, 69, 99, 100]
       }
     }
   }

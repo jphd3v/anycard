@@ -742,27 +742,10 @@ function wildRanks(interpretation: SequenceInterpretation): number[] {
   return [min - 1, max + 1].filter((rank) => rank >= 1 && rank <= 14);
 }
 
-/**
- * The rank the wild stands for as the meld lies on the table: an end wild
- * stands for the rank on its side of the run.
- */
-function standingRank(
-  interpretation: SequenceInterpretation,
-  cardsInOrder: SimpleCard[]
-): number | null {
-  const ranks = wildRanks(interpretation);
-  if (ranks.length < 2) return ranks[0] ?? interpretation.representedRank;
-  const wildIndex = cardsInOrder.findIndex(
-    (card) => card.id === interpretation.wildCardId
-  );
-  return wildIndex === 0 ? ranks[0] : ranks[1];
-}
-
 function sequenceTransitionIsLegal(
   before: SequenceInterpretation,
   after: SequenceInterpretation,
-  movingCards: SimpleCard[],
-  beforeCards: SimpleCard[]
+  movingCards: SimpleCard[]
 ): boolean {
   if (before.wildCardId === null) {
     return true;
@@ -772,11 +755,11 @@ function sequenceTransitionIsLegal(
     return after.wildCardId === before.wildCardId;
   }
 
-  const stood = standingRank(before, beforeCards);
+  // A wild at an end of the run may stand for either end.
+  const stood = wildRanks(before);
   if (
-    stood !== null &&
     movingCards.some((card) =>
-      sequenceRankMatchesCard(card, before.suit, stood)
+      stood.some((rank) => sequenceRankMatchesCard(card, before.suit, rank))
     )
   ) {
     return true;
@@ -784,8 +767,7 @@ function sequenceTransitionIsLegal(
 
   return (
     after.wildCardId === before.wildCardId &&
-    stood !== null &&
-    wildRanks(after).includes(stood)
+    stood.some((rank) => wildRanks(after).includes(rank))
   );
 }
 
@@ -802,7 +784,7 @@ function validateSequenceExtension(
 
   for (const before of beforeAnalysis.interpretations) {
     for (const after of afterAnalysis.interpretations) {
-      if (sequenceTransitionIsLegal(before, after, movingCards, beforeCards)) {
+      if (sequenceTransitionIsLegal(before, after, movingCards)) {
         return null;
       }
     }
@@ -885,7 +867,13 @@ function canonicalSequenceOrder(
   let best: number[] | null = null;
   let bestScore = Number.POSITIVE_INFINITY;
 
-  for (const interpretation of analysis.interpretations) {
+  // A natural two that can lie in its place does, so the run reads clean.
+  const clean = analysis.interpretations.filter(
+    (interpretation) => interpretation.wildCardId === null
+  );
+  for (const interpretation of clean.length > 0
+    ? clean
+    : analysis.interpretations) {
     const orderedIds = buildOrderedIdsForSequenceInterpretation(interpretation);
     if (orderedIds.length !== ids.length) continue;
     if (orderedIds.some((id) => !idSet.has(id))) continue;

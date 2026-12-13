@@ -52,7 +52,8 @@ Each turn has three steps:
 - Twos can be wild, or natural only inside same-suit sequences.
 - A sequence can contain at most one wild card.
 - A wild card in a sequence can be replaced only by the exact natural card it currently represents.
-- After replacement, the wild card may be moved within that sequence; if it is at an end, it may represent only an Ace or King.
+- A wild card at an end of a sequence, including one just replaced, may stand for the card at either end when the sequence is extended: 6-7 with a wild takes a 4, 5, 8 or 9.
+- A natural 2 at the low end of a sequence may turn wild to add a card at the top: 2-3-4-5-6-7 takes a 9, and the 8 later puts the 2 back in its place.
 - A completed 13-card natural sequence may keep one attached wild card as a 14th card.
 
 ### Burraco

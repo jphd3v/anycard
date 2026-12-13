@@ -52,7 +52,8 @@ Ogni turno ha tre fasi:
 - I due possono essere matte, oppure naturali solo in scale del loro seme.
 - Una scala può contenere al massimo una matta.
 - Una matta in una scala può essere sostituita solo dalla carta naturale esatta che rappresenta.
-- Dopo la sostituzione la matta può essere spostata nella scala; a un'estremità può rappresentare solo un Asso o un Re.
+- Una matta a un'estremità della scala, anche appena sostituita, può rappresentare la carta di entrambe le estremità quando la scala si allunga: 6-7 con una matta accetta un 4, 5, 8 o 9.
+- Un 2 naturale in fondo alla scala può diventare matta per aggiungere una carta in cima: 2-3-4-5-6-7 accetta un 9, e poi l'8 rimette il 2 al suo posto.
 - Una scala naturale completa di 13 carte può tenere una matta come quattordicesima carta.
 
 ### Burraco

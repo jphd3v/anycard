@@ -52,7 +52,8 @@ Cada turno tiene tres pasos:
 - Los doses pueden ser comodines, o naturales solo dentro de escaleras de su palo.
 - Una escalera puede contener como mucho un comodín.
 - Un comodín en una escalera solo puede sustituirse por la carta natural exacta que representa.
-- Tras la sustitución, el comodín puede moverse dentro de la escalera; en un extremo solo puede representar un As o un Rey.
+- Un comodín en un extremo de la escalera, también uno recién sustituido, puede representar la carta de cualquiera de los dos extremos al alargarla: 6-7 con un comodín admite un 4, 5, 8 o 9.
+- Un 2 natural en el extremo inferior puede pasar a comodín para añadir una carta arriba: 2-3-4-5-6-7 admite un 9, y luego el 8 devuelve el 2 a su sitio.
 - Una escalera natural completa de 13 cartas puede llevar un comodín como carta 14.
 
 ### Burraco
