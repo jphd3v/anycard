@@ -234,17 +234,26 @@ function pickSites(sites: Site[], limit: number, seed: string): Site[] {
 
 type Check = { name: string; args: string[]; env?: Record<string, string> };
 
+/** Whether `text` names `rulesId` as a whole word ("golf", not "minigolf"). */
+function names(text: string, rulesId: string): boolean {
+  const partOfWord = (char: string | undefined) =>
+    char !== undefined && /[\w-]/.test(char);
+  for (let at = text.indexOf(rulesId); at >= 0;) {
+    if (!partOfWord(text[at - 1]) && !partOfWord(text[at + rulesId.length]))
+      return true;
+    at = text.indexOf(rulesId, at + 1);
+  }
+  return false;
+}
+
 function contractTestsNaming(rulesId: string): string[] {
-  const pattern = new RegExp(
-    `(^|[^\\w-])${rulesId.replace(/[-]/g, "\\-")}([^\\w-]|$)`
-  );
   return fs
     .readdirSync(path.join(repoRoot, "test"))
     .filter(
       (name) => name.endsWith(".test.ts") && name !== "save-fixtures.test.ts"
     )
     .filter((name) =>
-      pattern.test(fs.readFileSync(path.join(repoRoot, "test", name), "utf8"))
+      names(fs.readFileSync(path.join(repoRoot, "test", name), "utf8"), rulesId)
     )
     .map((name) => `test/${name}`);
 }
