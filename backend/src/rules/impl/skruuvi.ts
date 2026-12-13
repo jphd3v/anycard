@@ -1463,13 +1463,7 @@ const validate: GameRuleModule["validate"] = (
         engineEvents: [],
       };
     }
-    if (currentPlayer && actor !== currentPlayer) {
-      return {
-        valid: false,
-        reason: phrase("The dealer deals the cards."),
-        engineEvents: [],
-      };
-    }
+    // Any seated player may start a deal, so a bot dealer never stalls it.
     if (intent.action === "start-game") {
       return buildDealStart(state, rs);
     }

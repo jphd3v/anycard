@@ -238,3 +238,18 @@ test("Skruuvi: over the 24 deals each player keeps an individual total", async (
   assert.deepEqual(rsOf(game.state()).scores, sums);
   assert.ok(game.state().outcome, "the match is over");
 });
+
+test("Skruuvi: any seated player may start the next deal, so a bot dealer does not stall the game", async () => {
+  const game = newGame("SKRUUVI-ANY-STARTER");
+  await game.start();
+  await playDeal(game);
+  const dealer = game.state().currentPlayer;
+  const other = SEATS.find((seat) => seat !== dealer)!;
+  const stepped = await stepIntent(game.state(), [], {
+    type: "action",
+    gameId: game.state().gameId,
+    playerId: other,
+    action: "start-game",
+  });
+  assert.ok(stepped.valid, `${other} starts the deal while ${dealer} deals`);
+});
