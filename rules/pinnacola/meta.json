@@ -1,8 +1,8 @@
 {
   "rulesId": "pinnacola",
   "gameName": "Pinnacola",
-  "description": "An Italian Rummy variant for four players in two teams. Form sets and runs with two decks and jokers to reach 1000 points first.",
-  "tagline": "Meld with your partner, two decks and jokers, to 1000.",
+  "description": "An Italian Rummy variant for four players in two teams. Form sets and runs with two decks and jokers to reach 1500 points first.",
+  "tagline": "Meld with your partner, two decks and jokers, to 1500.",
   "players": 4,
   "category": "Rummy",
   "supportsActions": false

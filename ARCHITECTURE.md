@@ -2258,7 +2258,7 @@ A rule module ends a game with `set-winner`; its optional `outcome` says how. Wi
 
 ## Rummy games' shared meld basics
 
-Canasta, Burraco, Pinnacola and Gin Rummy read cards through `backend/src/rules/util/melds.ts`: the `SimpleCard` shape, the ace-low rank order (`RANK_TO_NUM`, `rankNumber`) and which cards stand for others (`wildCardRule("all" | "black" | "none")`, jokers always). Which melds are legal, how they score and what may be added stay in each game: Canasta melds by rank only, Burraco reads a run in any of its wild interpretations, Pinnacola restricts its black twos, Gin has no wild cards. A meld that would leave a seat nothing it may discard is refused in each game's own terms (Canasta: two cards until the team has a canasta; Burraco and Gin Rummy: see their `validate`; Pinnacola: one card, locked by `test/pinnacola-dead-end.test.ts`).
+Canasta, Burraco, Pinnacola and Gin Rummy read cards through `backend/src/rules/util/melds.ts`: the `SimpleCard` shape, the ace-low rank order (`RANK_TO_NUM`, `rankNumber`) and which cards stand for others (`wildCardRule("all" | "black" | "none")`, jokers always). Which melds are legal, how they score and what may be added stay in each game: Canasta melds by rank only, Burraco reads a run in any of its wild interpretations, Pinnacola wins jokers from either side's melds, Gin has no wild cards. A meld that would leave a seat nothing it may discard is refused in each game's own terms (Canasta: two cards until the team has a canasta; Burraco and Gin Rummy: see their `validate`; Pinnacola: two cards until the team has a pinnacola and a poker, locked by `test/pinnacola-dead-end.test.ts`).
 
 ## Platform module
 

@@ -1,7 +1,7 @@
 {
   "id": "pinnacola-auto-playthrough",
   "rulesId": "pinnacola",
-  "seed": "PINNACOLA-AUTO-1",
+  "seed": "PINNACOLA-AUTO-2",
   "mode": "auto",
   "auto": {
     "policy": "first-legal",

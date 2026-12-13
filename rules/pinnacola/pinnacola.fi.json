@@ -4,15 +4,11 @@
   "A meld must have at least 3 cards.": "Sarjassa pitää olla vähintään 3 korttia.",
   "A run cannot have two cards of the same rank.": "Jonossa ei voi olla kahta samanarvoista korttia.",
   "A set cannot have two cards of the same suit.": "Ryhmässä ei voi olla kahta samaa maata olevaa korttia.",
-  "An Italian Rummy variant for four players in two teams. Form sets and runs with two decks and jokers to reach 1000 points first.": "Italialainen rommin muunnelma neljälle pelaajalle kahdessa parissa. Tee ryhmiä ja jonoja kahdella pakalla ja jokereilla ja yritä päästä ensimmäisenä 1000 pisteeseen.",
-  "Black twos are fixed to their meld and cannot be moved to another meld.": "Mustat kakkoset pysyvät sarjassaan, eikä niitä voi siirtää toiseen sarjaan.",
-  "Black twos are fixed to their meld and cannot be removed.": "Mustat kakkoset pysyvät sarjassaan, eikä niitä voi ottaa pois.",
   "Complete the mandatory meld first.": "Laske ensin pakollinen sarja.",
   "Discard": "Poistopakka",
   "Draw from the deck or take from the discard pile.": "Nosta pakasta tai ota poistopakasta.",
   "Hand ended: stock empty and no legal discard pickup.": "Jako päättyi: pakka on tyhjä, eikä poistopakasta voi ottaa sääntöjen mukaan.",
   "Keep at least one card in hand so you can end your turn by discarding.": "Jätä käteen vähintään yksi kortti, jotta voit päättää vuorosi poistamalla kortin.",
-  "Meld with your partner, two decks and jokers, to 1000.": "Laske sarjoja parisi kanssa, kaksi pakkaa ja jokerit, 1000 pisteeseen.",
   "Meld {id}": "Sarja {id}",
   "Native order": "Jakojärjestys",
   "Pinnacola": "Pinnacola",
@@ -52,5 +48,10 @@
   "{player} goes out!": "{player} pääsee ulos!",
   "Pinnacolone! {team} wins the match.": "Pinnacolone! {team} voittaa ottelun.",
   "The card you had to meld stays in its meld.": "Kortti, joka sinun piti laittaa esille, pysyy yhdistelmässään.",
-  "Discard a card from your hand.": "Poista kortti kädestäsi."
+  "Discard a card from your hand.": "Poista kortti kädestäsi.",
+  "An Italian Rummy variant for four players in two teams. Form sets and runs with two decks and jokers to reach 1500 points first.": "Italialainen rommin muunnelma neljälle pelaajalle kahdessa parissa. Tee ryhmiä ja jonoja kahdella pakalla ja jokereilla ja yritä päästä ensimmäisenä 1500 pisteeseen.",
+  "Keep two cards in hand until your team has a pinnacola and a poker: you can't close yet.": "Pidä kädessä kaksi korttia, kunnes parillasi on pinnacola ja pokeri: et voi vielä mennä ulos.",
+  "Meld with your partner, two decks and jokers, to 1500.": "Laske sarjoja parisi kanssa, kaksi pakkaa ja jokerit, 1500 pisteeseen.",
+  "On the other team's melds you may only swap out a joker you can meld again.": "Vastapuolen sarjoista saat vain vaihtaa pois jokerin, jonka voit heti laskea uudelleen.",
+  "To close, your team needs a pinnacola and a poker on the table.": "Ulos mennäkseen parilla pitää olla pöydässä pinnacola ja pokeri."
 }

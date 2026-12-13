@@ -80,8 +80,18 @@ test("a Pinnacola seat may not meld down to an empty hand", async () => {
   assert.match(english(result.reason), /Keep at least one card in hand/);
 });
 
-test("a Pinnacola seat that keeps a card may meld", async () => {
+/**
+ * Closing needs a pinnacola and a poker on the table, so until its team has
+ * both a seat keeps two cards: one to discard and one to go on with.
+ */
+test("a Pinnacola seat whose team can't close yet may not meld down to one card", async () => {
   const result = await meldTheSeven(await northToMeld(2));
+  assert.equal(result.valid, false);
+  assert.match(english(result.reason), /Keep two cards in hand/);
+});
+
+test("a Pinnacola seat that keeps two cards may meld", async () => {
+  const result = await meldTheSeven(await northToMeld(3));
   assert.ok(result.valid, JSON.stringify(result));
 });
 
@@ -142,7 +152,7 @@ async function northWithJokerInMeld(kingsMelded: boolean) {
   )!.id;
   const meld = [find("7", "♥"), find("7", "♠"), joker];
   const kings = [find("K", "♥"), find("K", "♠"), find("K", "♦")];
-  const hand = [find("7", "♣"), find("K", "♣")];
+  const hand = [find("7", "♣"), find("K", "♣"), find("Q", "♦")];
   const placed = new Set([...meld, ...hand, ...(kingsMelded ? kings : [])]);
   const rest: number[] = [];
   for (const pile of Object.values(state.piles)) {
@@ -233,8 +243,8 @@ async function northToPickUp(hand: string[]) {
  * hand would leave the seat stuck, so it is refused.
  */
 test("a Pinnacola seat may not take a discard pile it could only meld whole", async () => {
-  const stuck = await northToPickUp(["7♣"]);
+  const stuck = await northToPickUp(["7♣", "K♣"]);
   assert.equal(stuck.valid, false);
-  const free = await northToPickUp(["7♣", "K♣"]);
+  const free = await northToPickUp(["7♣", "K♣", "Q♦"]);
   assert.ok(free.valid, JSON.stringify(free));
 });

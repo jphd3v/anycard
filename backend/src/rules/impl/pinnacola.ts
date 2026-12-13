@@ -1,9 +1,4 @@
-import {
-  RANK_TO_NUM,
-  isBlackSuit,
-  wildCardRule,
-  type SimpleCard,
-} from "../util/melds.js";
+import { RANK_TO_NUM, wildCardRule, type SimpleCard } from "../util/melds.js";
 import type { GameRuleModule, GamePlugin, AiSupport } from "../interface.js";
 import type { ValidationState } from "../../validation-state.js";
 import type {
@@ -103,9 +98,8 @@ interface PinnacolaRulesState {
   result: string | null;
 }
 
-// Card values per the new rules
 const CARD_VALUES: Record<string, number> = {
-  JOKER: 30,
+  JOKER: 25,
   A: 15,
   K: 10,
   Q: 10,
@@ -118,18 +112,12 @@ const CARD_VALUES: Record<string, number> = {
   "5": 5,
   "4": 5,
   "3": 5,
-  "2": 5, // Natural 2 is 5 pts
+  "2": 5,
 };
 
-const BLACK_TWO_WILD_VALUE = 20; // Black two as wild is 20 pts
-
-const isWild = wildCardRule("black");
-const isBlackTwo = (card: SimpleCard): boolean =>
-  card.rank === "2" && isBlackSuit(card.suit);
+const isWild = wildCardRule("none");
 
 function getCardPoints(card: SimpleCard): number {
-  if (card.rank === "JOKER") return CARD_VALUES.JOKER;
-  if (isBlackTwo(card)) return BLACK_TWO_WILD_VALUE;
   return CARD_VALUES[card.rank] ?? 0;
 }
 
@@ -243,17 +231,17 @@ function validateMeld(cards: SimpleCard[]): MeldValidation {
 
   // Can't have all wilds (except special cases)
   if (naturals.length === 0) {
-    // Special case: 4 jokers = Poker of Jokers
-    if (wilds.every((c) => c.rank === "JOKER") && wilds.length === 4) {
+    // A tris or a poker of jokers; only the poker earns a bonus.
+    if (wilds.length <= 4) {
       const cardPoints = wilds.reduce((sum, c) => sum + getCardPoints(c), 0);
       return {
         valid: true,
         type: "set",
         cardPoints,
-        bonusPoints: 500,
-        isPoker: true,
+        bonusPoints: wilds.length === 4 ? 500 : 0,
+        isPoker: wilds.length === 4,
         isClean: false,
-        cardCount: 4,
+        cardCount: wilds.length,
       };
     }
     return { valid: false };
@@ -522,13 +510,33 @@ function computeRunInsertIndex(
 }
 
 /**
+ * Whether `team` may close: a player must have laid at least one pinnacola
+ * and one poker first, and partners share their melds.
+ */
+function teamCanClose(
+  cardsIn: (pileId: string) => SimpleCard[] | undefined,
+  team: Team
+): boolean {
+  const melds = meldPileIdsForTeam(team)
+    .map((id) => cardsIn(id) ?? [])
+    .filter((cards) => cards.length >= 3)
+    .map(validateMeld);
+  return melds.some((m) => m.isPinnacola) && melds.some((m) => m.isPoker);
+}
+
+/** Cards a seat must keep after melding: two until its team may close. */
+function cardsToKeep(state: ValidationState, team: Team): number {
+  return teamCanClose((id) => state.piles[id]?.cards, team) ? 1 : 2;
+}
+
+/**
  * Generate all viable multi-card meld candidates from a hand.
  * Returns arrays of card IDs that form valid sets or runs.
  *
  * Rules:
  * - Set (Tris): 3 cards of same rank with different suits
  * - Run (Scala): 3+ consecutive cards of same suit
- * - Wilds (Jokers and black twos) can substitute for any card
+ * - Jokers can substitute for any card
  */
 /**
  * Whether a joker swapped out of `fromMeldId` could be melded again at once,
@@ -544,7 +552,8 @@ function jokerCanBeReused(
   handAfter: SimpleCard[]
 ): boolean {
   const others = handAfter.filter((card) => card.id !== joker.id);
-  if (others.length >= 1) {
+  const keep = cardsToKeep(state, team);
+  if (others.length >= keep) {
     for (const mid of meldPileIdsForTeam(team)) {
       if (mid === fromMeldId) continue;
       const cards = state.piles[mid]?.cards ?? [];
@@ -553,7 +562,7 @@ function jokerCanBeReused(
       }
     }
   }
-  if (others.length < 3) return false;
+  if (others.length < 2 + keep) return false;
   return others.some((a, i) =>
     others.slice(i + 1).some((b) => validateMeld([a, b, joker]).valid)
   );
@@ -668,10 +677,8 @@ function generatePinnacolaMeldCandidates(hand: SimpleCard[]): number[][] {
     }
   }
 
-  // Special case: Poker of Jokers (4 jokers)
-  if (wilds.filter((c) => c.rank === "JOKER").length === 4) {
-    melds.push(wilds.filter((c) => c.rank === "JOKER").map((c) => c.id));
-  }
+  if (wilds.length >= 3) melds.push(wilds.slice(0, 3).map((c) => c.id));
+  if (wilds.length === 4) melds.push(wilds.map((c) => c.id));
 
   return melds;
 }
@@ -754,9 +761,10 @@ function canMeldDeepestAfterPickup(
   const myTeam = teamFor(playerId);
   const handCards = state.piles[`${playerId}-hand`]?.cards ?? [];
   const availableCards = [...handCards, ...pickedCards];
+  const keep = cardsToKeep(state, myTeam);
 
   // Can add to existing team meld
-  for (const mid of availableCards.length >= 2
+  for (const mid of availableCards.length >= 1 + keep
     ? meldPileIdsForTeam(myTeam)
     : []) {
     const existing = state.piles[mid]?.cards ?? [];
@@ -788,7 +796,7 @@ function canMeldDeepestAfterPickup(
   if (!hasFreeSlot) return false;
   return generatePinnacolaMeldCandidates(availableCards).some((cardIds) => {
     if (!cardIds.includes(deepestCard.id)) return false;
-    if (availableCards.length - cardIds.length < 1) return false;
+    if (availableCards.length - cardIds.length < keep) return false;
     const cards = cardIds.map((id) => availableCards.find((c) => c.id === id)!);
     return validateMeld(cards).valid;
   });
@@ -1151,15 +1159,13 @@ function listPinnacolaIntents(
 
       // HUMAN PLAYERS: Unmeld moves (meld pile → hand)
       // Can take back cards played THIS turn (to fix mistakes)
-      // Cannot take back cards from previous turns (committed) or black twos (fixed)
+      // Cannot take back cards from previous turns (committed)
       for (const mid of myMeldPiles) {
         const meldCards = state.piles[mid]?.cards ?? [];
         for (const c of meldCards) {
           // Can only unmeld cards played THIS turn
           if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
           if (c.id === rs.mandatoryMeldCardId) continue;
-          // Can't unmeld black twos (they are fixed)
-          if (isBlackTwo(c)) continue;
           intents.push({
             type: "move",
             gameId: state.gameId,
@@ -1178,9 +1184,6 @@ function listPinnacolaIntents(
         for (const c of meldCards) {
           // Can only move cards played THIS turn
           if (!rs.cardsPlayedToMeldsThisTurn.includes(c.id)) continue;
-          // Can't move black twos (they are fixed)
-          if (c.rank === "2" && (c.suit === "clubs" || c.suit === "spades"))
-            continue;
           // Offer moves to other meld piles
           for (const toMid of myMeldPiles) {
             if (toMid === fromMid) continue;
@@ -1193,6 +1196,26 @@ function listPinnacolaIntents(
               cardId: c.id,
             });
           }
+        }
+      }
+    }
+
+    // Swapping a joker out of an opponents' meld
+    if (rs.turnPhase === "play-or-discard") {
+      const otherTeam: Team = myTeam === "A" ? "B" : "A";
+      for (const mid of meldPileIdsForTeam(otherTeam)) {
+        const cards = state.piles[mid]?.cards ?? [];
+        if (!cards.some((c) => c.rank === "JOKER")) continue;
+        for (const c of hand) {
+          if (isWild(c)) continue;
+          intents.push({
+            type: "move",
+            gameId: state.gameId,
+            playerId,
+            fromPileId: `${playerId}-hand`,
+            toPileId: mid,
+            cardId: c.id,
+          });
         }
       }
     }
@@ -1235,11 +1258,10 @@ function validatePinnacola(
       // Shuffle all cards
       const shuffled = shuffleAllCards(state, nextDeal, "PINNA");
 
-      // Deal 19 cards each
       const { events: dealEvents, nextIndex } = distributeRoundRobin(
         shuffled,
         PLAYERS.map((p) => `${p}-hand`),
-        19
+        13
       );
       engineEvents.push(...dealEvents);
 
@@ -1432,6 +1454,59 @@ function validatePinnacola(
     if (intent.type === "move") {
       const myTeam = teamFor(intent.playerId);
       const isToOwnMeld = intent.toPileId.startsWith(`${myTeam}-meld-`);
+      const otherTeam: Team = myTeam === "A" ? "B" : "A";
+
+      // Jokers may be swapped out of the opponents' melds as well.
+      if (
+        intent.toPileId.startsWith(`${otherTeam}-meld-`) &&
+        intent.fromPileId === `${intent.playerId}-hand` &&
+        intent.cardId !== undefined
+      ) {
+        const handCards = state.piles[intent.fromPileId]?.cards ?? [];
+        const movingCard = handCards.find((c) => c.id === intent.cardId);
+        const existing = state.piles[intent.toPileId]?.cards ?? [];
+        const joker = existing.find((c) => c.rank === "JOKER");
+        const swaps =
+          rs.turnPhase === "play-or-discard" &&
+          !!movingCard &&
+          !!joker &&
+          !isWild(movingCard) &&
+          validateMeld([
+            ...existing.filter((c) => c.id !== joker.id),
+            movingCard,
+          ]).valid &&
+          jokerCanBeReused(state, myTeam, intent.toPileId, joker, [
+            ...handCards.filter((c) => c.id !== movingCard.id),
+            joker,
+          ]);
+        if (!swaps) {
+          return {
+            valid: false,
+            reason: phrase(
+              "On the other team's melds you may only swap out a joker you can meld again."
+            ),
+            engineEvents: [],
+          };
+        }
+        engineEvents.push(
+          {
+            type: "move-cards",
+            fromPileId: intent.fromPileId,
+            toPileId: intent.toPileId,
+            cardIds: [movingCard.id],
+          },
+          {
+            type: "move-cards",
+            fromPileId: intent.toPileId,
+            toPileId: intent.fromPileId,
+            cardIds: [joker.id],
+          }
+        );
+        nextRS.turnPhase = "must-reuse-joker";
+        nextRS.mandatoryMeldCardId = joker.id;
+        recomputeDerived(state, nextRS, engineEvents);
+        return { valid: true, engineEvents };
+      }
 
       if (isToOwnMeld) {
         // Allow reordering within the same meld
@@ -1451,18 +1526,8 @@ function validatePinnacola(
           };
         }
 
-        // Meld-to-meld: only cards played this turn, no black twos
+        // Meld-to-meld: only cards played this turn
         if (isFromOwnMeld && !isReordering) {
-          const movingCard = state.allCards[intent.cardId!];
-          if (isBlackTwo(movingCard)) {
-            return {
-              valid: false,
-              reason: phrase(
-                "Black twos are fixed to their meld and cannot be moved to another meld."
-              ),
-              engineEvents: [],
-            };
-          }
           if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!)) {
             return {
               valid: false,
@@ -1476,8 +1541,7 @@ function validatePinnacola(
 
         // If reordering, just update the card position
         if (isReordering) {
-          // Allow repositioning cards within the same meld
-          // This is needed for jokers and black twos
+          // Allow repositioning cards within the same meld, for jokers
           const targetIndex =
             "targetIndex" in intent ? intent.targetIndex : undefined;
           if (typeof targetIndex !== "number") {
@@ -1508,11 +1572,32 @@ function validatePinnacola(
             ...(state.piles[intent.toPileId]?.cards ?? []),
             ...handCards.filter((c) => intentCardIds.includes(c.id)),
           ]).isPinnacolone;
-          if (handCards.length - intentCardIds.length <= 0 && !closes) {
+          const left = handCards.length - intentCardIds.length;
+          if (left <= 0 && !closes) {
             return {
               valid: false,
               reason: phrase(
                 "Keep at least one card in hand so you can end your turn by discarding."
+              ),
+              engineEvents: [],
+            };
+          }
+          const target = intent.toPileId;
+          const melded = [
+            ...(state.piles[target]?.cards ?? []),
+            ...handCards.filter((c) => intentCardIds.includes(c.id)),
+          ];
+          if (
+            left === 1 &&
+            !teamCanClose(
+              (id) => (id === target ? melded : state.piles[id]?.cards),
+              myTeam
+            )
+          ) {
+            return {
+              valid: false,
+              reason: phrase(
+                "Keep two cards in hand until your team has a pinnacola and a poker: you can't close yet."
               ),
               engineEvents: [],
             };
@@ -1626,19 +1711,6 @@ function validatePinnacola(
             recomputeDerived(state, nextRS, engineEvents);
             return { valid: true, engineEvents };
           }
-        }
-
-        if (
-          isBlackTwo(movingCard) &&
-          intent.fromPileId !== `${intent.playerId}-hand`
-        ) {
-          return {
-            valid: false,
-            reason: phrase(
-              "Black twos are fixed to their meld and cannot be moved to another meld."
-            ),
-            engineEvents: [],
-          };
         }
 
         // Regular meld
@@ -1757,6 +1829,15 @@ function validatePinnacola(
         const projected = projectPilesAfterEvents(state, engineEvents);
         const hand = projected[`${intent.playerId}-hand`];
         const wentOut = hand.size === 0;
+        if (wentOut && !teamCanClose((id) => projected[id]?.cards, myTeam)) {
+          return {
+            valid: false,
+            reason: phrase(
+              "To close, your team needs a pinnacola and a poker on the table."
+            ),
+            engineEvents: [],
+          };
+        }
 
         if (wentOut) {
           engineEvents.push({
@@ -1806,16 +1887,6 @@ function validatePinnacola(
         intent.toPileId === `${intent.playerId}-hand` &&
         intent.fromPileId.startsWith(`${teamFor(intent.playerId)}-meld-`)
       ) {
-        const movingCard = state.allCards[intent.cardId!];
-        if (isBlackTwo(movingCard)) {
-          return {
-            valid: false,
-            reason: phrase(
-              "Black twos are fixed to their meld and cannot be removed."
-            ),
-            engineEvents: [],
-          };
-        }
         if (!rs.cardsPlayedToMeldsThisTurn.includes(intent.cardId!))
           return {
             valid: false,

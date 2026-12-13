@@ -4,15 +4,11 @@
   "A meld must have at least 3 cards.": "Una combinazione deve avere almeno 3 carte.",
   "A run cannot have two cards of the same rank.": "Una scala non può avere due carte dello stesso valore.",
   "A set cannot have two cards of the same suit.": "Un tris non può avere due carte dello stesso seme.",
-  "An Italian Rummy variant for four players in two teams. Form sets and runs with two decks and jokers to reach 1000 points first.": "Una variante italiana del ramino per quattro giocatori in due coppie. Forma tris e scale con due mazzi e i jolly per arrivare per primo a 1000 punti.",
-  "Black twos are fixed to their meld and cannot be moved to another meld.": "I due neri restano nella loro combinazione e non si possono spostare in un'altra.",
-  "Black twos are fixed to their meld and cannot be removed.": "I due neri restano nella loro combinazione e non si possono togliere.",
   "Complete the mandatory meld first.": "Prima fai la combinazione obbligatoria.",
   "Discard": "Scarti",
   "Draw from the deck or take from the discard pile.": "Pesca dal mazzo o prendi dagli scarti.",
   "Hand ended: stock empty and no legal discard pickup.": "Fine della mano: il mazzo è finito e non si può prendere dagli scarti.",
   "Keep at least one card in hand so you can end your turn by discarding.": "Tieni in mano almeno una carta per poter chiudere il turno scartando.",
-  "Meld with your partner, two decks and jokers, to 1000.": "Cala le combinazioni con il tuo compagno, due mazzi e jolly, fino a 1000.",
   "Meld {id}": "Combinazione {id}",
   "Native order": "Ordine originale",
   "Pinnacola": "Pinnacola",
@@ -52,5 +48,10 @@
   "{player} goes out!": "{player} chiude!",
   "Pinnacolone! {team} wins the match.": "Pinnacolone! {team} vince la partita.",
   "The card you had to meld stays in its meld.": "La carta che dovevi calare resta nella sua combinazione.",
-  "Discard a card from your hand.": "Scarta una carta dalla tua mano."
+  "Discard a card from your hand.": "Scarta una carta dalla tua mano.",
+  "An Italian Rummy variant for four players in two teams. Form sets and runs with two decks and jokers to reach 1500 points first.": "Una variante italiana del ramino per quattro giocatori in due coppie. Forma tris e scale con due mazzi e i jolly per arrivare per primo a 1500 punti.",
+  "Keep two cards in hand until your team has a pinnacola and a poker: you can't close yet.": "Tieni due carte in mano finché la tua coppia non ha una pinnacola e un poker: non puoi ancora chiudere.",
+  "Meld with your partner, two decks and jokers, to 1500.": "Cala le combinazioni con il tuo compagno, due mazzi e jolly, fino a 1500.",
+  "On the other team's melds you may only swap out a joker you can meld again.": "Sulle combinazioni dell'altra coppia puoi solo sostituire un jolly che puoi ricalare subito.",
+  "To close, your team needs a pinnacola and a poker on the table.": "Per chiudere, la tua coppia deve avere sul tavolo una pinnacola e un poker."
 }

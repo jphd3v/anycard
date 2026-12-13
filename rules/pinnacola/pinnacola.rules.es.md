@@ -1,16 +1,14 @@
 ## Resumen
 
-La Pinnacola (variante de parejas al estilo de la pinella) se juega con **cuatro jugadores en dos parejas**, con **dos barajas francesas de 52 cartas más comodines** (108 cartas en total). Las reglas se basan sobre todo en el [artículo de la Wikipedia italiana sobre la Pinnacola](https://it.wikipedia.org/wiki/Pinnacola). El objetivo es que una **pareja** sea la primera en llegar a **1500 puntos**. Se puntúa formando combinaciones (escaleras y tríos) y consiguiendo bonificaciones. La mano termina cuando un jugador **se baja descartando su última carta**, o en el acto cuando una pareja baja un **pinnacolone**.
+La Pinnacola se juega con **cuatro jugadores en dos parejas**, con **dos barajas francesas de 52 cartas más cuatro jokers** (108 cartas en total). Sigue las reglas principales del [artículo de la Wikipedia italiana sobre la Pinnacola](https://it.wikipedia.org/wiki/Pinnacola), sin las variantes que enumera. El objetivo es que una **pareja** sea la primera en llegar a **1500 puntos**. Se puntúa formando combinaciones (escaleras y tríos) y consiguiendo bonificaciones. La mano termina cuando un jugador **cierra descartando su última carta**, para lo que su pareja necesita una pinnacola y un póker en la mesa, o en el acto cuando una pareja baja un **pinnacolone**.
 
 ## Preparación
 
 - **Jugadores**: 4 jugadores, dos parejas (los compañeros se sientan enfrente).
-- **Reparto**: cada jugador recibe **19 cartas**.
+- **Reparto**: cada jugador recibe **13 cartas**.
 - **Mazo**: las cartas restantes forman un mazo boca abajo.
-- **Descarte (pozzo)**: se da la vuelta a una carta para empezar el descarte. Los descartes se mantienen **visibles y en orden** (normalmente en abanico o escalonados para que se vea el orden).
-- **Comodines**:
-  - Los **jokers** son comodines y pueden sustituir cualquier carta que falte en una combinación.
-  - Los **doses negros (2♠, 2♣)** también son comodines («pinelle/mattini»), pero tienen **restricciones especiales de movimiento** (ver abajo).
+- **Descarte (pozzo)**: se da la vuelta a una carta para empezar el descarte. Los descartes se mantienen **visibles y en orden** (en fila, para que se vea el orden).
+- **Comodines**: los **jokers** son comodines y pueden sustituir cualquier carta que falte en una combinación. Los doses son cartas normales.
 
 ## Estructura del turno
 
@@ -35,30 +33,24 @@ Durante la fase de combinar se puede hacer cualquiera de estas cosas, en cualqui
 
 - Añadir cartas a las combinaciones existentes de la **pareja**.
 
-- **Sustitución del joker (regla del joker móvil)**:
-  - Un joker que esté en una combinación se puede sustituir por la carta natural a la que representa.
-  - Si se sustituye un joker, hay que **volver a usarlo de inmediato** en una combinación (así puede pasar de una combinación a otra).
-  - Por eso un joker solo se puede sustituir si puede ir enseguida a otra combinación de la pareja, o a una nueva con dos cartas de la mano, dejando aún una carta para descartar.
-
-- **Restricción de movimiento del dos negro («pinella/mattino»)**:
-  - Un dos negro usado como comodín **no se puede sacar de la combinación en la que está** (no se puede pasar a otra combinación).
-  - Un dos negro **sí puede cambiar de posición dentro de la misma combinación**, siempre que esta siga siendo válida.
+- **Sustitución del joker**:
+  - Un joker que esté en una combinación, propia o de los rivales, se puede sustituir por la carta natural a la que representa.
+  - El joker sustituido hay que **volver a usarlo de inmediato** en una combinación de la pareja.
+  - Por eso un joker solo se puede sustituir si puede ir enseguida a otra combinación de la pareja, o a una nueva con dos cartas de la mano, dejando suficientes cartas en la mano.
 
 ### Fase 3: Descartar
 
 El turno termina descartando **exactamente una carta** al descarte.
 
-- **Bajarse**: se puede descartar la última carta de la mano para terminar la mano (en esta variante no se exige un mínimo de combinaciones aparte).
+- **Cerrar**: descartar la última carta de la mano cierra la mano. Solo se puede cerrar cuando la pareja ha bajado al menos una **pinnacola** y un **póker**. Hasta entonces, tras combinar, el jugador se queda con al menos dos cartas en la mano: una para descartar y otra para seguir jugando.
 
 ## Reglas de combinación
 
-- **Escaleras (scala)**: 3 o más cartas del mismo palo en secuencia.
-- **Tríos (tris)**: 3 cartas del mismo valor de palos distintos.
-- **Póker** (para las bonificaciones): 4 cartas del mismo valor (una de cada palo), **solo naturales** (sin comodines).
-- **Pinnacola** (para las bonificaciones): una escalera de **7 o más** cartas del mismo palo, que normalmente se considera **limpia (solo naturales)** al dar las bonificaciones de duplicar.
-- **Pinnacolone / Reale**: una escalera del As al As en un solo palo (A-2-3-...-K-A, 14 cartas), **limpia (solo naturales)**. Es la única escalera que puede tener dos ases.
-
-Los comodines (jokers y doses negros) se pueden usar como sustitutos en escaleras y tríos normales, con las restricciones de movimiento de arriba. Que una combinación con comodines cuente como «limpia» para duplicar o triplicar se decide con las convenciones de puntuación de abajo.
+- **Escaleras (scala)**: 3 o más cartas del mismo palo en secuencia. Pueden llevar jokers.
+- **Tríos (tris)**: 3 cartas del mismo valor de palos distintos. Pueden llevar jokers, y tres jokers también son un trío.
+- **Póker**: 4 cartas del mismo valor, una de cada palo, **sin jokers**. Cuatro jokers son un póker de jokers.
+- **Pinnacola**: una escalera de **7 o más** cartas del mismo palo **sin jokers**.
+- **Pinnacolone / Reale**: una escalera del As al As en un solo palo (A-2-3-...-K-A, 14 cartas) sin jokers. Es la única escalera que puede tener dos ases.
 
 ## Puntuación
 
@@ -68,30 +60,27 @@ La puntuación de la mano de cada pareja se calcula así:
 
 ### Valor de las cartas
 
-- **Joker**: 30 pts
-- **Dos negro usado como comodín («pinella/mattino»)**: 20 pts
+- **Joker**: 25 pts
 - **As**: 15 pts
 - **Rey, Reina, Jota, 10, 9, 8, 7, 6**: 10 pts cada una
 - **5, 4, 3, 2**: 5 pts cada una
-  - (Si un 2 se usa como comodín _pinella/mattino_, vale los 20 pts de arriba.)
 
 ### Bonificaciones
 
-- **Cierre (bajarse)**: +100 pts.
+- **Cierre**: +100 pts.
 
-**Bonificaciones de cuatro iguales («póker», solo naturales):**
+**Bonificaciones de póker:**
 
 - **Póker de 2–5**: +40 pts
 - **Póker de 6–K**: +80 pts
 - **Póker de ases**: +120 pts
 - **Póker de jokers (4 jokers)**: +500 pts
 
-**Multiplicadores de escaleras (limpias):**
+**Pinnacola:**
 
-- Si hay al menos una **pinnacola limpia** (escalera de 7+ sin jokers) en la mesa, **se duplica el valor de todas las cartas puntuadas en combinaciones**.
-- En algunas mesas, si hay una escalera limpia de **10+** cartas, **se triplica** el valor de todas las cartas puntuadas en combinaciones en vez de duplicarse.
+- Si la pareja tiene al menos una **pinnacola** en la mesa, **se duplica el valor de todas las cartas de sus combinaciones**. Las bonificaciones no se duplican.
 
-**Pinnacolone / Reale (escalera limpia del As al As):**
+**Pinnacolone / Reale:**
 
 - Bajarlo cierra la mano en el acto: la mano se puntúa, con **+1500 pts** por el pinnacolone y la bonificación de cierre para su pareja, y esa pareja **gana la partida** sean cuales sean los totales.
 
@@ -100,11 +89,14 @@ La puntuación de la mano de cada pareja se calcula así:
 - Se juega hasta que una pareja llegue a **1500 puntos**.
 - Cuando una mano lleva a una pareja a 1500 o más, gana la pareja con más puntos; con el mismo total es empate.
 
+## Final del mazo
+
+Cuando el mazo se acaba, un jugador que pueda coger del descarte debe hacerlo. Un jugador que no puede robar ni coger termina la mano, que se puntúa sin bonificación de cierre.
+
 ## Estrategia
 
-- **Protege tus jokers**: valen 30 puntos y son muy flexibles, pero si te quedan en la mano cuando alguien se baja, son una penalización enorme.
-- **Piénsalo dos veces antes de usar los doses negros**: una vez puestos en una combinación, los doses negros (pinelle) no se pueden pasar a otra, solo reposicionar dentro de la misma.
-- **Busca pronto una pinnacola limpia**: una escalera de 7+ cartas sin comodines duplica el valor de todas tus combinaciones, y es una de las bonificaciones más potentes del juego.
-- **Vigila las combinaciones rivales**: evita descartar cartas que ayuden a los rivales a alargar sus escaleras o completar tríos, sobre todo si están cerca de una pinnacola.
+- **Protege tus jokers**: valen 25 puntos y son muy flexibles, pero si te quedan en la mano cuando alguien cierra, cuentan en tu contra.
+- **Haz pronto tu pinnacola y tu póker**: sin los dos no puedes cerrar, y la pinnacola duplica el valor de todas tus combinaciones.
+- **Vigila las combinaciones rivales**: evita descartar cartas que ayuden a los rivales a alargar sus escaleras o completar tríos, sobre todo si están cerca de una pinnacola. Un joker de sus combinaciones se puede ganar con la carta a la que representa.
 - **Calcula el valor del descarte**: coger muchas cartas del descarte puede ser potente, pero solo si la carta más profunda que cojas se puede combinar de inmediato.
-- **Equilibra bajarte y maximizar puntos**: bajarse da +100 puntos, pero a veces compensa esperar para hacer más combinaciones o completar una pinnacola y conseguir el doble.
+- **Equilibra cerrar y maximizar puntos**: cerrar da +100 puntos, pero a veces compensa esperar para hacer más combinaciones.
