@@ -1,4 +1,4 @@
-This implementation follows the 4-card Golf rules from Pagat.
+This implementation follows the [4-card Golf rules on Pagat.com](https://www.pagat.com/draw/golf.html#four).
 
 ## Setup
 

@@ -1,6 +1,6 @@
 ## Resumen
 
-El Burraco es un juego de rummy italiano para cuatro jugadores en dos parejas fijas: Sur y Norte juegan contra Oeste y Este, y los compañeros se sientan enfrente. Se juega con dos barajas de 54 cartas (comodines incluidos). Los compañeros combinan juntos, toman el pozzetto de su pareja, forman al menos un burraco (una combinación de 7 o más cartas) y cierran manos hasta que una pareja supera los 2000 puntos.
+El Burraco es un juego de rummy italiano para cuatro jugadores en dos parejas fijas: Sur y Norte juegan contra Oeste y Este, y los compañeros se sientan enfrente. Se juega con dos barajas de 54 cartas (comodines incluidos). Los compañeros combinan juntos, toman el pozzetto de su pareja, forman al menos un burraco (una combinación de 7 o más cartas) y cierran manos hasta que una pareja supera los 2000 puntos. Sigue las [reglas de Pagat.com](https://www.pagat.com/rummy/burraco.html).
 
 ## Preparación
 

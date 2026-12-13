@@ -1,6 +1,6 @@
 ## Overview
 
-Burraco is an Italian rummy game for four players in two fixed partnerships: South and North play against West and East, partners sitting opposite. It uses two 54-card decks (jokers included). Partners meld together, take their team's pozzetto, build at least one burraco (a meld of 7 or more cards) and close hands, until a team has more than 2000 points.
+Burraco is an Italian rummy game for four players in two fixed partnerships: South and North play against West and East, partners sitting opposite. It uses two 54-card decks (jokers included). Partners meld together, take their team's pozzetto, build at least one burraco (a meld of 7 or more cards) and close hands, until a team has more than 2000 points. It follows the [rules on Pagat.com](https://www.pagat.com/rummy/burraco.html).
 
 ## Setup
 

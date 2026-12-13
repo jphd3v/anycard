@@ -17,6 +17,11 @@ It is written for coding agents and humans. The goal is:
 - **Avoid variants by default**: Implement the basic/standard/core rules. Do not add optional or house-rule variants unless the user explicitly asks for them.
 - **Fix player count for now**: Keep each game at a fixed player count in `meta.json` and implementation logic. Do not add configurable player counts unless explicitly requested.
 - **Document choices clearly**: In `rules/<rulesId>/<rulesId>.rules.md`, include the source link(s) and explicitly note any intentional deviation from the source rules.
+  Every translated rules file keeps the link; `test/game-i18n.test.ts` fails without one.
+- **Test against the source, not the code**: Turn the source's worked examples
+  (scoring tables, example hands, end-of-game cases) into scenarios or unit tests
+  whose expected values come from the source text. A test derived from the code
+  only repeats the code's mistakes.
 
 If anything below is unclear or the requested game does not seem compatible,
 **stop and ask the user** instead of modifying the engine.

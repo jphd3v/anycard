@@ -61,3 +61,18 @@ for (const id of translated) {
     });
   }
 }
+
+// A game's rules say where they come from, so a rule can be checked against
+// its source rather than against the code that implements it.
+for (const id of gameIds()) {
+  for (const suffix of [
+    "",
+    ...TRANSLATED_LANGUAGES.map((lang) => `.${lang}`),
+  ]) {
+    const file = join(root, "rules", id, `${id}.rules${suffix}.md`);
+    if (!existsSync(file)) continue;
+    test(`${id}.rules${suffix}.md links the source its rules follow`, () => {
+      assert.match(readFileSync(file, "utf8"), /https?:\/\/\S+/);
+    });
+  }
+}

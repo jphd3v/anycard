@@ -1,6 +1,6 @@
 ## Panoramica
 
-Il Burraco è un gioco di ramino italiano per quattro giocatori in due coppie fisse: Sud e Nord giocano contro Ovest ed Est, con i compagni seduti di fronte. Si usano due mazzi da 54 carte (jolly compresi). I compagni calano insieme, prendono il pozzetto della coppia, formano almeno un burraco (una combinazione di 7 o più carte) e chiudono le mani finché una coppia supera i 2000 punti.
+Il Burraco è un gioco di ramino italiano per quattro giocatori in due coppie fisse: Sud e Nord giocano contro Ovest ed Est, con i compagni seduti di fronte. Si usano due mazzi da 54 carte (jolly compresi). I compagni calano insieme, prendono il pozzetto della coppia, formano almeno un burraco (una combinazione di 7 o più carte) e chiudono le mani finché una coppia supera i 2000 punti. Segue le [regole di Pagat.com](https://www.pagat.com/rummy/burraco.html).
 
 ## Preparazione
 

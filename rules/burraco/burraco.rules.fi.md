@@ -1,6 +1,6 @@
 ## Yleiskatsaus
 
-Burraco on italialainen rommipeli neljälle pelaajalle kahtena kiinteänä parina: Etelä ja Pohjoinen pelaavat Länttä ja Itää vastaan, ja parit istuvat vastakkain. Peliin käytetään kahta 54 kortin pakkaa (jokerit mukana). Parit laskevat yhdistelmiä yhdessä, ottavat parin pozzetton, tekevät vähintään yhden burracon (vähintään 7 kortin yhdistelmä) ja sulkevat jakoja, kunnes jollakin parilla on yli 2000 pistettä.
+Burraco on italialainen rommipeli neljälle pelaajalle kahtena kiinteänä parina: Etelä ja Pohjoinen pelaavat Länttä ja Itää vastaan, ja parit istuvat vastakkain. Peliin käytetään kahta 54 kortin pakkaa (jokerit mukana). Parit laskevat yhdistelmiä yhdessä, ottavat parin pozzetton, tekevät vähintään yhden burracon (vähintään 7 kortin yhdistelmä) ja sulkevat jakoja, kunnes jollakin parilla on yli 2000 pistettä. Tämä versio noudattaa [Pagatin sääntöjä](https://www.pagat.com/rummy/burraco.html).
 
 ## Valmistelu
 

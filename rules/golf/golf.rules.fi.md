@@ -1,4 +1,4 @@
-Tämä versio noudattaa Pagatin neljän kortin Golf-sääntöjä.
+Tämä versio noudattaa [Pagatin neljän kortin Golf-sääntöjä](https://www.pagat.com/draw/golf.html#four).
 
 ## Valmistelu
 

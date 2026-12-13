@@ -1,4 +1,4 @@
-Questa versione segue le regole del Golf a 4 carte di Pagat.
+Questa versione segue le [regole del Golf a 4 carte di Pagat.com](https://www.pagat.com/draw/golf.html#four).
 
 ## Preparazione
 
