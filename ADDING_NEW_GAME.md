@@ -1990,6 +1990,25 @@ this rule set replay. Changing the rules afterwards so that it no longer
 replays is a decision about players' saved games, not a test to update (see
 [docs/agents/verification.md](docs/agents/verification.md), "Save fixtures").
 
+### 6.8 Mutation check
+
+Passing tests do not show that they would notice a broken rule. Once the
+game's tests pass, run the mutation check on its rule module:
+
+```bash
+npm run test:mutation -- <rulesId>
+```
+
+It changes one operator or literal at a time in
+`backend/src/rules/impl/<rulesId>.ts` and runs the game's tests against each
+change. A change no test notices is a survivor, printed as
+`file:line  original → mutated`. Add a scenario for each survivor that is a
+real rule (a scoring threshold, a follow-suit check, a winner condition). When
+you finish, list the survivors that remain in your report with a reason for
+each, such as a default that is never used or a change that plays the same
+(see [docs/agents/verification.md](docs/agents/verification.md), "Mutation
+check").
+
 ---
 
 ## 7. Registry and metadata
@@ -2195,6 +2214,7 @@ Before calling the new game "done", verify:
 - [ ] **Integration tests** exist under `test/integration/scenarios/<rulesId>/` covering minimum requirements (see Section 6): basic gameplay, illegal move rejection, scoring, and win condition. Tests must pass with `npm run test:integration -- <rulesId>`.
 - [ ] Deterministic integration scenarios exist under `test/integration/scenarios/<rulesId>/` with full rules coverage (core turn flow, scoring, illegal moves). See `test/integration/README.md` for the format and inspect helper.
 - [ ] Scenario tags include (across files): `basic`, `illegal`, `scoring`, `round-reset`, `auto-playthrough`.
+- [ ] `npm run test:mutation -- <rulesId>` has run; each remaining survivor is explained in your report (Section 6.8).
 - [ ] `rules/<rulesId>/<rulesId>.initial-state.json` passes schema validation and:
   - [ ] **Deck size is correct** for your game (e.g., 36 for Durak, 52 for Bridge, 40 for Italian games),
   - [ ] every card id appears in exactly one pile,

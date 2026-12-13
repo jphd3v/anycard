@@ -41,6 +41,7 @@
     "verify": "node scripts/verify.mjs",
     "shots": "npm --prefix backend exec -- tsx scripts/table-shots.ts",
     "fixtures:record": "npm --prefix backend exec -- tsx scripts/record-save-fixtures.ts",
+    "test:mutation": "npm --prefix backend exec -- tsx scripts/mutation-test.ts",
     "previews": "npm --prefix backend exec -- tsx scripts/game-previews.ts",
     "android:offline:build": "node scripts/android-offline-build.mjs",
     "release:play": "node scripts/release-play.mjs",

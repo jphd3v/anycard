@@ -50,6 +50,36 @@ move. It never overwrites a fixture. `:people` has the script
 play every seat itself, for a game whose bots can't finish a recording: Kasino
 and Canasta were recorded that way.
 
+## Mutation check
+
+`npm run test:mutation -- <rulesId> [--limit N] [--seed S]`
+(`scripts/mutation-test.ts`) measures how well a game's tests guard its rule
+module. It finds the mutation sites in `backend/src/rules/impl/<rulesId>.ts`
+with the TypeScript compiler, so strings and comments are never touched:
+`===`/`!==`, `<`/`<=`, `>`/`>=`, `&&`/`||`, numeric `+`/`-`,
+`true`/`false`, an integer literal raised by one, a dropped leading `!` and a
+boolean `return` negated. Display grid positions (`row`, `col`) are skipped.
+The seed (default `mutation`) picks `N` sites (default 25), each kind of
+mutation in turn, so the same arguments test the same mutants.
+
+For each mutant it rewrites the module in place and runs, side by side, the
+game's fast tests: its scenarios (`npm run test:integration -- <rulesId>`
+checks only that game), its save fixture replay, the contract tests whose
+source names the game and liveness variant 0. The first failing check kills
+the mutant; a mutant still running at three times the unmutated run's time
+(at least 30 seconds more) is a timeout and counts as killed. The module is
+restored after each mutant and on Ctrl-C; if the process is killed outright,
+`git checkout` the file. Each check first runs on the unmutated module; one
+that already fails is left out with a warning (and listed under
+`failingUnmutated` in the report), since it cannot judge mutants.
+
+It prints the score and each survivor as `file:line  original → mutated`,
+and writes `test-artifacts/mutation/<rulesId>.json`. A survivor is a rule
+change no test noticed: write the scenario that would, or explain why the
+change is harmless (a default never used, a change that plays the same).
+Twenty-five mutants take one to two minutes for most games, longer for a
+game with a slow liveness run; it is not part of `verify`.
+
 ## Screenshots for design review
 
 `npm run shots -- <rulesId>[:moves] ...` lets bots play each game to a move
