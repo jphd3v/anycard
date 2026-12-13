@@ -8,7 +8,7 @@ El objetivo es quedarte sin cartas. El último jugador que se queda con cartas e
 - **Triunfo**: al empezar se muestra la carta de abajo del mazo, que fija el palo de triunfo para toda la partida.
 - **Reparto**: cada jugador recibe 6 cartas.
 - **Primer atacante**: empieza el primer asalto el jugador que tiene en la mano el triunfo más bajo.
-- **Seis de triunfo**: el jugador que recibió el seis de triunfo en el reparto, o lo robó del mazo, puede cambiarlo en su turno por la carta de triunfo descubierta con **«Cambiar el seis de triunfo»**, mientras esa carta siga en la mesa. Un seis de triunfo recogido de la mesa no se puede cambiar.
+- **Seis de triunfo**: el jugador que recibió el seis de triunfo en el reparto, o lo robó del mazo, puede cambiarlo por la carta de triunfo descubierta con **«Cambiar el seis de triunfo»** en cualquier momento, en el turno de cualquiera de los dos, mientras esa carta siga en la mesa. Si el seis se roba en la reposición que vacía el mazo y el otro jugador roba el triunfo descubierto, aún se puede cambiar por él hasta que empiece el siguiente asalto. Un seis de triunfo recogido de la mesa no se puede cambiar.
 
 ## Estructura del turno (el asalto)
 
@@ -16,7 +16,7 @@ La partida se compone de una serie de «asaltos». En cada asalto, un jugador es
 
 ### Fase 1: Ataque
 
-- El atacante juega cualquier carta de su mano a la mesa.
+- El atacante juega cualquier carta de su mano a la mesa. Como permite Pagat, el atacante también puede jugar varias cartas a la vez, siempre que cada una sea válida por sí sola: una salida de dos o más cartas del mismo valor, o varias cartas añadidas de valores que ya están en la mesa. El defensor las gana de una en una.
 - Las cartas que se jueguen después en el mismo asalto (por cualquiera de los dos) deben coincidir en valor con al menos una carta que ya esté en la mesa.
 - En un asalto se pueden hacer como máximo 6 ataques, y el atacante no puede jugar más cartas de las que tiene el defensor en la mano.
 

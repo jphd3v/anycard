@@ -38,5 +38,7 @@
   "P1 Hand": "Pelaajan 1 käsi",
   "P2 Hand": "Pelaajan 2 käsi",
   "Game Status": "Pelin tilanne",
-  "Play a card from your hand.": "Pelaa kortti kädestäsi."
+  "Play a card from your hand.": "Pelaa kortti kädestäsi.",
+  "Lead several cards together only if they are all of one rank.": "Aloita usealla kortilla vain, jos ne ovat kaikki samaa arvoa.",
+  "Beat the attack cards one at a time.": "Kaada hyökkäyskortit yksi kerrallaan."
 }

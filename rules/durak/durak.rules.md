@@ -8,7 +8,7 @@ The goal is to get rid of all your cards. The last player left with cards in the
 - **Trump**: The bottom card of the deck is revealed at the start to determine the trump suit for the entire game.
 - **Deal**: Each player is dealt 6 cards.
 - **First Attacker**: The player who holds the lowest trump card in their hand starts the first bout.
-- **Six of trumps**: The player who was dealt the six of trumps, or draws it from the stock, may exchange it for the face-up trump card on their turn with **"Exchange the six of trumps"**, as long as the face-up trump is still there. A six of trumps picked up from the table can't be exchanged.
+- **Six of trumps**: The player who was dealt the six of trumps, or draws it from the stock, may exchange it for the face-up trump card with **"Exchange the six of trumps"** at any time, on either player's turn, as long as the face-up trump is still there. If the six is drawn in the refill that empties the stock and the other player draws the face-up trump, the six may still be exchanged for it until the next bout begins. A six of trumps picked up from the table can't be exchanged.
 
 ## Turn Structure (The Bout)
 
@@ -16,7 +16,7 @@ The game consists of a series of "bouts." In each bout, one player is the **atta
 
 ### Phase 1: Attack
 
-- The attacker plays any card from their hand to the table.
+- The attacker plays any card from their hand to the table. As Pagat allows, the attacker may also play several cards at once, as long as each would be legal on its own: a lead of two or more cards of one rank, or several added cards of ranks already on the table. The defender then beats them one at a time.
 - Subsequent cards played in the same bout (by either player) must match the rank of at least one card already on the table.
 - A maximum of 6 attacks can be made in a single bout, and the unbeaten attack cards on the table may never outnumber the cards in the defender's hand (so a defender who started the bout with 6 cards can face all 6 attacks).
 

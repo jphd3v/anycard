@@ -8,7 +8,7 @@ L'obiettivo è liberarsi di tutte le proprie carte. L'ultimo giocatore che resta
 - **Briscola**: la carta in fondo al mazzo viene scoperta all'inizio e determina il seme di briscola per tutta la partita.
 - **Distribuzione**: ogni giocatore riceve 6 carte.
 - **Primo attaccante**: il primo attacco lo apre il giocatore che ha in mano la briscola più bassa.
-- **Sei di briscola**: il giocatore che ha ricevuto il sei di briscola nella distribuzione, o lo ha pescato dal mazzo, può scambiarlo nel suo turno con la briscola scoperta premendo **«Scambia il sei di briscola»**, finché quella carta è ancora sul tavolo. Un sei di briscola raccolto dal tavolo non si può scambiare.
+- **Sei di briscola**: il giocatore che ha ricevuto il sei di briscola nella distribuzione, o lo ha pescato dal mazzo, può scambiarlo con la briscola scoperta premendo **«Scambia il sei di briscola»** in qualsiasi momento, nel turno di uno qualsiasi dei due, finché quella carta è ancora sul tavolo. Se il sei viene pescato nella pesca che esaurisce il mazzo e l'altro giocatore pesca la briscola scoperta, si può ancora scambiarlo con quella finché non comincia l'attacco successivo. Un sei di briscola raccolto dal tavolo non si può scambiare.
 
 ## Struttura del turno (l'attacco)
 
@@ -16,7 +16,7 @@ Il gioco è una serie di «attacchi». In ogni attacco un giocatore è l'**attac
 
 ### Fase 1: Attacco
 
-- L'attaccante gioca sul tavolo una qualsiasi carta della sua mano.
+- L'attaccante gioca sul tavolo una qualsiasi carta della sua mano. Come consente Pagat, l'attaccante può anche giocare più carte insieme, purché ciascuna sia valida da sola: un'apertura con due o più carte dello stesso valore, o più carte aggiunte di valori già sul tavolo. Il difensore le batte una alla volta.
 - Le carte giocate dopo nello stesso attacco (da uno qualsiasi dei due) devono avere lo stesso valore di almeno una carta già sul tavolo.
 - In un attacco si possono fare al massimo 6 attacchi, e l'attaccante non può giocare più carte di quante ne abbia in mano il difensore.
 

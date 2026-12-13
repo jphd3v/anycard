@@ -38,5 +38,7 @@
   "P1 Hand": "Mano del giocatore 1",
   "P2 Hand": "Mano del giocatore 2",
   "Game Status": "Stato della partita",
-  "Play a card from your hand.": "Gioca una carta dalla tua mano."
+  "Play a card from your hand.": "Gioca una carta dalla tua mano.",
+  "Lead several cards together only if they are all of one rank.": "Attacca con più carte insieme solo se sono tutte dello stesso valore.",
+  "Beat the attack cards one at a time.": "Batti le carte d'attacco una alla volta."
 }

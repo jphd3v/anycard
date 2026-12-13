@@ -51,6 +51,10 @@ interface DurakRulesState {
   // Who was dealt or drew the six of trumps and may still exchange it for the
   // face-up trump; null once it is played or exchanged.
   trumpSixHolder: string | null;
+  // The refill that emptied the talon gave the six of trumps to `holder` and
+  // the face-up trump to `taker`: until the next bout begins, the holder may
+  // still exchange the six for it.
+  lateExchange?: { holder: string; taker: string; trumpCardId: number } | null;
 }
 
 const RANK_MAP: Record<string, number> = {
@@ -105,7 +109,8 @@ function deriveActions(state: ValidationState) {
     });
   }
 
-  if (canExchangeTrumpSix(state, playerId)) {
+  const holder = rulesState.trumpSixHolder;
+  if (holder && canExchangeTrumpSix(state, holder)) {
     cells.push({
       id: "exchange-trump",
       label: phrase("Exchange the six of trumps"),
@@ -125,14 +130,24 @@ function trumpSixId(state: ValidationState, trumpSuit: string | null) {
   return six?.id ?? null;
 }
 
+/**
+ * Pagat: the six may be exchanged "at any time before the talon is
+ * exhausted", and a six drawn in the refill that exhausts it may still be
+ * exchanged for the face-up trump another player drew "provided that the
+ * bout after the one which exhausted the talon has not yet begun".
+ */
 function canExchangeTrumpSix(state: ValidationState, playerId: string) {
   const rulesState = state.rulesState as DurakRulesState;
   if (rulesState.trumpSixHolder !== playerId) return false;
-  if ((state.piles["trump-card"]?.size ?? 0) === 0) return false;
   const sixId = trumpSixId(state, rulesState.trumpSuit);
-  return (
-    state.piles[`${playerId}-hand`]?.cards?.some((c) => c.id === sixId) ?? false
-  );
+  const holdsSix =
+    state.piles[`${playerId}-hand`]?.cards?.some((c) => c.id === sixId) ??
+    false;
+  if (!holdsSix) return false;
+  if ((state.piles["trump-card"]?.size ?? 0) > 0) return true;
+  // Until the next bout begins nobody can play, so the taker still holds the
+  // face-up trump.
+  return rulesState.lateExchange?.holder === playerId;
 }
 
 function buildScoreboard(
@@ -384,15 +399,27 @@ function endBout(
   events.push(...draws);
 
   const sixId = trumpSixId(state, rulesState.trumpSuit);
+  let sixDrawnBy: string | null = null;
+  let faceUpTrump: { taker: string; trumpCardId: number } | null = null;
   for (const draw of draws) {
+    if (draw.type !== "move-cards") continue;
+    const drawer = draw.toPileId.replace("-hand", "");
     if (
-      draw.type === "move-cards" &&
       draw.fromPileId === "deck" &&
       sixId !== null &&
       draw.cardIds.includes(sixId)
     ) {
-      rulesState.trumpSixHolder = draw.toPileId.replace("-hand", "");
+      rulesState.trumpSixHolder = drawer;
+      sixDrawnBy = drawer;
     }
+    if (draw.fromPileId === "trump-card") {
+      faceUpTrump = { taker: drawer, trumpCardId: draw.cardIds[0] };
+    }
+  }
+  if (sixDrawnBy && faceUpTrump && faceUpTrump.taker !== sixDrawnBy) {
+    rulesState.lateExchange = { holder: sixDrawnBy, ...faceUpTrump };
+  } else {
+    delete rulesState.lateExchange;
   }
 
   const nextAttacker = taken ? attackerId : defenderId;
@@ -421,6 +448,61 @@ function attackerCannotAdd(
     rulesState.bout.length >= 6 ||
     unbeaten >= projected[`${rulesState.defenderId}-hand`].size
   );
+}
+
+function exchangeTrumpSix(
+  state: ValidationState,
+  rulesState: DurakRulesState,
+  playerId: string
+): ValidationResult {
+  if (!canExchangeTrumpSix(state, playerId)) {
+    return {
+      valid: false,
+      reason: phrase(
+        "Only the player dealt or drawing the six of trumps may exchange it for the face-up trump, while the talon lasts."
+      ),
+      engineEvents: [],
+    };
+  }
+  const sixId = trumpSixId(state, rulesState.trumpSuit)!;
+  const late = rulesState.lateExchange;
+  const faceUpPile =
+    (state.piles["trump-card"]?.size ?? 0) > 0
+      ? "trump-card"
+      : `${late!.taker}-hand`;
+  const faceUp =
+    faceUpPile === "trump-card"
+      ? state.piles["trump-card"].cards![0]
+      : state.allCards[late!.trumpCardId];
+  const next: DurakRulesState = { ...rulesState, trumpSixHolder: null };
+  delete next.lateExchange;
+  return {
+    valid: true,
+    engineEvents: [
+      {
+        type: "announce",
+        announceKind: "action",
+        text: phrase("{player} exchanges the six of trumps for the {card}.", {
+          player: seatRef(playerId),
+          card: formatCard(faceUp.rank, faceUp.suit),
+        }),
+        anchor: { type: "pile", pileId: "trump-card" },
+      },
+      {
+        type: "move-cards",
+        fromPileId: faceUpPile,
+        toPileId: `${playerId}-hand`,
+        cardIds: [faceUp.id],
+      },
+      {
+        type: "move-cards",
+        fromPileId: `${playerId}-hand`,
+        toPileId: faceUpPile,
+        cardIds: [sixId],
+      },
+      { type: "set-rules-state", rulesState: next },
+    ],
+  };
 }
 
 export const durakRules: GameRuleModule = {
@@ -463,7 +545,16 @@ export const durakRules: GameRuleModule = {
       return intents;
     }
 
-    if (state.winner || state.currentPlayer !== playerId) return intents;
+    if (state.winner) return intents;
+    const exchange: ClientIntent = {
+      type: "action",
+      gameId,
+      playerId,
+      action: "exchange-trump",
+    };
+    if (state.currentPlayer !== playerId) {
+      return this.validate(state, exchange).valid ? [exchange] : intents;
+    }
 
     const hand = state.piles[`${playerId}-hand`];
     if (!hand || !hand.cards) return intents;
@@ -472,12 +563,7 @@ export const durakRules: GameRuleModule = {
 
     candidates.push({ type: "action", gameId, playerId, action: "done" });
     candidates.push({ type: "action", gameId, playerId, action: "take" });
-    candidates.push({
-      type: "action",
-      gameId,
-      playerId,
-      action: "exchange-trump",
-    });
+    candidates.push(exchange);
 
     for (const card of hand.cards) {
       candidates.push({
@@ -488,6 +574,27 @@ export const durakRules: GameRuleModule = {
         toPileId: "table",
         cardId: card.id,
       });
+    }
+    // Several attack cards of one rank at once: every set of two or more.
+    if (playerId === rulesState.attackerId) {
+      const byRank = new Map<string, number[]>();
+      for (const card of hand.cards) {
+        byRank.set(card.rank, [...(byRank.get(card.rank) ?? []), card.id]);
+      }
+      for (const sameRank of byRank.values()) {
+        for (let mask = 1; mask < 1 << sameRank.length; mask += 1) {
+          const cardIds = sameRank.filter((_, i) => mask & (1 << i));
+          if (cardIds.length < 2) continue;
+          candidates.push({
+            type: "move",
+            gameId,
+            playerId,
+            fromPileId: `${playerId}-hand`,
+            toPileId: "table",
+            cardIds,
+          });
+        }
+      }
     }
 
     for (const c of candidates) {
@@ -530,6 +637,10 @@ export const durakRules: GameRuleModule = {
         reason: phrase("The game is over."),
         engineEvents: [],
       };
+    // The six may be exchanged whoever's turn it is.
+    if (intent.type === "action" && intent.action === "exchange-trump") {
+      return exchangeTrumpSix(state, rulesState, intent.playerId);
+    }
     if (state.currentPlayer !== intent.playerId)
       return {
         valid: false,
@@ -558,11 +669,17 @@ export const durakRules: GameRuleModule = {
           engineEvents: [],
         };
       }
-      const fromPile = state.piles[intent.fromPileId];
-      // Engine guarantees card exists in source pile
-      const card = fromPile.cards!.find((c) => c.id === intent.cardId)!;
+      // Engine guarantees the cards are in the source pile.
+      const cards = (intent.cardIds ?? [intent.cardId!]).map(
+        (cardId) => state.allCards[cardId]
+      );
+      const card = cards[0];
 
-      if (card.id === trumpSixId(state, nextRulesState.trumpSuit)) {
+      // A card played begins the bout after a refill, so a late exchange of
+      // the six of trumps is no longer possible.
+      delete nextRulesState.lateExchange;
+      const sixId = trumpSixId(state, nextRulesState.trumpSuit);
+      if (cards.some((played) => played.id === sixId)) {
         nextRulesState.trumpSixHolder = null;
       }
       if (isAttacker) {
@@ -576,13 +693,27 @@ export const durakRules: GameRuleModule = {
             engineEvents: [],
           };
         }
+        // Pagat: "an attacker may play several cards at once, provided that
+        // all are legal", such as two sixes to begin a bout.
+        if (
+          nextRulesState.bout.length === 0 &&
+          cards.some((played) => played.rank !== card.rank)
+        ) {
+          return {
+            valid: false,
+            reason: phrase(
+              "Lead several cards together only if they are all of one rank."
+            ),
+            engineEvents: [],
+          };
+        }
         if (nextRulesState.bout.length > 0) {
           const ranksOnTable = new Set<string>();
           nextRulesState.bout.forEach((b) => {
             ranksOnTable.add(b.attackRank);
             if (b.defenseRank) ranksOnTable.add(b.defenseRank);
           });
-          if (!ranksOnTable.has(card.rank)) {
+          if (cards.some((played) => !ranksOnTable.has(played.rank))) {
             const ranks = Array.from(ranksOnTable).join(", ");
             return {
               valid: false,
@@ -594,7 +725,7 @@ export const durakRules: GameRuleModule = {
             };
           }
         }
-        if (nextRulesState.bout.length >= 6) {
+        if (nextRulesState.bout.length + cards.length > 6) {
           return {
             valid: false,
             reason: phrase("A bout has at most 6 attacks."),
@@ -607,7 +738,7 @@ export const durakRules: GameRuleModule = {
         const unbeaten = nextRulesState.bout.filter(
           (attack) => attack.defenseCardId === null
         ).length;
-        if (unbeaten >= defenderHandSize) {
+        if (unbeaten + cards.length > defenderHandSize) {
           return {
             valid: false,
             reason: phrase(
@@ -621,16 +752,16 @@ export const durakRules: GameRuleModule = {
           type: "move-cards",
           fromPileId: intent.fromPileId,
           toPileId: "table",
-          cardIds: [card.id],
+          cardIds: cards.map((played) => played.id) as [number, ...number[]],
         });
         nextRulesState.bout = [
           ...nextRulesState.bout,
-          {
-            attackCardId: card.id,
-            attackRank: card.rank,
-            attackSuit: card.suit,
+          ...cards.map((played) => ({
+            attackCardId: played.id,
+            attackRank: played.rank,
+            attackSuit: played.suit,
             defenseCardId: null,
-          },
+          })),
         ];
         if (!nextRulesState.taking) {
           nextPlayer = defenderId;
@@ -643,6 +774,13 @@ export const durakRules: GameRuleModule = {
           return {
             valid: false,
             reason: phrase("It's not your turn yet."),
+            engineEvents: [],
+          };
+        }
+        if (cards.length > 1) {
+          return {
+            valid: false,
+            reason: phrase("Beat the attack cards one at a time."),
             engineEvents: [],
           };
         }
@@ -695,53 +833,18 @@ export const durakRules: GameRuleModule = {
               }
             : b
         );
-        nextPlayer = attackerId;
-        if (attackerCannotAdd(state, nextRulesState, engineEvents)) {
+        // With several attack cards still unbeaten, the defender goes on.
+        if (nextRulesState.bout.some((b) => b.defenseCardId === null)) {
+          nextPlayer = defenderId;
+        } else if (attackerCannotAdd(state, nextRulesState, engineEvents)) {
           nextPlayer = endBout(state, nextRulesState, engineEvents, false);
           boutEnded = true;
+        } else {
+          nextPlayer = attackerId;
         }
       }
     } else if (intent.type === "action") {
-      if (intent.action === "exchange-trump") {
-        if (!canExchangeTrumpSix(state, intent.playerId)) {
-          return {
-            valid: false,
-            reason: phrase(
-              "Only the player dealt or drawing the six of trumps may exchange it for the face-up trump, while the talon lasts."
-            ),
-            engineEvents: [],
-          };
-        }
-        const sixId = trumpSixId(state, nextRulesState.trumpSuit)!;
-        const faceUp = state.piles["trump-card"].cards![0];
-        engineEvents.push(
-          {
-            type: "announce",
-            announceKind: "action",
-            text: phrase(
-              "{player} exchanges the six of trumps for the {card}.",
-              {
-                player: seatRef(intent.playerId),
-                card: formatCard(faceUp.rank, faceUp.suit),
-              }
-            ),
-            anchor: { type: "pile", pileId: "trump-card" },
-          },
-          {
-            type: "move-cards",
-            fromPileId: "trump-card",
-            toPileId: `${intent.playerId}-hand`,
-            cardIds: [faceUp.id],
-          },
-          {
-            type: "move-cards",
-            fromPileId: `${intent.playerId}-hand`,
-            toPileId: "trump-card",
-            cardIds: [sixId],
-          }
-        );
-        nextRulesState.trumpSixHolder = null;
-      } else if (intent.action === "done" && isAttacker) {
+      if (intent.action === "done" && isAttacker) {
         if (nextRulesState.taking) {
           nextPlayer = endBout(state, nextRulesState, engineEvents, true);
         } else {

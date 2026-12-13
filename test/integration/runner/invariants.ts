@@ -15,11 +15,15 @@ export type LegalIntentLister = (
   playerId: string
 ) => ClientIntent[];
 
+/** Actions a game may offer a seat whose turn it isn't. */
+const OUT_OF_TURN_ACTIONS = new Set([
+  "start-game",
+  "call-last-card",
+  "exchange-trump",
+]);
+
 function isGloballyAllowedAction(intent: ClientIntent): boolean {
-  return (
-    intent.type === "action" &&
-    (intent.action === "start-game" || intent.action === "call-last-card")
-  );
+  return intent.type === "action" && OUT_OF_TURN_ACTIONS.has(intent.action);
 }
 
 export function assertEngineEventPayloads(
@@ -126,7 +130,7 @@ export function assertTerminalStateContract(
 }
 
 function isGloballyAllowedActionId(actionId: string): boolean {
-  return actionId === "start-game" || actionId === "call-last-card";
+  return OUT_OF_TURN_ACTIONS.has(actionId);
 }
 
 export function assertEnabledActionsAreLegal(

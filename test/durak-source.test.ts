@@ -63,14 +63,17 @@ async function table(options: {
   P1: string;
   P2: string;
   deck?: string;
+  trump?: string;
   bout?: string[];
   attacker: string;
+  sixHolder?: string;
 }): Promise<GameState> {
   const state = structuredClone(await deal("DURAK-SOURCE-1"));
   for (const pile of Object.values(state.piles)) pile.cardIds = [];
   state.piles["P1-hand"].cardIds = ids(options.P1);
   state.piles["P2-hand"].cardIds = ids(options.P2);
   state.piles.deck.cardIds = ids(options.deck ?? "");
+  state.piles["trump-card"].cardIds = ids(options.trump ?? "");
   const bout: Attack[] = (options.bout ?? []).map((pair) => {
     const [attack, defence] = pair.split("/");
     state.piles.table.cardIds.push(id(attack));
@@ -102,7 +105,7 @@ async function table(options: {
     defenderId: defender,
     bout,
     taking: false,
-    trumpSixHolder: null,
+    trumpSixHolder: options.sixHolder ?? null,
   };
   state.currentPlayer = bout.some((attack) => attack.defenseCardId === null)
     ? defender
@@ -124,6 +127,29 @@ function playCard(state: GameState, card: string): ClientIntent {
 
 const attempt = (state: GameState, card: string) =>
   stepIntent(state, [], playCard(state, card));
+
+/** The player to move plays several cards to the table in one move. */
+const attemptAll = (state: GameState, cards: string) =>
+  stepIntent(state, [], {
+    type: "move",
+    gameId: state.gameId,
+    playerId: state.currentPlayer!,
+    fromPileId: `${state.currentPlayer}-hand`,
+    toPileId: "table",
+    cardIds: ids(cards),
+  });
+
+const act = (state: GameState, playerId: string, action: string) =>
+  stepIntent(state, [], {
+    type: "action",
+    gameId: state.gameId,
+    playerId,
+    action,
+  });
+
+const hand = (state: GameState, seat: string) =>
+  [...state.piles[`${seat}-hand`].cardIds].sort((a, b) => a - b);
+const sorted = (cards: string) => ids(cards).sort((a, b) => a - b);
 
 test("deal: 'six cards each', the next card turned up for trumps, the talon on it", async () => {
   const state = await deal("DURAK-SOURCE-DEAL");
@@ -292,4 +318,103 @@ test("'the game continues until only one player holds cards': then nothing more 
     cardId: id("Qc"),
   });
   assert.equal(late.valid, false);
+});
+
+test("'an attacker might begin by playing two sixes, rather than playing one six, waiting for it to be beaten'", async () => {
+  const state = await table({
+    P1: "6c 6h 9s",
+    P2: "7c 7h Ks",
+    deck: "Ac",
+    attacker: "P1",
+  });
+  const led = await attemptAll(state, "6c 6h");
+  assert.ok(led.valid);
+  assert.deepEqual(
+    rules(led.state).bout.map((attack) => attack.attackCardId),
+    ids("6c 6h")
+  );
+  assert.equal(led.state.currentPlayer, "P2");
+  // "provided that all are legal": a lead of two ranks is not.
+  assert.equal((await attemptAll(state, "6c 9s")).valid, false);
+});
+
+test("several added attack cards at once must each match a rank in the bout and keep within the limits", async () => {
+  const state = await table({
+    P1: "9h 9c Jh",
+    P2: "6c 7c",
+    deck: "Ac",
+    bout: ["9s/Js"],
+    attacker: "P1",
+  });
+  assert.ok((await attemptAll(state, "9h Jh")).valid);
+  // Three more attacks against a defender holding two cards.
+  assert.equal((await attemptAll(state, "9h 9c Jh")).valid, false);
+});
+
+test("the defender beats the attack cards one at a time", async () => {
+  const state = await table({
+    P1: "Ac",
+    P2: "7c 7h",
+    deck: "Kc",
+    bout: ["6c", "6h"],
+    attacker: "P1",
+  });
+  assert.equal((await attemptAll(state, "7c 7h")).valid, false);
+  const first = await attempt(state, "7c");
+  assert.ok(first.valid);
+  assert.equal(first.state.currentPlayer, "P2");
+});
+
+test("the six of trumps may be exchanged 'at any time before the talon is exhausted', on the opponent's turn too", async () => {
+  // P1 attacked; it is P2's turn to defend.
+  const state = await table({
+    P1: "6d 7s",
+    P2: "Js Qs",
+    deck: "Ac",
+    trump: "Kd",
+    bout: ["9s"],
+    attacker: "P1",
+    sixHolder: "P1",
+  });
+  assert.equal(state.currentPlayer, "P2");
+  const swapped = await act(state, "P1", "exchange-trump");
+  assert.ok(swapped.valid);
+  assert.deepEqual(hand(swapped.state, "P1"), sorted("7s Kd"));
+  assert.deepEqual(swapped.state.piles["trump-card"].cardIds, ids("6d"));
+  assert.equal(swapped.state.currentPlayer, "P2");
+});
+
+test("'Even if another player has already drawn the turned up trump, the player who drew the six can still demand to exchange it'", async () => {
+  // P1's beaten bout ends; P1 draws the six from the talon, P2 the face-up
+  // trump, which exhausts the talon. P2 attacks the next bout.
+  const ended = await act(
+    await table({
+      P1: "Qs Ks As 8h 9h",
+      P2: "Js 10s 9s 8s",
+      deck: "6d",
+      trump: "Ad",
+      bout: ["6c/7c", "6h/7h"],
+      attacker: "P1",
+    }),
+    "P1",
+    "done"
+  );
+  assert.ok(ended.valid);
+  assert.equal(ended.state.currentPlayer, "P2");
+  assert.ok(hand(ended.state, "P2").includes(id("Ad")));
+  // "provided that the bout after the one which exhausted the talon has not
+  // yet begun": P1 exchanges before P2 attacks.
+  const swapped = await act(ended.state, "P1", "exchange-trump");
+  assert.ok(swapped.valid);
+  assert.ok(hand(swapped.state, "P1").includes(id("Ad")));
+  assert.ok(hand(swapped.state, "P2").includes(id("6d")));
+  assert.ok(!hand(swapped.state, "P1").includes(id("6d")));
+
+  // Once P2 has attacked, the next bout has begun: too late.
+  const attacked = await attempt(ended.state, "8s");
+  assert.ok(attacked.valid);
+  assert.equal(
+    (await act(attacked.state, "P1", "exchange-trump")).valid,
+    false
+  );
 });

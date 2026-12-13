@@ -8,7 +8,7 @@ Tavoitteena on päästä eroon kaikista korteistaan. Viimeinen pelaaja, jolle j�
 - **Valtti**: Pakan alimmainen kortti käännetään näkyviin pelin alussa, ja sen maa on valttina koko pelin ajan.
 - **Jako**: Kumpikin pelaaja saa 6 korttia.
 - **Ensimmäinen hyökkääjä**: Ensimmäisen kierroksen aloittaa pelaaja, jolla on kädessään pienin valttikortti.
-- **Valttikutonen**: Pelaaja, joka sai valttikutosen jaossa tai nosti sen pakasta, voi omalla vuorollaan vaihtaa sen näkyvään valttikorttiin painamalla **”Vaihda valttikutonen”**, kunhan näkyvä valtti on vielä pöydässä. Pöydästä käteen otettua valttikutosta ei voi vaihtaa.
+- **Valttikutonen**: Pelaaja, joka sai valttikutosen jaossa tai nosti sen pakasta, voi vaihtaa sen näkyvään valttikorttiin painamalla **”Vaihda valttikutonen”** milloin tahansa, kumman tahansa vuorolla, kunhan näkyvä valtti on vielä pöydässä. Jos kutonen nostetaan samassa täydennyksessä, joka tyhjentää pakan, ja toinen pelaaja nostaa näkyvän valtin, kutosen saa vielä vaihtaa siihen ennen kuin seuraava kierros alkaa. Pöydästä käteen otettua valttikutosta ei voi vaihtaa.
 
 ## Vuoron rakenne (kierros)
 
@@ -16,7 +16,7 @@ Peli koostuu useista ”kierroksista”. Jokaisella kierroksella toinen pelaaja 
 
 ### Vaihe 1: Hyökkäys
 
-- Hyökkääjä pelaa minkä tahansa kortin kädestään pöytään.
+- Hyökkääjä pelaa minkä tahansa kortin kädestään pöytään. Pagatin sääntöjen mukaan hyökkääjä voi pelata myös useita kortteja kerralla, kunhan jokainen olisi sallittu yksinäänkin: useita samanarvoisia kortteja aloitukseksi tai useita lisäkortteja, joiden arvot ovat jo pöydässä. Puolustaja kaataa ne yksi kerrallaan.
 - Jokaisen saman kierroksen myöhemmin pelatun kortin (kumman tahansa pelaajan) arvon on vastattava vähintään yhtä pöydällä jo olevaa korttia.
 - Yhdellä kierroksella voi hyökätä enintään 6 kortilla, eikä hyökkääjä voi pelata useampaa korttia kuin puolustajalla on kädessä.
 
