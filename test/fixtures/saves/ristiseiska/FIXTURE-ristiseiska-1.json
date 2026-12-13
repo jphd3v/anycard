@@ -1,7 +1,7 @@
 {
   "save": {
     "format": 1,
-    "gameId": "local-09d4208feec0",
+    "gameId": "local-f41cfbc7e711",
     "rulesId": "ristiseiska",
     "seed": "FIXTURE-RISTISEISKA-1",
     "bots": ["P1", "P2", "P3"],
@@ -18,8 +18,8 @@
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-hand",
-        "toPileId": "hearts-table",
-        "cardId": 32
+        "toPileId": "diamonds-table",
+        "cardId": 19
       },
       {
         "type": "move",
@@ -40,7 +40,7 @@
         "playerId": "P2",
         "fromPileId": "P2-hand",
         "toPileId": "hearts-table",
-        "cardId": 31
+        "cardId": 32
       },
       {
         "type": "move",
@@ -60,38 +60,8 @@
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-hand",
-        "toPileId": "diamonds-table",
-        "cardId": 19
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
         "toPileId": "clubs-table",
-        "cardId": 8
-      },
-      { "type": "action", "playerId": "P3", "action": "pass" },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "diamonds-table",
-        "cardId": 18
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "clubs-table",
-        "cardId": 9
-      },
-      { "type": "action", "playerId": "P3", "action": "pass" },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "clubs-table",
-        "cardId": 10
+        "cardId": 3
       },
       {
         "type": "move",
@@ -112,7 +82,80 @@
         "playerId": "P2",
         "fromPileId": "P2-hand",
         "toPileId": "diamonds-table",
-        "cardId": 20
+        "cardId": 18
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "clubs-table",
+        "cardId": 8
+      },
+      { "type": "action", "playerId": "P3", "action": "pass" },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "spades-table",
+        "cardId": 43
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "clubs-table",
+        "cardId": 9
+      },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "spades-table",
+        "cardId": 42
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "hearts-table",
+        "cardId": 31
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "clubs-table",
+        "cardId": 2
+      },
+      { "type": "action", "playerId": "P3", "action": "pass" },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "hearts-table",
+        "cardId": 33
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "clubs-table",
+        "cardId": 1
+      },
+      { "type": "action", "playerId": "P1", "action": "ace-low" },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "hearts-table",
+        "cardId": 34
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "clubs-table",
+        "cardId": 10
       },
       {
         "type": "move",
@@ -125,113 +168,8 @@
         "type": "move",
         "playerId": "P3",
         "fromPileId": "P3-hand",
-        "toPileId": "diamonds-table",
-        "cardId": 21
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "spades-table",
-        "cardId": 43
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "diamonds-table",
-        "cardId": 22
-      },
-      {
-        "type": "move",
-        "playerId": "P3",
-        "fromPileId": "P3-hand",
-        "toPileId": "spades-table",
-        "cardId": 48
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "hearts-table",
-        "cardId": 33
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "spades-table",
-        "cardId": 49
-      },
-      {
-        "type": "move",
-        "playerId": "P3",
-        "fromPileId": "P3-hand",
-        "toPileId": "spades-table",
-        "cardId": 50
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "clubs-table",
-        "cardId": 11
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "diamonds-table",
-        "cardId": 23
-      },
-      {
-        "type": "move",
-        "playerId": "P3",
-        "fromPileId": "P3-hand",
         "toPileId": "hearts-table",
         "cardId": 30
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "spades-table",
-        "cardId": 51
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "clubs-table",
-        "cardId": 12
-      },
-      {
-        "type": "move",
-        "playerId": "P3",
-        "fromPileId": "P3-hand",
-        "toPileId": "clubs-table",
-        "cardId": 13
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "spades-table",
-        "cardId": 52
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "diamonds-table",
-        "cardId": 17
-      },
-      {
-        "type": "move",
-        "playerId": "P3",
-        "fromPileId": "P3-hand",
-        "toPileId": "hearts-table",
-        "cardId": 34
       },
       {
         "type": "move",
@@ -265,8 +203,73 @@
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-hand",
+        "toPileId": "hearts-table",
+        "cardId": 27
+      },
+      { "type": "action", "playerId": "P1", "action": "ace-low" },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "spades-table",
+        "cardId": 48
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "clubs-table",
+        "cardId": 11
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "spades-table",
+        "cardId": 49
+      },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "clubs-table",
+        "cardId": 13
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
         "toPileId": "diamonds-table",
-        "cardId": 24
+        "cardId": 20
+      },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "clubs-table",
+        "cardId": 12
+      },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "spades-table",
+        "cardId": 50
+      },
+      {
+        "type": "move",
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "spades-table",
+        "cardId": 51
+      },
+      { "type": "action", "playerId": "P2", "action": "ace-low" },
+      {
+        "type": "move",
+        "playerId": "P1",
+        "fromPileId": "P1-hand",
+        "toPileId": "hearts-table",
+        "cardId": 39
       },
       {
         "type": "move",
@@ -279,36 +282,15 @@
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-hand",
-        "toPileId": "diamonds-table",
-        "cardId": 25
-      },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "hearts-table",
-        "cardId": 27
-      },
-      {
-        "type": "move",
-        "playerId": "P3",
-        "fromPileId": "P3-hand",
-        "toPileId": "hearts-table",
-        "cardId": 38
-      },
-      {
-        "type": "move",
-        "playerId": "P2",
-        "fromPileId": "P2-hand",
-        "toPileId": "clubs-table",
-        "cardId": 3
+        "toPileId": "spades-table",
+        "cardId": 41
       },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-hand",
         "toPileId": "diamonds-table",
-        "cardId": 26
+        "cardId": 17
       },
       {
         "type": "move",
@@ -317,14 +299,14 @@
         "toPileId": "diamonds-table",
         "cardId": 16
       },
-      { "type": "action", "playerId": "P2", "action": "pass" },
       {
         "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "clubs-table",
-        "cardId": 2
+        "playerId": "P2",
+        "fromPileId": "P2-hand",
+        "toPileId": "spades-table",
+        "cardId": 40
       },
+      { "type": "action", "playerId": "P1", "action": "pass" },
       {
         "type": "move",
         "playerId": "P3",
@@ -332,58 +314,69 @@
         "toPileId": "diamonds-table",
         "cardId": 15
       },
-      { "type": "action", "playerId": "P2", "action": "pass" },
-      {
-        "type": "move",
-        "playerId": "P1",
-        "fromPileId": "P1-hand",
-        "toPileId": "clubs-table",
-        "cardId": 1
-      },
-      {
-        "type": "move",
-        "playerId": "P3",
-        "fromPileId": "P3-hand",
-        "toPileId": "spades-table",
-        "cardId": 42
-      },
       {
         "type": "move",
         "playerId": "P2",
         "fromPileId": "P2-hand",
         "toPileId": "spades-table",
-        "cardId": 41
+        "cardId": 52
       },
+      { "type": "action", "playerId": "P1", "action": "pass" },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "hearts-table",
+        "cardId": 38
+      },
+      { "type": "action", "playerId": "P2", "action": "pass" },
+      { "type": "action", "playerId": "P1", "action": "pass" },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "diamonds-table",
+        "cardId": 21
+      },
+      { "type": "action", "playerId": "P2", "action": "pass" },
       {
         "type": "move",
         "playerId": "P1",
         "fromPileId": "P1-hand",
-        "toPileId": "hearts-table",
-        "cardId": 39
+        "toPileId": "diamonds-table",
+        "cardId": 22
+      },
+      {
+        "type": "move",
+        "playerId": "P3",
+        "fromPileId": "P3-hand",
+        "toPileId": "diamonds-table",
+        "cardId": 14
       }
     ],
-    "savedAt": "2026-12-12T12:03:48.797Z",
+    "savedAt": "2026-12-13T16:05:24.135Z",
     "finished": true
   },
-  "applied": 55,
+  "applied": 59,
   "final": {
     "piles": {
       "deck": [],
-      "P1-hand": [],
-      "P2-hand": [40],
-      "P3-hand": [14],
-      "clubs-table": [6, 5, 7, 4, 8, 9, 10, 11, 12, 13, 3, 2, 1],
-      "diamonds-table": [19, 18, 20, 21, 22, 23, 17, 24, 25, 26, 16, 15],
-      "hearts-table": [32, 31, 33, 30, 34, 29, 35, 36, 28, 37, 27, 38, 39],
-      "spades-table": [45, 44, 46, 47, 43, 48, 49, 50, 51, 52, 42, 41]
+      "P1-hand": [24, 26, 23],
+      "P2-hand": [25],
+      "P3-hand": [],
+      "clubs-table": [6, 5, 7, 4, 3, 8, 9, 2, 1, 10, 11, 13, 12],
+      "diamonds-table": [19, 18, 20, 17, 16, 15, 21, 22, 14],
+      "hearts-table": [32, 31, 33, 34, 30, 29, 35, 36, 28, 27, 39, 37, 38],
+      "spades-table": [45, 44, 46, 43, 42, 47, 48, 49, 50, 51, 41, 40, 52]
     },
     "currentPlayer": null,
-    "winner": "P1",
+    "winner": "P3",
     "rulesState": {
       "hasDealt": true,
       "phase": "ended",
       "starter": "P3",
-      "result": "P1"
+      "result": "P3",
+      "aceEnds": { "clubs": "low", "hearts": "low", "spades": "low" }
     }
   }
 }

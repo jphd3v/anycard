@@ -189,40 +189,107 @@ test("'below the seven, six down to two; above it, eight up to king', in rank or
   assert.equal(await fits(state, "10S"), true);
 });
 
-test("'whoever first finishes with a two or a king places the ace': it waits until then", async () => {
+function choose(state: GameState, action: "ace-low" | "ace-high") {
+  return stepIntent(state, [], {
+    type: "action",
+    gameId: state.gameId,
+    playerId: state.currentPlayer!,
+    action,
+  });
+}
+
+const diamondsToQueen = run("D", [
+  "7",
+  "6",
+  "8",
+  "5",
+  "4",
+  "3",
+  "9",
+  "10",
+  "J",
+  "Q",
+]);
+
+test("'whoever first finishes with a two or a king gets to choose which end the ace goes on'", async () => {
   const open = await setUp({
     "clubs-table": ["7C"],
-    "diamonds-table": run("D", [
-      "7",
-      "6",
-      "8",
-      "5",
-      "4",
-      "3",
-      "9",
-      "10",
-      "J",
-      "Q",
-    ]),
-    "P1-hand": ["AD", "2D"],
+    "diamonds-table": diamondsToQueen,
+    "P1-hand": ["AD", "2D", "9S"],
     "P2-hand": ["KD"],
     "P3-hand": "rest",
   });
+  // No end is finished yet: the Ace waits.
   assert.equal(await fits(open, "AD"), false);
   const afterTwo = await play(open, "2D");
   assert.ok(afterTwo.valid);
-  const again = structuredClone(afterTwo.state);
-  again.currentPlayer = "P1";
-  assert.equal(await fits(again, "AD"), true);
+  // P1, who finished the low end, chooses before the turn passes.
+  assert.equal(afterTwo.state.currentPlayer, "P1");
+  assert.deepEqual(
+    legalIntentsForPlayer(afterTwo.state, [], "P1").map((intent) =>
+      intent.type === "action" ? intent.action : intent.type
+    ),
+    ["ace-low", "ace-high"]
+  );
+  assert.deepEqual(
+    afterTwo.state.actions.cells.map((cell) => [cell.id, cell.enabled]),
+    [
+      ["ace-low", true],
+      ["ace-high", true],
+    ]
+  );
+  assert.equal(afterTwo.state.actions.rows, 1);
 
-  const kingEnd = await setUp({
+  const low = await choose(afterTwo.state, "ace-low");
+  assert.ok(low.valid);
+  assert.equal(low.state.currentPlayer, "P3");
+  const lowAgain = structuredClone(low.state);
+  lowAgain.currentPlayer = "P1";
+  assert.equal(await fits(lowAgain, "AD"), true);
+
+  // Put at the King's end, the Ace waits for the King although the 2 is down.
+  const high = await choose(afterTwo.state, "ace-high");
+  assert.ok(high.valid);
+  const highAgain = structuredClone(high.state);
+  highAgain.currentPlayer = "P1";
+  assert.equal(await fits(highAgain, "AD"), false);
+});
+
+test("the King finishing the first end lets its player put the Ace after the 2 instead", async () => {
+  const state = await setUp({
     "clubs-table": ["7C"],
-    "diamonds-table": run("D", ["7", "6", "8", "9", "10", "J", "Q", "K"]),
-    "P1-hand": ["AD", "5D"],
-    "P2-hand": ["4D"],
+    "diamonds-table": run("D", ["7", "6", "8", "5", "4", "3", "9", "10", "J"]),
+    "P1-hand": ["QD", "KD", "AD", "9S"],
+    "P2-hand": ["2D", "9H"],
     "P3-hand": "rest",
   });
-  assert.equal(await fits(kingEnd, "AD"), true);
+  const queen = await play(state, "QD");
+  assert.ok(queen.valid);
+  const atKing = structuredClone(queen.state);
+  atKing.currentPlayer = "P1";
+  const king = await play(atKing, "KD");
+  assert.ok(king.valid);
+  const low = await choose(king.state, "ace-low");
+  assert.ok(low.valid);
+  const after = structuredClone(low.state);
+  after.currentPlayer = "P1";
+  assert.equal(await fits(after, "AD"), false);
+  // Once the 2 completes the other end, no second choice is asked.
+  const p2 = structuredClone(low.state);
+  p2.currentPlayer = "P2";
+  const two = await stepIntent(p2, [], {
+    type: "move",
+    gameId: p2.gameId,
+    playerId: "P2",
+    fromPileId: "P2-hand",
+    toPileId: "diamonds-table",
+    cardId: cardId(p2, "2D"),
+  });
+  assert.ok(two.valid);
+  assert.notEqual(two.state.currentPlayer, "P2");
+  const end = structuredClone(two.state);
+  end.currentPlayer = "P1";
+  assert.equal(await fits(end, "AD"), true);
 });
 
 test("'the winner is the first to get all cards out of hand': the game ends at once", async () => {

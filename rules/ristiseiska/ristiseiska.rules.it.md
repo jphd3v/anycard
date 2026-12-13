@@ -5,7 +5,7 @@ Ristiseiska per tre giocatori con un mazzo standard da 52 carte, secondo le [reg
 ## Preparazione
 
 - **Mazzo**: mazzo standard da 52 carte.
-- **Ordine**: le scale salgono dal 7 al re e scendono fino al 2. L'asso va all'estremità del suo seme che si completa per prima.
+- **Ordine**: le scale salgono dal 7 al re e scendono fino al 2. L'asso va a un'estremità del suo seme, scelta da chi completa per primo un'estremità di quel seme.
 - **Giocatori**: 3 giocatori (P1, P2 e P3).
 - **Distribuzione**: tutte le 52 carte vengono distribuite il più possibile in parti uguali (17 o 18 carte a testa).
 - **Chi comincia**: comincia chi riceve il 7♣️.
@@ -49,7 +49,7 @@ A ogni turno si gioca una carta oppure si passa:
 
 #### L'asso a un'estremità completa
 
-- **Completare un'estremità**: l'**asso** di un seme si può giocare appena quel seme arriva al suo 2 o al suo re. Chi completa per primo un'estremità vi mette l'asso.
+- **Completare un'estremità**: secondo la Wikipedia finlandese, chi completa per primo con un 2 o un re sceglie a quale estremità va l'asso. Chi gioca il 2 o il re di un seme senza estremità completate sceglie, prima che il turno passi, **Asso dopo il 2** o **Asso dopo il re**. L’asso si può giocare solo quando l’estremità scelta è completa. La fonte non dice se una scelta vale per tutti i semi; qui ogni seme ha la sua.
 - **Ultima carta**: l'asso chiude quell'estremità; l'altra estremità del seme si può ancora allungare.
 
 ## Svolgimento della partita
@@ -75,7 +75,7 @@ A ogni turno si gioca una carta oppure si passa:
 - **Bloccare**: tenersi i sette o i sei è il modo migliore per frenare gli avversari. Poiché il 6 va prima dell'8, chi trattiene un 6 impedisce agli altri di giocare le carte alte (8–K) o basse (5–2) di quel seme.
 - **Sbloccare la propria mano**: gioca prima le carte che aprono la strada alle altre che hai. Se hai il 9 e il 10 di un seme, ti conviene che esca l'8 il prima possibile.
 - **Passare**: passare costa solo il turno, ma a ogni passo gli altri si liberano di carte. Puoi passare solo se nessuna carta va bene.
-- **Assi e re**: un asso entra appena il suo seme arriva al 2 o al re, quindi tenere l'ultima carta di un'estremità trattiene anche quell'asso.
+- **Assi e re**: un asso entra solo all'estremità scelta per lui, quindi tenere l'ultima carta di quell'estremità trattiene anche l'asso; metterlo all'estremità non completata può bloccarlo più a lungo.
 
 ## Punteggio
 

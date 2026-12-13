@@ -17,6 +17,7 @@ import {
 } from "../util/dealing.js";
 import { activeSeatOrder, nextInSeatOrder } from "../util/turn-order.js";
 import { phrase, seatText } from "../../../../shared/phrase.js";
+import { getSuitSymbol } from "../../util/card-notation.js";
 import { isOver } from "../../../../shared/outcome.js";
 import { cardsOf, standingFromLead } from "../util/standing.js";
 
@@ -26,12 +27,25 @@ const CLOCKWISE_SEAT_ORDER = ["P1", "P3", "P2"] as const;
 
 type Suit = "clubs" | "diamonds" | "hearts" | "spades";
 
+type AceEnd = "low" | "high";
+
 interface RistiseiskaRulesState {
   hasDealt: boolean;
   phase: "setup" | "playing" | "ended";
   starter: string | null;
   result: string | null;
+  // Where each suit's Ace goes, chosen by whoever first finishes an end of
+  // the suit with its 2 or King.
+  aceEnds?: Partial<Record<Suit, AceEnd>>;
+  // A player who has just finished the suit's first end, choosing its Ace's
+  // end before the turn passes.
+  aceChoice?: { suit: Suit; player: string };
 }
+
+const ACE_ACTIONS: Record<string, AceEnd> = {
+  "ace-low": "low",
+  "ace-high": "high",
+};
 
 const SUITS: Suit[] = ["clubs", "diamonds", "hearts", "spades"];
 const RANK_ORDER: string[] = [
@@ -57,6 +71,39 @@ const PASS_ACTIONS: ActionGrid = {
 };
 
 const EMPTY_ACTIONS: ActionGrid = { rows: 0, cols: 0, cells: [] };
+
+const ACE_CHOICE_ACTIONS: ActionGrid = {
+  rows: 1,
+  cols: 2,
+  cells: [
+    {
+      id: "ace-low",
+      label: phrase("Ace after the 2"),
+      enabled: true,
+      row: 0,
+      col: 0,
+    },
+    {
+      id: "ace-high",
+      label: phrase("Ace after the King"),
+      enabled: true,
+      row: 0,
+      col: 1,
+    },
+  ],
+};
+
+function readRulesState(raw: unknown): RistiseiskaRulesState {
+  const rulesState = (raw as Partial<RistiseiskaRulesState>) ?? {};
+  return {
+    hasDealt: rulesState.hasDealt ?? false,
+    phase: rulesState.phase ?? "setup",
+    starter: rulesState.starter ?? null,
+    result: rulesState.result ?? null,
+    ...(rulesState.aceEnds ? { aceEnds: { ...rulesState.aceEnds } } : {}),
+    ...(rulesState.aceChoice ? { aceChoice: rulesState.aceChoice } : {}),
+  };
+}
 
 function getSuitPileId(suit: string): string {
   return `${suit}-table`;
@@ -188,7 +235,8 @@ function hasSevenOfClubsOnTable(tableRanks: SuitRanks): boolean {
 function isCardPlayable(
   card: { rank: string; suit: string },
   tableRanks: SuitRanks,
-  clubsSevenPlayed: boolean
+  clubsSevenPlayed: boolean,
+  aceEnds: Partial<Record<Suit, AceEnd>>
 ): boolean {
   const suit = card.suit as Suit;
   if (!SUITS.includes(suit)) return false;
@@ -238,7 +286,9 @@ function isCardPlayable(
   }
 
   if (card.rank === "A") {
-    // Whoever first completes an end of the suit puts the Ace there.
+    const end = aceEnds[suit];
+    if (end === "low") return ranksForSuit.has("2");
+    if (end === "high") return ranksForSuit.has("K");
     return ranksForSuit.has("2") || ranksForSuit.has("K");
   }
 
@@ -258,9 +308,10 @@ function listPlayableMoveIntents(
 
   const tableRanks = collectTableRanks(state);
   const clubsSevenDown = hasSevenOfClubsOnTable(tableRanks);
+  const aceEnds = readRulesState(state.rulesState).aceEnds ?? {};
 
   for (const card of handPile.cards) {
-    if (isCardPlayable(card, tableRanks, clubsSevenDown)) {
+    if (isCardPlayable(card, tableRanks, clubsSevenDown, aceEnds)) {
       intents.push({
         type: "move",
         gameId: state.gameId,
@@ -292,14 +343,7 @@ export const ristiseiskaRules: GameRuleModule = {
     playerId: string
   ): ClientIntent[] {
     const intents: ClientIntent[] = [];
-    const rawRulesState =
-      (state.rulesState as Partial<RistiseiskaRulesState>) ?? {};
-    const rulesState: RistiseiskaRulesState = {
-      hasDealt: rawRulesState.hasDealt ?? false,
-      phase: rawRulesState.phase ?? "setup",
-      starter: rawRulesState.starter ?? null,
-      result: rawRulesState.result ?? null,
-    };
+    const rulesState = readRulesState(state.rulesState);
 
     const gameId = state.gameId;
 
@@ -322,6 +366,15 @@ export const ristiseiskaRules: GameRuleModule = {
       state.currentPlayer !== playerId
     ) {
       return intents;
+    }
+
+    if (rulesState.aceChoice) {
+      return Object.keys(ACE_ACTIONS).map((action) => ({
+        type: "action",
+        gameId,
+        playerId,
+        action,
+      }));
     }
 
     const candidates: ClientIntent[] = [];
@@ -351,23 +404,30 @@ export const ristiseiskaRules: GameRuleModule = {
     return intents;
   },
 
+  deriveTurnPromptForView(gameState) {
+    const choice = readRulesState(gameState.rulesState).aceChoice;
+    return choice
+      ? phrase("choose which end the Ace of {suit} goes on", {
+          suit: getSuitSymbol(choice.suit),
+        })
+      : null;
+  },
+
   deriveDisplay(state: ValidationState) {
+    const choosing = readRulesState(state.rulesState).aceChoice;
     return {
-      actions: isOver(state) ? EMPTY_ACTIONS : PASS_ACTIONS,
+      actions: isOver(state)
+        ? EMPTY_ACTIONS
+        : choosing
+          ? ACE_CHOICE_ACTIONS
+          : PASS_ACTIONS,
       scoreboards: [buildScoreboard(state, projectPilesAfterEvents(state, []))],
     };
   },
 
   validate(state: ValidationState, intent: ClientIntent): ValidationResult {
     const engineEvents: EngineEvent[] = [];
-    const rawRulesState =
-      (state.rulesState as Partial<RistiseiskaRulesState>) ?? {};
-    const rulesState: RistiseiskaRulesState = {
-      hasDealt: rawRulesState.hasDealt ?? false,
-      phase: rawRulesState.phase ?? "setup",
-      starter: rawRulesState.starter ?? null,
-      result: rawRulesState.result ?? null,
-    };
+    const rulesState = readRulesState(state.rulesState);
 
     if (!rulesState.hasDealt) {
       if (intent.type === "action" && intent.action === "start-game") {
@@ -395,6 +455,34 @@ export const ristiseiskaRules: GameRuleModule = {
         reason: phrase("It's not your turn yet."),
         engineEvents: [],
       };
+    }
+
+    const choice = rulesState.aceChoice;
+    if (choice) {
+      const end =
+        intent.type === "action" ? ACE_ACTIONS[intent.action] : undefined;
+      if (!end) {
+        return {
+          valid: false,
+          reason: phrase(
+            "Choose first which end the Ace of this suit goes on."
+          ),
+          engineEvents: [],
+        };
+      }
+      const next: RistiseiskaRulesState = {
+        ...rulesState,
+        aceEnds: { ...rulesState.aceEnds, [choice.suit]: end },
+      };
+      delete next.aceChoice;
+      engineEvents.push(
+        { type: "set-rules-state", rulesState: next },
+        {
+          type: "set-current-player",
+          player: getNextPlayer(state, intent.playerId),
+        }
+      );
+      return { valid: true, reason: null, engineEvents };
     }
 
     if (intent.type === "action") {
@@ -455,12 +543,19 @@ export const ristiseiskaRules: GameRuleModule = {
 
     const tableRanks = collectTableRanks(state);
     const clubsSevenDown = hasSevenOfClubsOnTable(tableRanks);
-    if (!isCardPlayable(movedCard, tableRanks, clubsSevenDown)) {
+    if (
+      !isCardPlayable(
+        movedCard,
+        tableRanks,
+        clubsSevenDown,
+        rulesState.aceEnds ?? {}
+      )
+    ) {
       return {
         valid: false,
         reason: clubsSevenDown
           ? phrase(
-              "That card doesn't fit yet. Play a 7, or a card next to one already on the table. The 6 comes before the 8, the 8 before the 5, and the Ace goes on once a 2 or King is down."
+              "That card doesn't fit yet. Play a 7, or a card next to one already on the table. The 6 comes before the 8, the 8 before the 5, and the Ace goes on once the end chosen for it is finished."
             )
           : phrase("The 7♣ must be played first."),
         engineEvents: [],
@@ -502,15 +597,26 @@ export const ristiseiskaRules: GameRuleModule = {
         player: null,
       });
     } else {
+      // Finnish Wikipedia: "Pelaaja, joka pääsee ensimmäisenä päättämään
+      // kakkosella tai kuninkaalla, saa valita mihin päähän ässä laitetaan."
+      const suit = movedCard.suit as Suit;
+      const finishesFirstEnd =
+        (movedCard.rank === "2" || movedCard.rank === "K") &&
+        !rulesState.aceEnds?.[suit];
       engineEvents.push({
         type: "set-current-player",
-        player: getNextPlayer(state, intent.playerId),
+        player: finishesFirstEnd
+          ? intent.playerId
+          : getNextPlayer(state, intent.playerId),
       });
       engineEvents.push({
         type: "set-rules-state",
         rulesState: {
           ...rulesState,
           phase: "playing",
+          ...(finishesFirstEnd
+            ? { aceChoice: { suit, player: intent.playerId } }
+            : {}),
         },
       });
     }

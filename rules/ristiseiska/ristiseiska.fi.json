@@ -6,7 +6,6 @@
   "You can play a card, so you can't pass. Look for a 7 or a card next to one on the table.": "Sinulla on pelattava kortti, joten et voi passata. Etsi seiska tai kortti, joka sopii pöydässä olevan viereen.",
   "Play a card from your own hand.": "Pelaa kortti omasta kädestäsi.",
   "Play the card onto its own suit's pile on the table.": "Pelaa kortti pöydälle oman maansa riviin.",
-  "That card doesn't fit yet. Play a 7, or a card next to one already on the table. The 6 comes before the 8, the 8 before the 5, and the Ace goes on once a 2 or King is down.": "Se kortti ei vielä sovi. Pelaa seiska tai kortti pöydässä jo olevan viereen. Kutonen tulee ennen kasia, kasi ennen vitosta, ja ässän voi laittaa, kun maan kakkonen tai kuningas on pöydässä.",
   "The 7♣ must be played first.": "Ristiseiska pelataan ensimmäisenä.",
   "Ristiseiska": "Ristiseiska",
   "Build each suit out from the sevens, starting with 7♣.": "Rakenna maat seiskoista alkaen. Ensin ristiseiska.",
@@ -16,5 +15,10 @@
   "Player 3": "Pelaaja 3",
   "Table": "Pöytä",
   "Player 1": "Pelaaja 1",
-  "By rank": "Arvon mukaan"
+  "By rank": "Arvon mukaan",
+  "Ace after the 2": "Ässä kakkosen jälkeen",
+  "Ace after the King": "Ässä kuninkaan jälkeen",
+  "choose which end the Ace of {suit} goes on": "valitse, kumpaan päähän {suit}-ässä laitetaan",
+  "Choose first which end the Ace of this suit goes on.": "Valitse ensin, kumpaan päähän tämän maan ässä laitetaan.",
+  "That card doesn't fit yet. Play a 7, or a card next to one already on the table. The 6 comes before the 8, the 8 before the 5, and the Ace goes on once the end chosen for it is finished.": "Se kortti ei vielä sovi. Pelaa seiska tai kortti pöydässä jo olevan viereen. Kutonen tulee ennen kasia, kasi ennen vitosta, ja ässän voi laittaa, kun sille valittu pää on valmis."
 }

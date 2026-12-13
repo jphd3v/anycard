@@ -6,7 +6,6 @@
   "You can play a card, so you can't pass. Look for a 7 or a card next to one on the table.": "Puedes jugar una carta, así que no puedes pasar. Busca un 7 o una carta contigua a una de la mesa.",
   "Play a card from your own hand.": "Juega una carta de tu mano.",
   "Play the card onto its own suit's pile on the table.": "Juega la carta en el montón de su palo en la mesa.",
-  "That card doesn't fit yet. Play a 7, or a card next to one already on the table. The 6 comes before the 8, the 8 before the 5, and the Ace goes on once a 2 or King is down.": "Esa carta aún no cabe. Juega un 7 o una carta contigua a una de la mesa. El 6 va antes que el 8, el 8 antes que el 5, y el as entra cuando ya están el 2 o el rey de su palo.",
   "The 7♣ must be played first.": "Primero hay que jugar el 7♣.",
   "Ristiseiska": "Ristiseiska",
   "Build each suit out from the sevens, starting with 7♣.": "Construye cada palo a partir de los sietes, empezando por el 7♣.",
@@ -16,5 +15,10 @@
   "Player 3": "Jugador 3",
   "Table": "Mesa",
   "Player 1": "Jugador 1",
-  "By rank": "Por número"
+  "By rank": "Por número",
+  "Ace after the 2": "As tras el 2",
+  "Ace after the King": "As tras el rey",
+  "choose which end the Ace of {suit} goes on": "elige en qué extremo va el as de {suit}",
+  "Choose first which end the Ace of this suit goes on.": "Elige primero en qué extremo va el as de este palo.",
+  "That card doesn't fit yet. Play a 7, or a card next to one already on the table. The 6 comes before the 8, the 8 before the 5, and the Ace goes on once the end chosen for it is finished.": "Esa carta aún no cabe. Juega un 7 o una carta contigua a una de la mesa. El 6 va antes que el 8, el 8 antes que el 5, y el as entra cuando está terminado el extremo elegido para él."
 }

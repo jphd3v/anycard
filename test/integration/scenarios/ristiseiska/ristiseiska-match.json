@@ -123,6 +123,11 @@
       "cardId": 1
     },
     {
+      "type": "action",
+      "playerId": "P1",
+      "action": "ace-low"
+    },
+    {
       "type": "move",
       "playerId": "P3",
       "fromPileId": "P3-hand",
@@ -240,6 +245,11 @@
       "cardId": 51
     },
     {
+      "type": "action",
+      "playerId": "P2",
+      "action": "ace-high"
+    },
+    {
       "type": "move",
       "playerId": "P1",
       "fromPileId": "P1-hand",
@@ -306,6 +316,11 @@
       "fromPileId": "P1-hand",
       "toPileId": "hearts-table",
       "cardId": 27
+    },
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "ace-low"
     },
     {
       "type": "move",
@@ -378,6 +393,7 @@
     "winner": "P3",
     "currentPlayer": null,
     "rulesState": {
+      "aceEnds": { "clubs": "low", "hearts": "low", "spades": "high" },
       "hasDealt": true,
       "phase": "ended",
       "starter": "P3",

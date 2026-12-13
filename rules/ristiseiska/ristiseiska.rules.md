@@ -5,7 +5,7 @@ Three-player Ristiseiska using a standard 52-card deck, based on [rules on Finni
 ## Setup
 
 - **Deck**: Standard 52-card deck.
-- **Ranking**: Sequences build from 7 up to King and down to 2. The Ace goes at whichever end of its suit is completed first.
+- **Ranking**: Sequences build from 7 up to King and down to 2. The Ace goes at one end of its suit, chosen by whoever first finishes an end of that suit.
 - **Players**: 3 players (P1, P2, and P3).
 - **Dealing**: All 52 cards are dealt as evenly as possible (17 or 18 cards per player).
 - **Starting Player**: The player who receives the 7♣️ starts the game.
@@ -49,7 +49,7 @@ Each turn consists of either playing a card or passing:
 
 #### The Ace at a Finished End
 
-- **Finishing an end**: The **Ace** of a suit can be played as soon as that suit reaches its 2 or its King. Whoever first completes an end puts the Ace there.
+- **Finishing an end**: Finnish Wikipedia: "Pelaaja, joka pääsee ensimmäisenä päättämään kakkosella tai kuninkaalla, saa valita mihin päähän ässä laitetaan" (the player who first finishes with a 2 or a King chooses which end the Ace goes on). Whoever plays a suit's 2 or King while neither end of the suit is finished chooses, before the turn passes, **Ace after the 2** or **Ace after the King**. The Ace can be played only once the chosen end is finished. The source does not say whether one choice covers every suit; here each suit has its own.
 - **Final card**: The Ace closes that end; the other end of the suit can still be built.
 
 ## Game Flow
@@ -75,7 +75,7 @@ Each turn consists of either playing a card or passing:
 - **Strategic Blocking**: Holding onto 7s or 6s is the most powerful way to block opponents. Since a 6 must be played before an 8, holding a 6 prevents anyone else from playing higher cards (8-K) or lower cards (5-2) in that suit.
 - **Unlocking Your Hand**: Prioritize playing cards that "open up" the sequence for other cards you hold. If you have the 9 and 10 of a suit, you want to encourage the play of the 8 as soon as possible.
 - **Passing**: A pass costs you nothing but a turn, yet every pass lets the others shed cards. You may pass only when no card fits.
-- **Aces and Kings**: An Ace can go on once its suit reaches the 2 or the King, so holding the last card of an end also holds back that Ace.
+- **Aces and Kings**: An Ace goes on only at the end chosen for it, so holding the last card of that end also holds back the Ace; putting the Ace at the unfinished end can block it for longer.
 
 ## Scoring
 

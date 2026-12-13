@@ -5,7 +5,7 @@ Ristiseiska para tres jugadores con una baraja estándar de 52 cartas, según la
 ## Preparación
 
 - **Baraja**: baraja estándar de 52 cartas.
-- **Orden**: las escaleras suben del 7 al rey y bajan hasta el 2. El as va en el extremo de su palo que se complete primero.
+- **Orden**: las escaleras suben del 7 al rey y bajan hasta el 2. El as va en un extremo de su palo, elegido por quien termina primero un extremo de ese palo.
 - **Jugadores**: 3 jugadores (P1, P2 y P3).
 - **Reparto**: se reparten las 52 cartas lo más igualado posible (17 o 18 cartas por jugador).
 - **Quién empieza**: empieza quien recibe el 7♣️.
@@ -49,7 +49,7 @@ En cada turno se juega una carta o se pasa:
 
 #### El as en un extremo completo
 
-- **Completar un extremo**: el **as** de un palo se puede jugar en cuanto ese palo llega a su 2 o a su rey. Quien completa primero un extremo pone allí el as.
+- **Completar un extremo**: según la Wikipedia en finés, quien termina primero con un 2 o un rey elige en qué extremo va el as. Quien juega el 2 o el rey de un palo sin ningún extremo terminado elige, antes de que pase el turno, **As tras el 2** o **As tras el rey**. El as solo se puede jugar cuando el extremo elegido está terminado. La fuente no dice si una elección vale para todos los palos; aquí cada palo tiene la suya.
 - **Última carta**: el as cierra ese extremo; el otro extremo del palo se puede seguir ampliando.
 
 ## Desarrollo de la partida
@@ -75,7 +75,7 @@ En cada turno se juega una carta o se pasa:
 - **Bloqueo**: guardarse sietes o seises es la mejor forma de frenar a los rivales. Como el 6 va antes que el 8, quien retiene un 6 impide a los demás jugar las cartas altas (8–K) o bajas (5–2) de ese palo.
 - **Abrir tu propia mano**: juega primero las cartas que abren el camino a otras que tienes. Si tienes el 9 y el 10 de un palo, te interesa que salga el 8 cuanto antes.
 - **Pasar**: pasar solo te cuesta el turno, pero en cada pase los demás se descargan de cartas. Solo puedes pasar si no te cabe ninguna carta.
-- **Ases y reyes**: un as entra en cuanto su palo llega al 2 o al rey, así que guardar la última carta de un extremo también retiene ese as.
+- **Ases y reyes**: un as solo entra en el extremo elegido para él, así que guardar la última carta de ese extremo también retiene el as; ponerlo en el extremo sin terminar puede bloquearlo más tiempo.
 
 ## Puntuación
 

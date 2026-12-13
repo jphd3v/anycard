@@ -141,6 +141,11 @@
       "cardId": 38
     },
     {
+      "type": "action",
+      "playerId": "P1",
+      "action": "ace-high"
+    },
+    {
       "type": "move",
       "playerId": "P3",
       "fromPileId": "P3-hand",
@@ -191,6 +196,11 @@
     },
     {
       "type": "action",
+      "playerId": "P3",
+      "action": "ace-high"
+    },
+    {
+      "type": "action",
       "playerId": "P2",
       "action": "pass"
     }
@@ -199,6 +209,7 @@
     "winner": null,
     "currentPlayer": "P1",
     "rulesState": {
+      "aceEnds": { "clubs": "high", "hearts": "high" },
       "hasDealt": true,
       "phase": "playing",
       "starter": "P2",
