@@ -42,7 +42,7 @@ import {
  * - Captures are NOT mandatory.
  * - Immediate points for Aces (1), 2 of Spades (1), 10 of Diamonds (2).
  * - End of hand points: Most cards (1), Most spades (2).
- * - Mökki (Sweep): 1 point, cancelled if both players get one.
+ * - Mökki (Sweep): 1 point; each player's mökki cancels one of the other's.
  * - No points for Mökki once a player has 10+ points or in the last deal.
  * - Game ends at 16 points.
  */
@@ -433,8 +433,11 @@ function calculateFullStats(
     rulesState.phase === "ended" || rulesState.phase === "review";
   const totalPoints: Record<string, number> = {};
 
-  // Mökki (Sweep) cancellation logic
-  const allPlayersSwept = players.every((p) => (rulesState.sweeps[p] || 0) > 0);
+  // While every player has a mökki left, each loses one: only the excess over
+  // the fewest scores.
+  const cancelledSweeps = Math.min(
+    ...players.map((p) => rulesState.sweeps[p] || 0)
+  );
 
   players.forEach((pid) => {
     let handBonus = 0;
@@ -453,10 +456,7 @@ function calculateFullStats(
       if (playersWithMaxSpades.length === 1 && playersWithMaxSpades[0] === pid)
         handBonus += 2;
 
-      // Sweeps
-      if (!allPlayersSwept) {
-        handBonus += rulesState.sweeps[pid] || 0;
-      }
+      handBonus += (rulesState.sweeps[pid] || 0) - cancelledSweeps;
     }
 
     handStats[pid].points += handBonus;

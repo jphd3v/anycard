@@ -61,7 +61,7 @@ These points are awarded the moment the card is captured:
 - **10♦️ (Big Kasino)**: 2 points.
 - **2♠️ (Small Kasino)**: 1 point.
 - **Mökki (Sweep)**: 1 point for clearing the entire table.
-  - _Mökkis cancel out_: If both players get at least one mökki during a hand, they cancel each other and no sweep points are awarded.
+  - _Mökkis cancel out_: Each mökki cancels one of the opponent's from the same hand, so only the difference scores. With 2 mökkis against 1, the player with 2 scores 1 point.
   - _Restrictions_: No mökki points are awarded during the last deal of a hand, or once either player has 10 or more points, counting the points already taken in this hand.
 
 ### End of Hand Points

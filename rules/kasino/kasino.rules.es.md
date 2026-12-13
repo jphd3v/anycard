@@ -61,7 +61,7 @@ Se ganan en cuanto se lleva la carta:
 - **10♦️ (diez de diamantes)**: 2 puntos.
 - **2♠️ (dos de picas)**: 1 punto.
 - **Mökki (barrida)**: 1 punto por dejar la mesa vacía.
-  - _Los mökkis se anulan_: Si los dos jugadores consiguen al menos un mökki en la misma mano, se anulan y nadie gana puntos por barrida.
+  - _Los mökkis se anulan_: Cada mökki anula uno del rival en la misma mano, así que solo puntúa la diferencia. Con 2 mökkis contra 1, quien tiene 2 gana 1 punto.
   - _Límites_: No se dan puntos por mökki en el último reparto de la mano, ni en cuanto alguno de los jugadores tiene 10 puntos o más, contando los ya ganados en esta mano.
 
 ### Puntos al final de la mano

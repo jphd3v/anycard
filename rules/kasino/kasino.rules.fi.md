@@ -61,7 +61,7 @@ Nämä pisteet tulevat heti, kun kortti otetaan:
 - **10♦️ (ruutu kymppi)**: 2 pistettä.
 - **2♠️ (pata kakkonen)**: 1 piste.
 - **Mökki (pöydän tyhjennys)**: 1 piste koko pöydän tyhjentämisestä.
-  - _Mökit kumoavat toisensa_: Jos molemmat pelaajat saavat kierroksen aikana ainakin yhden mökin, ne kumoavat toisensa eikä kumpikaan saa mökkipisteitä.
+  - _Mökit kumoavat toisensa_: Jokainen mökki kumoaa yhden vastustajan saman kierroksen mökin, joten vain erotus tuo pisteitä. Kun mökkejä on 2 ja 1, kahden mökin pelaaja saa 1 pisteen.
   - _Rajoitukset_: Kierroksen viimeisessä jaossa mökeistä ei saa pisteitä, eikä myöskään sen jälkeen, kun jommallakummalla pelaajalla on 10 pistettä tai enemmän tämän kierroksen jo saadut pisteet mukaan lukien.
 
 ### Kierroksen lopun pisteet

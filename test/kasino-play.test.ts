@@ -272,13 +272,13 @@ test("kasino: at the hand's end the table goes to the last capturer and the majo
   assert.equal(rules(after).dealNumber, 2);
 });
 
-test("kasino: mökkis cancel out when both players made one in the hand", async () => {
+test("kasino: when both players made a mökki in the hand each loses one", async () => {
   const state = await setUp(lastCard, {
     ...lastDeal({ P1: 0, P2: 0 }),
     sweeps: { P1: 2, P2: 1 },
   });
   const after = accepted(await play(state, "AC", "table")).state;
-  assert.deepEqual(rules(after).scores, { P1: 1, P2: 3 });
+  assert.deepEqual(rules(after).scores, { P1: 2, P2: 3 });
 });
 
 test("kasino: a mökki only one player made scores at the hand's end", async () => {

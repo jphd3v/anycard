@@ -61,7 +61,7 @@ Questi punti si assegnano nel momento in cui la carta viene presa:
 - **10♦️ (Grande Kasino)**: 2 punti.
 - **2♠️ (Piccolo Kasino)**: 1 punto.
 - **Mökki (scopa)**: 1 punto per aver svuotato tutta la tavola.
-  - _I mökki si annullano_: se in una mano entrambi i giocatori fanno almeno un mökki, si annullano a vicenda e non si assegna nessun punto di scopa.
+  - _I mökki si annullano_: ogni mökki ne annulla uno dell'avversario nella stessa mano, quindi conta solo la differenza. Con 2 mökki contro 1, chi ne ha 2 prende 1 punto.
   - _Limitazioni_: non si assegnano punti di mökki durante l'ultima distribuzione della mano, né quando uno dei giocatori ha 10 punti o più, contando anche quelli già presi in questa mano.
 
 ### Punti di fine mano
