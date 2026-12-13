@@ -51,5 +51,6 @@
   "{meld}: {issue}": "{meld}: {issue}",
   "{player} goes out!": "{player} pääsee ulos!",
   "Pinnacolone! {team} wins the match.": "Pinnacolone! {team} voittaa ottelun.",
-  "The card you had to meld stays in its meld.": "Kortti, joka sinun piti laittaa esille, pysyy yhdistelmässään."
+  "The card you had to meld stays in its meld.": "Kortti, joka sinun piti laittaa esille, pysyy yhdistelmässään.",
+  "Discard a card from your hand.": "Poista kortti kädestäsi."
 }

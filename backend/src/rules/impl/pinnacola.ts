@@ -1698,6 +1698,13 @@ function validatePinnacola(
       }
 
       if (intent.toPileId === "discard") {
+        if (intent.fromPileId !== `${intent.playerId}-hand`) {
+          return {
+            valid: false,
+            reason: phrase("Discard a card from your hand."),
+            engineEvents: [],
+          };
+        }
         if (rs.turnPhase !== "play-or-discard") {
           return {
             valid: false,
