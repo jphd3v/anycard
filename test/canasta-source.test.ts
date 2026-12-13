@@ -6,7 +6,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { GameState } from "../shared/schemas.js";
+import { english } from "../shared/phrase.js";
 import {
+  act,
   build,
   goOut,
   kings,
@@ -394,6 +396,36 @@ test("Canasta: black threes 'can't normally be melded'; three of them go down on
     ]
   );
   assert.equal(result.valid, false);
+  // Refused at the first three: two other cards would stay in hand.
+  assert.match(english(result.reason), /only be melded when going out/);
+});
+
+test("Canasta: only black threes go in the black-three meld", async () => {
+  const result = await play(
+    { hands: { S: ["3♣", "3♠", "3♣", "9♦"] }, melds: { A: { K: kings } } },
+    [["S-hand", "A-black3-out", ["9♦"]]]
+  );
+  assert.equal(result.valid, false);
+  assert.match(english(result.reason), /Only black threes/);
+});
+
+test("Canasta: a player may go out by melding every card, with no discard, and the hand is added to the score", async () => {
+  let state = await build({
+    hands: { S: ["Q♣", "Q♦", "Q♥"] },
+    melds: { A: { K: kings } },
+    gameScore: { A: 1000, B: 2000 },
+  });
+  const melded = await move(state, "S-hand", "A-meld-Q", ["Q♣", "Q♦", "Q♥"]);
+  assert.ok(melded.valid, JSON.stringify(melded));
+  state = melded.state;
+  const out = await act(state, "go-out");
+  assert.ok(out.valid, JSON.stringify(out));
+  const { gameScore, lastHandScore } = rules(out.state);
+  // Natural canasta 500 + kings 70 + queens 30 + going out 100, less
+  // North's filler card 5.
+  assert.equal(lastHandScore.A, 695);
+  assert.equal(gameScore.A, 1695);
+  assert.equal(gameScore.B, 2000 + lastHandScore.B);
 });
 
 test("Canasta: black threes are melded when going out 'with no wild cards'", async () => {
