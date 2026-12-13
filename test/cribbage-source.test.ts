@@ -239,6 +239,41 @@ test("'A player who cannot play ... says Go, and the opponent keeps playing if a
     ),
     [cardId(s, "AD")]
   );
+  const go = (state: GameState, playerId: string) =>
+    stepIntent(state, [], {
+      type: "action",
+      gameId: state.gameId,
+      playerId,
+      action: "go",
+    });
+  assert.equal((await go(s, "P1")).valid, false, "no Go while the Ace fits");
+  // At 22, a Ten would make 32: P1 must say Go.
+  const at22 = await playAll(
+    await playPhase(["10C", "2C", "QC", "JC"], ["10D", "KD", "QD", "JD"]),
+    ["10C", "10D", "2C"]
+  ).then((r) => r.state);
+  assert.equal(rulesOf(at22).playTotal, 22);
+  assert.ok((await go(at22, "P1")).valid);
+});
+
+test("'A player with cards left after the other runs out keeps playing': after a Go they lead the new count", async () => {
+  const start = await playPhase(["10C", "10D", "5C", "4C"], ["KH"]);
+  let s = (await playAll(start, ["10C", "KH", "10D"])).state;
+  // P1 has no cards: P1 says Go, then P2, unable to add the 5 to 30.
+  for (const seat of ["P1", "P2"]) {
+    assert.equal(s.currentPlayer, seat);
+    const r = await stepIntent(s, [], {
+      type: "action",
+      gameId: s.gameId,
+      playerId: seat,
+      action: "go",
+    });
+    assert.ok(r.valid);
+    s = r.state;
+  }
+  assert.deepEqual(scores(s), { P1: 0, P2: 1 }, "one for last");
+  assert.equal(rulesOf(s).playTotal, 0);
+  assert.equal(s.currentPlayer, "P2");
 });
 
 test("play pairs: 'Pair royal (third card of a rank): 6; double pair royal (fourth card): 12'", async () => {

@@ -269,3 +269,27 @@ test("'The defender does not attack next' after taking; a beaten bout makes the 
   );
   assert.deepEqual(done.state.piles["P2-hand"].cardIds, ids("6h 7h 8h"));
 });
+
+test("'the game continues until only one player holds cards': then nothing more is played", async () => {
+  // P2 beats the last attack with the last card, the talon empty: P1 is the
+  // durak.
+  const state = await table({
+    P1: "Qc",
+    P2: "Kh",
+    bout: ["9h"],
+    attacker: "P1",
+  });
+  const beaten = await stepIntent(state, [], playCard(state, "Kh"));
+  assert.ok(beaten.valid);
+  const over = beaten.state;
+  assert.equal(over.winner, "P2");
+  const late = await stepIntent(over, [], {
+    type: "move",
+    gameId: over.gameId,
+    playerId: "P1",
+    fromPileId: "P1-hand",
+    toPileId: "table",
+    cardId: id("Qc"),
+  });
+  assert.equal(late.valid, false);
+});

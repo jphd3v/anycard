@@ -322,3 +322,30 @@ test("most cards: '1 point, not awarded on a tie'", async () => {
   assert.equal(after.piles["P1-won"].cardIds.length, 26);
   assert.deepEqual(rules(after).scores, { P1: 0, P2: 2 });
 });
+
+test("the last capturer takes the cards left on the table and the Ace and casino points among them", async () => {
+  const state = await setUp(
+    {
+      "P1-hand": ["9D"],
+      table: ["2S", "10D"],
+      "P1-won": [
+        ...suitRange("C", ["A", "2", "3", "4", "5", "6", "7", "8", "9"]),
+        ...suitRange("C", ["10", "J", "Q", "K"]),
+        ...suitRange("H", ["A", "2", "3", "4", "5", "6", "7", "8", "9"]),
+        ...suitRange("H", ["10", "J", "Q", "K"]),
+      ],
+      "P2-won": "rest",
+    },
+    {
+      isLastDeal: true,
+      lastCapturer: "P2",
+      scores: { P1: 0, P2: 0 },
+      handPoints: { P1: 2, P2: 2 },
+      sweeps: { P1: 0, P2: 0 },
+    }
+  );
+  const after = await play(state, "9D", "table");
+  // 26 cards each: no card point. P2: two Aces, small casino 1, big casino
+  // 2 and the spades 2.
+  assert.deepEqual(rules(after).scores, { P1: 2, P2: 2 + 1 + 2 + 2 });
+});

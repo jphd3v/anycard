@@ -237,4 +237,13 @@ test("'the winner is the first to get all cards out of hand': the game ends at o
   assert.equal(result.state.winner, "P1");
   assert.equal(result.state.currentPlayer, null);
   assert.deepEqual(legalIntentsForPlayer(result.state, [], "P2"), []);
+  const late = await stepIntent(result.state, [], {
+    type: "move",
+    gameId: state.gameId,
+    playerId: "P2",
+    fromPileId: "P2-hand",
+    toPileId: "clubs-table",
+    cardId: cardId(state, "8C"),
+  });
+  assert.equal(late.valid, false, "no card is played after the game ends");
 });
