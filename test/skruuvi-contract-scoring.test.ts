@@ -123,7 +123,10 @@ async function scoreDeal(setup: LastTrick) {
       },
     },
   };
-  for (const seat of SEATS) {
+  // Each seat plays when its turn comes: the seating, and so the order of
+  // play, changes with the set.
+  for (let played = 0; played < 4; played += 1) {
+    const seat = state.currentPlayer as Seat;
     const stepped = await stepIntent(state, events, {
       type: "move",
       gameId: state.gameId,

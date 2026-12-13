@@ -5,11 +5,11 @@ Skruuvi is a four-player auction trick-taking game played with a standard 52-car
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-Normal match play uses 24 deals in three sets of 8 with rotating partnerships, in both normal modes (Kitty and Kotka). Bolshevik sets, which the handbook and Pagat say are played only when all players agree, are not played.
+Normal match play uses 24 deals in three sets of 8, each player partnering every other player for one set, in both normal modes (Kitty and Kotka). Bolshevik sets, which the handbook and Pagat say are played only when all players agree, are not played.
 
 ## Components and Terms
 
-- **Dealer**: rotates clockwise after each completed deal.
+- **Dealer**: passes to the left after each completed deal.
 - **Kitty**: a 4-card extra packet in Kitty deals.
 - **Kotka**: no-kitty deal type.
 - **Main players**: bidder and bidder's current partner.
@@ -19,15 +19,15 @@ Normal match play uses 24 deals in three sets of 8 with rotating partnerships, i
 
 ## Match Structure
 
-- **Players**: 4 seats (N, E, S, W).
+- **Players**: 4, named North, East, South and West after their places in the first set. Partners always sit opposite each other, so play alternates between the two sides.
 - **Normal match length**: 24 deals.
 - **Deal pattern in each 8-deal block**:
   - Deals 1-4: Kitty
   - Deals 5-8: Kotka
-- **Partnership rotation by 8-deal session**:
-  - Deals 1-8: N/S vs E/W
-  - Deals 9-16: N/E vs S/W
-  - Deals 17-24: N/W vs E/S
+- **Seat change between sets**: after deals 8 and 16, North keeps its place and the other three players each move one place clockwise, skipping North's place, so each player partners every other player for one set. The table shows everyone at their new place and announces the change. Each player keeps their name, hand and running score.
+  - Deals 1-8: N/S vs E/W (clockwise N, E, S, W)
+  - Deals 9-16: N/E vs W/S (clockwise N, W, E, S)
+  - Deals 17-24: N/W vs S/E (clockwise N, S, W, E)
 
 ## Setup and Dealing
 
@@ -122,7 +122,7 @@ For level 5/6/7 contracts:
 
 ### Side and Match Accounting
 
-- Normal play deltas are applied to the current rotating partnership mapping.
+- Both partners of a side score the deal's result; each player keeps an individual total across the sets.
 - Match winner after deal 24 is highest individual total score.
 - Equal top score is a tie.
 
@@ -141,4 +141,4 @@ For level 5/6/7 contracts:
 - In misere contracts, track aces aggressively because ace penalties scale by trick number and can swing the deal.
 - In all-pass branch, use the mandatory exchange to shape safe exits and reduce forced trick wins later.
 - In defender doubling decisions, focus on whether declarer likely misses target by at least one trick, not just on raw high-card count.
-- Across 24 deals, manage variance by avoiding high-multiplier contracts without clear trick path, since rotating partnerships amplify swings.
+- Across 24 deals, manage variance by avoiding high-multiplier contracts without clear trick path, since a new partner each set amplifies swings.

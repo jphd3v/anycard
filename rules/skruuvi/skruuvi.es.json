@@ -42,6 +42,7 @@
   "{player} plays {level} {denomination}, doubled.": "{player} juega {level} {denomination}, doblado.",
   "{player} plays {level} {denomination}.": "{player} juega {level} {denomination}.",
   "Deal {n} started ({mode}), dealer {dealer}.": "Empezó la mano {n} ({mode}), reparte {dealer}.",
+  "Set {set}: players change seats. Partners now: {a} and {c}, {b} and {d}.": "Serie {set}: los jugadores cambian de puesto. Ahora son compañeros {a} y {c}, {b} y {d}.",
   "No contract.": "Sin contrato.",
   "All-pass Misère: NS penalty {ns}, EW penalty {ew}.": "Misère de todos pasan: penalización NS {ns}, EO {ew}.",
   "Deal {n} scored: NS {ns}, EW {ew}.": "Mano {n} puntuada: NS {ns}, EO {ew}.",

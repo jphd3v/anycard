@@ -177,43 +177,59 @@ function isSeat(playerId: string): playerId is Seat {
   return SEATS.includes(playerId as Seat);
 }
 
-function seatIndex(seat: Seat): number {
-  return SEATS.indexOf(seat);
-}
-
-function nextSeat(seat: Seat): Seat {
-  return SEATS[(seatIndex(seat) + 1) % SEATS.length];
-}
-
-function prevSeat(seat: Seat): Seat {
-  return SEATS[(seatIndex(seat) + SEATS.length - 1) % SEATS.length];
-}
-
-function partnerOf(seat: Seat): Seat {
-  if (seat === "N") return "S";
-  if (seat === "S") return "N";
-  if (seat === "E") return "W";
-  return "E";
-}
+/**
+ * The seats clockwise round the table in each set of 8 deals. Partners sit
+ * opposite, so play alternates between the sides. Between sets North keeps
+ * its place and the other three move one place clockwise, so each player
+ * partners every other player for one set.
+ */
+const SET_SEAT_ORDERS: readonly (readonly Seat[])[] = [
+  ["N", "E", "S", "W"],
+  ["N", "W", "E", "S"],
+  ["N", "S", "W", "E"],
+];
 
 function normalSessionIndexForDeal(dealNumber: number): number {
   if (dealNumber <= 0) return 0;
   return Math.min(2, Math.floor((dealNumber - 1) / 8));
 }
 
+function seatOrderForDeal(dealNumber: number): readonly Seat[] {
+  return SET_SEAT_ORDERS[normalSessionIndexForDeal(dealNumber)];
+}
+
+function seatAcross(dealNumber: number, seat: Seat, steps: number): Seat {
+  const order = seatOrderForDeal(dealNumber);
+  return order[(order.indexOf(seat) + steps) % order.length];
+}
+
+/** The seat on `seat`'s left, next to play, in deal `dealNumber`'s seating. */
+function nextSeat(dealNumber: number, seat: Seat): Seat {
+  return seatAcross(dealNumber, seat, 1);
+}
+
+function prevSeat(dealNumber: number, seat: Seat): Seat {
+  return seatAcross(dealNumber, seat, 3);
+}
+
 function partnerOfForDeal(dealNumber: number, seat: Seat): Seat {
-  const session = normalSessionIndexForDeal(dealNumber);
-  if (session === 0) return partnerOf(seat);
-  if (session === 1) {
-    if (seat === "N") return "E";
-    if (seat === "E") return "N";
-    if (seat === "S") return "W";
-    return "S";
-  }
-  if (seat === "N") return "W";
-  if (seat === "W") return "N";
-  if (seat === "E") return "S";
-  return "E";
+  return seatAcross(dealNumber, seat, 2);
+}
+
+/** At the first deal of sets 2 and 3, who moved and who now partners whom. */
+function seatChangeText(dealNumber: number): Text | null {
+  if (dealNumber <= 1 || (dealNumber - 1) % 8 !== 0) return null;
+  const [a, b, c, d] = seatOrderForDeal(dealNumber);
+  return phrase(
+    "Set {set}: players change seats. Partners now: {a} and {c}, {b} and {d}.",
+    {
+      set: normalSessionIndexForDeal(dealNumber) + 1,
+      a: seatRef(a),
+      b: seatRef(b),
+      c: seatRef(c),
+      d: seatRef(d),
+    }
+  );
 }
 
 function sideOfForDeal(dealNumber: number, seat: Seat): Partnership {
@@ -225,30 +241,24 @@ function seatsForSide(dealNumber: number, side: Partnership): Seat[] {
   return SEATS.filter((seat) => sideOfForDeal(dealNumber, seat) === side);
 }
 
-function defendersClockwiseFrom(declarer: Seat, partner: Seat): [Seat, Seat] {
-  const defenders = new Set<Seat>(
-    SEATS.filter((seat) => seat !== declarer && seat !== partner)
-  );
-  const order: Seat[] = [];
-  let cursor = nextSeat(declarer);
-  while (order.length < 2) {
-    if (defenders.has(cursor)) {
-      order.push(cursor);
-    }
-    cursor = nextSeat(cursor);
-  }
-  return [order[0], order[1]];
+/** The declarer's opponents, the one on the declarer's left first. */
+function defendersClockwiseFrom(
+  dealNumber: number,
+  declarer: Seat
+): [Seat, Seat] {
+  return [nextSeat(dealNumber, declarer), prevSeat(dealNumber, declarer)];
 }
 
 function nextMainClockwiseFrom(
+  dealNumber: number,
   start: Seat,
   bidder: Seat,
   partner: Seat
 ): Seat | null {
-  let cursor = nextSeat(start);
+  let cursor = nextSeat(dealNumber, start);
   for (let i = 0; i < 4; i++) {
     if (cursor === bidder || cursor === partner) return cursor;
-    cursor = nextSeat(cursor);
+    cursor = nextSeat(dealNumber, cursor);
   }
   return null;
 }
@@ -379,15 +389,16 @@ function handCardCount(state: ValidationState, seat: Seat): number {
 
 function nextSeatWithCards(
   state: ValidationState,
+  dealNumber: number,
   fromSeat: Seat,
   blockedSeats: Set<Seat>
 ): Seat | null {
-  let probe = nextSeat(fromSeat);
+  let probe = nextSeat(dealNumber, fromSeat);
   for (let i = 0; i < SEATS.length; i++) {
     if (!blockedSeats.has(probe) && handCardCount(state, probe) > 0) {
       return probe;
     }
-    probe = nextSeat(probe);
+    probe = nextSeat(dealNumber, probe);
   }
   return null;
 }
@@ -464,17 +475,18 @@ function getAllPassExchangeSteps(
   dealer: Seat,
   dealNumber: number
 ): Array<{ actor: Seat; target: Seat }> {
-  const left = nextSeat(dealer);
-  const right = prevSeat(dealer);
-  const dealerPartner = partnerOfForDeal(dealNumber, dealer);
-  // Every seat gives one card to its partner: left of the dealer, the
-  // dealer's partner, the dealer, then the seat left over. Partners sit next
-  // to each other after deal 8, where the dealer's partner may be the left
-  // seat, so each seat is listed once.
-  const order = [left, dealerPartner, dealer, right, nextSeat(left)];
-  return order
-    .filter((seat, index) => order.indexOf(seat) === index)
-    .map((actor) => ({ actor, target: partnerOfForDeal(dealNumber, actor) }));
+  // The dealer's left and the dealer's partner each pass a card across; the
+  // dealer and the dealer's right pass one back.
+  const order = [
+    nextSeat(dealNumber, dealer),
+    partnerOfForDeal(dealNumber, dealer),
+    dealer,
+    prevSeat(dealNumber, dealer),
+  ];
+  return order.map((actor) => ({
+    actor,
+    target: partnerOfForDeal(dealNumber, actor),
+  }));
 }
 
 function formatDealMode(mode: GameMode | null): Text {
@@ -512,10 +524,7 @@ function formatPhase(phase: SkruuviPhase): Text {
 }
 
 function sideLabelForSeat(rs: SkruuviRulesState, seat: Seat): Text {
-  const partner =
-    rs.dealNumber <= 0
-      ? partnerOf(seat)
-      : partnerOfForDeal(rs.dealNumber, seat);
+  const partner = partnerOfForDeal(rs.dealNumber, seat);
   const [a, b] = [seat, partner].sort();
   return phrase("{a}, {b}", { a: seatRef(a), b: seatRef(b) });
 }
@@ -846,8 +855,9 @@ function buildDealStart(
   const mode = modeForDeal(nextDealNumber);
   const cardsPerPlayer = mode === "kitty" ? 12 : 13;
   const dealer = rs.dealer;
-  const startSeat = nextSeat(dealer);
+  const startSeat = nextSeat(nextDealNumber, dealer);
 
+  const seatChange = seatChangeText(nextDealNumber);
   const events: EngineEvent[] = [];
   events.push(...gatherAllCards(state));
 
@@ -859,7 +869,7 @@ function buildDealStart(
   let s: Seat = startSeat;
   for (let i = 0; i < 4; i++) {
     targets.push(s);
-    s = nextSeat(s);
+    s = nextSeat(nextDealNumber, s);
   }
 
   const dealTargets = targets.map((seat) => `${seat}-hand`);
@@ -897,6 +907,7 @@ function buildDealStart(
     allPassDoublingPasses: 0,
     lastDealDelta: { N: 0, E: 0, S: 0, W: 0 },
     recap: [
+      ...(seatChange ? [seatChange] : []),
       phrase("Deal {n} started ({mode}), dealer {dealer}.", {
         n: nextDealNumber,
         mode: formatDealMode(mode),
@@ -905,6 +916,13 @@ function buildDealStart(
     ],
   };
 
+  if (seatChange) {
+    events.push({
+      type: "announce",
+      text: seatChange,
+      anchor: { type: "screen" },
+    });
+  }
   withUiEvents(nextRulesState, events, dealer);
   return { valid: true, engineEvents: events };
 }
@@ -1138,7 +1156,7 @@ function finishRound(
     return;
   }
 
-  const nextDealer = nextSeat(rs.dealer);
+  const nextDealer = nextSeat(rs.dealNumber + 1, rs.dealer);
   const nextState: SkruuviRulesState = {
     ...rs,
     hasDealt: false,
@@ -1390,7 +1408,12 @@ function handleReady(
     return { valid: true, engineEvents: events };
   }
   if (rs.phase === "ready-contract") {
-    startPlayPhase(state, rs, events, rs.readyLeader ?? nextSeat(rs.dealer));
+    startPlayPhase(
+      state,
+      rs,
+      events,
+      rs.readyLeader ?? nextSeat(rs.dealNumber, rs.dealer)
+    );
     return { valid: true, engineEvents: events };
   }
   const bidder = rs.mainPlayers!.bidder;
@@ -1489,7 +1512,12 @@ const validate: GameRuleModule["validate"] = (
     const trickPlayers = new Set<Seat>(
       rs.round.currentTrick.map((entry) => entry.player)
     );
-    const nextWithCards = nextSeatWithCards(state, actor, trickPlayers);
+    const nextWithCards = nextSeatWithCards(
+      state,
+      rs.dealNumber,
+      actor,
+      trickPlayers
+    );
 
     if (nextWithCards) {
       withUiEvents(rs, events, nextWithCards);
@@ -1603,10 +1631,10 @@ const validate: GameRuleModule["validate"] = (
               };
             }
             const order: Seat[] = [];
-            let seat = nextSeat(afterAllPass.dealer);
+            let seat = nextSeat(afterAllPass.dealNumber, afterAllPass.dealer);
             for (let i = 0; i < 4; i++) {
               order.push(seat);
-              seat = nextSeat(seat);
+              seat = nextSeat(afterAllPass.dealNumber, seat);
             }
             for (let i = 0; i < 4; i++) {
               events.push({
@@ -1676,7 +1704,7 @@ const validate: GameRuleModule["validate"] = (
           return { valid: true, engineEvents: events };
         }
 
-        const nextPlayer = nextSeat(actor);
+        const nextPlayer = nextSeat(rs.dealNumber, actor);
         withUiEvents(nextRulesState, events, nextPlayer);
         return { valid: true, engineEvents: events };
       }
@@ -1721,7 +1749,7 @@ const validate: GameRuleModule["validate"] = (
       nextRulesState.auction.highestBid = bid;
       nextRulesState.auction.consecutivePasses = 0;
 
-      const nextPlayer = nextSeat(actor);
+      const nextPlayer = nextSeat(rs.dealNumber, actor);
       withUiEvents(nextRulesState, events, nextPlayer);
       return { valid: true, engineEvents: events };
     }
@@ -1797,8 +1825,8 @@ const validate: GameRuleModule["validate"] = (
 
           if (defenderExchangeAllowed) {
             const [leftDef] = defendersClockwiseFrom(
-              declarer,
-              partnerOfForDeal(nextRulesState.dealNumber, declarer)
+              nextRulesState.dealNumber,
+              declarer
             );
             const afterExchange = {
               ...afterBidding,
@@ -1809,8 +1837,8 @@ const validate: GameRuleModule["validate"] = (
           }
 
           const [firstDefender] = defendersClockwiseFrom(
-            declarer,
-            partnerOfForDeal(nextRulesState.dealNumber, declarer)
+            nextRulesState.dealNumber,
+            declarer
           );
           const afterDoubles = {
             ...afterBidding,
@@ -1870,8 +1898,8 @@ const validate: GameRuleModule["validate"] = (
       const partner = partnerOfForDeal(rs.dealNumber, declarer);
       const bidder = declarer;
       const [firstDefender, secondDefender] = defendersClockwiseFrom(
-        declarer,
-        partner
+        rs.dealNumber,
+        declarer
       );
 
       if (intent.action === "double") {
@@ -1884,7 +1912,12 @@ const validate: GameRuleModule["validate"] = (
             doubledBy: actor,
           },
         };
-        const redoubler1 = nextMainClockwiseFrom(actor, bidder, partner);
+        const redoubler1 = nextMainClockwiseFrom(
+          rs.dealNumber,
+          actor,
+          bidder,
+          partner
+        );
         if (!redoubler1) {
           return {
             valid: false,
@@ -1941,7 +1974,7 @@ const validate: GameRuleModule["validate"] = (
       // bidding the declarer may be the original bidder's partner.
       const partner = partnerOfForDeal(rs.dealNumber, declarer);
       const bidder = declarer;
-      const [openingLeader] = defendersClockwiseFrom(declarer, partner);
+      const [openingLeader] = defendersClockwiseFrom(rs.dealNumber, declarer);
       if (intent.action === "redouble") {
         const redoubled: SkruuviRulesState = {
           ...rs,
@@ -1969,7 +2002,12 @@ const validate: GameRuleModule["validate"] = (
       }
 
       if (rs.phase === "redouble-first") {
-        const nextRedoubler = nextMainClockwiseFrom(actor, bidder, partner);
+        const nextRedoubler = nextMainClockwiseFrom(
+          rs.dealNumber,
+          actor,
+          bidder,
+          partner
+        );
         if (!nextRedoubler) {
           return {
             valid: false,
@@ -2012,7 +2050,7 @@ const validate: GameRuleModule["validate"] = (
           }),
           anchor: { type: "screen" },
         });
-        withUiEvents(doubled, events, nextSeat(actor));
+        withUiEvents(doubled, events, nextSeat(rs.dealNumber, actor));
         return { valid: true, engineEvents: events };
       }
 
@@ -2025,14 +2063,14 @@ const validate: GameRuleModule["validate"] = (
       }
       const nextPasses = rs.allPassDoublingPasses + 1;
       if (nextPasses >= 4) {
-        enterPlayPhase(state, rs, events, nextSeat(rs.dealer));
+        enterPlayPhase(state, rs, events, nextSeat(rs.dealNumber, rs.dealer));
         return { valid: true, engineEvents: events };
       }
       const nextState: SkruuviRulesState = {
         ...rs,
         allPassDoublingPasses: nextPasses,
       };
-      withUiEvents(nextState, events, nextSeat(actor));
+      withUiEvents(nextState, events, nextSeat(rs.dealNumber, actor));
       return { valid: true, engineEvents: events };
     }
 
@@ -2065,7 +2103,12 @@ const validate: GameRuleModule["validate"] = (
           }),
           anchor: { type: "screen" },
         });
-        enterPlayPhase(state, redoubled, events, nextSeat(rs.dealer));
+        enterPlayPhase(
+          state,
+          redoubled,
+          events,
+          nextSeat(rs.dealNumber, rs.dealer)
+        );
         return { valid: true, engineEvents: events };
       }
 
@@ -2082,11 +2125,15 @@ const validate: GameRuleModule["validate"] = (
           ...rs,
           phase: "all-pass-redouble-second" as SkruuviPhase,
         };
-        withUiEvents(nextState, events, prevSeat(rs.contract.doubledBy));
+        withUiEvents(
+          nextState,
+          events,
+          prevSeat(rs.dealNumber, rs.contract.doubledBy)
+        );
         return { valid: true, engineEvents: events };
       }
 
-      enterPlayPhase(state, rs, events, nextSeat(rs.dealer));
+      enterPlayPhase(state, rs, events, nextSeat(rs.dealNumber, rs.dealer));
       return { valid: true, engineEvents: events };
     }
 
@@ -2314,8 +2361,7 @@ const validate: GameRuleModule["validate"] = (
       phase: "doubling-def-left",
     };
     const declarer = rs.contract!.declarer!;
-    const partner = partnerOfForDeal(rs.dealNumber, declarer);
-    const [firstDefender] = defendersClockwiseFrom(declarer, partner);
+    const [firstDefender] = defendersClockwiseFrom(rs.dealNumber, declarer);
     withUiEvents(nextState, events, firstDefender);
     return { valid: true, engineEvents: events };
   }
@@ -2375,7 +2421,7 @@ const validate: GameRuleModule["validate"] = (
         ...rs,
         round: { ...rs.round, currentTrick: trickCards },
       };
-      withUiEvents(nextState, events, nextSeat(actor));
+      withUiEvents(nextState, events, nextSeat(rs.dealNumber, actor));
       return { valid: true, engineEvents: events };
     }
 
@@ -2621,6 +2667,11 @@ export const skruuviRules: GameRuleModule = {
         { contract, player: rs.readyLeader ? seatRef(rs.readyLeader) : "" }
       );
     return null;
+  },
+
+  deriveSeatOrderForView(gameState) {
+    const { dealNumber } = getRulesState(gameState.rulesState);
+    return [...seatOrderForDeal(dealNumber)];
   },
 
   deriveSeatStatusForView(gameState) {

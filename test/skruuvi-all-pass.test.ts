@@ -63,8 +63,8 @@ async function handsAfterAllPassExchange(
   );
 }
 
-// Partners sit opposite in deals 1-8 and next to each other later; the
-// exchange gives every player one card to their partner either way.
+// The players change seats between sets; in each set the exchange gives
+// every player one card to their partner, who sits opposite.
 for (const deal of [1, 9, 17]) {
   test(`Skruuvi deal ${deal}: after an all-pass exchange every hand holds 13 cards`, async () => {
     assert.deepEqual(await handsAfterAllPassExchange(deal), {

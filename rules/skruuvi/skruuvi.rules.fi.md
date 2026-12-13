@@ -5,11 +5,11 @@ Skruuvi on neljän pelaajan huutokauppatikkipeli, jota pelataan tavallisella 52 
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-Ottelu käsittää 24 jakoa kolmessa 8 jaon sarjassa vaihtuvilla pareilla, molemmilla tavallisilla jakotavoilla (keskikorttijako ja Kotka). Bolshevik-sarjoja, joita käsikirjan ja Pagatin mukaan pelataan vain kaikkien pelaajien sopiessa niin, ei pelata.
+Ottelu käsittää 24 jakoa kolmessa 8 jaon sarjassa niin, että jokainen pelaa yhden sarjan jokaisen muun pelaajan parina, molemmilla tavallisilla jakotavoilla (keskikorttijako ja Kotka). Bolshevik-sarjoja, joita käsikirjan ja Pagatin mukaan pelataan vain kaikkien pelaajien sopiessa niin, ei pelata.
 
 ## Osat ja käsitteet
 
-- **Jakaja**: vaihtuu myötäpäivään jokaisen pelatun jaon jälkeen.
+- **Jakaja**: vaihtuu vasemmalle jokaisen pelatun jaon jälkeen.
 - **Keskikortit**: 4 korttia, jotka jaetaan keskelle pöytää keskikorttijaossa.
 - **Kotka**: jako ilman keskikortteja.
 - **Pääpelaajat**: huutaja ja hänen nykyinen parinsa.
@@ -19,15 +19,15 @@ Ottelu käsittää 24 jakoa kolmessa 8 jaon sarjassa vaihtuvilla pareilla, molem
 
 ## Ottelun rakenne
 
-- **Pelaajat**: 4 paikkaa (P, I, E, L).
+- **Pelaajat**: 4, nimeltään Pohjoinen, Itä, Etelä ja Länsi ensimmäisen sarjan paikkojensa mukaan. Parit istuvat aina vastakkain, joten vuoro vaihtelee puolelta toiselle.
 - **Tavallisen ottelun pituus**: 24 jakoa.
 - **Jakojen kaava jokaisessa 8 jaon lohkossa**:
   - Jaot 1–4: keskikorttijako
   - Jaot 5–8: Kotka
-- **Parien vaihtuminen 8 jaon sarjoittain**:
-  - Jaot 1–8: P/E vastaan I/L
-  - Jaot 9–16: P/I vastaan E/L
-  - Jaot 17–24: P/L vastaan I/E
+- **Paikanvaihto sarjojen välillä**: jakojen 8 ja 16 jälkeen Pohjoinen pysyy paikallaan ja muut kolme siirtyvät kukin yhden paikan myötäpäivään Pohjoisen paikan ohi, joten jokainen pelaa yhden sarjan jokaisen muun pelaajan parina. Pöytä näyttää jokaisen uudella paikallaan ja ilmoittaa vaihdosta. Jokainen pitää nimensä, korttinsa ja pisteensä.
+  - Jaot 1–8: P/E vastaan I/L (myötäpäivään P, I, E, L)
+  - Jaot 9–16: P/I vastaan L/E (myötäpäivään P, L, I, E)
+  - Jaot 17–24: P/L vastaan E/I (myötäpäivään P, E, L, I)
 
 ## Valmistelu ja jako
 
@@ -122,7 +122,7 @@ Tason 5/6/7 sopimuksille:
 
 ### Puolten ja ottelun kirjanpito
 
-- Tavallisen pelin muutokset kirjataan voimassa olevaan vaihtuvien parien jakoon.
+- Jaon tulos kirjataan puolen kummallekin pelaajalle; jokaisella on oma kokonaispistemääränsä kaikkien sarjojen yli.
 - Ottelun voittaja jaon 24 jälkeen on pelaaja, jolla on korkein henkilökohtainen kokonaispistemäärä.
 - Jaettu korkein tulos on tasapeli.
 
@@ -141,4 +141,4 @@ Tason 5/6/7 sopimuksille:
 - Misääreissä seuraa ässiä tarkasti, koska ässärangaistukset kasvavat tikin numeron mukaan ja voivat ratkaista jaon.
 - Kaikki passaavat -haarassa käytä pakollista vaihtoa turvallisten poistumisreittien muotoiluun ja pakollisten tikinvoittojen vähentämiseen myöhemmin.
 - Puolustajan kontrapäätöksissä keskity siihen, jääkö pelinviejä todennäköisesti vähintään yhden tikin vajaaksi, älä pelkkään korkeiden korttien määrään.
-- 24 jaon aikana hallitse vaihtelua välttämällä suuren kertoimen sopimuksia ilman selvää tikkitietä, sillä vaihtuvat parit voimistavat heilahteluja.
+- 24 jaon aikana hallitse vaihtelua välttämällä suuren kertoimen sopimuksia ilman selvää tikkitietä, sillä joka sarjassa vaihtuva pari voimistaa heilahteluja.

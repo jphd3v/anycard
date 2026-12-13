@@ -42,6 +42,7 @@
   "{player} plays {level} {denomination}, doubled.": "{player} pelaa sopimuksen {level} {denomination}, kontrattuna.",
   "{player} plays {level} {denomination}.": "{player} pelaa sopimuksen {level} {denomination}.",
   "Deal {n} started ({mode}), dealer {dealer}.": "Jako {n} alkoi ({mode}), jakaja {dealer}.",
+  "Set {set}: players change seats. Partners now: {a} and {c}, {b} and {d}.": "Sarja {set}: pelaajat vaihtavat paikkaa. Parit nyt: {a} ja {c}, {b} ja {d}.",
   "No contract.": "Ei sopimusta.",
   "All-pass Misère: NS penalty {ns}, EW penalty {ew}.": "Kaikki passaavat -misääri: PE-rangaistus {ns}, IL-rangaistus {ew}.",
   "Deal {n} scored: NS {ns}, EW {ew}.": "Jako {n} pisteytetty: PE {ns}, IL {ew}.",

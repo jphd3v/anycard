@@ -5,11 +5,11 @@ Lo Skruuvi è un gioco di prese con licita per quattro giocatori, che si gioca c
 - https://www.pagat.com/auctionwhist/skruuvi.html
 - https://web.archive.org/web/20200716095115/https://www.klubi.fi/site/assets/files/1157/handbook_skruuvi.pdf
 
-La partita normale prevede 24 mani in tre serie da 8 con coppie a rotazione, nelle due modalità normali (Kitty e Kotka). Le serie Bolshevik, che secondo il manuale e Pagat si giocano solo se tutti i giocatori sono d'accordo, non si giocano.
+La partita normale prevede 24 mani in tre serie da 8, in cui ogni giocatore fa coppia per una serie con ciascuno degli altri, nelle due modalità normali (Kitty e Kotka). Le serie Bolshevik, che secondo il manuale e Pagat si giocano solo se tutti i giocatori sono d'accordo, non si giocano.
 
 ## Componenti e termini
 
-- **Mazziere**: ruota in senso orario dopo ogni mano completata.
+- **Mazziere**: passa a sinistra dopo ogni mano completata.
 - **Kitty**: un pacchetto extra di 4 carte nelle mani con Kitty.
 - **Kotka**: tipo di mano senza kitty.
 - **Giocatori principali**: chi ha dichiarato e il suo compagno attuale.
@@ -19,15 +19,15 @@ La partita normale prevede 24 mani in tre serie da 8 con coppie a rotazione, nel
 
 ## Struttura della partita
 
-- **Giocatori**: 4 posti (N, E, S, O).
+- **Giocatori**: 4, chiamati Nord, Est, Sud e Ovest dai loro posti nella prima serie. I compagni siedono sempre uno di fronte all'altro, così il turno si alterna tra i due lati.
 - **Durata della partita normale**: 24 mani.
 - **Schema delle mani in ogni blocco da 8**:
   - Mani 1-4: Kitty
   - Mani 5-8: Kotka
-- **Rotazione delle coppie per serie di 8 mani**:
-  - Mani 1-8: N/S contro E/O
-  - Mani 9-16: N/E contro S/O
-  - Mani 17-24: N/O contro E/S
+- **Cambio di posto tra le serie**: dopo le mani 8 e 16, Nord resta al suo posto e gli altri tre si spostano di un posto in senso orario, saltando quello di Nord, così ogni giocatore fa coppia per una serie con ciascuno degli altri. Il tavolo mostra ognuno al suo nuovo posto e annuncia il cambio. Ogni giocatore conserva nome, mano e punteggio.
+  - Mani 1-8: N/S contro E/O (in senso orario N, E, S, O)
+  - Mani 9-16: N/E contro O/S (in senso orario N, O, E, S)
+  - Mani 17-24: N/O contro S/E (in senso orario N, S, O, E)
 
 ## Preparazione e distribuzione
 
@@ -122,7 +122,7 @@ Per i contratti di livello 5/6/7:
 
 ### Conteggio per lato e per partita
 
-- Le variazioni del gioco normale si applicano all'assegnazione delle coppie a rotazione in vigore.
+- Entrambi i compagni di un lato segnano il risultato della mano; ogni giocatore tiene il proprio totale per tutte le serie.
 - Il vincitore della partita dopo la mano 24 è chi ha il punteggio totale individuale più alto.
 - Un punteggio massimo pari è un pareggio.
 
@@ -141,4 +141,4 @@ Per i contratti di livello 5/6/7:
 - Nei contratti di misère, tieni d'occhio gli assi: le penalità crescono con il numero della presa e possono decidere la mano.
 - Nel ramo di tutti passo, usa lo scambio obbligatorio per preparare uscite sicure e ridurre le prese forzate più avanti.
 - Nel decidere un contro da difensore, valuta se il dichiarante probabilmente mancherà di almeno una presa, non solo quante carte alte hai.
-- Nell'arco delle 24 mani, tieni sotto controllo la varianza evitando contratti ad alto moltiplicatore senza una strada chiara per le prese, perché le coppie a rotazione amplificano le oscillazioni.
+- Nell'arco delle 24 mani, tieni sotto controllo la varianza evitando contratti ad alto moltiplicatore senza una strada chiara per le prese, perché cambiare compagno a ogni serie amplifica le oscillazioni.
