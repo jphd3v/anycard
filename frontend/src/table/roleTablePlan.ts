@@ -32,6 +32,8 @@ export type MiddlePlan = {
   order: MiddleItem[];
   /** Where each row after the first starts in `order`. */
   rowStarts: Set<number>;
+  /** The rows are the grid's: the cards shrink rather than wrap one. */
+  keepRows: boolean;
 };
 
 const isFanned = (pile: MiddleItem) =>
@@ -44,7 +46,8 @@ const isFanned = (pile: MiddleItem) =>
  * piles, which grow as cards come. A capture or trump place stands at the
  * left of the cards in play: upright in a column, with the cards in play
  * centred on the whole row; on a table wider than tall as the row's first
- * items, the cards centred in what is left.
+ * item, the cards centred in what is left. Two such places there stand one
+ * each side of the cards, which keeps them centred in half the width.
  */
 export function planMiddle(
   piles: MiddleItem[],
@@ -70,6 +73,10 @@ export function planMiddle(
   ];
 
   const rows = ((): MiddleItem[][] => {
+    if (!upright && sideStacks.length === 2) {
+      const [before, after] = sideStacks;
+      return [[before, ...piles.filter(inPlay), after]];
+    }
     if (!upright)
       return [sideStacks.length > 0 ? besideFirst(sideStacks) : piles];
     if (asideStacks.length > 0) return [besideFirst(asideStacks)];
@@ -94,7 +101,14 @@ export function planMiddle(
     if (start > 0) rowStarts.add(start);
     start += row.length;
   }
-  return { sideStacks, asideStacks, rows, order: rows.flat(), rowStarts };
+  return {
+    sideStacks,
+    asideStacks,
+    rows,
+    order: rows.flat(),
+    rowStarts,
+    keepRows: upright && placed && asideStacks.length === 0,
+  };
 }
 
 /**

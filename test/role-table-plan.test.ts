@@ -45,6 +45,15 @@ test("on its side, the capture place is the row's first item, not aside", () => 
   assert.deepEqual(ids(plan.rows), [["capture", "table"]]);
 });
 
+test("on its side, two stacks stand one each side of the cards in play", () => {
+  const trick = pile("trick", "horizontal");
+  const stock = pile("stock", "complete");
+  const trump = pile("trump", "complete");
+  const plan = planMiddle([trick, stock, trump], false, noGrid);
+  assert.deepEqual(ids(plan.rows), [["stock", "trick", "trump"]]);
+  assert.equal(plan.keepRows, false);
+});
+
 test("upright, stacks sit above the fanned piles, which grow as cards come", () => {
   const stock = pile("stock", "complete");
   const discard = pile("discard", "complete");

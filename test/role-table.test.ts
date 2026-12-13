@@ -346,6 +346,104 @@ test("a long row in the middle overlaps more before the middle's cards shrink", 
   assert.equal(stock.scroll, false);
 });
 
+test("stacks in the middle are as wide as their cards' offsets make them", () => {
+  // Two stacks of 20 and 11 cards are 7.25px wider than two bare cards: a
+  // middle with room for one row only sizes them as drawn.
+  const sizes = roleTableSizes({
+    width: 390,
+    height: 844,
+    cardAspect: 74 / 103,
+    handCount: 11,
+    middle: {
+      width: 170,
+      height: 150,
+      piles: [
+        { count: 20, layout: "complete" },
+        { count: 11, layout: "complete" },
+      ],
+    },
+  });
+  const w = Math.round(sizes.middle.height * (74 / 103));
+  assert.ok(w + 19 * 0.25 + 20 + w + 10 * 0.25 <= 170, "the two fit a row");
+});
+
+test("cards in play share a row by overlapping more before they wrap", () => {
+  const sizes = roleTableSizes({
+    width: 844,
+    height: 390,
+    cardAspect: 5 / 7,
+    handCount: 11,
+    middle: {
+      width: 438,
+      height: 231,
+      piles: [
+        { count: 30, layout: "complete" },
+        { count: 22, layout: "horizontal" },
+        { count: 11, layout: "complete" },
+        { count: 11, layout: "complete", breakBefore: true },
+      ],
+    },
+  });
+  const [stock, discard] = sizes.middlePiles;
+  const w = Math.round(sizes.middle.height * (5 / 7));
+  assert.ok(sizes.middle.height >= 56, "the cards stay readable");
+  assert.ok(
+    w + 29 * 0.25 + 20 + w + 21 * discard.fan <= 438,
+    "the discard fits beside the stock"
+  );
+  assert.equal(stock.scroll, false);
+  assert.equal(discard.scroll, false);
+});
+
+test("a row the layout's grid keeps shrinks its cards rather than wrap", () => {
+  const middle = {
+    width: 170,
+    height: 476,
+    piles: [
+      { count: 15, layout: "complete" as const, keepsRow: true },
+      { count: 1, layout: "complete" as const, keepsRow: true },
+      {
+        count: 4,
+        layout: "horizontal" as const,
+        breakBefore: true,
+        keepsRow: true,
+      },
+    ],
+  };
+  const sizes = roleTableSizes({
+    width: 390,
+    height: 844,
+    cardAspect: 5 / 7,
+    handCount: 9,
+    middle,
+  });
+  const w = Math.round(sizes.middle.height * (5 / 7));
+  assert.ok(w + 14 * 0.25 + 20 + w <= 170, "stock and trump share a row");
+});
+
+test("cards in play padded for a stack beside them fit with the padding", () => {
+  const sizes = roleTableSizes({
+    width: 844,
+    height: 390,
+    cardAspect: 5 / 7,
+    handCount: 9,
+    middle: {
+      width: 300,
+      height: 231,
+      piles: [
+        { count: 10, layout: "complete" },
+        { count: 4, layout: "horizontal", besideStacks: 1 },
+      ],
+    },
+  });
+  const [, trick] = sizes.middlePiles;
+  const w = Math.round(sizes.middle.height * (5 / 7));
+  assert.ok(
+    w + 9 * 0.25 + 20 + w + 3 * trick.fan + w + 20 <= 300,
+    "stack, cards and the stack's room on the right share one row"
+  );
+});
+
 test("a row too long to read in full scrolls instead of shrinking the middle", () => {
   const sizes = roleTableSizes({
     width: 390,

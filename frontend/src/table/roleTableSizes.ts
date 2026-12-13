@@ -17,6 +17,11 @@ export type RoleTableSizes = {
   middlePiles: MiddlePileSize[];
   /** The middle's cards are below a readable size for want of height. */
   middleCramped: boolean;
+  /**
+   * Room the middle keeps above its first row for the piles' titles, unless
+   * the cards would be too small to read with it.
+   */
+  middleTitle: number;
   laid: AreaSize;
   hand: AreaSize;
 };
@@ -48,6 +53,13 @@ export type MiddlePile = {
    * in what is left, so they shrink to fit rather than run off the table.
    */
   asideStacks?: number;
+  /**
+   * Set on cards in play padded at their right by this many stacks' room, as
+   * wide as the stacks at their left, so they stay centred in the row.
+   */
+  besideStacks?: number;
+  /** Keeps its row: the cards shrink rather than wrap it onto another. */
+  keepsRow?: boolean;
 };
 export type MiddlePileSize = { fan: number; scroll: boolean };
 
@@ -70,7 +82,9 @@ const PILE_FOOT = 20;
 const SPREAD_GAP = 4;
 const SPREAD_STABLE_COUNT = 9;
 /** Room the pile's title takes above its cards. */
-const SPREAD_TITLE = 24;
+const PILE_TITLE = 24;
+/** How far each card of a stacked pile sits from the one under it (Pile). */
+const STACK_STEP = 0.25;
 const MIN_MIDDLE = 36;
 /** Smallest laid card, which a cramped middle may take room from down to. */
 export const MIN_LAID = 44;
@@ -79,22 +93,32 @@ const READABLE_MIDDLE = 56;
 
 /**
  * Each pile's fan at this card height: a sideways row overlaps more, down to
- * the readable overlap, until it fits the middle's width; one that still
- * does not fit scrolls when `scroll` allows it. Null when the piles, wrapped
- * into rows as the middle wraps them, do not fit.
+ * the readable overlap, until it fits the room left in its row or else the
+ * middle's width; one that still does not fit scrolls when `scroll` allows
+ * it. Null when the piles, wrapped into rows as the middle wraps them, do
+ * not fit, or when a pile that keeps its row would wrap.
  */
 function middleLayout(
   cardHeight: number,
   cardAspect: number,
   { width, height, piles }: NonNullable<Input["middle"]>,
-  scroll: boolean
+  scroll: boolean,
+  title: number
 ): MiddlePileSize[] | null {
-  const cardWidth = cardHeight * cardAspect;
+  // In whole pixels, as RoleTable draws the cards.
+  const cardWidth = Math.round(cardHeight * cardAspect);
   const sizes: MiddlePileSize[] = [];
   let used = 0;
   let rowWidth = 0;
   let rowHeight = 0;
-  for (const { count, layout, breakBefore, asideStacks } of piles) {
+  for (const {
+    count,
+    layout,
+    breakBefore,
+    asideStacks,
+    besideStacks,
+    keepsRow,
+  } of piles) {
     if (asideStacks !== undefined) {
       // Measured widths are rounded: keep a pixel or two in hand.
       const room = width - 2 * (cardWidth + MIDDLE_COLUMN_GAP) - 2;
@@ -106,7 +130,7 @@ function middleLayout(
       // size and rows as they are played and taken, up to that many.
       const rows = Math.ceil(Math.max(count, SPREAD_STABLE_COUNT) / perRow);
       const spreadHeight =
-        rows * cardHeight + (rows - 1) * SPREAD_GAP + PILE_FOOT + SPREAD_TITLE;
+        rows * cardHeight + (rows - 1) * SPREAD_GAP + PILE_FOOT + PILE_TITLE;
       const stacksHeight =
         asideStacks * (cardHeight + PILE_FOOT) +
         (asideStacks - 1) * MIDDLE_ROW_GAP;
@@ -116,35 +140,54 @@ function middleLayout(
       continue;
     }
     const extra = Math.max(count, 1) - 1;
-    const fan =
-      extra > 0
-        ? clamp(
-            (width - cardWidth) / extra,
-            cardWidth * MIN_FAN,
-            cardWidth * AREA_FAN
-          )
-        : cardWidth * AREA_FAN;
-    const full = cardWidth + (layout === "horizontal" ? fan * extra : 0);
-    const scrolls = scroll && layout === "horizontal" && full > width;
-    const w = scrolls ? width : full;
+    const pad = (besideStacks ?? 0) * (cardWidth + MIDDLE_COLUMN_GAP);
+    const fitIn = (space: number) => {
+      // Whole pixels too, never under the readable overlap.
+      const fan = Math.max(
+        Math.floor(
+          extra > 0
+            ? clamp(
+                (space - pad - cardWidth) / extra,
+                cardWidth * MIN_FAN,
+                cardWidth * AREA_FAN
+              )
+            : cardWidth * AREA_FAN
+        ),
+        Math.ceil(cardHeight * cardAspect * MIN_FAN)
+      );
+      const full =
+        pad +
+        cardWidth +
+        (layout === "horizontal"
+          ? fan * extra
+          : layout === "complete"
+            ? STACK_STEP * extra
+            : 0);
+      const scrolls = scroll && layout === "horizontal" && full > space;
+      return { fan, scrolls, w: scrolls ? space : full };
+    };
+    // A sideways row overlaps more to share the row with the piles before
+    // it; one that cannot, or scrolls, starts a row of its own.
+    const left = width - rowWidth - MIDDLE_COLUMN_GAP;
+    let fit = rowWidth > 0 && !breakBefore ? fitIn(left) : null;
+    if (rowWidth > 0 && (!fit || fit.scrolls || fit.w > left)) {
+      if (fit && keepsRow) return null;
+      used += rowHeight + MIDDLE_ROW_GAP;
+      rowWidth = 0;
+      rowHeight = 0;
+      fit = null;
+    }
+    fit ??= fitIn(width);
+    if (fit.w > width) return null;
     const h =
       cardHeight +
       (layout === "vertical" ? cardHeight * FAN_Y * extra : 0) +
       PILE_FOOT;
-    if (w > width) return null;
-    sizes.push({ fan, scroll: scrolls });
-    if (
-      rowWidth > 0 &&
-      (breakBefore || rowWidth + MIDDLE_COLUMN_GAP + w > width)
-    ) {
-      used += rowHeight + MIDDLE_ROW_GAP;
-      rowWidth = 0;
-      rowHeight = 0;
-    }
-    rowWidth += (rowWidth > 0 ? MIDDLE_COLUMN_GAP : 0) + w;
+    sizes.push({ fan: fit.fan, scroll: fit.scrolls });
+    rowWidth += (rowWidth > 0 ? MIDDLE_COLUMN_GAP : 0) + fit.w;
     rowHeight = Math.max(rowHeight, h);
   }
-  return used + rowHeight <= height ? sizes : null;
+  return used + rowHeight + title <= height ? sizes : null;
 }
 
 export function roleTableSizes({
@@ -169,24 +212,33 @@ export function roleTableSizes({
   // A table wider than tall has room across for larger cards in play.
   const largestMiddle = clamp(height * (width > height ? 0.24 : 0.15), 56, 130);
   let middleH = largestMiddle;
+  let middleTitle = 0;
   let middlePiles = (middle?.piles ?? []).map(() => ({
     fan: largestMiddle * cardAspect * AREA_FAN,
     scroll: false,
   }));
   if (middle) {
-    const fitted = (smallest: number, scroll: boolean) => {
+    // Stacks standing aside have their titles in their own room.
+    const title = middle.piles.some((pile) => pile.asideStacks !== undefined)
+      ? 0
+      : PILE_TITLE;
+    const fitted = (smallest: number, scroll: boolean, title: number) => {
       for (let h = largestMiddle; h >= smallest; h -= 2) {
-        const piles = middleLayout(h, cardAspect, middle, scroll);
-        if (piles) return { h, piles };
+        const piles = middleLayout(h, cardAspect, middle, scroll, title);
+        if (piles) return { h, piles, title };
       }
       return null;
     };
-    const fit = fitted(READABLE_MIDDLE, false) ??
-      fitted(MIN_MIDDLE, true) ?? {
+    const fit = fitted(READABLE_MIDDLE, false, title) ??
+      fitted(READABLE_MIDDLE, false, 0) ??
+      fitted(MIN_MIDDLE, true, title) ??
+      fitted(MIN_MIDDLE, true, 0) ?? {
         h: MIN_MIDDLE,
-        piles: middleLayout(MIN_MIDDLE, cardAspect, middle, true) ?? [],
+        piles: middleLayout(MIN_MIDDLE, cardAspect, middle, true, 0) ?? [],
+        title: 0,
       };
     middleH = fit.h;
+    middleTitle = fit.title;
     middlePiles = fit.piles;
   }
   const laidH = Math.max(
@@ -213,6 +265,7 @@ export function roleTableSizes({
     middle: area(middleH, AREA_FAN),
     middlePiles,
     middleCramped: middle !== undefined && middleH < READABLE_MIDDLE,
+    middleTitle,
     laid: area(laidH, AREA_FAN),
     hand: { height: handH, fan: fanFor(handCount) },
   };

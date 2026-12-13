@@ -272,7 +272,11 @@ export function RoleTable({
     rows: middleRows,
     order: middleOrder,
     rowStarts,
+    keepRows,
   } = planMiddle(middlePiles, upright, gridPlace);
+  // On a table wider than tall, cards in play beside one stack keep the
+  // stack's room at their right too, so they stay centred in the row.
+  const padBeside = !upright && sideStacks.length === 1;
   const splitMiddle = middleRows.length > 1;
   const tableKey = `${box.width}x${box.height}`;
   const laidCards = [arrangement.mine, ...arrangement.others]
@@ -302,8 +306,12 @@ export function RoleTable({
             count: pile.reserved ?? pile.count,
             layout: pile.layout,
             breakBefore: rowStarts.has(i),
+            keepsRow: keepRows,
             ...(asideStacks.length > 0 && pile.layout === "spread"
               ? { asideStacks: asideStacks.length }
+              : {}),
+            ...(padBeside && !sideStacks.includes(pile)
+              ? { besideStacks: 1 }
               : {}),
           })),
         }
@@ -493,7 +501,12 @@ export function RoleTable({
               minWidth: 0,
               display: "flex",
               justifyContent: "center",
-              paddingRight: `calc(${sideStacks.length} * (var(--card-width) + var(--middle-column-gap)))`,
+              ...(padBeside
+                ? {
+                    paddingRight:
+                      "calc(var(--card-width) + var(--middle-column-gap))",
+                  }
+                : {}),
             }
         : {}),
       ...(aside
@@ -679,7 +692,7 @@ export function RoleTable({
           }}
           onClick={middleTarget.onClick}
           className={`role-table-middle${splitMiddle ? " is-split" : ""}`}
-          style={area(sizes.middle)}
+          style={{ ...area(sizes.middle), paddingTop: sizes.middleTitle }}
         >
           {asideStacks.length > 0 ? (
             <div className="role-table-middle-row is-aside">
