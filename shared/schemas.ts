@@ -182,6 +182,8 @@ export const PilePropertyOverridesSchema = z.object({
   caption: TextSchema.optional(),
   isHand: z.boolean().optional(),
   allowReorder: z.boolean().optional(),
+  /** Left empty for the rest of the deal: the table keeps no place for it. */
+  unused: z.boolean().optional(),
 });
 
 export type PilePropertyOverrides = z.infer<typeof PilePropertyOverridesSchema>;
@@ -662,6 +664,8 @@ export const PileViewSchema = z.object({
   allowReorder: z.boolean().optional(),
   /** The rules' note under the pile's cards, such as who played them. */
   caption: TextSchema.optional(),
+  /** The rules leave the pile empty for the rest of the deal. */
+  unused: z.boolean().optional(),
 });
 
 export type PileView = z.infer<typeof PileViewSchema>;

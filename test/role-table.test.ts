@@ -117,6 +117,18 @@ test("the middle holds stock, discard and play, and an empty aside pile drops ou
   ]);
 });
 
+test("a pile the rules leave unused takes no place in the middle while empty", () => {
+  const view = table([
+    pile("stock", "stock", 0, { unused: true }),
+    pile("trump", "play", 1, { unused: true }),
+    pile("trick", "play", 0),
+  ]);
+  assert.deepEqual(arrangeByRole(view, "S", onTable(view)).middle, [
+    "trump",
+    "trick",
+  ]);
+});
+
 test("an empty aside pile shows while the viewer can put a card there", () => {
   const move: ClientIntent = {
     type: "move",
@@ -616,4 +628,40 @@ test("a middle squeezed below a readable card says so, and laid cards give up ro
   assert.equal(shrunk.laid.height, roomy.laid.height - 16);
   const floor = roleTableSizes({ ...table, laidShrink: 500 });
   assert.equal(floor.laid.height, 44, "laid cards never go below 44");
+});
+
+test("an open panel keeps the middle's cards above it, moving them only as far as they must", () => {
+  // Joker on a phone on its side: the stock, the trick and the trump.
+  const piles = [
+    { count: 1, layout: "complete" as const },
+    { count: 4, layout: "horizontal" as const },
+    { count: 1, layout: "complete" as const },
+  ];
+  const sized = (height: number, panel: number) =>
+    roleTableSizes({
+      width: 844,
+      height: 390,
+      cardAspect: 0.7,
+      handCount: 5,
+      middle: { width: 430, height, piles, panel },
+    });
+  const closed = sized(231, 0);
+  assert.equal(closed.middleBelow, 0);
+  // The cards keep their size and rise just enough to clear the panel:
+  // centred in the rest, the room under them is the panel's.
+  const open = sized(231, 68);
+  assert.equal(open.middle.height, closed.middle.height);
+  const content = open.middleTitle + open.middle.height + 20;
+  const under = (231 - open.middleBelow - content) / 2 + open.middleBelow;
+  assert.ok(open.middleBelow > 0 && open.middleBelow < 68);
+  assert.ok(Math.abs(under - 68) <= 1, `room under the cards: ${under}`);
+  // A panel that already clears the centred cards moves nothing.
+  assert.equal(sized(400, 68).middleBelow, 0);
+  // A panel that leaves too little room: the cards shrink to fit above it.
+  const tall = sized(231, 150);
+  assert.ok(tall.middle.height < closed.middle.height);
+  assert.ok(
+    tall.middleTitle + tall.middle.height + 20 <= 231 - 150,
+    "the cards fit above the panel"
+  );
 });

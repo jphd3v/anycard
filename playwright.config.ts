@@ -44,7 +44,7 @@ export default defineConfig({
   timeout: 60000,
   // Per-test timeouts catch hangs; this only bounds a runaway suite, with
   // headroom for slower CI runners and loaded machines.
-  globalTimeout: 600000,
+  globalTimeout: 1200000,
   workers: 4, // Chromium handles parallelization well
   retries: 0, // No retries to save time (tests should be stable)
   fullyParallel: true, // Run tests in parallel across files

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { playWithBots } from "./helpers";
+import { playWithBots, waitForSettledTable } from "./helpers";
+import { openSavedGame, playedGame } from "./savedTable";
 
 // Tests: frontend/src/components/GameShell.tsx
 
@@ -106,5 +107,48 @@ for (const viewport of [
     });
     expect(cards).toBeGreaterThan(40);
     expect(overlapped).toEqual([]);
+  });
+}
+
+for (const viewport of [
+  { width: 1366, height: 768 },
+  { width: 820, height: 1180 },
+]) {
+  test(`a full row of bids leaves the middle, seats and hand in view at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSavedGame(page, await playedGame("joker", 80), "game-table");
+    await waitForSettledTable(page);
+    const panel = page.locator(
+      '.action-panel-slot[data-open="true"] .header-protrude'
+    );
+    await expect(panel).toBeVisible();
+    // The panel is placed from measurements after it opens.
+    await expect
+      .poll(() =>
+        panel.evaluate((box) => {
+          const outer = box.getBoundingClientRect();
+          return [
+            ...document.querySelectorAll(
+              '[data-middle] [data-testid^="pile:"], .seat-pod, [data-own-hand] [data-testid^="card:"]'
+            ),
+          ]
+            .filter((el) => {
+              const rect = el.getBoundingClientRect();
+              return (
+                rect.right > outer.left + 1 &&
+                rect.left < outer.right - 1 &&
+                rect.bottom > outer.top + 1 &&
+                rect.top < outer.bottom - 1
+              );
+            })
+            .map(
+              (el) =>
+                el.getAttribute("data-testid") ?? el.getAttribute("aria-label")
+            );
+        })
+      )
+      .toEqual([]);
   });
 }

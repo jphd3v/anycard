@@ -1,5 +1,5 @@
 import { outcomeOf } from "../../../shared/outcome";
-import { useCallback, useMemo } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import type {
   GameLayout,
   GameView,
@@ -18,9 +18,13 @@ import { Sheet } from "./Home/Sheet";
 import { FatalErrorOverlay } from "./FatalErrorOverlay";
 import { WinnerOverlay } from "./WinnerOverlay";
 import { FloatingActionOverlay } from "./FloatingActionOverlay";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { sfx } from "../utils/audio";
-import { isMenuOpenAtom, isScoreboardOpenAtom } from "../state";
+import {
+  actionsPanelHeightAtom,
+  isMenuOpenAtom,
+  isScoreboardOpenAtom,
+} from "../state";
 import { actionsNeedPanel } from "../table/barActions";
 import { useTableIntents } from "../table/TableIntentsContext";
 import { useTableChrome } from "../table/TableChromeContext";
@@ -127,6 +131,24 @@ export function GameShell({
     !actionsDisabled &&
     actionsNeedPanel(view) &&
     !announcements.some((item) => !item.steady);
+  const actionSlotRef = useRef<HTMLDivElement | null>(null);
+  const setActionsPanelHeight = useSetAtom(actionsPanelHeightAtom);
+  useLayoutEffect(() => {
+    const slot = actionSlotRef.current;
+    if (!isActionsOpen || !slot) {
+      setActionsPanelHeight(0);
+      return;
+    }
+    // Layout height: the panel's opening zoom does not change the room it takes.
+    const observer = new ResizeObserver(() =>
+      setActionsPanelHeight(slot.offsetHeight)
+    );
+    observer.observe(slot);
+    return () => {
+      observer.disconnect();
+      setActionsPanelHeight(0);
+    };
+  }, [isActionsOpen, setActionsPanelHeight]);
   const actionBubbles = useMemo(
     () => floating.filter((item) => item.kind === "action"),
     [floating]
@@ -233,6 +255,7 @@ export function GameShell({
             }`}
           >
             <div
+              ref={actionSlotRef}
               className="header-panel-slot action-panel-slot"
               data-open={isActionsOpen}
             >

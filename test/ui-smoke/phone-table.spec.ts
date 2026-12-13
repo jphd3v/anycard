@@ -383,19 +383,18 @@ for (const phone of phones) {
             bounds!.y + bounds!.height <= box.y
         ).toBe(true);
       }
-      if (page.viewportSize()!.height > page.viewportSize()!.width) {
-        for (const item of await page
-          .locator('.role-table-middle [data-testid^="pile:"]')
-          .all()) {
-          const box = await item.boundingBox();
-          if (!box) continue;
-          expect(
-            bounds!.x >= box.x + box.width ||
-              bounds!.x + bounds!.width <= box.x ||
-              bounds!.y >= box.y + box.height ||
-              bounds!.y + bounds!.height <= box.y
-          ).toBe(true);
-        }
+      for (const item of await page
+        .locator('.role-table-middle [data-testid^="pile:"]')
+        .all()) {
+        const box = await item.boundingBox();
+        if (!box) continue;
+        expect(
+          bounds!.x >= box.x + box.width ||
+            bounds!.x + bounds!.width <= box.x ||
+            bounds!.y >= box.y + box.height ||
+            bounds!.y + bounds!.height <= box.y,
+          "the bids leave the middle's piles in view"
+        ).toBe(true);
       }
       const choice = panel.locator("button:enabled").first();
       await choice.tap();

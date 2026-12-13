@@ -110,14 +110,19 @@ features, read this end-to-end.
   under the table that says whose turn it is and what the viewer can do;
   notices (a refused move, a failed save) pile up just above that line,
   newest nearest it, until each closes or is tapped. On a small screen the
-  open actions panel (a bidding box) sits in the middle's room, between the
-  side seats and above the hand, which `RoleTable` shares as
+  open actions panel (a bidding box) sits at the bottom of the middle's room,
+  between the side seats and just above the hand, which `RoleTable` shares as
   `--table-middle-*` variables (both ways of drawing a table publish them through
-  `hooks/useMiddleRoom.ts`), and scrolls there when taller; on a phone
+  `hooks/useMiddleRoom.ts`), and scrolls there when taller. `GameShell`
+  publishes the open panel's height (`actionsPanelHeightAtom`), and
+  `roleTableSizes` fits the middle's cards in the room above it, lifting them
+  only as far as they must go to clear it; on a phone
   on its side its grid lays two rows side by side (`ActionsGrid` `fold`), as
   on any screen wider than tall. On a larger screen's grid the open panel
-  centres on the zones that hold no hand, which `GameRoot` shares through the
-  same variables, so it keeps off the seats' cards. Other seats' card moves get no callout, since
+  centres on the band between the middle's cards and the first cards or seat
+  below them (`table/panelRoom.ts`), so it covers nothing; while that band is
+  too short for it, it centres on the zones that hold no hand. `GameRoot`
+  shares that room through the same variables. Other seats' card moves get no callout, since
   the card is seen moving; their choices (bids, passes) do.
 - `frontend/src/table/useTableLayout.ts` resolves the table layout once: it
   fetches the layout file for the rules and orientation, rotates it for the
@@ -962,12 +967,16 @@ Rule modules can update the mapping with the engine event:
 Like `set-actions`, this replaces the full mapping when applied.
 
 Rule modules can also override how piles are presented with
-`set-pile-properties` `{ properties: Record<pileId, { layout?, label?, caption?, isHand?, allowReorder? }> }`,
+`set-pile-properties` `{ properties: Record<pileId, { layout?, label?, caption?, isHand?, allowReorder?, unused? }> }`,
 which likewise replaces the full mapping. `caption` is a short note the view
 carries as `PileView.caption` and the table shows under the pile's cards, for
 example which seats played the cards in a trick, in order; it is public, so
 it must not reveal hidden information. It is not the pile's name: prompts and
-empty places keep using the label.
+empty places keep using the label. `unused` marks a pile the deal leaves
+empty, as Joker's stock and trump in a hand that deals out the whole deck;
+the view carries it as `PileView.unused`, and while the pile has no cards and
+no move goes to it the table keeps no empty place for it
+(`table/emptyPlaces.ts`). The rules clear it when the pile is used again.
 
 A pile's `label` in the view is present only when the rules set one this
 way; the view never fills it with the pile id. The frontend names a pile in
@@ -1181,7 +1190,10 @@ Defines table layout.
 - Zones may optionally use `subgrid` + `pileGrid` for internal pile placement,
   but this is an advanced feature and should be reserved for genuinely complex
   layouts (for example: 3-player games, Golf hand structure, Shithead hand/up/down
-  zones), not routine two-pile or simple hand/table setups.
+  zones), not routine two-pile or simple hand/table setups. A `pileGrid`
+  without `subgrid` leaves the grid table's zone as a plain row and sets only
+  the rows of a phone's middle (`table/roleTablePlan.ts`), as Burraco's
+  upright stock and pozzetti above its discard.
 
 Actions show in the bar under the table on every screen size: up to four
 enabled actions as buttons, more (a bidding keypad) behind one button that

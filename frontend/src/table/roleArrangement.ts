@@ -216,6 +216,7 @@ export function arrangeByRole(
       (pile) =>
         pile.role !== "aside" || countOf(pile) > 0 || targets.has(pile.id)
     )
+    .filter((pile) => !isIdleEmptyPlace(pile, targets))
     .map((pile) => pile.id);
 
   return { others, middle, mine };

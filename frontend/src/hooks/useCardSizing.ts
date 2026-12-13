@@ -20,6 +20,8 @@ const MIN_FAN_RATIO_TOUCH = 0.3; // do not collapse fanning too far on touch
 const PILE_CHROME_Y = { coarse: 88, fine: 80 }; // label + counters + breathing room
 const OWN_HAND_MAX_SCALE = 1.25; // the viewer's hand over the table's cards
 const HARD_MIN_HEIGHT = 32; // absolute floor to avoid complete collapse
+/** Width a pile takes beyond its cards (a stack's edge, its count). */
+const ROW_PILE_SLACK_X = 12;
 /** A smaller card size for one zone too crowded to share the table's. */
 export type ZoneCardSize = { height: number; fan: number };
 const EMPTY_ZONE_SIZES: Record<string, ZoneCardSize> = {};
@@ -216,6 +218,8 @@ export function useCardSizing(
         let maxHorizFanFactor = 1;
         let maxVertFanFactor = 1;
         let zoneMaxChrome = compactChrome;
+        // The piles' widths in a single row, in card widths.
+        let rowWidthFactors = 0;
 
         for (const pileId of activePileIds) {
           const count = pileCountById.get(pileId) ?? 0;
@@ -228,8 +232,12 @@ export function useCardSizing(
               : normalChrome;
           zoneMaxChrome = Math.max(zoneMaxChrome, chrome);
 
-          if (count <= 1) continue;
           const orientation = layoutOrientation(pileId, layout, view);
+          rowWidthFactors +=
+            orientation === "horizontal" && count > 1
+              ? 1 + currentFanRatio * (count - 1)
+              : 1;
+          if (count <= 1) continue;
           if (orientation === "horizontal") {
             maxHorizFanFactor = Math.max(
               maxHorizFanFactor,
@@ -263,7 +271,16 @@ export function useCardSizing(
               (zone.showLabel ? 56 : 0)
             : zoneHeight - gap * Math.max(rows - 1, 0) - zoneMaxChrome * rows;
 
-          const availableWidth = Math.max(widthMinusGap / cols, 0);
+          // In one row a long fan takes the width the stacks beside it leave,
+          // not an equal share: its slot is its part of the row's width.
+          const availableWidth = Math.max(
+            !seatGrid && rows === 1 && cols > 1
+              ? ((widthMinusGap - ROW_PILE_SLACK_X * cols) *
+                  maxHorizFanFactor) /
+                  rowWidthFactors
+              : widthMinusGap / cols,
+            0
+          );
           const availableHeight = Math.max(heightMinusGap / rows, 0);
 
           // Maximum height that fits considering both aspect ratio and fanning.

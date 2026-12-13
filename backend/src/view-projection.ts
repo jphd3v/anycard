@@ -286,6 +286,7 @@ function buildView(
       layout: overrides?.layout,
       allowReorder: overrides?.allowReorder,
       ...(overrides?.caption ? { caption: overrides.caption } : {}),
+      ...(overrides?.unused ? { unused: true } : {}),
     };
   });
 

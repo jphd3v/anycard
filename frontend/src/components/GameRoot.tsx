@@ -17,6 +17,7 @@ import type {
   PileLayout,
 } from "../../../shared/schemas";
 import {
+  actionsPanelHeightAtom,
   cardSetAtom,
   isEvaluatingMoveAtom,
   pileSortSelectionsAtom,
@@ -45,6 +46,7 @@ import {
 } from "../table/calloutPlacement";
 import { useCardSizing } from "../hooks/useCardSizing";
 import { useMiddleRoom, type MiddleRoomSource } from "../hooks/useMiddleRoom";
+import { roomUnderMiddle } from "../table/panelRoom";
 import { ownHandZone, planGridTracks } from "../table/compactRails";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useCardSetAspectRatio } from "../hooks/useCardSetAspectRatio";
@@ -76,6 +78,7 @@ const zoneCardVars = (
       } as CSSProperties)
     : undefined;
 const NO_BUBBLES: FloatingDecoration[] = [];
+const PILES = '[data-testid^="pile:"]';
 
 interface Props {
   view: GameView;
@@ -232,30 +235,52 @@ export function GameRoot({
     rowWeights,
     ownHand?.id
   );
-  // A panel over the table (the actions) centres on the middle: the zones
-  // that hold piles but no hand. The grid shares that room as variables, as
-  // RoleTable does for its own middle.
+  // A panel over the table (the actions) centres on the middle, the zones
+  // that hold piles but no hand, or on the band under the middle's cards when
+  // it fits there (table/panelRoom.ts). The grid shares that room as
+  // variables, as RoleTable does for its own middle.
+  const panelHeight = useAtomValue(actionsPanelHeightAtom);
   const middleRoom = useMemo<MiddleRoomSource | null>(
     () =>
       usesRoleTable
         ? null
         : {
-            observe: () => (boardRef.current ? [boardRef.current] : []),
+            observe: () =>
+              boardRef.current
+                ? [
+                    boardRef.current,
+                    ...boardRef.current.querySelectorAll(PILES),
+                  ]
+                : [],
             measure: () => {
-              const rects = [
-                ...(boardRef.current?.querySelectorAll(
-                  ":scope > [data-middle]"
-                ) ?? []),
-              ].map((zone) => zone.getBoundingClientRect());
-              if (rects.length === 0) return null;
-              const left = Math.min(...rects.map((rect) => rect.left));
-              const top = Math.min(...rects.map((rect) => rect.top));
-              const right = Math.max(...rects.map((rect) => rect.right));
-              const bottom = Math.max(...rects.map((rect) => rect.bottom));
-              return { left, top, width: right - left, height: bottom - top };
+              const board = boardRef.current;
+              if (!board) return null;
+              const zones = [
+                ...board.querySelectorAll(":scope > [data-middle]"),
+              ];
+              if (zones.length === 0) return null;
+              const rects = zones.map((zone) => zone.getBoundingClientRect());
+              const inMiddle = (el: Element) =>
+                zones.some((zone) => zone.contains(el));
+              const drawn = [...board.querySelectorAll(PILES)];
+              return roomUnderMiddle(
+                {
+                  left: Math.min(...rects.map((rect) => rect.left)),
+                  top: Math.min(...rects.map((rect) => rect.top)),
+                  right: Math.max(...rects.map((rect) => rect.right)),
+                  bottom: Math.max(...rects.map((rect) => rect.bottom)),
+                },
+                drawn.filter(inMiddle).map((el) => el.getBoundingClientRect()),
+                [
+                  ...drawn.filter((el) => !inMiddle(el)),
+                  ...board.querySelectorAll(".seat-pod"),
+                ].map((el) => el.getBoundingClientRect()),
+                board.getBoundingClientRect().bottom,
+                panelHeight
+              );
             },
           },
-    [boardRef, usesRoleTable]
+    [boardRef, usesRoleTable, panelHeight]
   );
   // The layout's zones are what is measured, so a new layout measures again.
   useMiddleRoom(boardRef, middleRoom, layout);

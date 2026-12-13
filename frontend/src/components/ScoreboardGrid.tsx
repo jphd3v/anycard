@@ -38,6 +38,8 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
     : "var(--scoreboard-font-condensed)"; // Normal games
 
   const cellPadding = isVeryTall ? "2px 8px" : "4px 12px";
+  // A narrow docked board also gives up some of each cell's side padding.
+  const condensedPadding = "4px 6px";
 
   React.useLayoutEffect(() => {
     const container = containerRef.current;
@@ -46,11 +48,16 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
 
     const measureOverflow = () => {
       const prev = container.style.getPropertyValue("--scoreboard-font-size");
+      const prevPadding = container.style.getPropertyValue(
+        "--scoreboard-cell-fit"
+      );
       container.style.setProperty("--scoreboard-font-size", normalFontSize);
+      container.style.setProperty("--scoreboard-cell-fit", cellPadding);
       const overflow =
         grid.scrollWidth > grid.clientWidth ||
         grid.scrollHeight > grid.clientHeight;
       container.style.setProperty("--scoreboard-font-size", prev);
+      container.style.setProperty("--scoreboard-cell-fit", prevPadding);
       setIsCondensed(overflow);
     };
 
@@ -59,7 +66,7 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
     observer.observe(container);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [rows, cols, cells, normalFontSize]);
+  }, [rows, cols, cells, normalFontSize, cellPadding]);
 
   return (
     <div
@@ -70,6 +77,9 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
         ["--scoreboard-font-size" as string]: isCondensed
           ? condensedFontSize
           : normalFontSize,
+        ["--scoreboard-cell-fit" as string]: isCondensed
+          ? condensedPadding
+          : cellPadding,
       }}
     >
       {/* Title */}
@@ -130,7 +140,7 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
                   // A very tall board keeps its compact rows everywhere.
                   padding: isVeryTall
                     ? cellPadding
-                    : `var(--scoreboard-cell-padding, ${cellPadding})`,
+                    : "var(--scoreboard-cell-padding, var(--scoreboard-cell-fit))",
                   display: "flex",
                   alignItems: "center",
                   justifyContent,

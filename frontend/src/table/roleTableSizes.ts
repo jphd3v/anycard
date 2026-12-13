@@ -22,6 +22,12 @@ export type RoleTableSizes = {
    * the cards would be too small to read with it.
    */
   middleTitle: number;
+  /**
+   * Room the middle keeps free at its bottom for a panel over it, so its
+   * cards, centred in the rest, clear the panel and move no more than they
+   * must when it opens.
+   */
+  middleBelow: number;
   laid: AreaSize;
   hand: AreaSize;
 };
@@ -36,8 +42,16 @@ type Input = {
   exposedCount?: number;
   /** Room kept on each side of the viewer's hand for their pod beside it. */
   handBeside?: number;
-  /** The room the middle has and the piles drawn there, in order. */
-  middle?: { width: number; height: number; piles: MiddlePile[] };
+  /**
+   * The room the middle has and the piles drawn there, in order, and the
+   * height a panel open over the middle's bottom takes (the actions).
+   */
+  middle?: {
+    width: number;
+    height: number;
+    piles: MiddlePile[];
+    panel?: number;
+  };
   /** Taken off the laid cards' height, to leave the middle more room. */
   laidShrink?: number;
 };
@@ -95,8 +109,9 @@ const READABLE_MIDDLE = 56;
  * Each pile's fan at this card height: a sideways row overlaps more, down to
  * the readable overlap, until it fits the room left in its row or else the
  * middle's width; one that still does not fit scrolls when `scroll` allows
- * it. Null when the piles, wrapped into rows as the middle wraps them, do
- * not fit, or when a pile that keeps its row would wrap.
+ * it; and the height the rows and title take. Null when the piles, wrapped
+ * into rows as the middle wraps them, do not fit, or when a pile that keeps
+ * its row would wrap.
  */
 function middleLayout(
   cardHeight: number,
@@ -104,7 +119,7 @@ function middleLayout(
   { width, height, piles }: NonNullable<Input["middle"]>,
   scroll: boolean,
   title: number
-): MiddlePileSize[] | null {
+): { piles: MiddlePileSize[]; height: number } | null {
   // In whole pixels, as RoleTable draws the cards.
   const cardWidth = Math.round(cardHeight * cardAspect);
   const sizes: MiddlePileSize[] = [];
@@ -187,7 +202,8 @@ function middleLayout(
     rowWidth += (rowWidth > 0 ? MIDDLE_COLUMN_GAP : 0) + fit.w;
     rowHeight = Math.max(rowHeight, h);
   }
-  return used + rowHeight + title <= height ? sizes : null;
+  const taken = used + rowHeight + title;
+  return taken <= height ? { piles: sizes, height: taken } : null;
 }
 
 export function roleTableSizes({
@@ -213,6 +229,7 @@ export function roleTableSizes({
   const largestMiddle = clamp(height * (width > height ? 0.24 : 0.15), 56, 130);
   let middleH = largestMiddle;
   let middleTitle = 0;
+  let middleBelow = 0;
   let middlePiles = (middle?.piles ?? []).map(() => ({
     fan: largestMiddle * cardAspect * AREA_FAN,
     scroll: false,
@@ -222,10 +239,13 @@ export function roleTableSizes({
     const title = middle.piles.some((pile) => pile.asideStacks !== undefined)
       ? 0
       : PILE_TITLE;
+    const panel = middle.panel ?? 0;
+    // The cards fit above the panel.
+    const room = { ...middle, height: middle.height - panel };
     const fitted = (smallest: number, scroll: boolean, title: number) => {
       for (let h = largestMiddle; h >= smallest; h -= 2) {
-        const piles = middleLayout(h, cardAspect, middle, scroll, title);
-        if (piles) return { h, piles, title };
+        const layout = middleLayout(h, cardAspect, room, scroll, title);
+        if (layout) return { h, ...layout, title };
       }
       return null;
     };
@@ -234,12 +254,17 @@ export function roleTableSizes({
       fitted(MIN_MIDDLE, true, title) ??
       fitted(MIN_MIDDLE, true, 0) ?? {
         h: MIN_MIDDLE,
-        piles: middleLayout(MIN_MIDDLE, cardAspect, middle, true, 0) ?? [],
+        piles: middleLayout(MIN_MIDDLE, cardAspect, room, true, 0)?.piles ?? [],
+        height: room.height,
         title: 0,
       };
     middleH = fit.h;
     middleTitle = fit.title;
     middlePiles = fit.piles;
+    // Cards centred in the whole height stay put if the panel clears them;
+    // else the room kept below lifts them just above it.
+    middleBelow =
+      panel > 0 ? clamp(2 * panel - (middle.height - fit.height), 0, panel) : 0;
   }
   const laidH = Math.max(
     clamp(height * 0.1, MIN_LAID, 90) - laidShrink,
@@ -266,6 +291,7 @@ export function roleTableSizes({
     middlePiles,
     middleCramped: middle !== undefined && middleH < READABLE_MIDDLE,
     middleTitle,
+    middleBelow,
     laid: area(laidH, AREA_FAN),
     hand: { height: handH, fan: fanFor(handCount) },
   };

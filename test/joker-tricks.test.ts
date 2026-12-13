@@ -476,3 +476,33 @@ test("Joker: in a 1-8 card hand the turned-up card lies face up on the table and
     assert.equal(state.piles[`hand-${seat}`].cardIds?.length, 1);
   }
 });
+
+test("a 9-card hand leaves the stock and trump unused until a deal uses them", async () => {
+  const { state: base, events } = await dealt();
+  const deal = async (state: GameState) => {
+    const stepped = await stepIntent(state, events, {
+      type: "action",
+      gameId: state.gameId,
+      playerId: "N",
+      action: "deal",
+    });
+    assert.ok(stepped.valid, english(stepped.valid ? "" : stepped.reason));
+    return stepped.state;
+  };
+  const dealing = (state: GameState, cardsThisHand: number): GameState => ({
+    ...state,
+    currentPlayer: "N",
+    rulesState: {
+      ...(state.rulesState as object),
+      phase: "dealing",
+      cardsThisHand,
+    },
+  });
+  const nine = await deal(dealing(base, 9));
+  assert.equal(nine.piles.deck.cardIds.length, 0);
+  assert.equal(nine.pileProperties?.deck?.unused, true);
+  assert.equal(nine.pileProperties?.["trump-card"]?.unused, true);
+  const three = await deal(dealing(nine, 3));
+  assert.equal(three.pileProperties?.deck?.unused, undefined);
+  assert.equal(three.pileProperties?.["trump-card"]?.unused, undefined);
+});

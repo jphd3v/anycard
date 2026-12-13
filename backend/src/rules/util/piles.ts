@@ -105,3 +105,25 @@ export function projectPilesAfterEvents(
 
   return piles;
 }
+
+/**
+ * The event marking `pileIds` as left empty for the rest of the deal (`unused`
+ * true), or as used again. `set-pile-properties` replaces the whole map, so it
+ * carries every other property along from the state the move starts in, and
+ * overrides any pile-property event earlier in the same move.
+ */
+export function markUnused(
+  held: Pick<ValidationState, "pileProperties">,
+  pileIds: readonly string[],
+  unused: boolean
+): EngineEvent {
+  const properties = { ...held.pileProperties };
+  for (const pileId of pileIds) {
+    const rest = { ...properties[pileId] };
+    delete rest.unused;
+    if (unused) properties[pileId] = { ...rest, unused: true };
+    else if (Object.keys(rest).length > 0) properties[pileId] = rest;
+    else delete properties[pileId];
+  }
+  return { type: "set-pile-properties", properties };
+}

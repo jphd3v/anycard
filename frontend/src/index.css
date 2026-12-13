@@ -2029,9 +2029,10 @@ body,
   }
 }
 
-/* On a table arranged by role, the open actions (a bidding box) sit in the
-   middle's room, between the seats at the sides and above the hand, and
-   scroll there when taller (RoleTable sets the --table-middle-* room). */
+/* On a table arranged by role, the open actions (a bidding box) sit at the
+   bottom of the middle's room, between the seats at the sides and just above
+   the hand, and scroll there when taller (RoleTable sets the
+   --table-middle-* room and keeps the middle's cards above the box). */
 .game-layout:has(.role-table)
   .header-floating-panel:has(.action-panel-slot[data-open="true"]) {
   top: var(--table-middle-top) !important;
@@ -2039,7 +2040,7 @@ body,
   right: auto !important;
   width: var(--table-middle-width) !important;
   height: var(--table-middle-height);
-  justify-content: center;
+  justify-content: flex-end;
   transform: none;
   align-items: stretch !important;
 }
@@ -2061,9 +2062,9 @@ body,
   --header-protrude-open-y: 0px;
 }
 
-/* On a grid table, the open actions centre on the table's middle (the zones
-   holding no hand, which GameRoot shares as --table-middle-*), off the seats'
-   cards. */
+/* On a grid table, the open actions centre on the room GameRoot shares as
+   --table-middle-*: the band under the middle's cards, or the zones holding
+   no hand when the band is too short (table/panelRoom.ts). */
 .game-layout:has([data-middle])
   .header-floating-panel:has(.action-panel-slot[data-open="true"]) {
   top: calc(
@@ -2099,12 +2100,6 @@ body,
 /* An upright phone has least room across: buttons give up their side
    padding and minimum width, so a bidding box's six columns fit. */
 @media (orientation: portrait) {
-  .game-layout:has(.role-table)
-    .header-floating-panel:has(.action-panel-slot[data-open="true"]):has(
-      .actions-single-row
-    ) {
-    justify-content: flex-end;
-  }
   .game-layout:has(.role-table)
     .action-panel-slot
     .header-protrude:has(.actions-single-row) {

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import { useAtomValue } from "jotai";
 import type {
   GameLayout,
   GameView,
@@ -31,6 +32,7 @@ import {
 } from "../table/roleTablePlan";
 import { useReportTableFacts } from "../presenter/tableLink";
 import { describeLifecycle } from "../../../shared/lifecycle";
+import { actionsPanelHeightAtom } from "../state";
 
 type PileOptions = {
   hideTitle?: boolean;
@@ -64,6 +66,8 @@ const POD_BESIDE = 130;
 const LAID_SHRINK_STEP = 8;
 /** How long the middle's measure must hold before the laid cards shrink. */
 const LAID_SETTLE_MS = 400;
+/** Space between the middle's cards and a panel open under them. */
+const PANEL_GAP = 8;
 
 function SeatTarget({
   view,
@@ -290,6 +294,12 @@ export function RoleTable({
     laidShrink.table === tableKey && laidCards >= laidShrink.cards
       ? laidShrink.px
       : 0;
+  // The open actions sit at the bottom of the middle's room (index.css), and
+  // the middle's cards above them; empty places may lie under them.
+  const actionsHeight = useAtomValue(actionsPanelHeightAtom);
+  const panelHeight = middlePiles.some((pile) => pile.count > 0)
+    ? actionsHeight
+    : 0;
   const sizes = roleTableSizes({
     width: box.width,
     height: box.height,
@@ -314,12 +324,15 @@ export function RoleTable({
               ? { besideStacks: 1 }
               : {}),
           })),
+          panel: panelHeight > 0 ? panelHeight + PANEL_GAP : 0,
         }
       : undefined,
     laidShrink: shrink,
   });
+  // A middle squeezed by the panel gets its room back when the panel closes.
   const giveMiddleRoom =
     sizes.middleCramped &&
+    panelHeight === 0 &&
     sizes.laid.height > MIN_LAID &&
     laidShrink.measured !== middleBox;
   useEffect(() => {
@@ -692,7 +705,11 @@ export function RoleTable({
           }}
           onClick={middleTarget.onClick}
           className={`role-table-middle${splitMiddle ? " is-split" : ""}`}
-          style={{ ...area(sizes.middle), paddingTop: sizes.middleTitle }}
+          style={{
+            ...area(sizes.middle),
+            paddingTop: sizes.middleTitle,
+            paddingBottom: sizes.middleBelow,
+          }}
         >
           {asideStacks.length > 0 ? (
             <div className="role-table-middle-row is-aside">

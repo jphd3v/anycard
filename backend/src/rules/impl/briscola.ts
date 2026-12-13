@@ -21,7 +21,11 @@ import type {
   ValidationResult,
 } from "../../../../shared/validation.js";
 import { getSuitSymbol } from "../../util/card-notation.js";
-import { projectPilesAfterEvents, type ProjectedPiles } from "../util/piles.js";
+import {
+  markUnused,
+  projectPilesAfterEvents,
+  type ProjectedPiles,
+} from "../util/piles.js";
 import {
   gatherAllCards,
   shuffleAllCards,
@@ -489,6 +493,9 @@ export const briscolaRules: GameRuleModule = {
         toPileId: "briscola",
         cardIds: [briscolaCardId],
       });
+      if (state.pileProperties?.briscola?.unused) {
+        engineEvents.push(markUnused(state, ["briscola"], false));
+      }
 
       // Determine briscola suit from the flipped card
       const briscolaCard = state.allCards[briscolaCardId];
@@ -637,6 +644,14 @@ export const briscolaRules: GameRuleModule = {
       if (drawEvents.length > 0) {
         engineEvents.push(...drawEvents);
         projected = projectPilesAfterEvents(state, engineEvents);
+      }
+      // The turned-up briscola is the last card drawn; its place stays empty
+      // for the rest of the hand.
+      if (
+        projected["briscola"]?.size === 0 &&
+        !state.pileProperties?.briscola?.unused
+      ) {
+        engineEvents.push(markUnused(state, ["briscola"], true));
       }
 
       // Check if game is ended (both hands are now empty)

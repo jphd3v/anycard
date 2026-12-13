@@ -1,7 +1,7 @@
 {
   "rulesId": "burraco",
   "mobileCompactOpponentHands": true,
-  "rows": 9,
+  "rows": 7,
   "cols": 5,
   "zones": [
     {
@@ -20,7 +20,7 @@
       "cell": {
         "row": 1,
         "col": 1,
-        "rowspan": 3,
+        "rowspan": 2,
         "colspan": 3
       },
       "piles": [
@@ -44,7 +44,7 @@
       "cell": {
         "row": 1,
         "col": 0,
-        "rowspan": 7
+        "rowspan": 5
       },
       "piles": ["W-hand"]
     },
@@ -52,12 +52,18 @@
       "id": "center",
       "label": "Deck/Discard/Pozzetti",
       "cell": {
-        "row": 4,
+        "row": 3,
         "col": 1,
         "rowspan": 1,
         "colspan": 3
       },
-      "piles": ["deck", "discard", "pozzetto-1", "pozzetto-2"]
+      "piles": ["deck", "discard", "pozzetto-1", "pozzetto-2"],
+      "pileGrid": {
+        "deck": { "row": 0, "col": 0 },
+        "pozzetto-1": { "row": 0, "col": 1 },
+        "pozzetto-2": { "row": 0, "col": 2 },
+        "discard": { "row": 1, "col": 0, "colspan": 3 }
+      }
     },
     {
       "id": "east",
@@ -65,7 +71,7 @@
       "cell": {
         "row": 1,
         "col": 4,
-        "rowspan": 7
+        "rowspan": 5
       },
       "piles": ["E-hand"]
     },
@@ -73,9 +79,9 @@
       "id": "team-a-melds",
       "label": "S/N Melds",
       "cell": {
-        "row": 5,
+        "row": 4,
         "col": 1,
-        "rowspan": 3,
+        "rowspan": 2,
         "colspan": 3
       },
       "piles": [
@@ -97,7 +103,7 @@
       "id": "south",
       "label": "S",
       "cell": {
-        "row": 8,
+        "row": 6,
         "col": 0,
         "colspan": 5
       },

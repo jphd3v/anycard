@@ -102,6 +102,11 @@ export const gameLogVisibleAtom = atom(false);
 export const gameLogFailedAtom = atom(false);
 export const isMenuOpenAtom = atom(false);
 export const isScoreboardOpenAtom = atom(false);
+/**
+ * The height of the actions panel open over the table, 0 while it is closed.
+ * The phone's table keeps the middle's cards above it.
+ */
+export const actionsPanelHeightAtom = atom(0);
 
 export const fatalErrorAtom = atom<FatalErrorState | null>(null);
 

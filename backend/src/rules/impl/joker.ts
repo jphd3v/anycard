@@ -19,7 +19,7 @@ import {
   gatherAllCards,
   shuffleAllCards,
 } from "../util/dealing.js";
-import { projectPilesAfterEvents } from "../util/piles.js";
+import { markUnused, projectPilesAfterEvents } from "../util/piles.js";
 import {
   READY_ACTION,
   emptyReady,
@@ -403,6 +403,10 @@ function buildDealEvents(
     type: "set-scoreboards",
     scoreboards: [buildScoreboard(state.players, nextRulesState)],
   });
+
+  // A 9-card hand deals out the whole deck and turns up no trump card, so the
+  // table keeps no place for the stock or the trump until the next deal.
+  events.push(markUnused(state, ["deck", "trump-card"], cardsPerPlayer === 9));
 
   return events;
 }

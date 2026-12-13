@@ -20,7 +20,7 @@ import type {
   EngineEvent,
 } from "../../../../shared/validation.js";
 import { getSuitSymbol, formatCard } from "../../util/card-notation.js";
-import { projectPilesAfterEvents } from "../util/piles.js";
+import { markUnused, projectPilesAfterEvents } from "../util/piles.js";
 import { gatherAllCards, distributeRoundRobin } from "../util/dealing.js";
 import { cardsOf, standingFromLead } from "../util/standing.js";
 import {
@@ -249,6 +249,9 @@ function dealFromDeck(state: ValidationState): EngineEvent[] {
     toPileId: "trump-card",
     cardIds: [trumpCardId],
   });
+  if (state.pileProperties?.["trump-card"]?.unused) {
+    engineEvents.push(markUnused(state, ["trump-card"], false));
+  }
 
   const p1Hand = deckCardIds
     .slice(0, 12)
@@ -334,6 +337,10 @@ function drawCards(
         cardIds: [cardId],
       });
     }
+  }
+  // The trump under the talon is drawn last; its place stays empty.
+  if (trumpCards.length > 0 && stockIndex === allStockCards.length) {
+    events.push(markUnused(state, ["trump-card"], true));
   }
 
   return events;

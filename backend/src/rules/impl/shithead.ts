@@ -6,7 +6,7 @@ import type {
   ValidationResult,
 } from "../../../../shared/validation.js";
 import type { ProjectedPiles } from "../util/piles.js";
-import { projectPilesAfterEvents } from "../util/piles.js";
+import { markUnused, projectPilesAfterEvents } from "../util/piles.js";
 import {
   isPhrase,
   phrase,
@@ -409,6 +409,7 @@ function buildScoreboards(
 }
 
 function drawUpToThree(
+  state: ValidationState,
   playerId: string,
   projected: ProjectedPiles
 ): EngineEvent[] {
@@ -428,6 +429,10 @@ function drawUpToThree(
       toPileId: `${playerId}-hand`,
       cardIds: [cardId],
     });
+  }
+  // The stock is never refilled: once drawn out, its place stays empty.
+  if (events.length > 0 && deckIds.length === 0) {
+    events.push(markUnused(state, ["deck"], true));
   }
 
   return events;
@@ -549,7 +554,7 @@ function resolveAfterPlay(
 
   // Only draw cards when turn actually ends or pile clears
   if (shouldDrawCards) {
-    const drawEvents = drawUpToThree(playerId, projectedForChecks);
+    const drawEvents = drawUpToThree(state, playerId, projectedForChecks);
     if (drawEvents.length > 0) {
       engineEvents.push(...drawEvents);
       projectedForChecks = projectPilesAfterEvents(state, engineEvents);
@@ -744,6 +749,10 @@ export const shitheadRules: GameRuleModule = {
       );
       const setupOrder = getClockwiseOrderAfterDealer(players, dealerIndex);
       const setupStarter = setupOrder[0] ?? players[0];
+
+      if (state.pileProperties?.deck?.unused) {
+        engineEvents.push(markUnused(state, ["deck"], false));
+      }
 
       const nextRulesState: ShitheadRulesState = {
         ...rulesState,
@@ -1134,7 +1143,7 @@ export const shitheadRules: GameRuleModule = {
         }
 
         const projectedBefore = projectPilesAfterEvents(state, []);
-        const drawEvents = drawUpToThree(playerId, projectedBefore);
+        const drawEvents = drawUpToThree(state, playerId, projectedBefore);
 
         // Clear turn state and advance to next player
         rulesState.turnRankPlayed = null;
