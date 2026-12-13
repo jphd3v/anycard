@@ -190,9 +190,8 @@ async function runPluginLegalIntentIsolation(
   );
 }
 
-export async function runLegalIntentIsolationTests() {
-  const rulesIds = Object.keys(GAME_PLUGINS).sort();
-  for (const rulesId of rulesIds) {
+export async function runLegalIntentIsolationTests(rulesIds: string[]) {
+  for (const rulesId of [...rulesIds].sort()) {
     await runPluginLegalIntentIsolation(rulesId, false);
     await runPluginLegalIntentIsolation(rulesId, true);
   }

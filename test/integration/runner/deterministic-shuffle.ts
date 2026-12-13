@@ -7,7 +7,6 @@ import {
   loadInitialState,
 } from "../../../backend/src/game-config.js";
 import { stepIntent } from "./validate.js";
-import { GAME_PLUGINS } from "../../../backend/src/rules/registry.js";
 import {
   closeGame,
   initGame,
@@ -100,11 +99,11 @@ async function applyStartGame(state: GameState): Promise<GameState> {
   return result.state;
 }
 
-export async function runDeterministicShuffleTests() {
+export async function runDeterministicShuffleTests(rulesIds: string[]) {
   await testDeterministicDealSameSeed();
   await testDeterministicDealResetSameSeed();
   await testDeterministicDealDifferentPileOrder();
-  await testDeterministicInitialDealAllRules();
+  await testDeterministicInitialDeal(rulesIds);
 }
 
 async function testDeterministicDealSameSeed() {
@@ -202,9 +201,8 @@ function summarizePileLayout(state: GameState) {
   };
 }
 
-async function testDeterministicInitialDealAllRules() {
-  const rulesIds = Object.keys(GAME_PLUGINS).sort();
-  for (const rulesId of rulesIds) {
+async function testDeterministicInitialDeal(rulesIds: string[]) {
+  for (const rulesId of [...rulesIds].sort()) {
     const seed = `DEAL-SAME-SEED-${rulesId}`;
     const stateA = loadAndValidateGameConfig(rulesId, seed);
     const stateB = loadAndValidateGameConfig(rulesId, seed);

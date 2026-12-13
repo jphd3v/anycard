@@ -775,8 +775,19 @@ async function main() {
   }
 
   for (const file of files) loadScenario(file);
-  await runDeterministicShuffleTests();
-  await runLegalIntentIsolationTests();
+  // Named scenarios check only their own games, so one game's run stays short.
+  const rulesIds =
+    args.length > 0
+      ? [
+          ...new Set(
+            files.map(
+              (file) => path.relative(scenariosDir, file).split(path.sep)[0]
+            )
+          ),
+        ].filter((rulesId) => GAME_PLUGINS[rulesId])
+      : Object.keys(GAME_PLUGINS);
+  await runDeterministicShuffleTests(rulesIds);
+  await runLegalIntentIsolationTests(rulesIds);
   for (const file of files) {
     try {
       await runScenario(file);
