@@ -1798,6 +1798,18 @@ body,
      otherwise cut off. */
   padding-top: 12px;
 }
+@media (orientation: portrait) and (max-height: 700px) {
+  .role-table-laid:has(.role-table-laid-caption) {
+    padding-top: 0;
+  }
+  .role-table-caption + .role-table-piles,
+  .role-table-laid:has(.role-table-laid-caption) {
+    column-gap: 7px;
+    & .pile-frame:not(:has(.pile-caption)) {
+      padding-bottom: 8px;
+    }
+  }
+}
 /* Upright, the middle keeps its rows (RoleTable), one under another. */
 .role-table-middle.is-split {
   flex-direction: column;

@@ -174,6 +174,19 @@ function cardCollisions(table: Element): string[] {
   return found;
 }
 
+test("team melds leave room for the seats and hand on a short phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openSavedGame(page, await playedGame("canasta", 100));
+  await waitForSettledTable(page);
+  await expect
+    .poll(() => page.getByTestId("role-table").evaluate(cardCollisions), {
+      timeout: 5000,
+    })
+    .toEqual([]);
+});
+
 for (const phone of phones) {
   test.describe(phone.name, () => {
     test.use({
