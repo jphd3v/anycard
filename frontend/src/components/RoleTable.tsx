@@ -174,7 +174,6 @@ export function RoleTable({
           : { ...held }
       );
       setBox({ width: el.clientWidth, height: el.clientHeight });
-      setMiddleBox({ width: middle.clientWidth, height: ring.clientHeight });
     });
     for (const target of [el, ring, middle]) observer.observe(target);
     return () => observer.disconnect();
@@ -194,6 +193,9 @@ export function RoleTable({
         if (!middle || !ring) return null;
         const across = middle.getBoundingClientRect();
         const down = ring.getBoundingClientRect();
+        // The piles and their labels need the same first measurement as
+        // the panel, before the table paints.
+        setMiddleBox({ width: middle.clientWidth, height: ring.clientHeight });
         return {
           left: across.left,
           top: down.top,
