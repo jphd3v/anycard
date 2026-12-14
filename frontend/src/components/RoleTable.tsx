@@ -148,6 +148,9 @@ export function RoleTable({
     const middle = middleRef.current;
     if (!el || !ring || !middle) return;
     let roomFor = el.clientWidth;
+    // Size the hand before the first ResizeObserver pass reserves the
+    // space above it for the bidding panel.
+    setBox({ width: roomFor, height: el.clientHeight });
     const held = { left: 0, right: 0 };
     const observer = new ResizeObserver(() => {
       if (el.clientWidth !== roomFor) {
@@ -201,8 +204,8 @@ export function RoleTable({
     }),
     []
   );
-  // Measured again once the deal is on the table.
-  useMiddleRoom(ref, middleRoom, hasDealt);
+  const tableKey = `${box.width}x${box.height}`;
+  useMiddleRoom(ref, middleRoom, `${tableKey}:${hasDealt}`);
 
   const arrangement = useMemo(
     () => arrangeByRole(view, viewerSeatId, onTable, layout),
@@ -280,7 +283,6 @@ export function RoleTable({
   // stack's room at their right too, so they stay centred in the row.
   const padBeside = !upright && sideStacks.length === 1;
   const splitMiddle = middleRows.length > 1;
-  const tableKey = `${box.width}x${box.height}`;
   const laidCards = [arrangement.mine, ...arrangement.others]
     .flatMap((seat) => seat?.pileIds ?? [])
     .reduce(

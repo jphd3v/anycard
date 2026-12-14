@@ -33,7 +33,7 @@ export function useMiddleRoom(
   useLayoutEffect(() => {
     const shell = anchor.current?.closest<HTMLElement>(".game-layout");
     if (!shell || !source) return;
-    const observer = new ResizeObserver(() => {
+    const measure = () => {
       const room = source.measure();
       if (!room) return;
       for (const edge of EDGES) {
@@ -42,7 +42,9 @@ export function useMiddleRoom(
           `${Math.round(room[edge])}px`
         );
       }
-    });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     for (const target of source.observe()) observer.observe(target);
     return () => {
       observer.disconnect();
