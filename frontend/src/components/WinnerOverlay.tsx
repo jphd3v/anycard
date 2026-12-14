@@ -46,19 +46,16 @@ export function WinnerOverlay({
     <Overlay
       translucent={true}
       blurred={false}
-      className={
-        isMinimized
-          ? "items-end justify-center pb-8 pointer-events-none"
-          : "items-end justify-center pb-4 px-4 sm:px-6"
-      }
+      aria-label={t("Game finished")}
+      className={`result-layer items-end justify-center${isMinimized ? " pointer-events-none" : ""}`}
       lockScroll={!isMinimized}
     >
       {isMinimized ? (
         <button
           onClick={() => setIsMinimized(false)}
-          className="pointer-events-auto px-4 py-2 rounded-full shadow-floating border border-surface-3 bg-surface-2/80 flex items-center gap-2 transition-all hover:scale-105 active:scale-95"
+          className="menu-card pointer-events-auto flex min-h-11 items-center gap-2 px-4 py-2 shadow-floating"
         >
-          <span className="text-xs font-bold text-ink">
+          <span className="text-[0.9375rem] font-semibold text-ink">
             {label}: {winnerName}
           </span>
           <svg
@@ -77,14 +74,10 @@ export function WinnerOverlay({
           </svg>
         </button>
       ) : (
-        <div
-          role="dialog"
-          aria-label={t("Game finished")}
-          className="felt-sheet w-full max-w-3xl rounded-2xl border border-surface-3 bg-surface-2 shadow-floating px-4 py-3 sm:px-6 sm:py-4 pointer-events-auto relative"
-        >
+        <div className="menu-card relative max-h-full w-full max-w-3xl overflow-y-auto p-4 shadow-floating">
           <button
             onClick={() => setIsMinimized(true)}
-            className="absolute top-2 right-2 sm:top-4 sm:right-4 p-2 text-ink-muted hover:text-ink hover:bg-surface-3 rounded-full transition-colors z-30"
+            className="menu-sheet-close absolute right-3 top-3"
             title={t("Minimize")}
           >
             <svg
@@ -103,29 +96,29 @@ export function WinnerOverlay({
             </svg>
           </button>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pr-8 sm:pr-12">
-            <div className="text-center sm:text-left">
-              <div className="text-sm font-bold text-ink">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:pr-14">
+            <div className="min-w-0 pr-12 [overflow-wrap:anywhere] sm:pr-0">
+              <div className="font-serif-display text-[1.375rem] text-ink">
                 {label}: {winnerName}
               </div>
-              <div className="text-xs text-ink-muted">
+              <div className="text-[0.9375rem] text-ink-muted">
                 {t("This hand is finished. What would you like to do next?")}
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <button
                 type="button"
                 data-testid="reset-game"
                 onClick={onRestart}
-                className="button-base button-primary flex-1 px-5 py-2.5 text-sm"
+                className="menu-button-gold"
               >
                 {t("Restart")}
               </button>
               <button
                 type="button"
                 onClick={onExit}
-                className="button-base button-secondary flex-1 whitespace-nowrap px-5 py-2.5 text-sm text-ink"
+                className="button-base button-secondary min-h-12 px-5 text-[1rem] text-ink sm:whitespace-nowrap"
               >
                 {t("Back to Home")}
               </button>

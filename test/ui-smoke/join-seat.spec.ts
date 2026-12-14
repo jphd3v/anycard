@@ -48,8 +48,12 @@ test.describe("UI Smoke Tests - Join Seat Flow", () => {
     const scoreboard = page.getByTestId("scores-sheet");
     await expect(scoreboard).toBeVisible();
 
-    // Leave with the scores still open (Back at a table goes Home) — the
-    // next game must not start with them open.
+    // Back walks each layer before leaving the table.
+    await page.goBack();
+    await expect(scoreboard).toHaveCount(0);
+    await expect(page.getByTestId("game-menu")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId("game-menu")).toHaveCount(0);
     await page.goBack();
     await expect(page.getByTestId("home")).toBeVisible();
     await expect(page.getByTestId("game-table")).toHaveCount(0);

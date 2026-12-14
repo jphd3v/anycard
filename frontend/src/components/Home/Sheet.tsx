@@ -5,7 +5,7 @@ import { t } from "../../i18n";
 
 /**
  * A layer over the screen that opened it: from the bottom on a phone held
- * upright, from the right on a phone on its side, a dialog on larger
+ * upright, from the side in landscape, a dialog on larger
  * screens; `centered`, a card in the middle of every screen over a blurred
  * view of what is behind it; `compact`, a narrower card that keeps its
  * rounded corners on a phone, for a message or a question. The title and
@@ -19,6 +19,7 @@ export function Sheet({
   subtitle,
   onClose,
   testId,
+  className = "",
   centered = false,
   compact = false,
   closeButton = true,
@@ -28,6 +29,7 @@ export function Sheet({
   subtitle?: ReactNode;
   onClose: () => void;
   testId?: string;
+  className?: string;
   centered?: boolean;
   compact?: boolean;
   closeButton?: boolean;
@@ -44,7 +46,7 @@ export function Sheet({
       data-testid={testId}
     >
       <div
-        className={`menu-sheet${centered ? " is-centered" : ""}${compact ? " is-compact" : ""}`}
+        className={`menu-sheet ${className}${centered ? " is-centered" : ""}${compact ? " is-compact" : ""}`}
       >
         <header className="menu-sheet-head">
           <div className="flex min-w-0 flex-col gap-1">
@@ -80,7 +82,18 @@ export function Sheet({
             </button>
           )}
         </header>
-        <div className="menu-sheet-body">{children}</div>
+        <div
+          className="menu-sheet-body"
+          onFocus={(event) => {
+            if (event.target.matches(".menu-input")) {
+              event.target.scrollIntoView({
+                block: event.target.closest("form") ? "center" : "nearest",
+              });
+            }
+          }}
+        >
+          {children}
+        </div>
       </div>
     </Overlay>
   );

@@ -53,7 +53,7 @@ export function SignIn({
   // Split around the address, so it stays bold in every language.
   const signedInAs = t("Signed in as {email}").split("{email}");
   return (
-    <div className="flex flex-col gap-4 text-sm">
+    <div className="flex flex-col gap-4 [overflow-wrap:anywhere]">
       {identityWarning && (
         <p className="rounded-lg border border-warning/40 bg-warning-surface px-3 py-2 text-warning-ink">
           {identityWarning}
@@ -62,8 +62,8 @@ export function SignIn({
 
       {identityMode === "user" ? (
         <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="min-w-0 flex-1 basis-52 text-ink">
               {signedInAs[0]}
               <span className="font-semibold">{identityLabel}</span>
               {signedInAs[1]}
@@ -72,14 +72,14 @@ export function SignIn({
               type="button"
               onClick={onSignOut}
               disabled={authBusy}
-              className="button-base button-secondary px-3 py-1.5 text-xs"
+              className="button-base button-secondary min-h-11 px-4 text-[0.9375rem]"
             >
               {t("Sign out")}
             </button>
           </div>
           {familyNeeded && (
             <form
-              className="flex flex-col gap-2 border-t border-surface-2 pt-3"
+              className="flex flex-col gap-3 border-t border-[var(--menu-line)] pt-3"
               onSubmit={(event) => {
                 event.preventDefault();
                 setJoining(true);
@@ -104,7 +104,7 @@ export function SignIn({
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}
-                className="rounded-lg border border-surface-3 bg-surface-2 px-3 py-2 text-ink outline-none focus:border-primary"
+                className="menu-input"
               />
               <label htmlFor="family-name" className="text-ink-muted">
                 {t("Your name at the table")}
@@ -114,12 +114,12 @@ export function SignIn({
                 value={familyName}
                 onChange={(event) => setFamilyName(event.target.value)}
                 maxLength={24}
-                className="rounded-lg border border-surface-3 bg-surface-2 px-3 py-2 text-ink outline-none focus:border-primary"
+                className="menu-input"
               />
               <button
                 type="submit"
                 disabled={joining}
-                className="button-base bg-primary self-start px-4 py-2 text-sm text-action-ink hover:bg-primary-hover"
+                className="menu-button-gold"
               >
                 {t("Join the family")}
               </button>
@@ -148,7 +148,7 @@ export function SignIn({
           <label htmlFor="account-code" className="text-ink-muted">
             {t("Code from the email to {email}", { email: codeSentTo })}
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col gap-3">
             <input
               id="account-code"
               value={code}
@@ -156,12 +156,12 @@ export function SignIn({
               inputMode="numeric"
               autoComplete="one-time-code"
               placeholder="123456"
-              className="flex-1 rounded-lg border border-surface-3 bg-surface-2 px-3 py-2 text-center font-mono text-lg tracking-[0.4em] text-ink outline-none focus:border-primary placeholder:text-ink-muted/40"
+              className="menu-input text-center font-mono tracking-[0.4em]"
             />
             <button
               type="submit"
               disabled={authBusy}
-              className="button-base bg-primary px-4 py-2 text-sm whitespace-nowrap text-action-ink hover:bg-primary-hover"
+              className="menu-button-gold"
             >
               {t("Sign in")}
             </button>
@@ -172,7 +172,7 @@ export function SignIn({
               setCode("");
               onChangeEmail();
             }}
-            className="self-start text-xs text-primary underline-offset-4 hover:underline"
+            className="min-h-11 text-[0.9375rem] text-primary underline-offset-4 hover:underline"
           >
             {t("Use a different email")}
           </button>
@@ -190,14 +190,15 @@ export function SignIn({
               "Sign in to play with your family. Games against bots work without it."
             )}
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col gap-3">
             <input
               id="account-email"
               type="email"
+              autoComplete="email"
               value={authEmail}
               onChange={(event) => onAuthEmailChange(event.target.value)}
               placeholder={t("you@example.com")}
-              className="flex-1 rounded-lg border border-surface-3 bg-surface-2 px-3 py-2 text-ink outline-none focus:border-primary placeholder:text-ink-muted/60"
+              className="menu-input"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
@@ -205,7 +206,7 @@ export function SignIn({
             <button
               type="submit"
               disabled={authBusy}
-              className="button-base bg-primary px-4 py-2 text-sm whitespace-nowrap text-action-ink hover:bg-primary-hover"
+              className="menu-button-gold"
             >
               {t("Email me a code")}
             </button>

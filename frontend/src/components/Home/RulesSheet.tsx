@@ -43,15 +43,18 @@ export function RulesSheet({
       subtitle={t("How to play")}
       onClose={onClose}
       testId="rules-sheet"
+      className="rules-sheet"
     >
       {rules === null ? (
-        <div className="flex justify-center py-6">
+        <div
+          role="status"
+          aria-busy="true"
+          className="flex justify-center py-6"
+        >
           <div className="spinner h-6 w-6 border-2" />
         </div>
       ) : (
-        <div className="text-[0.9375rem] text-ink">
-          <MarkdownRenderer content={rules} />
-        </div>
+        <MarkdownRenderer content={rules} />
       )}
     </Sheet>
   );

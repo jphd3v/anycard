@@ -8,6 +8,7 @@ import { gameLogCopyText } from "../session/gameLogText";
 import { pileName } from "../table/pileName";
 import { Sheet } from "./Home/Sheet";
 import { CopyRow, Disclosure } from "./Home/menuControls";
+import { SuitText } from "./SuitText";
 import { MenuIcons } from "./Home/menuIcons";
 import { t } from "../i18n";
 import { gameWords } from "../i18n/gameText";
@@ -114,7 +115,7 @@ export function GameLogSheet({
               key={index}
               className={line.milestone ? "is-milestone" : undefined}
             >
-              {line.text}
+              <SuitText text={line.text} />
             </li>
           ))}
         </ol>

@@ -34,28 +34,10 @@ type HomeScreenProps = {
   onJoinTable: (table: OpenTable) => void;
 };
 
-function GearIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-5 w-5"
-      aria-hidden
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-    </svg>
-  );
-}
-
 /**
  * The first screen: your games to pick up, the family, then every game with
- * filters. One column on a phone held upright; two panes when it is on its
- * side and on larger screens, games on the right.
+ * filters. On wide screens a player with games or family sees them beside
+ * the catalogue.
  */
 export function HomeScreen({
   isOffline,
@@ -99,8 +81,8 @@ export function HomeScreen({
   return (
     <div data-testid="home" className="home">
       <div className="home-pane home-pane-main">
-        <header className="flex min-h-12 items-center gap-3">
-          <h1 className="flex items-center gap-2.5 font-serif-display text-[1.75rem] leading-none">
+        <header className="home-header">
+          <h1 className="home-brand">
             <LogoMark />
             <Wordmark />
           </h1>
@@ -117,9 +99,10 @@ export function HomeScreen({
               <span className="profile-avatar" aria-hidden>
                 {name.slice(0, 1).toUpperCase()}
               </span>
-              <span className="max-w-[9rem] truncate">{name}</span>
+              <span className="min-w-0 max-w-36 truncate">{name}</span>
+              {MenuIcons.gear}
             </button>
-          ) : canSignIn ? null : (
+          ) : (
             <button
               type="button"
               data-testid="account-button"
@@ -128,7 +111,8 @@ export function HomeScreen({
               aria-label={t("Settings")}
               className="menu-icon-button ml-auto"
             >
-              <GearIcon />
+              {MenuIcons.gear}
+              <span>{t("Settings")}</span>
             </button>
           )}
         </header>

@@ -102,78 +102,82 @@ export function GameMenu({
       onClose={close}
       testId="game-menu"
     >
-      <div className="flex flex-col gap-4">
-        <button
-          type="button"
-          className="menu-button-gold w-full gap-2"
-          onClick={close}
-        >
-          {MenuIcons.play}
-          {t("Continue game")}
-        </button>
-        <div className="grid grid-cols-3 gap-2">
-          <button type="button" className="game-menu-tile" onClick={onRules}>
-            {MenuIcons.book}
-            {t("Rules")}
-          </button>
+      <div className="game-menu-options flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <button
             type="button"
-            className="game-menu-tile"
-            disabled={!view?.scoreboards.length}
-            onClick={() => openPanel(onScores)}
+            className="menu-button-gold w-full gap-2"
+            onClick={close}
           >
-            {MenuIcons.chart}
-            {t("Scores")}
+            {MenuIcons.play}
+            {t("Continue game")}
           </button>
-          <button type="button" className="game-menu-tile" onClick={onLog}>
-            {MenuIcons.clock}
-            {t("Game log")}
-          </button>
+          <div className="grid grid-cols-3 gap-2">
+            <button type="button" className="game-menu-tile" onClick={onRules}>
+              {MenuIcons.book}
+              {t("Rules")}
+            </button>
+            <button
+              type="button"
+              className="game-menu-tile"
+              disabled={!view?.scoreboards.length}
+              onClick={onScores}
+            >
+              {MenuIcons.chart}
+              {t("Scores")}
+            </button>
+            <button type="button" className="game-menu-tile" onClick={onLog}>
+              {MenuIcons.clock}
+              {t("Game log")}
+            </button>
+          </div>
         </div>
-        {awaySeats.length > 0 && (
+        <div className="flex flex-col gap-3">
+          {awaySeats.length > 0 && (
+            <MenuGroup>
+              {awaySeats.map((seat) => {
+                const name = seatName(view?.seats ?? [], seat.seatId);
+                return (
+                  <MenuRow
+                    key={seat.seatId}
+                    icon={MenuIcons.play}
+                    title={t("Let a bot play for {name}", { name })}
+                    sub={t("{name} gets the seat back on return", { name })}
+                    onClick={() => openPanel(() => onLetBotPlay(seat.seatId))}
+                    testId={`menu-bot-for:${seat.seatId}`}
+                  />
+                );
+              })}
+            </MenuGroup>
+          )}
           <MenuGroup>
-            {awaySeats.map((seat) => {
-              const name = seatName(view?.seats ?? [], seat.seatId);
-              return (
-                <MenuRow
-                  key={seat.seatId}
-                  icon={MenuIcons.play}
-                  title={t("Let a bot play for {name}", { name })}
-                  sub={t("{name} gets the seat back on return", { name })}
-                  onClick={() => openPanel(() => onLetBotPlay(seat.seatId))}
-                  testId={`menu-bot-for:${seat.seatId}`}
-                />
-              );
-            })}
+            <MenuRow
+              icon={MenuIcons.replay}
+              title={t("Play this hand again")}
+              sub={t("Same cards, from the start")}
+              onClick={onRestartHand}
+            />
+            <MenuRow
+              icon={MenuIcons.shuffle}
+              title={t("Deal a new hand")}
+              sub={t("New cards for everyone")}
+              onClick={onResetSeed}
+            />
+            <MenuRow
+              icon={MenuIcons.gear}
+              title={t("Settings")}
+              sub={t("Cards, sound")}
+              onClick={onSettings}
+              testId="menu-settings"
+            />
           </MenuGroup>
-        )}
-        <MenuGroup>
-          <MenuRow
-            icon={MenuIcons.replay}
-            title={t("Play this hand again")}
-            sub={t("Same cards, from the start")}
-            onClick={onRestartHand}
-          />
-          <MenuRow
-            icon={MenuIcons.shuffle}
-            title={t("Deal a new hand")}
-            sub={t("New cards for everyone")}
-            onClick={onResetSeed}
-          />
-          <MenuRow
-            icon={MenuIcons.gear}
-            title={t("Settings")}
-            sub={t("Cards, sound")}
-            onClick={onSettings}
-            testId="menu-settings"
-          />
-        </MenuGroup>
+        </div>
         <div className="flex flex-col items-center gap-1.5">
           <button type="button" className="menu-home-button" onClick={onExit}>
             {MenuIcons.home}
             {t("Back to Home")}
           </button>
-          <p className="text-[0.8125rem] text-ink-muted">
+          <p className="text-center text-[0.875rem] text-ink-muted">
             {t("The game is kept; continue it from Home.")}
           </p>
         </div>

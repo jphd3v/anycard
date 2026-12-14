@@ -1,3 +1,7 @@
+import { useAtomValue } from "jotai";
+import { cardSetAtom } from "../state";
+import { getCardAssetPaths } from "../utils/cardAssets";
+
 /**
  * "AnyCard" in gold foil, the colour of the table's gold. `sheen` passes a
  * light over it now and then, in step with the aces' sheen.
@@ -24,14 +28,20 @@ export function SuitRule({ className = "" }: { className?: string }) {
   );
 }
 
-/** The app's icon, set before the name as its mark. */
 export function LogoMark() {
+  const deck = useAtomValue(cardSetAtom);
   return (
-    <img
-      className="logo-mark"
-      src={`${import.meta.env.BASE_URL}favicon.svg`}
-      alt=""
-      aria-hidden
-    />
+    <span className="logo-mark" aria-hidden>
+      {["C", "H", "S"].map((suit) => (
+        <img
+          key={suit}
+          src={
+            getCardAssetPaths({ id: 0, rank: "A", suit, faceDown: false }, deck)
+              .front
+          }
+          alt=""
+        />
+      ))}
+    </span>
   );
 }

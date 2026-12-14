@@ -1,5 +1,4 @@
 import type { GameLayout } from "../../../shared/schemas";
-import type { TableWidget } from "../table/widgetAttention";
 import { useTableChrome } from "../table/TableChromeContext";
 import { useEffect, useState } from "react";
 import { useAtomValue } from "jotai";
@@ -26,7 +25,7 @@ import { usePresentedView } from "../presenter/presented";
 interface GameHUDProps {
   gameId: string;
   layout: GameLayout | null;
-  docked: Record<TableWidget, boolean>;
+  onScoresClick: () => void;
   onRulesClick: () => void;
   onExit: () => void;
   onReset: () => void;
@@ -52,7 +51,7 @@ const generateSeed = (): string => {
 export function GameHUD({
   gameId,
   layout,
-  docked,
+  onScoresClick,
   onRulesClick,
   onExit,
   onReset,
@@ -121,10 +120,7 @@ export function GameHUD({
         gameId={gameId}
         layout={layout}
         onRules={onRulesClick}
-        onScores={() => {
-          if (docked.scoreboards) chrome.clickScoreboard(true);
-          else chrome.apply([{ kind: "open-scoreboard" }]);
-        }}
+        onScores={onScoresClick}
         onLog={() => void gameLogSession.open(gameId)}
         seed={seed}
         onResetSeed={() => setConfirmType("restartSeed")}

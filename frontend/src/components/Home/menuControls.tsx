@@ -9,12 +9,6 @@ import { t } from "../../i18n";
  * and a section that opens in place.
  */
 
-const chevron = (
-  <svg viewBox="0 0 24 24" className="menu-icon" aria-hidden="true">
-    <path d="m9 6 6 6-6 6" />
-  </svg>
-);
-
 /** A titled part of a sheet. */
 export function MenuSection({
   label,
@@ -84,7 +78,7 @@ export function MenuRow({
     >
       {icon && <span className="menu-row-icon">{icon}</span>}
       <RowText title={title} sub={sub} subId={subId} />
-      {chevron}
+      {MenuIcons.next}
     </button>
   );
 }

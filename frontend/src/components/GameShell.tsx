@@ -70,6 +70,8 @@ type GameShellProps = {
   presentation: Presentation;
   isAnyEndOverlayVisible: boolean;
   onRulesClick: () => void;
+  onScoresClick: () => void;
+  onCloseMenuScores?: () => void;
   /** Which header widgets also sit on the table. */
   docked: Record<TableWidget, boolean>;
   onExitToSelection: () => void;
@@ -99,6 +101,8 @@ export function GameShell({
   presentation,
   isAnyEndOverlayVisible,
   onRulesClick,
+  onScoresClick,
+  onCloseMenuScores,
   docked,
   onExitToSelection,
   winnerLabel,
@@ -218,7 +222,7 @@ export function GameShell({
           <GameHUD
             gameId={gameId}
             layout={layout}
-            docked={docked}
+            onScoresClick={onScoresClick}
             onRulesClick={onRulesClick}
             onExit={onExitToSelection}
             onReset={() => onRestart()}
@@ -227,28 +231,33 @@ export function GameShell({
             onLetBotPlay={onLetBotPlay}
             identityLabel={identityLabel}
           />
-          {isScoreboardOpen && view.scoreboards.length > 0 && (
-            <Sheet
-              // A game's only scoreboard names the sheet, rather than saying
-              // "Scores" over its own title.
-              title={
-                (typeof soleScoreboardTitle === "string"
-                  ? gameWords(null, soleScoreboardTitle)
-                  : say(soleScoreboardTitle)) || t("Scores")
-              }
-              centered
-              onClose={() => chrome.apply([{ kind: "close-scoreboard" }])}
-              testId="scores-sheet"
-            >
-              {view.scoreboards.map((scoreboard) => (
-                <ScoreboardGrid
-                  key={scoreboard.id}
-                  scoreboard={scoreboard}
-                  hideTitle={!!soleScoreboardTitle}
-                />
-              ))}
-            </Sheet>
-          )}
+          {(onCloseMenuScores || isScoreboardOpen) &&
+            view.scoreboards.length > 0 && (
+              <Sheet
+                // A game's only scoreboard names the sheet, rather than saying
+                // "Scores" over its own title.
+                title={
+                  (typeof soleScoreboardTitle === "string"
+                    ? gameWords(null, soleScoreboardTitle)
+                    : say(soleScoreboardTitle)) || t("Scores")
+                }
+                centered
+                onClose={
+                  onCloseMenuScores ??
+                  (() => chrome.apply([{ kind: "close-scoreboard" }]))
+                }
+                className="scores-sheet"
+                testId="scores-sheet"
+              >
+                {view.scoreboards.map((scoreboard) => (
+                  <ScoreboardGrid
+                    key={scoreboard.id}
+                    scoreboard={scoreboard}
+                    hideTitle={!!soleScoreboardTitle}
+                  />
+                ))}
+              </Sheet>
+            )}
           <div
             className={`header-floating-panel fixed top-16 right-2 sm:right-4 pointer-events-none flex flex-col items-end ${
               isAnyEndOverlayVisible ? "z-[1110]" : "z-[70]"

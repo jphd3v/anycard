@@ -177,10 +177,9 @@ export default function App() {
     }
   }, [gameTitle, gameId]);
 
-  // Close open widgets on orientation / viewport change.
-  // We track the last known dimensions so that spurious resize events
-  // (e.g. layout reflows from card animations) don't close the menu.
+  // The menu and its layers reflow in place on rotation and keyboard resize.
   useEffect(() => {
+    if (isMenuOpen) return;
     let lastW = window.innerWidth;
     let lastH = window.innerHeight;
     const handleResize = () => {
@@ -198,7 +197,7 @@ export default function App() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
     };
-  }, [closeAll]);
+  }, [closeAll, isMenuOpen]);
 
   const sortedAvailableGames = [...availableGames].sort((a, b) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
@@ -612,6 +611,13 @@ export default function App() {
                     presentation={presentation}
                     isAnyEndOverlayVisible={isAnyEndOverlayVisible}
                     onRulesClick={() => menu.openLayer("rules")}
+                    onScoresClick={() => menu.openLayer("scores")}
+                    onCloseMenuScores={
+                      menuRoute.screen === "table-menu" &&
+                      menuRoute.layers.at(-1) === "scores"
+                        ? menu.back
+                        : undefined
+                    }
                     docked={table.docked}
                     onExitToSelection={handleExitToLobby}
                     winnerLabel={gameMeta?.winnerLabel}

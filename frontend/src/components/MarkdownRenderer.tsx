@@ -16,7 +16,7 @@ export function MarkdownRenderer({
 }: MarkdownRendererProps) {
   return (
     <div
-      className={`prose prose-sm prose-invert max-w-none text-ink markdown-content font-sans text-sm leading-relaxed first:mt-0 ${className}`}
+      className={`prose prose-sm prose-invert max-w-none text-ink markdown-content font-sans text-[1rem] leading-relaxed first:mt-0 ${className}`}
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}

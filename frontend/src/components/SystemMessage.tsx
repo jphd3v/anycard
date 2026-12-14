@@ -51,7 +51,7 @@ export function SystemMessage({
         {secondary && (
           <button
             type="button"
-            className="button-base button-secondary min-h-[3.125rem] w-full rounded-[0.875rem] !text-base !font-[650]"
+            className="button-base button-secondary min-h-[3.125rem] w-full rounded-[0.875rem] text-[1rem] font-semibold"
             data-testid={secondary.testId}
             onClick={secondary.onClick}
           >

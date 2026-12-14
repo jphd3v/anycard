@@ -48,24 +48,20 @@ export function ServerAddress() {
           setError(null);
         }}
         placeholder="192.168.1.50:3000"
-        className="min-h-11 w-full rounded-lg border border-surface-3 bg-surface-2 px-3 py-2 text-sm text-ink outline-none focus:border-brand-500"
+        className="menu-input"
         autoCapitalize="off"
         autoCorrect="off"
         spellCheck={false}
       />
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 text-[0.875rem] text-error-ink">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="button-base button-primary min-h-11 rounded-full px-4 text-sm"
-          onClick={save}
-        >
+        <button type="button" className="menu-button-gold" onClick={save}>
           {t("Save and restart")}
         </button>
         {hasOverride && (
           <button
             type="button"
-            className="button-base min-h-11 rounded-full px-4 text-sm"
+            className="button-base button-secondary min-h-11 px-4 text-[0.9375rem]"
             onClick={reset}
           >
             {t("Use the built-in server")}

@@ -38,11 +38,11 @@ export function OpenTables({
               key={table.gameId}
               className="menu-card flex items-center gap-3 px-4 py-2.5"
             >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[0.9375rem] font-semibold text-ink">
+              <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]">
+                <span className="font-serif-display text-[1.125rem] text-ink">
                   {table.gameName}
                 </span>
-                <span className="text-[0.8125rem] text-ink-muted">
+                <span className="text-[0.875rem] text-ink-muted">
                   {free === 1
                     ? t("{names} waiting · 1 seat open", { names })
                     : t("{names} waiting · {n} seats open", { names, n: free })}

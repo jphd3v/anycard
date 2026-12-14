@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import { MenuIcons } from "./menuIcons";
+import { Segmented } from "./Segmented";
 import { AceFan } from "../AceFan";
 import { SuitRule, Wordmark } from "../Wordmark";
 import { LANGUAGES, t, type Language } from "../../i18n";
@@ -35,17 +37,14 @@ export function Welcome({
         <SuitRule className="intro-fade" />
         <p
           className="welcome-lead intro-fade"
-          style={{ "--rise-delay": "1.55s" } as CSSProperties}
+          style={{ "--rise-delay": "480ms" } as CSSProperties}
         >
           {t(
             "Classic card games. Play with family and friends, or against the computer."
           )}
         </p>
       </div>
-      <div
-        className="welcome-choices intro-fade"
-        style={{ "--rise-delay": "1.8s" } as CSSProperties}
-      >
+      <div className="welcome-choices">
         {withFamily && (
           <button
             type="button"
@@ -61,7 +60,7 @@ export function Welcome({
                 {t("Sign in with your e-mail, then the family code")}
               </span>
             </span>
-            <span aria-hidden>›</span>
+            {MenuIcons.next}
           </button>
         )}
         <button
@@ -78,46 +77,22 @@ export function Welcome({
               {t("Against friendly bots, no account needed")}
             </span>
           </span>
-          <span aria-hidden>›</span>
+          {MenuIcons.next}
         </button>
         {withFamily && (
           <p className="welcome-note">
             {t("You can sign in later from Home.")}
           </p>
         )}
-        <LanguageRow value={language} onChange={onLanguage} />
+        <Segmented
+          name="language"
+          label={t("Language")}
+          options={LANGUAGES}
+          value={language}
+          onChange={onLanguage}
+          testIdPrefix="welcome-lang-"
+        />
       </div>
     </section>
-  );
-}
-
-/** The languages in one line, so a new player can switch before reading on. */
-function LanguageRow({
-  value,
-  onChange,
-}: {
-  value: Language;
-  onChange: (language: Language) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={t("Language")}
-      className="welcome-languages"
-    >
-      {LANGUAGES.map((l) => (
-        <button
-          key={l.value}
-          type="button"
-          role="radio"
-          lang={l.value}
-          aria-checked={l.value === value}
-          data-testid={`welcome-lang-${l.value}`}
-          onClick={() => onChange(l.value)}
-        >
-          {l.label}
-        </button>
-      ))}
-    </div>
   );
 }

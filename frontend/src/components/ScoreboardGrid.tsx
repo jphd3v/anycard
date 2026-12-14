@@ -71,7 +71,7 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
   return (
     <div
       ref={containerRef}
-      className="w-full flex flex-col bg-surface-1 rounded-xl border border-surface-3 shadow-sm overflow-hidden"
+      className="scoreboard w-full flex flex-col bg-surface-1 rounded-xl border border-surface-3 shadow-sm overflow-hidden"
       style={{
         viewTransitionName: "none",
         ["--scoreboard-font-size" as string]: isCondensed
@@ -84,7 +84,7 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
     >
       {/* Title */}
       {title && !hideTitle && (
-        <div className="px-3 py-2 text-[11px] font-semibold text-ink-muted bg-surface-2/50 border-b border-surface-3">
+        <div className="scoreboard-title px-3 py-2 text-[11px] font-semibold text-ink-muted bg-surface-2/50 border-b border-surface-3">
           {typeof title === "string" ? gameWords(null, title) : say(title)}
         </div>
       )}
@@ -129,6 +129,8 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
             return (
               <div
                 key={`${scoreboard.id}-${cell.row}-${cell.col}-${idx}`}
+                data-score-role={cell.role ?? "value"}
+                data-first-row={cell.row === 0 || undefined}
                 className={`${textColor} ${bgClass} ${borderClass} ${
                   highlighted.has(`${scoreboard.id}:${cell.row}:${cell.col}`)
                     ? "animate-cell-pop"
@@ -146,7 +148,8 @@ export function ScoreboardGrid({ scoreboard, hideTitle = false }: Props) {
                   justifyContent,
                   fontWeight,
                   fontVariantNumeric: "tabular-nums",
-                  fontSize: "var(--scoreboard-font-size)",
+                  fontSize:
+                    "max(var(--scoreboard-font-min, 0px), var(--scoreboard-font-size))",
                   whiteSpace: "var(--scoreboard-cell-wrap, nowrap)",
                 }}
               >

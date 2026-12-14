@@ -32,16 +32,16 @@ export function FamilyAround({
           {t("No one else in the family has been here lately.")}
         </p>
       ) : (
-        <ul className="flex gap-4 overflow-x-auto pb-1">
+        <ul className="flex gap-2 overflow-x-auto pb-1">
           {shown.map((person) => (
             <li
               key={person.id}
               data-testid={
                 person.online ? `family-online:${person.name}` : undefined
               }
-              className="flex w-14 shrink-0 flex-col items-center gap-1 text-center"
+              className="flex w-20 shrink-0 flex-col items-center gap-1 text-center leading-tight [overflow-wrap:anywhere]"
             >
-              <span className="relative grid h-12 w-12 place-items-center rounded-full border border-[var(--menu-line)] bg-surface-2 text-[1rem] font-bold text-ink">
+              <span className="relative grid h-12 w-12 place-items-center rounded-full border border-[var(--menu-line)] bg-[var(--menu-card)] text-[1rem] font-semibold text-ink">
                 {person.name.slice(0, 1).toUpperCase()}
                 {person.online && (
                   <span
@@ -50,10 +50,10 @@ export function FamilyAround({
                   />
                 )}
               </span>
-              <span className="w-full truncate text-[0.8125rem] text-ink">
+              <span className="w-full text-[0.875rem] text-ink">
                 {person.name}
               </span>
-              <span className="w-full truncate text-[0.6875rem] text-ink-muted">
+              <span className="w-full text-[0.8125rem] text-ink-muted">
                 {person.online
                   ? t("Online")
                   : seenAgoShort(person.lastSeenAt!, now)}

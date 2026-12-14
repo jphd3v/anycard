@@ -72,18 +72,13 @@ function Chip({
       {count !== undefined && (
         <span className="filter-chip-count">{count}</span>
       )}
-      {on && (
-        <svg viewBox="0 0 24 24" className="filter-chip-x" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18" />
-        </svg>
-      )}
     </button>
   );
 }
 
 /**
  * Every game, narrowed by the number of players and the type of game. The
- * line under the chips always says how many games a filter leaves out.
+ * count always says how many games a filter leaves out.
  */
 export function GameList({
   games,
@@ -105,9 +100,21 @@ export function GameList({
   /** The game just starred, so its star pops once and not on every load. */
   const [popped, setPopped] = useState<string | null>(null);
 
-  if (!isLoading && games.length === 0) {
+  if (isLoading && games.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-surface-3 px-6 py-10 text-center">
+      <div
+        role="status"
+        aria-label={t("Games")}
+        aria-busy="true"
+        className="flex justify-center py-10"
+      >
+        <div className="spinner h-7 w-7 border-2" />
+      </div>
+    );
+  }
+  if (games.length === 0) {
+    return (
+      <div className="menu-card flex flex-col items-center gap-3 px-6 py-10 text-center">
         <p className="text-ink-muted">{t("No games have loaded.")}</p>
         <button
           type="button"
@@ -143,20 +150,51 @@ export function GameList({
   const filtered =
     filter.players !== null || filter.type !== null || onlyFavorites;
 
+  const resultCount = (
+    <p
+      className={
+        shown.length
+          ? "games-shown"
+          : "flex flex-col items-center gap-2 text-ink-muted"
+      }
+      aria-live="polite"
+      data-testid="games-shown"
+    >
+      {filtered
+        ? t("Showing {shown} of {n} games", {
+            shown: shown.length,
+            n: games.length,
+          })
+        : t("{n} games", { n: games.length })}
+      {filtered && (
+        <button
+          type="button"
+          data-testid="filter-clear"
+          onClick={() =>
+            setFilter({ players: null, type: null, favorites: false })
+          }
+          className={
+            shown.length
+              ? "min-h-11 px-1 font-semibold text-[var(--turn-gold)]"
+              : "menu-button-gold"
+          }
+        >
+          {t("Show all")}
+        </button>
+      )}
+    </p>
+  );
+
   return (
     <section
       aria-labelledby="games-heading"
-      className="flex flex-col gap-2.5"
+      className="catalogue"
       data-testid="game-list"
     >
-      <h2 id="games-heading" className="home-section-title">
-        {t("Games")}
-      </h2>
-      <div
-        className="filter-row"
-        role="group"
-        aria-label={t("Number of players")}
-      >
+      <div className="catalogue-head">
+        <h2 id="games-heading" className="home-section-title">
+          {t("Games")}
+        </h2>
         {favoriteCount > 0 && (
           <Chip
             label={t("Favorites")}
@@ -169,58 +207,51 @@ export function GameList({
             }
           />
         )}
-        {players.map((count) => (
-          <Chip
-            key={count}
-            label={t("{n} players", { n: count })}
-            on={filter.players === count}
-            testId={`filter-players:${count}`}
-            onToggle={() =>
-              setFilter((f) => ({
-                ...f,
-                players: f.players === count ? null : count,
-              }))
-            }
-          />
-        ))}
+        {shown.length > 0 && resultCount}
       </div>
-      <div className="filter-row" role="group" aria-label={t("Type of game")}>
-        {types.map((type) => (
-          <Chip
-            key={type}
-            label={labels.get(type) ?? type}
-            on={filter.type === type}
-            testId={`filter-type:${type}`}
-            onToggle={() =>
-              setFilter((f) => ({ ...f, type: f.type === type ? null : type }))
-            }
-          />
-        ))}
+      <div className="catalogue-filters">
+        <div
+          className="filter-row filter-players"
+          role="group"
+          aria-label={t("Number of players")}
+        >
+          {players.map((count) => (
+            <Chip
+              key={count}
+              label={t("{n} players", { n: count })}
+              on={filter.players === count}
+              testId={`filter-players:${count}`}
+              onToggle={() =>
+                setFilter((f) => ({
+                  ...f,
+                  players: f.players === count ? null : count,
+                }))
+              }
+            />
+          ))}
+        </div>
+        <div className="filter-row" role="group" aria-label={t("Type of game")}>
+          {types.map((type) => (
+            <Chip
+              key={type}
+              label={labels.get(type) ?? type}
+              on={filter.type === type}
+              testId={`filter-type:${type}`}
+              onToggle={() =>
+                setFilter((f) => ({
+                  ...f,
+                  type: f.type === type ? null : type,
+                }))
+              }
+            />
+          ))}
+        </div>
       </div>
-      <p
-        className="flex min-h-11 items-center gap-2 text-[0.8125rem] text-ink-muted"
-        aria-live="polite"
-        data-testid="games-shown"
-      >
-        {filtered
-          ? t("Showing {shown} of {n} games", {
-              shown: shown.length,
-              n: games.length,
-            })
-          : t("{n} games", { n: games.length })}
-        {filtered && (
-          <button
-            type="button"
-            data-testid="filter-clear"
-            onClick={() =>
-              setFilter({ players: null, type: null, favorites: false })
-            }
-            className="min-h-11 px-1 font-semibold text-[var(--turn-gold)]"
-          >
-            {t("Show all")}
-          </button>
-        )}
-      </p>
+      {shown.length === 0 && (
+        <div className="menu-card flex justify-center px-4 py-6">
+          {resultCount}
+        </div>
+      )}
       <ul className="game-grid">
         {shown.map((game) => {
           const name = gameWords(game.id, game.name);
@@ -231,18 +262,18 @@ export function GameList({
                 type="button"
                 data-testid={`game-tile:${game.id}`}
                 onClick={() => onSelect(game)}
-                className="menu-card game-row"
+                className="game-row"
               >
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="pr-9 font-serif-display text-[1.125rem] leading-tight text-ink">
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="pr-9 font-serif-display text-[1.3125rem] leading-tight">
                     {name}
                   </span>
-                  <span className="text-[0.75rem] text-ink-muted">
+                  <span className="game-meta">
                     {t("{n} players", { n: playersOf(game) })}
                     {typeOf(game) && ` · ${gameWords(game.id, typeOf(game))}`}
                   </span>
                   {game.tagline && (
-                    <span className="text-[0.8125rem] leading-snug text-ink/80">
+                    <span className="game-tagline">
                       {gameWords(game.id, game.tagline)}
                     </span>
                   )}

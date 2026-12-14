@@ -5,6 +5,8 @@ import {
 } from "../../connection/gameDefinitions";
 import type { AvailableGame } from "../../state";
 import { GamePreview } from "./GamePreview";
+import { Disclosure, MenuGroup, MenuRow } from "./menuControls";
+import { MenuIcons } from "./menuIcons";
 import { Sheet } from "./Sheet";
 import { t } from "../../i18n";
 import { gameWords } from "../../i18n/gameText";
@@ -66,68 +68,70 @@ export function GameSheet({
         .join(" · ")}
       onClose={onClose}
       testId="game-sheet"
+      className="game-sheet"
     >
       <GamePreview rulesId={game.id} large />
-      {game.description && (
-        <p className="text-[0.96875rem] leading-relaxed text-ink">
-          {gameWords(game.id, game.description)}
-        </p>
-      )}
+      <div className="game-options">
+        {game.description && (
+          <p className="text-[1rem] leading-relaxed text-ink">
+            {gameWords(game.id, game.description)}
+          </p>
+        )}
 
-      <button
-        type="button"
-        data-testid="play"
-        disabled={isStarting}
-        onClick={() => onPlay(seed.trim() || undefined)}
-        className="menu-button-gold w-full"
-      >
-        {isStarting ? t("Starting…") : t("Play")}
-      </button>
-      {withFamily && (
-        <p className="-mt-2 text-center text-[0.8125rem] text-ink-muted">
-          {t("Your family can join, or fill the seats with bots at the table.")}
-        </p>
-      )}
-      {offline && (
-        <p
-          data-testid="play-offline-note"
-          className="-mt-2 text-center text-[0.8125rem] text-ink-muted"
+        <button
+          type="button"
+          data-testid="play"
+          disabled={isStarting}
+          onClick={() => onPlay(seed.trim() || undefined)}
+          className="menu-button-gold w-full gap-2"
         >
-          {t("You're offline, so you'll play against bots on this device.")}
-        </p>
-      )}
-
-      <button
-        type="button"
-        data-testid="how-to-play"
-        onClick={onHowToPlay}
-        className="menu-card flex min-h-12 items-center justify-between px-4 text-left text-[0.9375rem] font-semibold text-ink"
-      >
-        {t("How to play")}
-        <span aria-hidden className="text-ink-muted">
-          ›
-        </span>
-      </button>
-
-      <details className="text-[0.8125rem] text-ink-muted">
-        <summary className="flex min-h-11 cursor-pointer select-none items-center justify-center">
-          {t("Play a particular deal")}
-        </summary>
-        <div className="mt-1 flex flex-col gap-1.5">
-          <label htmlFor="game-seed">
+          {MenuIcons.play}
+          {isStarting ? t("Starting…") : t("Play")}
+        </button>
+        {withFamily && (
+          <p className="-mt-1 text-center text-[0.875rem] text-ink-muted">
             {t(
-              "The same seed deals the same cards. You'll find a game's seed in its menu."
+              "Your family can join, or fill the seats with bots at the table."
             )}
-          </label>
-          <input
-            id="game-seed"
-            value={seed}
-            onChange={(event) => setSeed(event.target.value)}
-            placeholder={t("Leave blank for a random deal")}
-            className="min-h-11 rounded-lg border border-surface-3 bg-surface-2 px-3 font-mono text-ink placeholder:text-ink-muted/60 focus:border-primary focus:outline-none"
+          </p>
+        )}
+        {offline && (
+          <p
+            data-testid="play-offline-note"
+            className="-mt-1 text-center text-[0.875rem] text-ink-muted"
+          >
+            {t("You're offline, so you'll play against bots on this device.")}
+          </p>
+        )}
+
+        <MenuGroup>
+          <MenuRow
+            icon={MenuIcons.book}
+            title={t("How to play")}
+            testId="how-to-play"
+            onClick={onHowToPlay}
           />
-        </div>
-      </details>
+          <Disclosure
+            icon={MenuIcons.replay}
+            label={t("Play a particular deal")}
+          >
+            <div className="flex flex-col gap-2 p-4 text-[0.875rem] text-ink-muted">
+              <label htmlFor="game-seed">
+                {t(
+                  "The same seed deals the same cards. You'll find a game's seed in its menu."
+                )}
+              </label>
+              <input
+                id="game-seed"
+                value={seed}
+                onChange={(event) => setSeed(event.target.value)}
+                placeholder={t("Leave blank for a random deal")}
+                className="menu-input"
+              />
+            </div>
+          </Disclosure>
+        </MenuGroup>
+      </div>
     </Sheet>
   );
 }

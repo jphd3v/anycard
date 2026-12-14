@@ -61,7 +61,12 @@ export function SettingsSheet({
   const [orientation, setOrientation] = useAtom(screenOrientationAtom);
 
   return (
-    <Sheet title={t("Settings")} onClose={onClose} testId="settings-sheet">
+    <Sheet
+      title={t("Settings")}
+      onClose={onClose}
+      testId="settings-sheet"
+      className="settings-sheet"
+    >
       {/* Signing out and the family code live here, and signing in after
           skipping it; where sign-in can't work there is nothing to show. */}
       {!atTable &&
@@ -76,7 +81,7 @@ export function SettingsSheet({
         <div
           role="radiogroup"
           aria-label={t("Cards")}
-          className="grid grid-cols-3 gap-2.5"
+          className="settings-decks"
         >
           {CARD_SETS.map((set) => {
             const base = `/cards/${set.path ?? set.id}`;
@@ -94,59 +99,63 @@ export function SettingsSheet({
                   <img src={`${base}/AS.svg`} alt="" loading="lazy" />
                   <img src={`${base}/KH.svg`} alt="" loading="lazy" />
                 </span>
-                {t(set.label)}
+                <span>{t(set.label)}</span>
               </label>
             );
           })}
         </div>
       </MenuSection>
 
-      <MenuSection label={t("Playing")}>
-        <MenuGroup>
-          <SwitchRow
-            icon={MenuIcons.sound}
-            label={t("Sounds")}
-            checked={soundEnabled}
-            onChange={() => setSoundEnabled((on) => !on)}
-          />
-          <div className="menu-row flex-wrap">
-            <span className="menu-row-icon">{MenuIcons.move}</span>
-            <span className="menu-row-title flex-1">{t("Move cards by")}</span>
-            <Segmented
-              name="move-type"
-              label={t("Move cards by")}
-              options={translated(MOVE_TYPES)}
-              value={moveType}
-              onChange={setMoveType}
+      <div className="settings-options">
+        <MenuSection label={t("Playing")}>
+          <MenuGroup>
+            <SwitchRow
+              icon={MenuIcons.sound}
+              label={t("Sounds")}
+              checked={soundEnabled}
+              onChange={() => setSoundEnabled((on) => !on)}
             />
-          </div>
-          {/* Only the app can hold the screen one way; a browser cannot. */}
-          {IS_NATIVE_APP && (
             <div className="menu-row flex-wrap">
-              <span className="menu-row-icon">{MenuIcons.screen}</span>
-              <span className="menu-row-title flex-1">{t("Screen")}</span>
+              <span className="menu-row-icon">{MenuIcons.move}</span>
+              <span className="menu-row-title flex-1">
+                {t("Move cards by")}
+              </span>
               <Segmented
-                name="screen-orientation"
-                label={t("Screen")}
-                options={translated(SCREEN_ORIENTATIONS)}
-                value={orientation}
-                onChange={setOrientation}
+                name="move-type"
+                label={t("Move cards by")}
+                options={translated(MOVE_TYPES)}
+                value={moveType}
+                onChange={setMoveType}
               />
             </div>
-          )}
-        </MenuGroup>
-      </MenuSection>
+            {/* Only the app can hold the screen one way; a browser cannot. */}
+            {IS_NATIVE_APP && (
+              <div className="menu-row flex-wrap">
+                <span className="menu-row-icon">{MenuIcons.screen}</span>
+                <span className="menu-row-title flex-1">{t("Screen")}</span>
+                <Segmented
+                  name="screen-orientation"
+                  label={t("Screen")}
+                  options={translated(SCREEN_ORIENTATIONS)}
+                  value={orientation}
+                  onChange={setOrientation}
+                />
+              </div>
+            )}
+          </MenuGroup>
+        </MenuSection>
 
-      <LanguageSection />
+        <LanguageSection />
 
-      <Disclosure
-        icon={MenuIcons.tools}
-        label={t("Advanced options")}
-        sub={t("Highlights, dealing")}
-      >
-        <AdvancedSwitches />
-        {IS_NATIVE_APP && <ServerAddress />}
-      </Disclosure>
+        <Disclosure
+          icon={MenuIcons.tools}
+          label={t("Advanced options")}
+          sub={t("Highlights, dealing")}
+        >
+          <AdvancedSwitches />
+          {IS_NATIVE_APP && <ServerAddress />}
+        </Disclosure>
+      </div>
     </Sheet>
   );
 }
@@ -189,7 +198,7 @@ function AccountRow({
   if (account.identityMode === "user") {
     return (
       <MenuGroup>
-        <div className="flex items-center gap-3.5 px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3.5">
           <span
             aria-hidden
             className="grid h-12 w-12 flex-none place-items-center rounded-full border-2 border-[var(--turn-gold)] bg-[var(--felt)] text-[1.125rem] font-bold text-[var(--felt-ink)]"
@@ -198,12 +207,12 @@ function AccountRow({
               .slice(0, 1)
               .toUpperCase()}
           </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate font-semibold text-ink">
+          <span className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5 [overflow-wrap:anywhere]">
+            <span className="font-semibold text-ink">
               {account.profileName ?? account.identityLabel}
             </span>
             {account.profileName && (
-              <span className="truncate text-[0.8125rem] text-ink-muted">
+              <span className="text-[0.8125rem] text-ink-muted">
                 {account.identityLabel}
               </span>
             )}
@@ -217,7 +226,7 @@ function AccountRow({
             type="button"
             onClick={account.onSignOut}
             disabled={account.authBusy}
-            className="min-h-11 flex-none rounded-xl border border-[var(--menu-line)] bg-surface-2 px-4 text-[0.875rem] font-semibold text-ink"
+            className="ml-auto min-h-11 flex-none rounded-xl border border-[var(--menu-line)] bg-surface-2 px-4 text-[0.875rem] font-semibold text-ink"
           >
             {t("Sign out")}
           </button>

@@ -1,5 +1,6 @@
 import type { MyGame, MyGameState } from "../../session/myGames";
 import { STATE_LABEL, playedAgo, whereLabel } from "./gameLabels";
+import { MenuIcons } from "./menuIcons";
 import { Sheet } from "./Sheet";
 import { t } from "../../i18n";
 
@@ -27,32 +28,30 @@ export function MyGamesSheet({
 }) {
   return (
     <Sheet title={t("Your games")} onClose={onClose} testId="my-games-sheet">
-      <ul className="menu-card flex flex-col overflow-hidden">
+      <ul className="menu-group">
         {games.map((game) => (
-          <li
-            key={game.gameId}
-            className="border-t border-[var(--menu-line)] first:border-t-0"
-          >
+          <li key={game.gameId}>
             <button
               type="button"
               data-testid={`my-game:${game.gameId}`}
               disabled={game.state === "unavailable"}
               onClick={() => onOpen(game)}
-              className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2/60 disabled:cursor-default disabled:hover:bg-transparent"
+              className="menu-row disabled:cursor-default disabled:hover:bg-transparent"
             >
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-serif-display text-[1.0625rem] text-ink">
+                <span className="font-serif-display text-[1.125rem] text-ink">
                   {nameOf(game.rulesId)}
                 </span>
-                <span className="text-[0.8125rem] text-ink-muted">
+                <span className="text-[0.875rem] text-ink-muted">
                   {whereLabel(game)} · {playedAgo(game, now)}
                 </span>
               </span>
               <span
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[0.75rem] font-semibold ${PILL_CLASS[game.state]}`}
+                className={`max-w-[40%] rounded-xl px-2.5 py-1 text-center text-[0.8125rem] font-semibold ${PILL_CLASS[game.state]}`}
               >
                 {t(STATE_LABEL[game.state])}
               </span>
+              {game.state !== "unavailable" && MenuIcons.next}
             </button>
           </li>
         ))}

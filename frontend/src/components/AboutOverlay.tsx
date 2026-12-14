@@ -31,7 +31,8 @@ function withParts(text: string, parts: Record<string, ReactNode>) {
     );
 }
 
-const link = "font-semibold text-primary underline-offset-2 hover:underline";
+const link =
+  "font-medium text-[var(--turn-gold)] underline decoration-current/40 underline-offset-2 hover:decoration-current";
 
 function External({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -108,7 +109,7 @@ export function AboutOverlay({ onClose }: Props) {
           <SuitRule className="intro-fade" />
           <p
             className="about-tagline intro-fade"
-            style={{ "--rise-delay": "1.55s" } as CSSProperties}
+            style={{ "--rise-delay": "480ms" } as CSSProperties}
           >
             {t("Card games for the family table")}
           </p>
@@ -120,7 +121,7 @@ export function AboutOverlay({ onClose }: Props) {
                 "AnyCard is a card game engine designed for implementing and playing almost any card game."
               )}
             </p>
-            <p className="text-[0.8125rem] text-ink-muted">
+            <p className="text-[0.875rem] text-ink-muted">
               Copyright &copy; 2025 JPH.
             </p>
           </section>
@@ -145,7 +146,7 @@ export function AboutOverlay({ onClose }: Props) {
                 }
               )}
             </p>
-            <p className="text-[0.8125rem] text-ink-muted">
+            <p className="text-[0.875rem] text-ink-muted">
               {t(
                 "There is no warranty for the program; see the licence for details."
               )}

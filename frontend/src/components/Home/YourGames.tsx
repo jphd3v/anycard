@@ -1,4 +1,5 @@
 import { openGames, type MyGame } from "../../session/myGames";
+import { MenuIcons } from "./menuIcons";
 import { GamePreview } from "./GamePreview";
 import { t } from "../../i18n";
 import { STATE_LABEL, playedAgo, waitingLabel, whereLabel } from "./gameLabels";
@@ -28,9 +29,9 @@ export function YourGames({
     <section
       aria-labelledby="your-games"
       data-testid="home-continue"
-      className="flex flex-col gap-2.5"
+      className="flex min-w-0 flex-col gap-1"
     >
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
         <h2 id="your-games" className="home-section-title">
           {t("Your games")}
         </h2>
@@ -39,9 +40,9 @@ export function YourGames({
           data-testid="all-my-games"
           onClick={onOpenAll}
           aria-label={t("All your games ({n})", { n: games.length })}
-          className="ml-auto min-h-11 px-1 text-[0.875rem] font-semibold text-[var(--turn-gold)]"
+          className="ml-auto flex min-h-11 items-center gap-1 px-1 text-[0.875rem] font-semibold text-[var(--turn-gold)]"
         >
-          {t("All {n}", { n: games.length })} ›
+          {t("All {n}", { n: games.length })} {MenuIcons.next}
         </button>
       </div>
       {open.length === 0 ? (
@@ -60,10 +61,13 @@ export function YourGames({
                   onClick={() => onContinue(game)}
                   className="menu-card your-game"
                 >
-                  <span className="relative block">
-                    <GamePreview rulesId={game.rulesId} table={game.preview} />
+                  <GamePreview rulesId={game.rulesId} table={game.preview} />
+                  <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+                    <span className="font-serif-display text-[1.25rem] leading-tight">
+                      {nameOf(game.rulesId)}
+                    </span>
                     <span
-                      className={`your-game-badge${
+                      className={`your-game-state${
                         game.state === "your-turn" ? " is-yours" : ""
                       }`}
                       data-testid={`continue-state:${game.gameId}`}
@@ -72,17 +76,13 @@ export function YourGames({
                         ? waitingLabel(game.waitingFor)
                         : t(STATE_LABEL[game.state])}
                     </span>
-                  </span>
-                  <span className="flex flex-col gap-0.5 px-3 pb-2.5 pt-2 text-left">
-                    <span className="font-serif-display text-[1.0625rem] leading-tight text-ink">
-                      {nameOf(game.rulesId)}
-                    </span>
-                    <span className="text-[0.75rem] text-ink-muted">
+                    <span className="text-[0.8125rem] text-ink-muted">
                       {waiting
                         ? whereLabel(game)
                         : `${whereLabel(game)} · ${playedAgo(game, now)}`}
                     </span>
                   </span>
+                  {MenuIcons.play}
                 </button>
               </li>
             );

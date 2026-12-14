@@ -257,6 +257,7 @@ test("a game's sheet has one Play, saying the family can join, and its rules ret
   await expect(
     page
       .getByRole("dialog", { name: "Bridge" })
+      .and(page.getByTestId("rules-sheet"))
       .filter({ has: page.getByText("How to play", { exact: true }) })
   ).toBeVisible();
   await expect(
@@ -285,4 +286,52 @@ test("offline, a game's sheet plays against bots, with no word of the family", a
   await expect(sheet).not.toContainText("family");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("game-sheet")).toHaveCount(0);
+});
+
+test("Play and the rules are in reach when a game opens on a short phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 914, height: 363 });
+  await page.goto("/?offline=1");
+  await page.getByTestId("game-tile:bridge").click();
+  await expect(page.getByTestId("play")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId("how-to-play")).toBeInViewport({ ratio: 1 });
+});
+
+test("the oldest saved game stays reachable in a short sheet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 914, height: 363 });
+  await seedLocalStorage(page, {
+    "recent-games": Array.from({ length: 8 }, (_, i) =>
+      kept(`local-${i}`, i + 1, { turn: "you", finished: false })
+    ),
+  });
+  await page.goto("/?offline=1");
+  await page.getByTestId("all-my-games").click();
+  const last = page.getByTestId("my-game:local-7");
+  await page
+    .getByTestId("my-games-sheet")
+    .locator(".menu-sheet-body")
+    .evaluate((body) => {
+      body.scrollTop = body.scrollHeight;
+    });
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+test("move choices have equal space and respond to arrow keys", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?offline=1");
+  await page.getByTestId("account-button").click();
+  const group = page.getByRole("radiogroup", { name: "Move cards by" });
+  const choices = group.locator("label");
+  await choices.first().click();
+  await page.keyboard.press("ArrowRight");
+  await expect(group.getByRole("radio", { name: "Dragging" })).toBeChecked();
+  const [a, b] = await choices.evaluateAll((labels) =>
+    labels.map((label) => label.clientWidth)
+  );
+  expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
 });

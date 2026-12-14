@@ -8,6 +8,7 @@ const icon = (paths: ReactNode) => (
 
 /** Line icons in one size and stroke. */
 export const MenuIcons = {
+  next: icon(<path d="m9 6 6 6-6 6" />),
   book: icon(
     <>
       <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />

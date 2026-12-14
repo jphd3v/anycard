@@ -83,16 +83,26 @@ for (const viewport of [
     await expect(rules).toHaveCount(0);
     await expect(menu).toBeVisible();
 
-    // Scores show over the table, the menu closed.
-    await menu.getByRole("button", { name: "Scores", exact: true }).click();
-    await expect(menu).toHaveCount(0);
+    const scoresButton = menu.getByRole("button", {
+      name: "Scores",
+      exact: true,
+    });
+    await scoresButton.click();
+    await expect(menu).toBeVisible();
     const scores = page.getByTestId("scores-sheet");
     await expect(scores).toBeVisible();
 
     await scores.getByRole("button", { name: "Close" }).click();
     await expect(scores).toHaveCount(0);
+    await expect(scoresButton).toBeFocused();
+    await expect(sort).toBeVisible();
 
-    await openGameMenu(page);
+    await scoresButton.click();
+    await expect(scores).toBeVisible();
+    await page.goBack();
+    await expect(scores).toHaveCount(0);
+    await expect(scoresButton).toBeFocused();
+
     await menu.getByRole("button", { name: "Game log", exact: true }).click();
     await expect(
       page.getByRole("dialog", { name: "Game log", exact: true })
@@ -104,7 +114,6 @@ for (const viewport of [
     // The log, too, opened over the menu and returns to it.
     await expect(menu).toBeVisible();
 
-    await menu.getByText("Advanced options", { exact: true }).click();
     await expect(menu.getByTestId("menu-value:Seed")).toContainText(
       "TABLE-MENU"
     );
@@ -369,6 +378,13 @@ test("Scores fills an upright phone's width, titled once by the game's sheet", a
   expect((await style("Games Won")).size, "body text").toBeGreaterThanOrEqual(
     13
   );
+  await page.setViewportSize({ width: 914, height: 363 });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("game-menu")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Scores", exact: true })
+  ).toBeFocused();
 });
 
 test("a tapped card lights only the piles it may go to, whatever was stored", async ({
