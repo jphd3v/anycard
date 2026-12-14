@@ -22,6 +22,30 @@ test("idle meld places leave play centred on the cloth", async ({ page }) => {
   ).toBeLessThan(2);
 });
 
+test("a long name at a side seat stays clear of team cards", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSavedGame(page, await playedGame("canasta", 100), "game-table");
+  await waitForSettledTable(page);
+  const seat = page.locator('.seat-pod[data-seat-id="E"]');
+  // Offline opponents have short seat names. Give one a player's full name.
+  await seat.locator(".seat-pod-name").evaluate(async (name) => {
+    name.textContent = "Kaarina Koskinen";
+    // Let the seat's resize observer shift the label inside the table.
+    await new Promise((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(done))
+    );
+  });
+  const melds = (await page
+    .locator("[data-team-area]")
+    .filter({ has: page.getByTestId("pile:A-meld-A") })
+    .boundingBox())!;
+  const label = (await seat.boundingBox())!;
+  expect(label.x).toBeGreaterThan(melds.x + melds.width);
+  expect(label.x + label.width).toBeLessThanOrEqual(1440);
+});
+
 for (const viewport of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },

@@ -1346,6 +1346,16 @@ body,
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+[data-side-hand] .seat-pod:not(:has(.seat-pod-role, .seat-pod-calls)) {
+  max-width: clamp(7.5rem, 10vw, 16rem);
+  gap: 6px;
+  padding-right: 8px;
+}
+[data-side-hand] .seat-pod-name:not(:has(.seat-pod-role)) {
+  display: block;
+  white-space: normal;
+  font-size: 13px;
+}
 /* A person who holds the seat but is not at the table: their name and cards
    fade, a grey dot sits on the avatar; the counts stay readable. */
 .seat-pod.is-away .seat-pod-avatar,
