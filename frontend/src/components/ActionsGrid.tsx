@@ -31,13 +31,16 @@ export function ActionsGrid({
     [given]
   );
 
-  const { rows, cols, cells } = useMemo(() => {
-    if (!actions) return { rows: 0, cols: 0, cells: [] };
+  const { rows, cols, cells, foldCols } = useMemo(() => {
+    if (!actions) return { rows: 0, cols: 0, cells: [], foldCols: 0 };
     if (!orientation) {
       if (fold <= 1 || actions.cells.some((cell) => (cell.rowspan ?? 1) > 1)) {
-        return actions;
+        return { ...actions, foldCols: 0 };
       }
-      // Headings stay over the folded rows, once for each fold.
+      // Headings stay over the folded rows, once for each fold. A narrow
+      // column between folds keeps one fold's last heading off the next
+      // fold's first.
+      const span = actions.cols + 1;
       const headings = actions.cells.filter((cell) => cell.heading);
       const body = actions.cells.filter((cell) => !cell.heading);
       const top = Math.min(...body.map((cell) => cell.row));
@@ -45,20 +48,21 @@ export function ActionsGrid({
       return {
         rows:
           Math.ceil((actions.rows - (top - headRow)) / fold) + (top - headRow),
-        cols: actions.cols * fold,
+        cols: span * fold - 1,
+        foldCols: actions.cols,
         cells: [
           ...Array.from({ length: fold }, (_, k) =>
             headings.map((cell) => ({
               ...cell,
               id: k === 0 ? cell.id : `${cell.id}~${k}`,
               row: headRow,
-              col: cell.col + k * actions.cols,
+              col: cell.col + k * span,
             }))
           ).flat(),
           ...body.map((cell) => ({
             ...cell,
             row: top + Math.floor((cell.row - top) / fold),
-            col: cell.col + ((cell.row - top) % fold) * actions.cols,
+            col: cell.col + ((cell.row - top) % fold) * span,
           })),
         ],
       };
@@ -73,6 +77,7 @@ export function ActionsGrid({
       return {
         rows: flattenedCells.length,
         cols: 1,
+        foldCols: 0,
         cells: flattenedCells.map((cell, index) => ({
           ...cell,
           row: index,
@@ -86,6 +91,7 @@ export function ActionsGrid({
       return {
         rows: 1,
         cols: flattenedCells.length,
+        foldCols: 0,
         cells: flattenedCells.map((cell, index) => ({
           ...cell,
           row: 0,
@@ -107,10 +113,17 @@ export function ActionsGrid({
     ? 0
     : Math.max(...cells.map((cell) => cell.row + (cell.rowspan || 1)));
 
+  const folds = foldCols > 0 ? (cols + 1) / (foldCols + 1) : 1;
+  // A column is never narrower than its heading or a button's label.
+  const tracks = (count: number) =>
+    `repeat(${count}, minmax(min-content, 1fr))`;
   const gridStyle = {
     display: "grid" as const,
     gridTemplateRows: `repeat(${lastRow - firstRow}, minmax(0, auto))`,
-    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    gridTemplateColumns:
+      foldCols > 0
+        ? Array.from({ length: folds }, () => tracks(foldCols)).join(" 0.5rem ")
+        : tracks(cols),
     gap: isHighDensity ? "4px" : "8px",
     // Intrinsic size, but constrained to container
     width: "auto",
@@ -156,6 +169,17 @@ export function ActionsGrid({
           }
           style={gridStyle}
         >
+          {Array.from({ length: folds - 1 }, (_, k) => (
+            <div
+              key={`fold-gap-${k}`}
+              className="action-fold-gap"
+              aria-hidden="true"
+              style={{
+                gridColumn: `${(k + 1) * (foldCols + 1)}`,
+                gridRow: "1 / -1",
+              }}
+            />
+          ))}
           {cells.map((cell: ActionCell, index: number) => {
             const colSpan = cell.colspan || 1;
             const rowSpan = cell.rowspan || 1;

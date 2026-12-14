@@ -42,33 +42,114 @@ test("the bidding box is open on your turn, whichever way the phone is held", as
   await expect(box.getByTestId("action:pass")).toBeDisabled();
 });
 
-for (const rulesId of ["skruuvi", "bridge"]) {
-  test(`${rulesId}'s bidding box fits between the side seats of a narrow phone`, async ({
-    page,
-  }) => {
-    await openSavedGame(page, await playedGame(rulesId, 1));
-    await waitForSettledTable(page);
-    const box = page.locator(
-      ".action-panel-slot[data-open='true'] .header-protrude"
-    );
-    await expect(box).toBeVisible();
-    const [panel, middle] = await Promise.all([
-      box.boundingBox(),
-      page.locator(".role-table-middle").boundingBox(),
-    ]);
-    expect(panel!.x).toBeGreaterThanOrEqual(middle!.x - 1);
-    expect(panel!.x + panel!.width).toBeLessThanOrEqual(
-      middle!.x + middle!.width + 1
-    );
-    // Every button shows its whole label.
-    const cut = await box
-      .locator("button")
-      .evaluateAll((buttons) =>
-        buttons
-          .filter((button) => button.scrollWidth > button.clientWidth + 1)
-          .map((button) => button.textContent)
-      );
-    expect(cut).toEqual([]);
+// The first deal's auction, and a later one whose side seats are wide with
+// points and several calls each.
+const auctions = [
+  { rulesId: "skruuvi", moves: 1, deal: "the first deal" },
+  { rulesId: "skruuvi", moves: 176, deal: "a later deal" },
+  { rulesId: "bridge", moves: 1, deal: "the first deal" },
+  { rulesId: "bridge", moves: 136, deal: "a later deal" },
+];
+
+for (const size of [
+  { width: 360, height: 780 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+  { width: 412, height: 915 },
+  { width: 844, height: 390 },
+  { width: 1366, height: 768 },
+]) {
+  const phone = size.height < 520 || size.width < 700;
+  test.describe(`at ${size.width}x${size.height}`, () => {
+    test.use({
+      viewport: size,
+      isMobile: phone,
+      hasTouch: phone,
+    });
+    for (const { rulesId, moves, deal } of auctions) {
+      test(`${rulesId}'s bidding box in ${deal} shows every label whole`, async ({
+        page,
+      }) => {
+        await openSavedGame(
+          page,
+          await playedGame(rulesId, moves),
+          phone ? "role-table" : "game-table"
+        );
+        await waitForSettledTable(page);
+        const box = page.locator(
+          ".action-panel-slot[data-open='true'] .header-protrude"
+        );
+        await expect(box).toBeVisible();
+        await expect(box.locator("button").first()).toBeVisible();
+        if (size.width < size.height) {
+          const [panel, middle] = await Promise.all([
+            box.boundingBox(),
+            page.locator(".role-table-middle").boundingBox(),
+          ]);
+          expect(panel!.x, "between the side seats").toBeGreaterThanOrEqual(
+            middle!.x - 1
+          );
+          expect(panel!.x + panel!.width).toBeLessThanOrEqual(
+            middle!.x + middle!.width + 1
+          );
+        }
+        const faults = await box.evaluate((root) => {
+          const textBox = (el: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return range.getBoundingClientRect();
+          };
+          const outside = (inner: DOMRect, outer: DOMRect) =>
+            inner.left < outer.left - 0.5 || inner.right > outer.right + 0.5;
+          const found: string[] = [];
+          for (const button of root.querySelectorAll("button")) {
+            if (
+              button.scrollWidth > button.clientWidth + 1 ||
+              outside(textBox(button), button.getBoundingClientRect())
+            ) {
+              found.push(`button ${button.textContent} cut`);
+            }
+          }
+          const headings = [...root.querySelectorAll(".action-heading")];
+          for (const heading of headings) {
+            if (outside(textBox(heading), heading.getBoundingClientRect())) {
+              found.push(`heading ${heading.textContent} spills`);
+            }
+          }
+          headings.forEach((a, i) =>
+            headings.slice(i + 1).forEach((b) => {
+              const [x, y] = [textBox(a), textBox(b)];
+              if (
+                x.right > y.left &&
+                y.right > x.left &&
+                x.bottom > y.top &&
+                y.bottom > x.top
+              ) {
+                found.push(`${a.textContent} meets ${b.textContent}`);
+              }
+            })
+          );
+          // A folded grid repeats its headings; a rule stands between folds.
+          const names = headings.map((heading) => heading.textContent);
+          const second = names.indexOf(names[0], 1);
+          if (second > 0) {
+            const [end, start] = [
+              textBox(headings[second - 1]),
+              textBox(headings[second]),
+            ];
+            const apart = [...root.querySelectorAll(".action-fold-gap")].some(
+              (gap) => {
+                const rule = gap.getBoundingClientRect();
+                return rule.left >= end.right && rule.right <= start.left;
+              }
+            );
+            if (!apart) found.push("folds run together");
+          }
+          return found;
+        });
+        expect(faults).toEqual([]);
+      });
+    }
   });
 }
 

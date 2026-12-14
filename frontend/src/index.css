@@ -2048,18 +2048,60 @@ body,
   width: 100%;
   max-height: var(--table-middle-height);
 }
+/* A box whose labels need more than the middle's width stays centred on it,
+   reaching past both edges alike rather than cutting a label. */
+.game-layout:has(.role-table) .action-panel-slot > div {
+  align-items: center;
+}
 .game-layout:has(.role-table) .action-panel-slot .header-protrude {
-  /* Never wider than the middle: the grid's buttons shrink to fit. */
+  /* As wide as the middle at most, unless the labels need more. */
   box-sizing: border-box;
   width: fit-content !important;
-  min-width: 0 !important;
+  min-width: min-content !important;
   max-width: 100% !important;
-  margin-inline: auto;
   max-height: var(--table-middle-height) !important;
   overflow-y: auto;
   overscroll-behavior: contain;
   --header-protrude-open-x: 0px;
   --header-protrude-open-y: 0px;
+}
+
+/* While the actions are open on a phone, the side seats stand as one narrow
+   column each, the name and counts wrapping under the avatar, so the box
+   between them has room for its columns and keeps its width as the calls
+   grow. */
+@media (orientation: portrait),
+  (orientation: landscape) and (max-height: 520px) {
+  .game-layout:has(.action-panel-slot[data-open="true"]) .role-table-ring {
+    grid-template-columns: max-content minmax(0, 1fr) max-content !important;
+    column-gap: 4px;
+  }
+  .game-layout:has(.action-panel-slot[data-open="true"])
+    .role-table-side
+    .seat-pod {
+    flex-direction: column;
+    gap: 4px;
+    width: 4.25rem;
+    padding: 6px 5px;
+    border-radius: 14px;
+  }
+  .game-layout:has(.action-panel-slot[data-open="true"])
+    .role-table-side
+    .seat-pod-text {
+    justify-items: center;
+    text-align: center;
+  }
+  .game-layout:has(.action-panel-slot[data-open="true"])
+    .role-table-side
+    :is(.seat-pod-name, .seat-pod-status) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .game-layout:has(.action-panel-slot[data-open="true"])
+    .role-table-side
+    .seat-pod-calls {
+    padding-left: 0;
+  }
 }
 
 /* On a grid table, the open actions centre on the room GameRoot shares as
@@ -2087,15 +2129,43 @@ body,
   color: var(--color-ink-muted);
   white-space: nowrap;
 }
+/* Between the folds of a folded grid, a thin rule. */
+.action-fold-gap {
+  justify-self: center;
+  width: 1px;
+  background: var(--color-surface-3);
+}
 /* The grid takes its own height inside the box, so the box (not the grid)
-   scrolls; buttons keep to small text, as the room is small. */
+   scrolls; buttons keep to small text, as the room is small. Text, gaps and
+   padding shrink with the phone's width, so a six-column bidding box fits
+   between the side seats of a narrow phone. */
 .game-layout:has(.role-table) .action-panel-slot .actions-grid {
   height: auto;
   overflow: visible;
 }
+.game-layout:has(.role-table) .action-panel-slot div:has(> .actions-grid) {
+  padding: 4px;
+}
+.game-layout:has(.role-table) .action-panel-slot .actions-grid > div {
+  gap: 2px !important;
+}
+.game-layout:has(.role-table) .action-panel-slot .action-heading {
+  font-size: clamp(0.625rem, 2.8vmin, 0.75rem);
+}
 .game-layout:has(.role-table) .action-panel-slot .actions-grid button {
-  font-size: 0.8125rem !important;
+  font-size: clamp(0.6875rem, 3.1vmin, 0.8125rem) !important;
   min-height: 2rem;
+}
+/* A grid's columns take only what their labels need, and a label such as
+   "1♠", which may break before its suit, stays whole. */
+.game-layout:has(.role-table)
+  .action-panel-slot
+  .actions-grid
+  > div:not(.actions-single-row)
+  button {
+  min-width: 0 !important;
+  padding: 0 2px !important;
+  white-space: nowrap;
 }
 /* An upright phone has least room across: buttons give up their side
    padding and minimum width, so a bidding box's six columns fit. */
