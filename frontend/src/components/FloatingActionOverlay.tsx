@@ -37,6 +37,7 @@ export function FloatingActionOverlay({
   durationMs,
   viewTransitionName,
 }: Props) {
+  if (!actions.length) return null;
   const resolvedDurationMs = durationMs ?? 1600;
 
   return (

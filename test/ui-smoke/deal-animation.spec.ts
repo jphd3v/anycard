@@ -9,6 +9,7 @@ import { test, expect } from "@playwright/test";
 
 declare global {
   interface Window {
+    curledEnds: string[];
     /** Cards that flew from nowhere or to nowhere; transitions started and done. */
     dealWatch?: {
       lost: string[];
@@ -17,6 +18,40 @@ declare global {
       settled: number;
     };
   }
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`only turning cards flex, respecting motion preference ${reducedMotion}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/?offline=1");
+    await page.evaluate(() => {
+      window.curledEnds = [];
+      document.addEventListener("animationstart", (event) => {
+        if (
+          event.animationName === "card-curl" &&
+          event.target instanceof Element
+        ) {
+          window.curledEnds.push(event.target.className);
+        }
+      });
+    });
+    await page.getByTestId("game-tile:briscola").click();
+    await playWithBots(page);
+    await expect(
+      page.getByTestId("pile:P1-hand").locator(".is-face-up")
+    ).toHaveCount(3);
+    await waitForSettledTable(page);
+    const ends = await page.evaluate(() => window.curledEnds);
+    if (reducedMotion === "reduce") {
+      expect(ends).toEqual([]);
+    } else {
+      expect(ends).toContain("card-tip");
+      expect(ends).toContain("card-foot");
+    }
+    await expect(page.locator(".card-tip, .card-foot")).toHaveCount(0);
+  });
 }
 
 const games = fs

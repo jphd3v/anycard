@@ -64,8 +64,7 @@ export function SeatPod({
   const open = presence === "open" && !isMine;
   const sitAt = useContext(SeatChoiceContext);
   const canSit = open && !!sitAt;
-  // Whose turn it is shows as the gold ring, and whether a seat is a bot only
-  // to assistive tech and on hover: the pod keeps to a name and the counts.
+  // The gold initial shows the turn. Bot status belongs in the accessible name.
   const status = [
     open
       ? t("Open seat")

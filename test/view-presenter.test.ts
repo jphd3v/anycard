@@ -1013,6 +1013,34 @@ test("a deal in the middle of a round shows as dealing, so it can be skipped", a
   assert.equal(presenter.getFrame().startOverlay.busy, false);
 });
 
+test("dealt cards fly faster than a draw and each flight has a destination", async () => {
+  const flights: (string | undefined)[] = [];
+  const { presenter, durations } = setup({
+    transitions: {
+      isAvailable: () => true,
+      start(update, motion) {
+        flights.push(motion);
+        update();
+        return { finished: Promise.resolve() };
+      },
+    },
+  });
+  await presenter.receive(twoHands(1, [1, 2, 3, 4, 5], [], []));
+  await presenter.receive(
+    twoHands(2, [1, 2, 3, 4], [], [5], {
+      lastViewEvents: [deal(5)],
+    })
+  );
+  const draw = durations.at(-1)!;
+  await presenter.receive(
+    twoHands(3, [], [1, 3], [5, 2, 4], {
+      lastViewEvents: midRoundDeal(3).lastViewEvents,
+    })
+  );
+  assert.ok(durations.at(-1)! > 0 && durations.at(-1)! < draw);
+  assert.deepEqual(flights, ["receive-card", "deal", "deal", "deal", "deal"]);
+});
+
 test("with deals skipped, dealt cards land at once", async () => {
   let started = 0;
   const transitions: TransitionRunner = {

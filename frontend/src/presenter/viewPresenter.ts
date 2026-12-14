@@ -352,7 +352,6 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
   async function processPayload(
     payload: GameView,
     payloadGeneration: number,
-    duration: number,
     remainingInQueue: number
   ) {
     const isStale = () => payloadGeneration !== payloads.generation();
@@ -361,8 +360,6 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       context.layout,
       context.drawnOffLayoutPileIds
     );
-    effects.setTransitionDuration(duration);
-
     let prevView = lastAuthoritativeView;
     const events = payload.lastViewEvents ?? [];
     const pendingMove =
@@ -409,10 +406,11 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       }
     }
     if (isDealing) startGame.beginDeal(lastAction?.id, isStartGameAction);
-    if (isDealing && context.skipDeals) {
-      skip.skipFromNow();
-      effects.setTransitionDuration(0);
-    }
+    if (isDealing && context.skipDeals) skip.skipFromNow();
+    const duration = skip.isRequested()
+      ? 0
+      : getDynamicDuration(remainingInQueue, isDealing);
+    effects.setTransitionDuration(duration);
 
     const fatalError = payload.lastFatalErrors?.[0];
     commit(
@@ -794,17 +792,9 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       return;
     }
 
-    // Settle on the authoritative view; replayed events may not cover every field.
-    const finalTransition = transitions.start(() => {
-      if (!isStale()) showFinalView(true);
-    });
-    if (finalTransition) {
-      await skip.awaitTransition(finalTransition);
-      if (isStale()) return;
-    } else {
-      showFinalView(true);
-    }
-
+    // All cards have landed. A transition here would delay the next move
+    // by the duration of a flight with no cards in it.
+    showFinalView(true);
     scheduleClearHighlights();
     finishStartGameAnimation();
   }
@@ -816,12 +806,7 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       return next;
     },
     show: (payload, { generation, remaining }) =>
-      processPayload(
-        payload,
-        generation,
-        skip.isRequested() ? 0 : getDynamicDuration(remaining),
-        remaining
-      ),
+      processPayload(payload, generation, remaining),
     shown: () => scoreCount.showPending(),
     stopped: () => {
       tailIntents = null;

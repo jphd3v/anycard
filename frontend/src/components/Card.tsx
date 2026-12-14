@@ -3,6 +3,7 @@ import {
   HTMLAttributes,
   CSSProperties,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { useAtomValue } from "jotai";
@@ -63,6 +64,27 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     const isClickMoveActive = choice.tapMode;
     const selectedCard = choice.chosen;
     const [isPressed, setIsPressed] = useState(false);
+    const flip = useRef<HTMLDivElement>(null);
+    const [turning, setTurning] = useState(false);
+
+    // Only a real flip needs the two flexible ends. A card mounted face
+    // down, or shown with reduced motion, never starts a transition.
+    useEffect(() => {
+      const el = flip.current!;
+      const onTurn = (event: TransitionEvent) => {
+        if (event.target === el && event.propertyName === "transform") {
+          setTurning(event.type === "transitionrun");
+        }
+      };
+      el.addEventListener("transitionrun", onTurn);
+      el.addEventListener("transitionend", onTurn);
+      el.addEventListener("transitioncancel", onTurn);
+      return () => {
+        el.removeEventListener("transitionrun", onTurn);
+        el.removeEventListener("transitionend", onTurn);
+        el.removeEventListener("transitioncancel", onTurn);
+      };
+    }, []);
 
     const legalIntents = view?.legalIntents ?? [];
     const hasAnyLegalCardMove = legalIntents.some(
@@ -158,20 +180,23 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
                   focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary
                   ${className}
                   ${cursorClass}
-                  ${
-                    !isClickMoveActive && isMovable
-                      ? "transition-transform duration-150 hover:scale-[1.02]"
-                      : ""
-                  }
                 `;
 
-    const rotationStyle: CSSProperties | undefined =
-      typeof card.rotationDeg === "number"
-        ? {
-            transform: `rotate(${card.rotationDeg}deg)`,
-            transformOrigin: "center center",
-          }
-        : undefined;
+    const face = (src: string, alt: string) => (
+      <>
+        <img src={src} alt={alt} aria-hidden="true" draggable={false} />
+        {turning && (
+          <>
+            <span className="card-tip" aria-hidden="true">
+              <img src={src} alt="" draggable={false} />
+            </span>
+            <span className="card-foot" aria-hidden="true">
+              <img src={src} alt="" draggable={false} />
+            </span>
+          </>
+        )}
+      </>
+    );
 
     useEffect(() => {
       if (!card.faceDown && frontCandidate && frontCache) {
@@ -204,35 +229,24 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
         {...rest}
       >
         <div
-          className={`w-full h-full ${
+          className={`card-paper w-full h-full ${
             shouldDimImmovable ? "card-immovable-dim" : ""
           } ${shouldAttentionGlow ? "card-attention-glow" : ""}`}
+          style={
+            card.rotationDeg ? { rotate: `${card.rotationDeg}deg` } : undefined
+          }
         >
           <div
+            ref={flip}
             className={`card-flip ${
               card.faceDown ? "is-face-down" : "is-face-up"
             }`}
           >
-            {" "}
             <div className="card-face card-face-front">
-              <img
-                src={frontAsset}
-                alt={card.label ?? t("Card")}
-                aria-hidden="true"
-                className="w-full h-full object-contain drop-shadow-md"
-                style={rotationStyle}
-                draggable={false}
-              />
+              {face(frontAsset, card.label ?? t("Card"))}
             </div>
             <div className="card-face card-face-back">
-              <img
-                src={back}
-                alt={t("Face-down card")}
-                aria-hidden="true"
-                className="w-full h-full object-contain drop-shadow-md"
-                style={rotationStyle}
-                draggable={false}
-              />
+              {face(back, t("Face-down card"))}
             </div>
           </div>
         </div>

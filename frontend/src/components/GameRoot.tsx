@@ -446,6 +446,10 @@ export function GameRoot({
     [isCompactModeEnabled]
   );
 
+  const omitPlace = (pile: GameView["piles"][number]) =>
+    isIdleEmptyPlace(pile, targets) &&
+    !layout?.pileStyles?.[pile.id]?.keepPlace;
+
   const renderPileFromLayout = (
     pileId: string,
     zone?: LayoutZone,
@@ -480,10 +484,7 @@ export function GameRoot({
                 : "var(--card-height)",
           }
         : null;
-    if (
-      isIdleEmptyPlace(basePile, targets) &&
-      !layout?.pileStyles?.[pileId]?.keepPlace
-    ) {
+    if (omitPlace(basePile)) {
       return reserve ? <div style={reserve} /> : null;
     }
 
@@ -598,6 +599,22 @@ export function GameRoot({
       );
     }
 
+    // Let a single column of play use the full cloth until a side area
+    // has cards or a place the player can use.
+    const idle = new Set(view.piles.filter(omitPlace).map((pile) => pile.id));
+    const inHandColumn = (zone: LayoutZone) =>
+      zone.cell.col === ownHand?.cell.col &&
+      (zone.cell.colspan ?? 1) === (ownHand.cell.colspan ?? 1);
+    const oneColumn =
+      ownHand &&
+      layout.zones.every(
+        (zone) =>
+          inHandColumn(zone) ||
+          (!zone.widget &&
+            !zone.showLabel &&
+            zone.piles.every((id) => idle.has(id)))
+      );
+
     return (
       <div
         className="w-full h-full flex items-center justify-center"
@@ -624,6 +641,7 @@ export function GameRoot({
         >
           {layout.zones.map((zone) => {
             const { row, col, rowspan = 1, colspan = 1 } = zone.cell;
+            if (oneColumn && !inHandColumn(zone)) return null;
 
             // Check if this zone holds a widget
             const isWidgetZone =
@@ -657,7 +675,9 @@ export function GameRoot({
                 }`}
                 style={{
                   gridRow: `${row + 1} / span ${rowspan}`,
-                  gridColumn: `${col + 1} / span ${colspan}`,
+                  gridColumn: oneColumn
+                    ? "1 / -1"
+                    : `${col + 1} / span ${colspan}`,
                   ...(zone.id === ownHand?.id ? OWN_HAND_VARS : {}),
                   ...zoneCardVars(zoneSizes[zone.id], cardAspectRatio),
                 }}

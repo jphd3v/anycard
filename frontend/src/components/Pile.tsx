@@ -8,7 +8,6 @@ import { CSS } from "@dnd-kit/utilities";
 import { CSSProperties, useState } from "react";
 import { MoveTargetRing } from "./MoveTargetRing";
 import { SeatPod } from "./SeatPod";
-import { playersWaitedFor } from "../table/waiting";
 import { othersHandCards } from "../table/handFaces";
 import { useAtomValue } from "jotai";
 import { playerIdAtom } from "../state";
@@ -175,31 +174,22 @@ export function Pile({
   // A tap that does nothing shows the pile's count for a moment, as hovering does.
   const [countShownUntil, setCountShownUntil] = useState(0);
 
-  const currentPlayerId = view?.currentPlayer;
   const localSeatId = myPlayerId;
-  // Nobody's turn shows while the table waits for people to sit down.
-  const isOwnerCurrentTurn =
-    currentPlayerId &&
-    pile.ownerId === currentPlayerId &&
-    !(view && playersWaitedFor(view) > 0);
-  const isOpponentTurn = isOwnerCurrentTurn && pile.ownerId !== localSeatId;
   const isHandPile = pile.isHand;
   const ownerSeat = view?.seats?.find((s) => s.seatId === pile.ownerId);
   const isBot = !ownerSeat || ownerSeat.bot;
   const ownerName =
     (ownerSeat?.name && gameWords(null, ownerSeat.name)) || pile.ownerId;
   const isMine = pile.ownerId === localSeatId;
+  const isTurn =
+    !!view &&
+    !!pile.ownerId &&
+    turnSeat(view, localSeatId ?? null) === pile.ownerId;
   // A hand whose player went away fades with their seat pod.
   const ownerAway = isHandPile && !isMine && ownerSeat?.presence === "away";
-  const shouldAnimate = isOpponentTurn && isHandPile;
   const showCompactSummary = compact && isHandPile;
   const showCompactToggle =
     !showCompactSummary && isHandPile && !!onToggleCompact;
-
-  // The gold of whose turn it is, as on the seat pods.
-  const activeGlowClass = shouldAnimate
-    ? "ring-2 ring-[rgb(233_187_77/0.55)] shadow-[0_0_15px_rgba(233,187,77,0.22)]"
-    : "";
 
   const rawLabel = displayName ?? pile.label;
   // Names from a pile's role start in lower case ("the stock"); a label on
@@ -325,11 +315,7 @@ export function Pile({
                   name={ownerName}
                   isMine={isMine}
                   isBot={isBot}
-                  isTurn={
-                    !!view &&
-                    !!pile.ownerId &&
-                    turnSeat(view, myPlayerId ?? null) === pile.ownerId
-                  }
+                  isTurn={isTurn}
                   cardCount={count}
                   status={ownerSeat?.status}
                   role={ownerSeat?.role}
@@ -378,10 +364,9 @@ export function Pile({
         data-testid={`pile:${pile.id}`}
         data-owner-away={ownerAway || undefined}
         className={`
-           transition-all duration-500 rounded-lg
+           rounded-lg
            ${isDropTarget && !isProxyTarget ? "cursor-pointer" : ""}
            ${className ?? ""}
-           ${activeGlowClass}
          `}
         onClick={showCompactSummary ? undefined : handlePileClick}
         title={
@@ -403,7 +388,7 @@ export function Pile({
               e.stopPropagation();
               onToggleCompact?.();
             }}
-            className={`inline-flex border border-surface-3 bg-surface-2 text-ink cursor-pointer ${
+            className={`inline-flex border border-surface-3 bg-surface-2 text-ink cursor-pointer ${isTurn ? "ring-2 ring-primary" : ""} ${
               isVerticalHandLayout
                 ? "flex-col items-center justify-center rounded-lg px-1.5 py-2 min-w-8 min-h-16 gap-1"
                 : "items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold"
@@ -466,14 +451,18 @@ export function Pile({
                   !!disabled || !movable || isClickMoveActive;
                 const isTopCard = index === pile.cards.length - 1;
 
-                const cardStyle: CSSProperties = {
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                };
+                const cardStyle: CSSProperties & { "--fan-position"?: number } =
+                  {
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                  };
 
                 if (layout === "horizontal") {
                   cardStyle.left = `calc(${index} * var(--fan-x))`;
+                  if (isHandPile && isMine && count > 1) {
+                    cardStyle["--fan-position"] = (2 * index) / (count - 1) - 1;
+                  }
                 } else if (layout === "vertical") {
                   cardStyle.top = `calc(${index} * var(--fan-y))`;
                 } else if (layout === "complete") {
@@ -484,14 +473,6 @@ export function Pile({
                   cardStyle.position = "relative";
                   cardStyle.top = "auto";
                   cardStyle.left = "auto";
-                }
-
-                const animationStyle: CSSProperties = {};
-                if (shouldAnimate) {
-                  animationStyle.animation = isBot
-                    ? "card-shiver 3s ease-in-out infinite"
-                    : "card-shiver 4s ease-in-out infinite";
-                  animationStyle.animationDelay = `${index * 0.1}s`;
                 }
 
                 const CardComponent = isSortableEnabled
@@ -511,7 +492,7 @@ export function Pile({
                 return (
                   <div
                     key={card.id}
-                    style={{ ...cardStyle, ...animationStyle }}
+                    style={cardStyle}
                     data-testid={isTopCard ? `pile-top:${pile.id}` : undefined}
                     data-topcard={isTopCard ? "true" : undefined}
                   >

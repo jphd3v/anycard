@@ -1,12 +1,15 @@
 const DEFAULT_CARD_FLIP_MS = 320;
 
-/** Every move takes the same time, so the player can follow it; only a long backlog is hurried. */
-const CARD_MOVE_MS = 800;
-const CATCH_UP_CARD_MOVE_MS = 400;
+const CARD_MOVE_MS = 560;
+const DEAL_MS = 180;
 const CATCH_UP_BACKLOG = 3;
 
-export function getDynamicDuration(queueLength: number): number {
-  return queueLength >= CATCH_UP_BACKLOG ? CATCH_UP_CARD_MOVE_MS : CARD_MOVE_MS;
+export function getDynamicDuration(
+  queueLength: number,
+  dealing: boolean
+): number {
+  if (dealing) return DEAL_MS;
+  return queueLength >= CATCH_UP_BACKLOG ? CARD_MOVE_MS / 2 : CARD_MOVE_MS;
 }
 
 function parseDurationMs(value: string, fallback: number): number {

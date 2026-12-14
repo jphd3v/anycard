@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { waitForSettledTable, playWithBots } from "./helpers";
+import { openSavedGame, playedGame } from "./savedTable";
 
 // Tests: frontend/src/components/Pile.tsx, frontend/src/hooks/useCardSizing.ts
 
@@ -7,6 +8,19 @@ test.use({ reducedMotion: "reduce" });
 
 const box = (page: Page, testId: string) =>
   page.getByTestId(testId).boundingBox();
+
+test("idle meld places leave play centred on the cloth", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openSavedGame(page, await playedGame("gin-rummy", 20), "game-table");
+  await waitForSettledTable(page);
+  const hand = (await box(page, "pile:P1-hand"))!;
+  const stock = (await box(page, "pile:deck"))!;
+  const discard = (await box(page, "pile:discard"))!;
+  expect(Math.abs(hand.x + hand.width / 2 - 720)).toBeLessThan(2);
+  expect(
+    Math.abs((stock.x + discard.x + discard.width) / 2 - 720)
+  ).toBeLessThan(2);
+});
 
 for (const viewport of [
   { width: 1440, height: 900 },

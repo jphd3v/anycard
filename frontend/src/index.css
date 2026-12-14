@@ -122,10 +122,10 @@ dialog::backdrop {
   --zone-gap: 8px;
   --pile-gap: 24px;
   --table-padding: 0.5rem;
-  --card-move-ease: cubic-bezier(0.25, 0.4, 0.45, 0.95);
+  --card-move-ease: cubic-bezier(0.32, 0.06, 0.22, 1);
   --card-flip-duration: 320ms;
-  --card-flip-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --card-flip-perspective: 900px;
+  --card-flip-ease: cubic-bezier(0.36, 0.05, 0.32, 1);
+  --card-flip-perspective: 640px;
 
   /* Scoreboard font sizes - default for large screens */
   --scoreboard-font-normal: clamp(0.75rem, 2vw, 0.9rem);
@@ -584,11 +584,7 @@ body,
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
-  /* Default to 1s, but allow JS to override via --transition-duration */
-  animation-duration: var(
-    --transition-duration,
-    1.05s
-  ); /* Slow card view transitions ~2x for moves */
+  animation-duration: var(--transition-duration, 560ms);
   animation-timing-function: var(--card-move-ease, ease-in-out);
   pointer-events: none;
   z-index: 9999; /* Keep animated cards above the base UI layers */
@@ -603,6 +599,10 @@ body,
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(*.reflow) {
     animation-timing-function: cubic-bezier(0.18, 0.7, 0.3, 1);
+  }
+
+  :root:active-view-transition-type(deal)::view-transition-group(*.travelling) {
+    animation-timing-function: cubic-bezier(0.18, 0.45, 0.45, 1);
   }
 
   :root:active-view-transition-type(gather)::view-transition-image-pair(
@@ -636,38 +636,48 @@ body,
   }
 
   @keyframes deal-glide {
-    28% {
-      rotate: 3deg;
-      translate: 0 -0.22rem;
+    32% {
+      rotate: 5deg;
+      translate: 0 -6%;
+      filter: drop-shadow(0 5px 4px rgb(1 15 10 / 0.32));
     }
   }
 
   @keyframes hand-pickup {
-    60% {
-      scale: 1.045;
-      translate: 0 -0.4rem;
+    42% {
+      scale: 1.07;
+      translate: 0 -9%;
+      rotate: 3deg;
+      filter: drop-shadow(0 10px 7px rgb(1 15 10 / 0.35));
     }
   }
 
   @keyframes packet-settle {
     40% {
-      rotate: -1.5deg;
-      translate: 0 -0.3rem;
+      rotate: -2deg;
+      translate: 0 -6%;
+      filter: drop-shadow(0 6px 5px rgb(1 15 10 / 0.22));
     }
   }
 
   @keyframes card-lift {
     35% {
-      translate: 0 -0.35rem;
-      scale: 1.04;
-      rotate: -2deg;
+      translate: 0 -10%;
+      scale: 1.07;
+      rotate: -4deg;
+      filter: drop-shadow(0 12px 8px rgb(1 15 10 / 0.38));
+    }
+    82% {
+      rotate: 0.6deg;
+      translate: 0 -1%;
     }
   }
 
   @keyframes gather-packet {
     45% {
-      translate: 0 -0.45rem;
+      translate: 0 -7%;
       rotate: -4deg;
+      scale: 0.96;
     }
   }
 }
@@ -730,25 +740,44 @@ body,
   }
 }
 
-.card-scene {
-  perspective: var(--card-flip-perspective, 900px);
+/* Fan the paper inside each card's rectangular tap area. */
+.card-paper {
+  perspective: var(--card-flip-perspective);
+}
+[data-my-hand] .card-paper {
+  --arc: calc(var(--fan-position) * var(--fan-position));
+  rotate: calc(var(--fan-position) * 3deg);
+  translate: 0 calc((var(--arc) - 1) * min(5px, var(--card-height) * 0.028));
+}
+[data-own-hand] [data-my-hand] .card-paper {
+  rotate: calc(var(--fan-position) * 4deg);
+  translate: 0 calc(var(--arc) * min(9px, var(--card-height) * 0.038));
 }
 
 .card-scene[data-selected="true"] {
   translate: 0 -12px;
 }
 
-.card-scene[data-selected="true"] .card-attention-glow {
-  filter: drop-shadow(0 1px 2px rgb(233 187 77 / 0.8))
-    drop-shadow(0 7px 4px rgb(0 0 0 / 0.38));
+.card-scene[data-selected="true"] .card-paper {
+  rotate: 0deg;
+  translate: none;
+  filter: drop-shadow(0 0 2px var(--turn-gold))
+    drop-shadow(0 7px 5px rgb(0 16 9 / 0.44));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-my-hand] .card-scene:hover:not([data-selected]) .card-attention-glow {
+    translate: 0 -7px;
+  }
 }
 
 .move-target-ring {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  outline: 2px solid color-mix(in srgb, var(--color-target) 76%, transparent);
-  background: color-mix(in srgb, var(--color-target) 6%, transparent);
+  outline: 2px solid var(--color-target);
+  outline-offset: 2px;
+  box-shadow: 0 0 8px rgb(233 187 77 / 0.4);
 }
 
 .move-target-ring[data-over] {
@@ -758,8 +787,11 @@ body,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .card-scene {
-    transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  .card-scene,
+  .card-paper {
+    transition:
+      translate 150ms ease-out,
+      rotate 150ms ease-out;
   }
 
   .move-target-ring {
@@ -773,13 +805,42 @@ body,
     }
   }
 
-  .card-face img {
-    transition: opacity var(--card-flip-duration, 320ms) var(--card-flip-ease);
+  /* The ends pivot around the middle. One pixel of overlap hides the
+     seams as the browser rounds the projected edges. */
+  .card-face {
+    --curl: 8deg;
   }
-
-  .is-face-down > .card-face-front img,
-  .is-face-up > .card-face-back img {
-    opacity: 0.68;
+  .card-face-back {
+    --curl: -8deg;
+  }
+  .card-face > img:not(:only-child) {
+    clip-path: inset(calc(32% - 0.5px) 0);
+  }
+  .card-tip,
+  .card-foot {
+    position: absolute;
+    inset-inline: 0;
+    height: calc(32% + 1px);
+    overflow: hidden;
+    backface-visibility: hidden;
+    animation: card-curl var(--card-flip-duration) ease-in-out;
+  }
+  .card-tip {
+    top: 0;
+    transform-origin: 50% calc(100% - 1px);
+  }
+  .card-foot {
+    bottom: 0;
+    transform-origin: 50% 1px;
+    --bend: calc(-1 * var(--curl));
+  }
+  .card-face .card-foot img {
+    top: auto;
+  }
+  @keyframes card-curl {
+    40% {
+      transform: rotateX(var(--bend, var(--curl)));
+    }
   }
 
   .seat-pod-call.is-latest {
@@ -801,7 +862,6 @@ body,
   transform-style: preserve-3d;
   transition: transform var(--card-flip-duration, 320ms)
     var(--card-flip-ease, ease-in-out);
-  will-change: transform;
 }
 
 .card-flip.is-face-down {
@@ -819,6 +879,16 @@ body,
   transform: rotateY(180deg);
 }
 
+.card-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: var(--card-height);
+  max-height: none;
+  object-fit: contain;
+  backface-visibility: hidden;
+}
+
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -830,7 +900,8 @@ body,
     pointer-events: none !important;
   }
 
-  .card-flip {
+  .card-flip,
+  .card-paper {
     transition-duration: 0ms !important;
   }
 }
@@ -863,16 +934,18 @@ body,
     pointer-events: none;
   }
 
-  /* Gold, the table's colour for what you can act on; green would vanish
-     on the cloth. */
+  :where([data-my-hand]) .card-paper {
+    --hand-shadow: drop-shadow(-1px 1px 2px rgb(15 10 5 / 0.26));
+    filter: var(--hand-shadow);
+  }
+
   .card-attention-glow {
-    filter: brightness(1.08) drop-shadow(0 0 2px rgba(233, 187, 77, 0.65))
-      drop-shadow(0 0 8px rgba(233, 187, 77, 0.3));
+    filter: brightness(1.025) drop-shadow(0 -1px 1px rgb(245 198 88 / 0.85))
+      var(--hand-shadow, drop-shadow(0 0 5px rgb(233 187 77 / 0.36)));
   }
 
   .card-immovable-dim {
-    filter: brightness(0.86) saturate(0.85);
-    transition: filter 140ms ease;
+    filter: brightness(0.84) saturate(0.78) var(--hand-shadow);
   }
 
   .font-serif-display {
@@ -887,24 +960,6 @@ body,
   }
   50% {
     opacity: 0.6;
-  }
-}
-
-@keyframes card-shiver {
-  0% {
-    transform: translateY(0) rotate(0deg);
-  }
-  25% {
-    transform: translateY(-2px) rotate(0.5deg);
-  }
-  50% {
-    transform: translateY(0) rotate(0deg);
-  }
-  75% {
-    transform: translateY(-1px) rotate(-0.5deg);
-  }
-  100% {
-    transform: translateY(0) rotate(0deg);
   }
 }
 
@@ -1047,10 +1102,11 @@ body,
   --felt-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* White cards glare in a dark room; they are dimmed a little. */
 .game-layout .card-face-front img {
-  filter: brightness(0.92) drop-shadow(0 4px 3px rgb(0 0 0 / 0.07))
-    drop-shadow(0 2px 2px rgb(0 0 0 / 0.06));
+  filter: sepia(0.1) brightness(0.97) contrast(0.96);
+}
+.game-layout .card-face-back img {
+  filter: saturate(0.62) sepia(0.1) brightness(0.95) contrast(0.96);
 }
 
 .game-layout {
@@ -1058,10 +1114,15 @@ body,
   background-image:
     var(--felt-fibre),
     radial-gradient(
-      ellipse 85% 70% at 50% 46%,
-      var(--felt-light) 0%,
-      var(--felt) 55%,
-      var(--felt-deep) 100%
+      ellipse at 42% 10%,
+      rgb(148 197 132 / 0.1),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 77% 73% at 50% 44%,
+      #20634d 0%,
+      #124735 54%,
+      #071f19 100%
     );
 }
 
@@ -1081,7 +1142,8 @@ body,
 /* A pile casts one soft shadow on the cloth, however many cards it holds;
    a shadow per card would pile up under a stock into a dark smear. */
 .game-table [data-testid^="pile:"] {
-  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.3));
+  filter: drop-shadow(0 1px 1px rgb(1 18 12 / 0.4))
+    drop-shadow(0 5px 5px rgb(1 18 12 / 0.26));
 }
 
 /* Zones are areas of one cloth, not boxes. */
@@ -1116,6 +1178,8 @@ body,
 .game-table .pile-empty-placeholder {
   border: 1px solid var(--felt-line);
   border-radius: 8px;
+  background: rgb(3 23 14 / 0.12);
+  box-shadow: inset 0 2px 4px rgb(3 23 14 / 0.12);
 }
 .game-table .pile-empty-label {
   text-align: center;
@@ -1147,7 +1211,7 @@ body,
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0.02em;
-  color: var(--felt-ink-muted);
+  color: rgb(248 243 222 / 0.82);
   pointer-events: none;
 }
 .pile-caption {
@@ -1173,8 +1237,8 @@ body,
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: rgb(8 22 15 / 0.86);
-  border: 1px solid var(--felt-glass-border);
+  background: #102b21;
+  border: 1px solid rgb(247 230 186 / 0.37);
   color: var(--felt-ink);
   font-size: 11px;
   font-weight: 700;
@@ -1205,6 +1269,8 @@ body,
 }
 
 .game-header > button {
+  min-width: 44px;
+  min-height: 44px;
   background: var(--felt-glass);
   border: 1px solid var(--felt-glass-border);
   backdrop-filter: blur(8px);
@@ -1217,8 +1283,8 @@ body,
   gap: 10px;
   padding: 4px 16px 4px 4px;
   border-radius: 999px;
-  background: var(--felt-glass);
-  border: 1px solid var(--felt-glass-border);
+  background: rgb(3 22 16 / 0.32);
+  border: 1px solid transparent;
   color: var(--felt-ink);
   text-align: left;
   text-transform: none;
@@ -1241,9 +1307,22 @@ body,
   line-height: 1;
 }
 .seat-pod.is-turn .seat-pod-avatar {
+  color: #281c09;
+  background: linear-gradient(155deg, #ffe09a, var(--turn-gold) 75%);
   box-shadow:
-    0 0 0 2px var(--felt-deep),
-    0 0 0 4px var(--turn-gold);
+    inset 0 1px rgb(255 248 220 / 0.6),
+    0 2px 3px rgb(0 0 0 / 0.25);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seat-pod.is-turn .seat-pod-avatar {
+    animation: mark-turn 240ms ease-out;
+  }
+  @keyframes mark-turn {
+    from {
+      scale: 0.9;
+      translate: 0 -3px;
+    }
+  }
 }
 .seat-pod-text {
   display: grid;
@@ -1263,12 +1342,9 @@ body,
 }
 .seat-pod-status {
   font-size: 12px;
-  color: var(--felt-ink-muted);
+  color: rgb(242 236 220 / 0.8);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.seat-pod.is-turn .seat-pod-status {
-  color: var(--turn-gold);
 }
 /* A person who holds the seat but is not at the table: their name and cards
    fade, a grey dot sits on the avatar; the counts stay readable. */
@@ -1298,6 +1374,7 @@ body,
 .seat-pod.is-open {
   background: transparent;
   border-style: dashed;
+  border-color: var(--felt-line);
 }
 .seat-pod.is-open .seat-pod-avatar {
   background: transparent;
@@ -1362,8 +1439,10 @@ body,
   border-radius: 999px;
   background: var(--felt-line);
 }
-.turn-prompt.is-dealing .turn-prompt-dot {
-  animation: deal-pulse 0.9s ease-in-out infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .turn-prompt.is-dealing .turn-prompt-dot {
+    animation: deal-pulse 0.9s ease-in-out infinite;
+  }
 }
 @keyframes deal-pulse {
   50% {
@@ -1423,6 +1502,13 @@ body,
   color: var(--felt-ink);
   font-weight: 700;
   font-size: 14px;
+  box-shadow:
+    inset 0 1px rgb(255 250 231 / 0.16),
+    0 2px 3px rgb(0 0 0 / 0.22);
+}
+.turn-action:active:not(:disabled) {
+  filter: brightness(0.88);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.22);
 }
 /* Only the plain buttons lighten under a pointer; a gold one stays gold, and
    a touch screen, where the tapped spot keeps hover, shows no hover at all. */
@@ -1962,6 +2048,10 @@ body,
     border: 1px solid var(--felt-glass-border);
     border-radius: 14px;
     background: var(--felt-glass);
+  }
+  .game-layout:has(.role-table-hand [data-my-hand])
+    .turn-bar:not(.is-counting) {
+    max-width: calc(28vw - max(8px, env(safe-area-inset-right, 0px)));
   }
   .game-layout:has(
       .role-table-mine.is-boxed .role-table-hand > .role-table-pod:only-child

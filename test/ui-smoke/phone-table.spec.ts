@@ -633,6 +633,21 @@ for (const phone of phones) {
       );
     });
 
+    test("the turn prompt leaves the last card of a full hand clear", async ({
+      page,
+    }) => {
+      await openSavedGame(page, await playedGame("gin-rummy", 20));
+      await waitForSettledTable(page);
+      const card = (await page
+        .locator(".role-table-hand .card-face-front img")
+        .last()
+        .boundingBox())!;
+      const bar = (await page.getByTestId("turn-bar").boundingBox())!;
+      expect(
+        card.x + card.width <= bar.x || card.y + card.height <= bar.y
+      ).toBe(true);
+    });
+
     test("Golf shows all four of your cards", async ({ page }) => {
       await openSavedGame(page, await playedGame("golf", 1));
       await waitForSettledTable(page);

@@ -1153,10 +1153,12 @@ reporting changes through `onChange`:
   `start-game` payload arrives or a timeout passes, and the overlay stays up
   until that deal finishes animating. `startAfterRestart` sends `start-game`
   shortly after a restart so the server has applied the restart first.
-- Payloads are queued and processed one at a time. Every move
-  takes the same duration (`getDynamicDuration`); only a backlog of three or
-  more halves it, and nothing snaps because it is the player's turn. Skip finishes the payload being
-  animated and keeps only the newest queued payload.
+- The presenter processes one payload at a time. Dealt cards travel faster
+  than played cards. Other moves keep a steady pace unless three or more
+  payloads are waiting, when `getDynamicDuration` halves the travel time.
+  After the last flight and flip, the presenter shows the final view
+  immediately. Skip finishes the current payload and keeps only the newest
+  queued payload.
 - A drag is shown optimistically. When the server's `move-cards` confirms it,
   replay starts from the dragged position, so the card does not snap back.
   `invalid-move` restores the last authoritative view.

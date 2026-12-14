@@ -60,8 +60,6 @@ const seatCaption = (seat: SeatView | undefined, seatId: string) =>
     .join(" · ");
 
 const px = (value: number) => `${Math.round(value)}px`;
-/** About the width of the viewer's pod and its gap, beside the hand. */
-const POD_BESIDE = 130;
 /** Room the laid cards give up at a time to a middle squeezed too small. */
 const LAID_SHRINK_STEP = 8;
 /** How long the middle's measure must hold before the laid cards shrink. */
@@ -306,9 +304,9 @@ export function RoleTable({
     cardAspect,
     handCount,
     exposedCount,
-    // On a table wider than tall your pod sits beside the hand (index.css)
-    // and the hand keeps the middle, so it leaves the pod's room each side.
-    handBeside: box.width > box.height ? POD_BESIDE : 0,
+    // On its side the phone fits the turn bar to the right of the hand
+    // and the player's name to the left.
+    handBeside: !upright ? box.width * 0.28 : 0,
     middle: middleBox.width
       ? {
           ...middleBox,
