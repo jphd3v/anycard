@@ -754,8 +754,35 @@ body,
   translate: 0 calc(var(--arc) * min(9px, var(--card-height) * 0.038));
 }
 
+/* On a phone the exposed hand has a seat label directly above it, so
+   pull playable cards down. Each corner keeps its own mark in a fan. */
+[data-playable-hand] {
+  --lift-direction: -1;
+}
+.role-table-others [data-playable-hand] {
+  --lift-direction: 1;
+}
+[data-playable-hand] .card-attention-glow {
+  filter: var(--hand-shadow);
+}
+[data-playable-hand="horizontal"]:has(.card-immovable-dim)
+  .card-scene:has(.card-attention-glow):not([data-selected]) {
+  translate: 0 calc(var(--lift-direction) * 4px);
+}
+[data-playable-hand]:has(.card-immovable-dim) .card-attention-glow::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: -3px;
+  width: clamp(7px, calc(var(--fan-x) - 6px), 20px);
+  height: 3px;
+  border-radius: 2px 2px 0 0;
+  background: var(--turn-gold);
+  box-shadow: 0 0 0 1px #684513;
+}
+
 .card-scene[data-selected="true"] {
-  translate: 0 -12px;
+  translate: 0 calc(var(--lift-direction, -1) * 12px);
 }
 
 .card-scene[data-selected="true"] .card-paper {
@@ -934,7 +961,7 @@ body,
     pointer-events: none;
   }
 
-  :where([data-my-hand]) .card-paper {
+  :where([data-my-hand], [data-playable-hand]) .card-paper {
     --hand-shadow: drop-shadow(-1px 1px 2px rgb(15 10 5 / 0.26));
     filter: var(--hand-shadow);
   }
@@ -945,7 +972,7 @@ body,
   }
 
   .card-immovable-dim {
-    filter: brightness(0.84) saturate(0.78) var(--hand-shadow);
+    filter: brightness(0.72) saturate(0.6) var(--hand-shadow);
   }
 
   .font-serif-display {

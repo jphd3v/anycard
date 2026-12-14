@@ -106,8 +106,6 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
 
     const isSelected = isClickMoveActive && selectedCard?.cardId === card.id;
 
-    // A card that may move has a steady gold glow: a moving effect, looping
-    // for the whole turn, read as flashing and blurred the card under it.
     const shouldAttentionGlow = isMovable && !isMoveTarget;
     const shouldDimImmovable =
       dimImmovable && hasAnyLegalCardMove && !isMovable && !isMoveTarget;

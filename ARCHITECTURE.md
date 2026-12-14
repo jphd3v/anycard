@@ -1163,8 +1163,8 @@ reporting changes through `onChange`:
   replay starts from the dragged position, so the card does not snap back.
   `invalid-move` restores the last authoritative view.
 - Only the newest state offers `legalIntents`, from the moment its last move
-  starts travelling (the DOM is already final under a view transition), so the
-  player need not wait for the animation. A frame shown while older payloads
+  starts travelling. The turn check uses that state's `currentPlayer` so
+  the player can act before the card lands. A frame shown while older payloads
   are queued or animating, or while an optimistic move waits
   for the server, carries none, so a card can't be picked from a frame older
   than the server's state; such a click is ignored.

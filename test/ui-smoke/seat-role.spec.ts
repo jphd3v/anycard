@@ -6,6 +6,25 @@ import { openSavedGame, playedGame } from "./savedTable";
 
 test.use({ reducedMotion: "reduce" });
 
+test("dummy shows exactly which cards can follow suit", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 839 });
+  await openSavedGame(page, await playedGame("bridge", 45, "BRIDGE-2"));
+  await waitForSettledTable(page);
+  const hand = page.getByTestId("pile:S-hand");
+  await expect(hand.locator(".card-immovable-dim")).toHaveCount(10);
+  const marked = await hand
+    .locator(".card-paper")
+    .evaluateAll((cards) =>
+      cards
+        .filter((card) => getComputedStyle(card, "::after").content !== "none")
+        .map((card) => card.closest(".card-scene")?.getAttribute("aria-label"))
+    );
+  expect(marked).toEqual(["2♥", "3♥", "6♥"]);
+  const three = hand.getByRole("img", { name: "3♥" });
+  await three.click({ position: { x: 8, y: 10 }, force: true });
+  await expect(three).toHaveAttribute("data-selected", "true");
+});
+
 /** Saved Bridge deals, played as North, with dummy at the top or a side. */
 const deals = [
   // North declares 7NT redoubled; South, across, is dummy.

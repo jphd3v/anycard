@@ -343,7 +343,7 @@ test("the newest state offers its intents while its last move still travels", as
     cardId,
   });
 
-  await presenter.receive(makeView(1, [1, 2], []));
+  await presenter.receive(makeView(1, [1, 2], [], { currentPlayer: "p1" }));
   const done = presenter.receive(
     makeView(2, [2], [1], {
       lastViewEvents: [deal(1)],
@@ -353,6 +353,7 @@ test("the newest state offers its intents while its last move still travels", as
   assert.equal(transitions.pending.length, 1, "the move is travelling");
   assert.equal(presenter.getFrame().settled, false);
   assert.deepEqual(presenter.getFrame().view?.legalIntents, [playCard(1)]);
+  assert.equal(presenter.getFrame().view?.currentPlayer, "p2");
 
   void presenter.receive(
     makeView(3, [], [1, 2], { lastViewEvents: [deal(2)] })

@@ -265,20 +265,29 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
   const intentOrigin = new WeakMap<GameView, GameView>();
   // While the newest state's last move is still travelling, the player may
   // already act on that state; set only by the payload that is the newest.
-  let tailIntents: GameView["legalIntents"] | null = null;
+  let tailView: GameView | null = null;
   // A frame shown while the table catches up is older than the server's
   // state, so a card picked from it would be refused; only an idle
   // presenter's view, or the newest state's tail, offers intents.
   const interactiveOnlyWhenIdle = (view: GameView | null) => {
     if (!view || isIdle()) return view;
     const raw = intentOrigin.get(view) ?? view;
-    const intents =
-      tailIntents && payloads.hasNoBacklog() ? tailIntents : NO_INTENTS;
-    if (raw.legalIntents === intents) return raw;
+    const tail = payloads.hasNoBacklog() ? tailView : null;
+    const intents = tail?.legalIntents ?? NO_INTENTS;
+    // The turn check on a quick tap must use the same state as the cards
+    // offered for play, even while the last card is still travelling.
+    const currentPlayer =
+      tail && intents.length ? tail.currentPlayer : raw.currentPlayer;
+    if (raw.currentPlayer === currentPlayer && raw.legalIntents === intents)
+      return raw;
     if (!raw.legalIntents?.length && !intents.length) return raw;
     const cached = intentViews.get(raw);
-    if (cached?.intents === intents) return cached.view;
-    const result = { ...raw, legalIntents: intents };
+    if (
+      cached?.intents === intents &&
+      cached.view.currentPlayer === currentPlayer
+    )
+      return cached.view;
+    const result = { ...raw, currentPlayer, legalIntents: intents };
     intentViews.set(raw, { intents, view: result });
     intentOrigin.set(result, raw);
     return result;
@@ -693,7 +702,7 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       }
 
       if (index === lastMoveIndex && remainingInQueue === 0) {
-        tailIntents = nextView.legalIntents ?? NO_INTENTS;
+        tailView = nextView;
       }
       commit(
         {
@@ -802,14 +811,14 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
   const payloads = createPayloadQueue<GameView>({
     take: (payload) => {
       const next = scoreCount.take(payload);
-      tailIntents = null;
+      tailView = null;
       return next;
     },
     show: (payload, { generation, remaining }) =>
       processPayload(payload, generation, remaining),
     shown: () => scoreCount.showPending(),
     stopped: () => {
-      tailIntents = null;
+      tailView = null;
     },
     drained: () => {
       if (

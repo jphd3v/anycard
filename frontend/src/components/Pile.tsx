@@ -198,6 +198,11 @@ export function Pile({
 
   const count = pile.cards.length;
   const layout = pile.layout ?? "complete";
+  const canPlayHand =
+    isHandPile &&
+    view?.legalIntents?.some(
+      (intent) => intent.type === "move" && intent.fromPileId === pile.id
+    );
   const isVerticalHandLayout = isHandPile && layout === "vertical";
   const compactNameSource =
     (isHandPile ? ownerName : labelText) || pile.ownerId || "";
@@ -293,6 +298,7 @@ export function Pile({
         showCompactSummary ? "pb-0" : "pb-5"
       }`}
       data-my-hand={isHandPile && isMine ? "" : undefined}
+      data-playable-hand={canPlayHand ? layout : undefined}
     >
       {/* Label with owner hint and optional sort selector */}
       {/* A pile with cards needs no title, as at a real table; an empty place
@@ -503,7 +509,7 @@ export function Pile({
                       pileId={pile.id}
                       disabled={dragDisabled}
                       isMoveTarget={isDropTarget}
-                      dimImmovable={isHandPile && isMine}
+                      dimImmovable={isHandPile && (isMine || canPlayHand)}
                     />
                     {canReorderInClickMode && (
                       <div
