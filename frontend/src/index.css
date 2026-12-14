@@ -755,7 +755,7 @@ body,
 }
 
 /* On a phone the exposed hand has a seat label directly above it, so
-   pull playable cards down. Each corner keeps its own mark in a fan. */
+   pull playable cards down. */
 [data-playable-hand] {
   --lift-direction: -1;
 }
@@ -768,17 +768,6 @@ body,
 [data-playable-hand="horizontal"]:has(.card-immovable-dim)
   .card-scene:has(.card-attention-glow):not([data-selected]) {
   translate: 0 calc(var(--lift-direction) * 4px);
-}
-[data-playable-hand]:has(.card-immovable-dim) .card-attention-glow::after {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: -3px;
-  width: clamp(7px, calc(var(--fan-x) - 6px), 20px);
-  height: 3px;
-  border-radius: 2px 2px 0 0;
-  background: var(--turn-gold);
-  box-shadow: 0 0 0 1px #684513;
 }
 
 .card-scene[data-selected="true"] {

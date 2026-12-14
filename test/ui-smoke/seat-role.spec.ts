@@ -12,14 +12,12 @@ test("dummy shows exactly which cards can follow suit", async ({ page }) => {
   await waitForSettledTable(page);
   const hand = page.getByTestId("pile:S-hand");
   await expect(hand.locator(".card-immovable-dim")).toHaveCount(10);
-  const marked = await hand
-    .locator(".card-paper")
-    .evaluateAll((cards) =>
-      cards
-        .filter((card) => getComputedStyle(card, "::after").content !== "none")
-        .map((card) => card.closest(".card-scene")?.getAttribute("aria-label"))
-    );
-  expect(marked).toEqual(["2♥", "3♥", "6♥"]);
+  const playable = hand.locator(".card-scene:has(.card-attention-glow)");
+  expect(
+    await playable.evaluateAll((cards) =>
+      cards.map((card) => card.getAttribute("aria-label"))
+    )
+  ).toEqual(["2♥", "3♥", "6♥"]);
   const three = hand.getByRole("img", { name: "3♥" });
   await three.click({ position: { x: 8, y: 10 }, force: true });
   await expect(three).toHaveAttribute("data-selected", "true");
