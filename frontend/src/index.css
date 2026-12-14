@@ -172,6 +172,18 @@ header.game-header .header-card-anchor {
   transform: translate(-10%, -50%);
 }
 
+header.game-header .header-card-anchors.at-seat {
+  position: fixed;
+  inset: auto;
+  --card-height: 2.25rem;
+  --card-width: calc(2.25rem * 5 / 7);
+}
+header.game-header .at-seat .header-card-anchor {
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+
 /* Scoreboard text scaling for smaller screens (landscape - short height) */
 @media (max-height: 500px) {
   :root {

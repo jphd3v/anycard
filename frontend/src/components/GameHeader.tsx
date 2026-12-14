@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from "react";
+import { usePresentedView } from "../presenter/presented";
 import type { CardView } from "../../../shared/schemas";
 import { Card } from "./Card";
 import { t } from "../i18n";
@@ -46,14 +48,46 @@ export function GameHeader({
       </button>
 
       {transitionCards.length > 0 && (
-        <div className="header-card-anchors" aria-hidden="true">
-          {transitionCards.map((card) => (
-            <div key={card.id} className="header-card-anchor">
-              <Card card={card} className="pointer-events-none" />
-            </div>
-          ))}
-        </div>
+        <TransitionCards cards={transitionCards} />
       )}
     </header>
+  );
+}
+
+/** A pile off the grid usually deals from the header. Won cards land at the seat that took them. */
+function TransitionCards({ cards }: { cards: CardView[] }) {
+  const view = usePresentedView();
+  const anchors = useRef<HTMLDivElement>(null);
+  const won = view?.piles.find(
+    (pile) =>
+      pile.role === "won" && pile.cards.some((card) => card.id === cards[0].id)
+  );
+  const seat =
+    won?.ownerId ?? won?.team?.find((id) => id === view?.currentPlayer);
+  useLayoutEffect(() => {
+    const node = anchors.current;
+    if (!node || !seat) return;
+    const pod = node
+      .closest(".game-layout")
+      ?.querySelector(`.seat-pod[data-seat-id="${CSS.escape(seat)}"]`)
+      ?.getBoundingClientRect();
+    if (!pod?.width || !pod.height) return;
+    node.style.left = `${pod.left + pod.width / 2}px`;
+    node.style.top = `${pod.top + pod.height / 2}px`;
+    node.classList.add("at-seat");
+    return () => {
+      node.classList.remove("at-seat");
+      node.style.left = "";
+      node.style.top = "";
+    };
+  }, [seat, cards]);
+  return (
+    <div ref={anchors} className="header-card-anchors" aria-hidden="true">
+      {cards.map((card) => (
+        <div key={card.id} className="header-card-anchor">
+          <Card card={card} className="pointer-events-none" />
+        </div>
+      ))}
+    </div>
   );
 }

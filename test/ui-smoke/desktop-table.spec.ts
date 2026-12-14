@@ -93,3 +93,50 @@ test("your seat is at the bottom of the table, whatever was stored", async ({
   const mine = await page.locator(".seat-pod.is-mine").boundingBox();
   expect(mine!.y, "your pod is in the lower half").toBeGreaterThan(450);
 });
+
+test("a trick collected off the grid flies to its winner's seat", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openSavedGame(page, await playedGame("bridge", 60), "game-table");
+  await waitForSettledTable(page);
+
+  // The landing cards exist only for the duration of a transition.
+  const landing = page.evaluate(
+    () =>
+      new Promise<string | null>((resolve) => {
+        const observer = new MutationObserver(() => {
+          const card = document.querySelector(
+            ".header-card-anchor [data-testid^='card:']"
+          );
+          if (!card) return;
+          observer.disconnect();
+          const bounds = card.getBoundingClientRect();
+          const x = bounds.left + bounds.width / 2;
+          const y = bounds.top + bounds.height / 2;
+          const seat = [...document.querySelectorAll(".seat-pod")].find(
+            (pod) => {
+              const rect = pod.getBoundingClientRect();
+              return (
+                x >= rect.left &&
+                x <= rect.right &&
+                y >= rect.top &&
+                y <= rect.bottom
+              );
+            }
+          );
+          resolve(seat?.getAttribute("data-seat-id") ?? null);
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      })
+  );
+  const playable = page
+    .locator(
+      '[data-playable-hand] [data-testid^="card:"]:not(:has(.card-immovable-dim))'
+    )
+    .first();
+  await playable.click({ force: true, position: { x: 8, y: 8 } });
+  await page.getByTestId("pile:trick").click({ force: true });
+  expect(await landing).toBe("W");
+});
