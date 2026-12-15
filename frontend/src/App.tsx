@@ -20,6 +20,7 @@ import {
   backendRuntimeAtom,
   recentGamesAtom,
   welcomedAtom,
+  soundEnabledAtom,
   isEvaluatingMoveAtom,
   type StatusMessage,
 } from "./state";
@@ -93,6 +94,9 @@ export default function App() {
   const rulesId = useAtomValue(rulesIdAtom);
 
   useScreenOrientation();
+  const sounds = useAtomValue(soundEnabledAtom);
+  useEffect(() => sfx.listen(), []);
+  useEffect(() => sfx.setEnabled(sounds), [sounds]);
   const [isEndOverlayMinimized, setIsEndOverlayMinimized] = useState(false);
 
   const activeRulesId = view?.rulesId ?? rulesId;
@@ -259,20 +263,6 @@ export default function App() {
     previousUiGameIdRef.current = gameId;
   }, [chrome, gameId]);
 
-  const lastToastIdRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (activeToasts.length > 0) {
-      const latest = activeToasts[0];
-      if (latest.id !== lastToastIdRef.current) {
-        lastToastIdRef.current = latest.id;
-        if (latest.tone === "error") {
-          sfx.playError();
-        }
-      }
-    }
-  }, [activeToasts]);
-
   const family = useFamilyStatus();
   // Entering or leaving a table moves the address without a history event.
   const syncMenu = menu.sync;
@@ -339,7 +329,7 @@ export default function App() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && chosenCard) {
-        sfx.playCardLower();
+        sfx.play("tuck");
         clearChosenCard();
       }
     };

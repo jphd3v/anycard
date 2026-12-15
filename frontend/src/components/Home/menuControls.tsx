@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { sfx } from "../../utils/audio";
 import { MenuIcons } from "./menuIcons";
 import { t } from "../../i18n";
 
@@ -105,7 +106,10 @@ export function SwitchRow({
       aria-checked={checked}
       aria-label={label}
       aria-describedby={sub ? subId : undefined}
-      onClick={onChange}
+      onClick={() => {
+        sfx.play("key");
+        onChange();
+      }}
       className="menu-row"
     >
       {icon && <span className="menu-row-icon">{icon}</span>}

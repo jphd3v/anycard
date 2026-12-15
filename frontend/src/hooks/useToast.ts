@@ -7,6 +7,7 @@ import {
   type StatusSource,
 } from "../state";
 import type { Text } from "../../../shared/phrase";
+import { sfx } from "../utils/audio";
 import { sameText } from "../i18n/gameText";
 
 const DEFAULT_TOAST_DURATION_MS = 3750;
@@ -56,6 +57,7 @@ export function useToast() {
       source: StatusSource = "app",
       durationMs: number = DEFAULT_TOAST_DURATION_MS
     ) => {
+      if (tone === "error") sfx.play("invalid");
       const id = Date.now() + Math.random();
       const newMessage: StatusMessage = { id, message, tone, source };
 

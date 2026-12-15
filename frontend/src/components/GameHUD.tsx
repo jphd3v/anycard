@@ -8,13 +8,11 @@ import {
   gameSeedAtom,
   rulesIdAtom,
   gameLogVisibleAtom,
-  soundEnabledAtom,
   seatStatusAtom,
   playerIdAtom,
 } from "../state";
 import { useGameLog } from "../session/useGameLog";
 import { summarizeGame } from "../session/gameScreen";
-import { sfx } from "../utils/audio";
 import { GameMenu } from "./GameMenu";
 import { GameLogSheet } from "./GameLogSheet";
 import { SystemMessage } from "./SystemMessage";
@@ -73,12 +71,6 @@ export function GameHUD({
   const gameSeed = useAtomValue(gameSeedAtom);
   const isLogVisible = useAtomValue(gameLogVisibleAtom);
   const gameLogSession = useGameLog();
-  const soundEnabled = useAtomValue(soundEnabledAtom);
-
-  // Sync sound state with audio engine
-  useEffect(() => {
-    sfx.setEnabled(soundEnabled);
-  }, [soundEnabled]);
 
   const [confirmType, setConfirmType] = useState<ConfirmType>(null);
 

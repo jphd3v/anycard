@@ -1,3 +1,4 @@
+import { sfx } from "../../utils/audio";
 import { useCallback, useEffect, useState } from "react";
 
 /**
@@ -100,6 +101,7 @@ export function useMenuRoute(): {
       "",
       `${pathname}${search}${menuRouteHash(next)}`
     );
+    sfx.play("key");
     setRoute(next);
   }, []);
 

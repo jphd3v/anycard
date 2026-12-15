@@ -1129,6 +1129,16 @@ clock, the transition runner (`document.startViewTransition` in the browser),
 sounds and the `--transition-duration` CSS variable are injected through
 `frontend/src/presenter/ports.ts`.
 
+Card sounds follow visible motion. A lift or sweep starts with the flight,
+and the contact plays when the card lands. A drag sounds at the drop and
+stays silent on confirmation. Skipping and resetting stop active effects.
+Result cues wait for any score count to finish. The presenter uses only
+the viewer's data and passes cue names to the audio player.
+
+`App.tsx` applies the stored Sounds preference on Home and at the table.
+The audio player loads [local recordings](frontend/src/audio/README.md)
+on interaction and pauses while the page is hidden.
+
 The presenter owns the payload queue, the frame and the highlights, and
 composes smaller modules beside it, each with its own state and timers and
 reporting changes through `onChange`:

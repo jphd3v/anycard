@@ -320,6 +320,7 @@ export function GameRoot({
       if (isAutomatedSeat) return;
       const card = event.active.data.current?.card as CardView | undefined;
       if (card) {
+        sfx.play("lift");
         setActiveCard(card);
       }
       if (dragCursorRef.current === null) {
@@ -335,7 +336,7 @@ export function GameRoot({
 
   const handleActionClick = useCallback(
     (actionName: string) => {
-      if (tableIntents.pressAction(actor, actionName)) sfx.playClick();
+      if (tableIntents.pressAction(actor, actionName)) sfx.play("action");
     },
     [actor, tableIntents]
   );
@@ -350,7 +351,7 @@ export function GameRoot({
       setActiveCard(null);
       const { active, over } = event;
 
-      if (!active || !over || !playerId) return;
+      if (!active || !over || !playerId) return sfx.play("tuck");
 
       const fromPileId = active.data.current?.pileId as string | undefined;
       const cardId = active.data.current?.cardId as number | undefined;
@@ -369,6 +370,7 @@ export function GameRoot({
         typeof active.id === "string" && active.id.startsWith("sortable-");
       const isSamePile = fromPileId === toPileId;
       // Dropping a card back where it was is only meaningful as a reorder.
+      if (isSamePile) sfx.play("tuck");
       if (isSamePile && !isSortableDrag) return;
       if (!fromPileId || !toPileId || typeof cardId !== "number") return;
 
@@ -406,7 +408,7 @@ export function GameRoot({
   );
 
   const handleDragCancel = useCallback(() => {
-    sfx.playCardLower();
+    sfx.play("tuck");
     if (dragCursorRef.current !== null) {
       document.body.style.cursor = dragCursorRef.current;
       dragCursorRef.current = null;

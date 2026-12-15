@@ -24,12 +24,14 @@ import type { Text } from "../../../shared/phrase";
 import { sameText } from "../i18n/gameText";
 import { getDynamicDuration } from "../utils/animationTimings";
 import { createPayloadQueue } from "./payloadQueue";
+import { outcomeOf, seatResult } from "../../../shared/outcome";
 import { describeLifecycle } from "../../../shared/lifecycle";
 import {
   createAnnouncementQueue,
   type ActiveAnnouncement,
 } from "./announcementQueue";
 import {
+  bubbleFor,
   createActionBubbles,
   createFloatingList,
   type FloatingDecoration,
@@ -47,6 +49,7 @@ import type {
   PresenterClock,
   PresenterContext,
   PresenterEffects,
+  TableSound,
   TransitionRunner,
 } from "./ports";
 
@@ -127,6 +130,13 @@ function cardMotion(
   return count > 1 ? "place-packet" : "play-card";
 }
 
+function landing(motion: CardMotion, turnsOver: boolean): TableSound {
+  if (motion === "deal") return "deal";
+  if (motion === "gather" || motion === "place-packet") return "packet";
+  if (turnsOver) return "flip";
+  return motion === "receive-card" ? "tuck" : "land";
+}
+
 function diffScoreboardCells(
   prevView: GameView,
   nextView: GameView
@@ -203,6 +213,8 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
   let frame: PresenterFrame = INITIAL_FRAME;
   let lastAuthoritativeView: GameView | null = null;
   let pendingDragMove: PendingDragMove | null = null;
+  let waitingSince = clock.now();
+  let afterCount: TableSound | undefined;
   // Bumped by reset(); work started under an older generation stops rendering.
   let announcement: ActiveAnnouncement | null = null;
   const refresh = () => commit({}, false);
@@ -306,6 +318,10 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       count
     );
     next.count = count;
+    if (!count && afterCount) {
+      effects.playSound(afterCount);
+      afterCount = undefined;
+    }
     next.settled = isIdle();
     const overlay = deriveStartOverlay(next.view, startGame.current());
     if (
@@ -375,16 +391,17 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       pendingDragMove && pendingDragMove.gameId === payload.gameId
         ? pendingDragMove
         : null;
+    let confirmedDrop: ViewEventPayload | undefined;
     if (pendingMove) {
       pendingDragMove = null;
-      const confirmsDrag = events.some(
+      confirmedDrop = events.find(
         (event) =>
           event.type === "move-cards" &&
           event.fromPileId === pendingMove.fromPileId &&
           event.toPileId === pendingMove.toPileId &&
           event.cardIds.includes(pendingMove.cardId)
       );
-      if (prevView && confirmsDrag) {
+      if (prevView && confirmedDrop) {
         // Replay from the dragged position so unrelated events don't snap the
         // card back before its own move event is applied.
         prevView = sortForDisplay(
@@ -394,6 +411,13 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       }
     }
 
+    // A snapshot on (re)joining has no movement to hear.
+    const audible =
+      prevView?.gameId === payload.gameId &&
+      (payload.stateVersion === undefined ||
+        payload.stateVersion > (prevView.stateVersion ?? -1)) &&
+      context.layout !== null &&
+      !context.isModalOverlayOpen;
     const lastAction = payload.lastAction;
     const isStartGameAction = lastAction?.action === "start-game";
     // A later deal, as a new hand dealt in the middle of a round, shows
@@ -475,7 +499,72 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
           }
         : patch;
 
+    const hasCardMoveEvent = animationEvents.some(
+      (event) => event.type === "move-cards"
+    );
+
+    // Visibility-only changes are deferred to the authoritative frame.
+    const turnsInPlace = (event: ViewEventPayload) => {
+      if (
+        event.type !== "set-pile-visibility" ||
+        !visiblePileIds.has(event.pileId) ||
+        context.outOfSightPileIds?.has(event.pileId)
+      )
+        return false;
+      const before = lastAuthoritativeView?.piles.find(
+        (p) => p.id === event.pileId
+      );
+      const after = nextView.piles.find((p) => p.id === event.pileId);
+      return before?.cards.some((card) =>
+        after?.cards.some(
+          (other) => other.id === card.id && other.faceDown !== card.faceDown
+        )
+      );
+    };
+
+    const finalSound = (before: GameView): TableSound | undefined => {
+      const me = context.playerId;
+      const outcome = outcomeOf(nextView);
+      if (outcome && !outcomeOf(before)) {
+        const seats = nextView.seats?.map((seat) => seat.seatId) ?? [];
+        return me && seatResult(outcome, me, seats) === "win"
+          ? "win"
+          : "finish";
+      }
+      if (
+        describeLifecycle(before).hasDealt &&
+        describeLifecycle(nextView).awaitingStart
+      )
+        return "round";
+      if (events.some(turnsInPlace)) return "flip";
+      if (isDealing || lastAction?.quiet) return;
+      if (
+        me &&
+        nextView.currentPlayer === me &&
+        before.currentPlayer !== me &&
+        nextView.legalIntents?.length &&
+        clock.now() - waitingSince >= 3000
+      )
+        return "turn";
+      if (
+        !hasCardMoveEvent &&
+        bubbleFor(lastAction, before.lastAction?.id ?? null, me)
+      )
+        return "action";
+    };
+
     const showFinalView = (sync: boolean) => {
+      if (
+        audible &&
+        prevView &&
+        !skip.isRequested() &&
+        payloads.hasNoBacklog() &&
+        (lastAction || events.length || scoreCount.current()?.index === 0)
+      ) {
+        afterCount = finalSound(prevView);
+      }
+      if (!prevView || prevView.currentPlayer === context.playerId || isDealing)
+        waitingSince = clock.now();
       lastAuthoritativeView = nextView;
       commit(
         withScoreHighlights({
@@ -516,12 +605,26 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       transitions.isAvailable() &&
       !context.isModalOverlayOpen &&
       context.layout !== null;
-    const hasCardMoveEvent = animationEvents.some(
-      (event) => event.type === "move-cards"
-    );
-
-    if (hasCardMoveEvent && duration > 0) {
-      effects.playCardMove();
+    if (!canAnimate && audible && hasCardMoveEvent) {
+      // Browsers without View Transitions show the whole move at once.
+      for (const event of animationEvents) {
+        if (
+          event.type !== "move-cards" ||
+          event === confirmedDrop ||
+          event.cardIds.length === 0 ||
+          event.fromPileId === event.toPileId ||
+          !(
+            visiblePileIds.has(event.fromPileId) ||
+            visiblePileIds.has(event.toPileId)
+          )
+        )
+          continue;
+        const role = nextView.piles.find((p) => p.id === event.toPileId)?.role;
+        effects.playSound(
+          landing(cardMotion(role, isDealing, event.cardIds.length), false)
+        );
+        break;
+      }
     }
 
     if (
@@ -551,6 +654,9 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       -1
     );
     let pendingFlipPause = false;
+    let shuffled = false;
+    let alreadyLifted =
+      lastAction?.action === "move" && lastAction.playerId === context.playerId;
 
     // Show the action bubble before the cards start moving.
     if (
@@ -568,7 +674,6 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       }
       const event = animationEvents[index];
       if (event.type !== "move-cards" || event.cardIds.length === 0) {
-        const beforeView = workingView;
         workingView = sortForDisplay(
           applyViewEventToView(workingView, event, nextView, {
             animateOnlyCards: true,
@@ -584,25 +689,6 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
           },
           true
         );
-
-        if (event.type === "set-pile-visibility") {
-          const beforePile = beforeView.piles.find(
-            (p) => p.id === event.pileId
-          );
-          const afterPile = workingView.piles.find(
-            (p) => p.id === event.pileId
-          );
-          const hasFlip =
-            !!beforePile &&
-            !!afterPile &&
-            beforePile.cards.some((card, idx) => {
-              const afterCard = afterPile.cards[idx];
-              return afterCard ? card.faceDown !== afterCard.faceDown : false;
-            });
-          if (hasFlip) {
-            effects.playCardFlip();
-          }
-        }
 
         if (event.type === "announce") {
           announcements.push(event);
@@ -714,6 +800,20 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
         true
       );
 
+      const heardMotion =
+        audible && event !== confirmedDrop && (toVisible || fromVisible)
+          ? motion
+          : undefined;
+      if (heardMotion === "deal" && isStartGameAction && !shuffled) {
+        shuffled = true;
+        effects.playSound("shuffle");
+      } else if (heardMotion === "gather") {
+        effects.playSound("sweep");
+      } else if (heardMotion && heardMotion !== "deal" && !alreadyLifted) {
+        effects.playSound("lift");
+      }
+      alreadyLifted = false;
+
       const transition = transitions.start(() => {
         if (isStale()) return;
         workingView = nextWorkingView;
@@ -763,9 +863,7 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
           return nextCard ? card.faceDown !== nextCard.faceDown : false;
         });
       }
-      if (hasFlip) {
-        effects.playCardFlip();
-      }
+      if (heardMotion) effects.playSound(landing(heardMotion, hasFlip));
       if (didReveal || hasHeaderAnchors) {
         const patch: Partial<PresenterFrame> = {};
         if (didReveal) {
@@ -848,6 +946,12 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
     applyOptimisticMove(move: PendingDragMove, cardIds: number[]) {
       pendingDragMove = move;
       if (!frame.view) return;
+      const role = frame.view.piles.find(
+        (pile) => pile.id === move.toPileId
+      )?.role;
+      effects.playSound(
+        landing(cardMotion(role, false, cardIds.length), false)
+      );
       // Until the server answers, the state after this move is unknown.
       commit(
         {
@@ -910,6 +1014,7 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
 
     /** Jump the in-flight payload to its final view and drop older queued payloads. */
     requestSkip() {
+      effects.stopSounds();
       effects.setTransitionDuration(0);
       payloads.keepNewest();
       skip.request();
@@ -974,6 +1079,8 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
      * payload still animating stops rendering.
      */
     reset() {
+      afterCount = undefined;
+      effects.stopSounds();
       payloads.reset();
       lastAuthoritativeView = null;
       pendingDragMove = null;

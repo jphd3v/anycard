@@ -39,8 +39,8 @@ const browserClock: PresenterClock = {
 };
 
 const browserEffects: Omit<PresenterEffects, "clearLogs"> = {
-  playCardMove: () => sfx.playCardMove(),
-  playCardFlip: () => sfx.playCardFlip(),
+  playSound: (sound) => sfx.play(sound),
+  stopSounds: () => sfx.stop(),
   setTransitionDuration: (ms) =>
     document.documentElement.style.setProperty(
       "--transition-duration",

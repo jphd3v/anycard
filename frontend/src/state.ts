@@ -116,7 +116,12 @@ export type MoveType = "click" | "drag";
 
 export const moveTypeAtom = atomWithStorage<MoveType>("move-type", "click");
 
-export const soundEnabledAtom = atomWithStorage("sound-enabled", true);
+export const soundEnabledAtom = atomWithStorage(
+  "sound-enabled",
+  true,
+  undefined,
+  { getOnInit: true }
+);
 
 /** The language chosen in Settings, or null to follow the device's. */
 export const languageChoiceAtom = atomWithStorage<Language | null>(

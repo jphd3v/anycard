@@ -1,242 +1,153 @@
-// Procedural Audio Generator using Web Audio API
-// Generates subtle UI sounds (card swishes, clicks) without needing assets.
+import type { TableSound } from "../presenter/ports";
+
+type Sound = TableSound | "key" | "invalid";
+
+// Start offsets in 400 ms slots.
+const takes: Record<Sound, number[]> = {
+  shuffle: [0],
+  deal: [1, 2, 3, 4, 5],
+  lift: [6, 7, 8],
+  tuck: [9, 10, 11],
+  land: [12, 13, 14, 15],
+  flip: [16, 17, 18],
+  sweep: [19, 20],
+  packet: [21, 22],
+  key: [23],
+  action: [24],
+  invalid: [25],
+  turn: [26],
+  round: [27],
+  win: [28],
+  finish: [29],
+};
 
 class AudioEngine {
-  private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
-  private _enabled: boolean = false; // Default to false until explicitly enabled via state
+  private ctx?: AudioContext;
+  private enabled = false;
+  private activated = false;
+  private bank?: AudioBuffer;
+  private loading = false;
+  private voices = new Set<AudioBufferSourceNode>();
+  private previous = new Map<Sound, number>();
+  private lastContact = -Infinity;
+  private lastSound = -Infinity;
+  private lastError = -Infinity;
 
-  constructor() {
-    // Defer context creation until user interaction/init
+  private async load(ctx: AudioContext) {
+    if (this.bank || this.loading) return;
+    this.loading = true;
+    try {
+      const file = await fetch(new URL("../audio/table.mp3", import.meta.url));
+      this.bank = await ctx.decodeAudioData(await file.arrayBuffer());
+    } catch {
+      // A missing decoder or file must never interrupt a game.
+    } finally {
+      this.loading = false;
+    }
   }
 
-  private init() {
-    if (!this.ctx) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
-      if (Ctx) {
-        this.ctx = new Ctx();
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.4; // Master volume
-        this.masterGain.connect(this.ctx.destination);
+  private gesture = () => {
+    this.activated = true;
+    this.unlock();
+  };
+
+  private unlock = () => {
+    if (!this.activated || !this.enabled || document.hidden) return;
+    try {
+      if (!this.ctx) {
+        this.ctx = new AudioContext();
+        this.ctx.onstatechange = () => {
+          if (this.ctx?.state !== "running") this.stop();
+        };
       }
+      const ctx = this.ctx;
+      if (ctx.state !== "running") void ctx.resume().catch(() => {});
+      void this.load(ctx);
+    } catch {
+      // Web Audio can be unavailable in an embedded browser.
     }
-    if (this.ctx && this.ctx.state === "suspended") {
-      this.ctx.resume().catch(() => {});
-    }
+  };
+
+  private pause = () => {
+    this.stop();
+    void this.ctx?.suspend().catch(() => {});
+  };
+
+  private visibility = () => {
+    if (document.hidden) this.pause();
+    else if (this.ctx) this.unlock();
+  };
+
+  listen() {
+    const gestures = ["pointerdown", "pointerup", "keydown", "click"];
+    for (const event of gestures)
+      window.addEventListener(event, this.gesture, true);
+    document.addEventListener("visibilitychange", this.visibility);
+    window.addEventListener("pagehide", this.pause);
+    window.addEventListener("pageshow", this.visibility);
+    return () => {
+      for (const event of gestures)
+        window.removeEventListener(event, this.gesture, true);
+      document.removeEventListener("visibilitychange", this.visibility);
+      window.removeEventListener("pagehide", this.pause);
+      window.removeEventListener("pageshow", this.visibility);
+      this.pause();
+    };
   }
 
   setEnabled(enabled: boolean) {
-    this._enabled = enabled;
-    if (enabled) {
-      this.init();
-    }
+    this.enabled = enabled;
+    if (enabled) this.unlock();
+    else this.pause();
   }
 
-  // Soft "swish" noise for card movement
-  playCardMove() {
-    if (!this._enabled) return;
-    this.init();
-    if (!this.ctx || !this.masterGain) return;
-
-    try {
-      const t = this.ctx.currentTime;
-
-      // Create noise buffer
-      const bufferSize = this.ctx.sampleRate * 0.15; // 150ms
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        // White noise
-        data[i] = Math.random() * 2 - 1;
-      }
-
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      // Filter to make it sound like paper friction (low pass sweep)
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(400, t);
-      filter.frequency.linearRampToValueAtTime(100, t + 0.15);
-      filter.Q.value = 1;
-
-      // Amplitude Envelope (Attack -> Decay)
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.4, t + 0.02); // Soft attack
-      gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15); // Smooth decay
-
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-
-      noise.start(t);
-      noise.stop(t + 0.15);
-    } catch {
-      // Ignore audio errors
-    }
+  stop() {
+    for (const voice of this.voices) voice.stop();
+    this.voices.clear();
+    this.lastContact = this.lastSound = this.lastError = -Infinity;
   }
 
-  // Crisp, high-pitched "blip" for UI interactions
-  playClick() {
-    if (!this._enabled) return;
-    this.init();
-    if (!this.ctx || !this.masterGain) return;
-
-    try {
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(600, t);
-      osc.frequency.exponentialRampToValueAtTime(300, t + 0.1);
-
-      gain.gain.setValueAtTime(0.3, t);
-      gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(t);
-      osc.stop(t + 0.1);
-    } catch {
-      // Ignore
+  play(sound: Sound) {
+    const ctx = this.ctx;
+    if (
+      !this.enabled ||
+      document.hidden ||
+      !this.bank ||
+      ctx?.state !== "running"
+    )
+      return;
+    const time = ctx.currentTime;
+    if (
+      sound === "lift" ||
+      sound === "sweep" ||
+      sound === "key" ||
+      sound === "action" ||
+      sound === "turn"
+    ) {
+      // Keep the landing when the next hand moves almost at once.
+      if (time - this.lastSound < 0.095) return;
+    } else if (sound === "invalid") {
+      if (time - this.lastError < 0.45) return;
+      this.lastError = time;
+    } else if (sound === "shuffle") {
+      this.lastContact = time + 0.19;
+    } else {
+      if (time - this.lastContact < 0.115) return;
+      this.lastContact = time;
     }
-  }
-
-  // Error/Invalid "bonk"
-  playError() {
-    if (!this._enabled) return;
-    this.init();
-    if (!this.ctx || !this.masterGain) return;
-
-    try {
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(150, t);
-      osc.frequency.linearRampToValueAtTime(100, t + 0.15);
-
-      gain.gain.setValueAtTime(0.3, t);
-      gain.gain.linearRampToValueAtTime(0.01, t + 0.15);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(t);
-      osc.stop(t + 0.15);
-    } catch {
-      // Ignore
-    }
-  }
-
-  // Soft "snap/flip" for card turning
-  playCardFlip() {
-    if (!this._enabled) return;
-    this.init();
-    if (!this.ctx || !this.masterGain) return;
-
-    try {
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      // Quick pitch slide down for the "snap"
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(800, t);
-      osc.frequency.exponentialRampToValueAtTime(400, t + 0.08);
-
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.2, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(t);
-      osc.stop(t + 0.08);
-
-      // Add a tiny bit of noise for the "paper" texture
-      const bufferSize = this.ctx.sampleRate * 0.05;
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
-      const noiseGain = this.ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.05, t);
-      noiseGain.gain.exponentialRampToValueAtTime(0.01, t + 0.05);
-
-      noise.connect(noiseGain);
-      noiseGain.connect(this.masterGain);
-      noise.start(t);
-      noise.stop(t + 0.05);
-    } catch {
-      // Ignore
-    }
-  }
-
-  // Rising sound for card selection/raise
-  playCardRaise() {
-    if (!this._enabled) return;
-    this.init();
-    if (!this.ctx || !this.masterGain) return;
-
-    try {
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(400, t);
-      osc.frequency.exponentialRampToValueAtTime(600, t + 0.1);
-
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.15, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(t);
-      osc.stop(t + 0.1);
-    } catch {
-      // Ignore
-    }
-  }
-
-  // Lowering sound for card deselection/lower
-  playCardLower() {
-    if (!this._enabled) return;
-    this.init();
-    if (!this.ctx || !this.masterGain) return;
-
-    try {
-      const t = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(500, t);
-      osc.frequency.exponentialRampToValueAtTime(300, t + 0.12);
-
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.1, t + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.01, t + 0.12);
-
-      osc.connect(gain);
-      gain.connect(this.masterGain);
-
-      osc.start(t);
-      osc.stop(t + 0.12);
-    } catch {
-      // Ignore
-    }
+    this.lastSound = time;
+    const choices = takes[sound];
+    let index = Math.floor(Math.random() * choices.length);
+    if (index === this.previous.get(sound))
+      index = (index + 1) % choices.length;
+    this.previous.set(sound, index);
+    const voice = ctx.createBufferSource();
+    voice.buffer = this.bank;
+    voice.playbackRate.value = 0.955 + Math.random() * 0.09;
+    voice.connect(ctx.destination);
+    this.voices.add(voice);
+    voice.onended = () => this.voices.delete(voice);
+    voice.start(time, choices[index] * 0.4, 0.4);
   }
 }
 

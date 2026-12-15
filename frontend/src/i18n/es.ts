@@ -43,6 +43,8 @@ export const es: Readonly<Record<string, string>> = {
     "AnyCard se distribuye bajo la licencia {licence}. El código fuente está en {github}.",
   "There is no warranty for the program; see the licence for details.":
     "El programa no tiene garantía; consulta la licencia para más detalles.",
+  "Card sounds adapted from {source} by Kenney Vleugels ({licence}).":
+    "Sonidos de cartas adaptados de {source} de Kenney Vleugels ({licence}).",
   "Card artwork": "Diseño de las cartas",
   "Rule sources": "Fuentes de las reglas",
   "Many game rules are based on the documentation at {pagat}, edited by John McLeod.":

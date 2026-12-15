@@ -136,13 +136,14 @@ function setup(
   const clock = new FakeClock();
   const frames: PresenterFrame[] = [];
   const durations: number[] = [];
+  const sounds: string[] = [];
   let logClears = 0;
   const presenter = createViewPresenter({
     clock,
     transitions: options.transitions ?? immediateTransitions,
     effects: {
-      playCardMove: () => {},
-      playCardFlip: () => {},
+      playSound: (sound) => sounds.push(sound),
+      stopSounds: () => {},
       setTransitionDuration: (ms) => durations.push(ms),
       getFlipPauseMs: () => 0,
       clearLogs: () => {
@@ -170,6 +171,7 @@ function setup(
     clock,
     frames,
     durations,
+    sounds,
     presenter,
     shownVersions,
     logClears: () => logClears,
@@ -1002,6 +1004,114 @@ const midRoundDeal = (stateVersion: number) =>
     ],
   });
 
+test("each dealt packet sounds on arrival and skipping silences the remaining cards", async () => {
+  const transitions = new ManualTransitions();
+  const { presenter, sounds } = setup({ transitions });
+  await presenter.receive(twoHands(1, [1, 2, 3, 4], [], []));
+  const done = presenter.receive(midRoundDeal(2));
+  assert.deepEqual(sounds, []);
+  transitions.pending.shift()!();
+  await flushMicrotasks();
+  assert.deepEqual(sounds, ["deal"]);
+  presenter.requestSkip();
+  await transitions.finishAll();
+  await done;
+  assert.deepEqual(sounds, ["deal"]);
+});
+
+test("a draw that turns over has one release and one reveal, even on a repeated view", async () => {
+  const transitions = new ManualTransitions();
+  const { presenter, sounds } = setup({ transitions });
+  const start = twoHands(1, [1], [], []);
+  start.piles[0].cards[0].faceDown = true;
+  await presenter.receive(start);
+  const drawn = twoHands(2, [], [], [1], { lastViewEvents: [deal(1)] });
+  const done = presenter.receive(drawn);
+  assert.deepEqual(sounds, ["lift"]);
+  await transitions.finishAll();
+  await done;
+  assert.deepEqual(sounds, ["lift", "flip"]);
+  const repeat = presenter.receive(drawn);
+  await transitions.finishAll();
+  await repeat;
+  presenter.reset();
+  await presenter.receive(drawn);
+  assert.deepEqual(sounds, ["lift", "flip"]);
+});
+
+test("a visible hand turns together, while an off-screen hand stays quiet", async () => {
+  const { presenter, sounds } = setup();
+  const start = twoHands(1, [], [1], [2, 3]);
+  for (const pile of start.piles) {
+    for (const card of pile.cards) card.faceDown = true;
+  }
+  await presenter.receive(start);
+  const reveal = (pileId: string): ViewEventPayload => ({
+    type: "set-pile-visibility",
+    pileId,
+    visibility: "public",
+  });
+  const partlyShown = twoHands(2, [], [1], [2, 3], {
+    lastViewEvents: [reveal("hand-p1")],
+  });
+  partlyShown.piles[2] = start.piles[2];
+  await presenter.receive(partlyShown);
+  assert.deepEqual(sounds, []);
+  await presenter.receive(
+    twoHands(3, [], [1], [2, 3], { lastViewEvents: [reveal("hand-p2")] })
+  );
+  assert.deepEqual(sounds, ["flip"]);
+});
+
+test("without browser transitions a visible packet still lands once", async () => {
+  const { presenter, sounds } = setup({
+    transitions: { isAvailable: () => false, start: () => null },
+  });
+  await presenter.receive(makeView(1, [1, 2], []));
+  await presenter.receive(
+    makeView(2, [], [1, 2], {
+      lastViewEvents: [
+        {
+          type: "move-cards",
+          fromPileId: "deck",
+          toPileId: "hand-p2",
+          cardIds: [1, 2],
+        },
+      ],
+    })
+  );
+  assert.deepEqual(sounds, ["packet"]);
+});
+
+test("dropping a packet sounds once, without an echo on confirmation", async () => {
+  const { presenter, sounds } = setup();
+  await presenter.receive(makeView(1, [1, 2], []));
+  presenter.applyOptimisticMove(
+    {
+      gameId: "g1",
+      playerId: "p1",
+      fromPileId: "deck",
+      toPileId: "hand-p2",
+      cardId: 1,
+    },
+    [1, 2]
+  );
+  assert.deepEqual(sounds, ["packet"]);
+  await presenter.receive(
+    makeView(2, [], [1, 2], {
+      lastViewEvents: [
+        {
+          type: "move-cards",
+          fromPileId: "deck",
+          toPileId: "hand-p2",
+          cardIds: [1, 2],
+        },
+      ],
+    })
+  );
+  assert.deepEqual(sounds, ["packet"]);
+});
+
 test("a deal in the middle of a round shows as dealing, so it can be skipped", async () => {
   const transitions = new ManualTransitions();
   const { presenter } = setup({ transitions });
@@ -1052,10 +1162,11 @@ test("with deals skipped, dealt cards land at once", async () => {
       return { finished: Promise.resolve() };
     },
   };
-  const { presenter } = setup({ transitions, skipDeals: true });
+  const { presenter, sounds } = setup({ transitions, skipDeals: true });
   await presenter.receive(twoHands(1, [1, 2, 3, 4], [], []));
   const before = started;
   await presenter.receive(midRoundDeal(2));
+  assert.deepEqual(sounds, []);
   assert.ok(started - before <= 1, `${started - before} cards flew`);
   const view = presenter.getFrame().view;
   assert.deepEqual(cardsIn(view, "hand-p1"), [1, 3]);
@@ -1126,4 +1237,80 @@ test("a single score is not a count", async () => {
     makeView(2, [1], [], { lastViewEvents: [scoreAt("deck", "4 pts")] })
   );
   assert.equal(presenter.getFrame().count, null);
+});
+
+test("a public choice sounds once, quiet choices and reconnects stay silent", async () => {
+  const { presenter, sounds } = setup();
+  const choice = { id: "a1", playerId: "p2", action: "pass", label: "Pass" };
+  await presenter.receive(makeView(1, [], []));
+  await presenter.receive(makeView(2, [], [], { lastAction: choice }));
+  await presenter.receive(makeView(2, [], [], { lastAction: choice }));
+  await presenter.receive(
+    makeView(3, [], [], { lastAction: { ...choice, id: "a2", quiet: true } })
+  );
+  await presenter.receive(
+    makeView(4, [], [], { lastAction: { ...choice, id: "a3", playerId: "p1" } })
+  );
+  assert.deepEqual(sounds, ["action"]);
+});
+
+test("a wait ends with one turn cue when the viewer can act", async () => {
+  const { presenter, sounds, clock } = setup();
+  await presenter.receive(makeView(1, [], []));
+  await clock.advance(4000);
+  const mine = makeView(2, [], [], {
+    currentPlayer: "p1",
+    lastViewEvents: [{ type: "set-current-player", player: "p1" }],
+    legalIntents: [
+      { type: "action", gameId: "g1", playerId: "p1", action: "go" },
+    ],
+  });
+  await presenter.receive(mine);
+  await presenter.receive({ ...mine, stateVersion: 3 });
+  assert.deepEqual(sounds, ["turn"]);
+});
+
+test("a round ends once and the result waits for the last score", async () => {
+  const { presenter, sounds } = setup();
+  await presenter.receive(makeView(1, [], []));
+  const next = makeView(2, [], [], {
+    rulesState: { hasDealt: false, dealNumber: 1 },
+    lastAction: { id: "a1", action: "move", playerId: "p1" },
+  });
+  await presenter.receive(next);
+  await presenter.receive(next);
+  assert.deepEqual(sounds, ["round"]);
+  await presenter.receive(makeView(3, [1], []));
+  const won = {
+    ...counted(),
+    stateVersion: 4,
+    outcome: { kind: "won" as const, winners: ["p1"] },
+  };
+  await presenter.receive(won);
+  assert.deepEqual(sounds, ["round"]);
+  presenter.countDone();
+  assert.deepEqual(sounds, ["round", "win"]);
+  await presenter.receive(won);
+  presenter.reset();
+  await presenter.receive(won);
+  presenter.countDone();
+  assert.deepEqual(sounds, ["round", "win"]);
+});
+
+test("losing, a tie and a team label never signal a personal win", async () => {
+  for (const outcome of [
+    { kind: "lost" as const, losers: ["p1"] },
+    { kind: "tie" as const },
+    { kind: "won" as const, winners: ["team"] },
+  ]) {
+    const { presenter, sounds } = setup();
+    await presenter.receive(makeView(1, [], []));
+    await presenter.receive(
+      makeView(2, [], [], {
+        outcome,
+        lastAction: { id: "m1", action: "move", playerId: "p2" },
+      })
+    );
+    assert.deepEqual(sounds, ["finish"]);
+  }
 });

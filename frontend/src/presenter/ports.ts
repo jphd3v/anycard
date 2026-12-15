@@ -26,9 +26,24 @@ export type TransitionRunner = {
   start(update: () => void, type?: CardMotion): TransitionHandle | null;
 };
 
+export type TableSound =
+  | "shuffle"
+  | "deal"
+  | "lift"
+  | "tuck"
+  | "land"
+  | "flip"
+  | "sweep"
+  | "packet"
+  | "turn"
+  | "action"
+  | "round"
+  | "win"
+  | "finish";
+
 export type PresenterEffects = {
-  playCardMove(): void;
-  playCardFlip(): void;
+  playSound(sound: TableSound): void;
+  stopSounds(): void;
   setTransitionDuration(ms: number): void;
   getFlipPauseMs(): number;
   /** A new game's first deal started; the game and AI logs belong to the previous game. */

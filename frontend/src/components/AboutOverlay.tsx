@@ -238,6 +238,28 @@ export function AboutOverlay({ onClose }: Props) {
             </ul>
           </Section>
 
+          <Section label={t("Sounds")}>
+            <p>
+              {withParts(
+                t(
+                  "Card sounds adapted from {source} by Kenney Vleugels ({licence})."
+                ),
+                {
+                  source: (
+                    <External href="https://kenney.nl/assets/casino-audio">
+                      Casino Audio
+                    </External>
+                  ),
+                  licence: (
+                    <External href="https://creativecommons.org/publicdomain/zero/1.0/">
+                      CC0 1.0
+                    </External>
+                  ),
+                }
+              )}
+            </p>
+          </Section>
+
           <Section label={t("Rule sources")}>
             <p>
               {withParts(

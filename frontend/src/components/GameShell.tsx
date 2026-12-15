@@ -275,7 +275,7 @@ export function GameShell({
                   if (
                     tableIntents.pressAction({ view, seatId: playerId }, action)
                   ) {
-                    sfx.playClick();
+                    sfx.play("action");
                   }
                 }}
                 actionsDisabled={actionsDisabled}
@@ -319,7 +319,7 @@ export function GameShell({
             if (
               tableIntents.pressAction({ view, seatId: playerId }, actionId)
             ) {
-              sfx.playClick();
+              sfx.play("action");
             }
           }}
         />

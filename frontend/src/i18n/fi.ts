@@ -43,6 +43,8 @@ export const fi: Readonly<Record<string, string>> = {
     "AnyCardin lisenssi on {licence}. Lähdekoodi löytyy palvelusta {github}.",
   "There is no warranty for the program; see the licence for details.":
     "Ohjelmalla ei ole takuuta; katso tarkemmin lisenssistä.",
+  "Card sounds adapted from {source} by Kenney Vleugels ({licence}).":
+    "Korttiäänet on muokattu Kenney Vleugelsin kokoelmasta {source} ({licence}).",
   "Card artwork": "Korttien kuvat",
   "Rule sources": "Sääntöjen lähteet",
   "Many game rules are based on the documentation at {pagat}, edited by John McLeod.":

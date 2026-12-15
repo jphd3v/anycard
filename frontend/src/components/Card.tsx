@@ -159,12 +159,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
         selectedCard.cardId === card.id &&
         selectedCard.fromPileId === pileId
       ) {
-        sfx.playCardLower();
+        sfx.play("tuck");
         choice.clear();
         return;
       }
 
-      sfx.playCardRaise();
+      sfx.play("lift");
       choice.choose(pileId, card.id);
     };
 
@@ -217,7 +217,6 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
         onMouseLeave={() => setIsPressed(false)}
         onPointerDown={() => {
           if (!isClickMoveActive && isMovable) {
-            sfx.playCardRaise();
             setIsPressed(true);
           }
         }}
