@@ -3090,7 +3090,11 @@ dialog.result-layer {
     font-size: 3.25rem;
   }
 }
-@media (max-width: 639px) and (max-height: 640px) {
+@media (max-width: 899px) and (max-height: 779px) {
+  .welcome:has(.welcome-note)::before,
+  .welcome:has(.welcome-note)::after {
+    content: none;
+  }
   .welcome {
     padding-block: max(0.75rem, env(safe-area-inset-top))
       max(0.75rem, env(safe-area-inset-bottom));
@@ -3101,6 +3105,26 @@ dialog.result-layer {
   }
   .welcome-fan {
     --fan-h: 6.5rem;
+  }
+}
+@media (max-width: 899px) and (max-height: 680px) and (orientation: portrait) {
+  .welcome:has(.welcome-note) {
+    & .welcome-hero {
+      display: grid;
+      grid-template-columns: 6rem auto;
+      justify-content: center;
+      padding-top: 0;
+    }
+    & .welcome-fan {
+      --fan-h: 3.75rem;
+      grid-row: span 2;
+    }
+    & .welcome-wordmark {
+      margin-top: 0;
+    }
+    & .welcome-lead {
+      grid-column: 1 / -1;
+    }
   }
 }
 .welcome-choice {
@@ -3513,7 +3537,7 @@ dialog.result-layer {
   background-position: bottom right;
   background-repeat: no-repeat;
   background-size:
-    4.875rem auto,
+    3rem auto,
     cover;
   color: #143a2c;
   text-align: left;
@@ -3774,8 +3798,7 @@ dialog.result-layer {
   font-size: 0.9375rem;
   font-weight: 650;
   color: #143a2c;
-  background: var(--bid-card) url("./components/Home/corner.svg") bottom right /
-    2.75rem auto no-repeat;
+  background: var(--bid-card);
   overflow-wrap: anywhere;
   box-shadow:
     inset 0 -2px 0 rgb(91 67 34 / 0.15),
@@ -3793,7 +3816,7 @@ dialog.result-layer {
 }
 @media (hover: hover) {
   .game-menu-tile:hover:not(:disabled) {
-    background-color: #fffaf0;
+    background: #fffaf0;
   }
 }
 .game-menu-tile:disabled {
