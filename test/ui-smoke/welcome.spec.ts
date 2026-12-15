@@ -6,6 +6,23 @@ import { assertNoConsoleErrors, trackConsoleMessages } from "./helpers";
 // A new player: nothing in the browser yet.
 test.use({ storageState: { cookies: [], origins: [] } });
 
+test("music is in reach on a small phone and follows the player into Settings", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?offline=1");
+  await page.getByTestId("welcome-lang-fi").click();
+  const music = page.getByRole("switch", { name: "Musiikki", exact: true });
+  await expect(music).toBeInViewport({ ratio: 1, timeout: 2000 });
+  await music.click();
+  await page.getByTestId("welcome-play").click();
+  await page.getByTestId("account-button").click();
+  await expect(music).toBeChecked();
+  await expect(
+    page.getByRole("slider", { name: "Musiikin voimakkuus" })
+  ).toBeInViewport({ ratio: 1 });
+});
+
 test("a new player is welcomed once, then Home stays", async ({ page }) => {
   const errors = trackConsoleMessages(page);
   await page.goto("/");

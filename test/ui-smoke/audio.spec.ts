@@ -15,13 +15,19 @@ declare global {
   interface Window {
     audioWatch: {
       context?: AudioContext;
+      tracks: Set<HTMLMediaElement>;
       starts: number[];
     };
   }
 }
 
 function watchAudio() {
-  window.audioWatch = { starts: [] };
+  window.audioWatch = { starts: [], tracks: new Set() };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    window.audioWatch.tracks.add(this);
+    return play.call(this);
+  };
   window.AudioContext = class extends AudioContext {
     constructor(options?: AudioContextOptions) {
       super(options);
@@ -34,6 +40,56 @@ function watchAudio() {
     start.apply(this, args);
   };
 }
+
+test("music plays independently, resumes in place and keeps its level", async ({
+  page,
+}) => {
+  const messages = trackConsoleMessages(page);
+  await page.addInitScript(watchAudio);
+  const tracks = () => page.evaluate(() => window.audioWatch.tracks.size);
+  const position = () =>
+    page.evaluate(() => [...window.audioWatch.tracks][0]?.currentTime ?? 0);
+  const paused = () =>
+    page.evaluate(() => [...window.audioWatch.tracks][0]?.paused);
+  const music = page.getByRole("switch", { name: "Music", exact: true });
+  const volume = page.getByRole("slider", { name: "Music volume" });
+  await page.goto("/?offline=1");
+  await page.getByTestId("account-button").click();
+  await expect(music).not.toBeChecked();
+  await expect(volume).toHaveCount(0);
+  expect(await tracks()).toBe(0);
+  await music.press("Space");
+  await expect.poll(position).toBeGreaterThan(0.2);
+  await volume.press("ArrowRight");
+  await expect(volume).toHaveValue("26");
+  await expect
+    .poll(() => page.evaluate(() => [...window.audioWatch.tracks][0].volume))
+    .toBe(0.26);
+  await page.getByRole("switch", { name: "Sounds" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByTestId("game-tile:briscola").click();
+  await playWithBots(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(paused).toBe(true);
+  const at = await position();
+  await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+  await expect.poll(position).toBeGreaterThan(at);
+  expect(await tracks()).toBe(1);
+  expect(await page.evaluate(() => [...window.audioWatch.tracks][0].loop)).toBe(
+    true
+  );
+  await page.goto("/?offline=1");
+  await page.getByTestId("account-button").click();
+  await expect(music).toBeChecked();
+  await expect(volume).toHaveValue("26");
+  await expect.poll(position).toBeGreaterThan(0);
+  expect(
+    await page.evaluate(() => window.audioWatch.context?.state)
+  ).toBeUndefined();
+  await music.click();
+  await expect.poll(paused).toBe(true);
+  assertNoConsoleErrors(messages);
+});
 
 test("saved silence applies on Home and the offline table resumes only fresh sounds", async ({
   page,

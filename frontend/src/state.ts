@@ -123,6 +123,18 @@ export const soundEnabledAtom = atomWithStorage(
   { getOnInit: true }
 );
 
+export const musicEnabledAtom = atomWithStorage(
+  "music-enabled",
+  false,
+  undefined,
+  {
+    getOnInit: true,
+  }
+);
+export const musicVolumeAtom = atomWithStorage("music-volume", 25, undefined, {
+  getOnInit: true,
+});
+
 /** The language chosen in Settings, or null to follow the device's. */
 export const languageChoiceAtom = atomWithStorage<Language | null>(
   "language",

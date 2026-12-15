@@ -21,6 +21,8 @@ import {
   recentGamesAtom,
   welcomedAtom,
   soundEnabledAtom,
+  musicEnabledAtom,
+  musicVolumeAtom,
   isEvaluatingMoveAtom,
   type StatusMessage,
 } from "./state";
@@ -95,8 +97,11 @@ export default function App() {
 
   useScreenOrientation();
   const sounds = useAtomValue(soundEnabledAtom);
+  const music = useAtomValue(musicEnabledAtom);
+  const musicVolume = useAtomValue(musicVolumeAtom);
   useEffect(() => sfx.listen(), []);
   useEffect(() => sfx.setEnabled(sounds), [sounds]);
+  useEffect(() => sfx.setMusic(music ? musicVolume : 0), [music, musicVolume]);
   const [isEndOverlayMinimized, setIsEndOverlayMinimized] = useState(false);
 
   const activeRulesId = view?.rulesId ?? rulesId;

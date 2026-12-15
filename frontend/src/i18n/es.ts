@@ -96,7 +96,7 @@ export const es: Readonly<Record<string, string>> = {
   "Deal a new hand": "Repartir una mano nueva",
   "New cards for everyone": "Cartas nuevas para todos",
   Settings: "Ajustes",
-  "Cards, sound": "Cartas, sonido",
+  "Cards, sounds and music": "Cartas, sonidos y música",
   "The game is kept; continue it from Home.":
     "La partida se guarda; continúala desde el inicio.",
   "Advanced options": "Opciones avanzadas",
@@ -177,6 +177,8 @@ export const es: Readonly<Record<string, string>> = {
   Cards: "Cartas",
   Playing: "Juego",
   Sounds: "Sonidos",
+  Music: "Música",
+  "Music volume": "Volumen de la música",
   "Move cards by": "Mover cartas",
   Screen: "Pantalla",
   "Highlights, dealing": "Resaltado, reparto",

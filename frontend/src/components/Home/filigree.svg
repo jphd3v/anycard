@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" fill="#edc777">
+  <defs>
+    <linearGradient id="taper">
+      <stop stop-color="#f8d990"/>
+      <stop offset="1" stop-color="#e0b054" stop-opacity="0"/>
+    </linearGradient>
+    <g id="branch">
+      <path d="M22 22h278v1L24 24Zm0 7 172 1-172 1Z" fill="url(#taper)"/>
+      <g fill="none" stroke="#edc777" stroke-width="1.5">
+        <path d="M31 70Q92 2 157 45T243 37M66 66q17-28 41-24t14 19q-13 9-16-3t9-6M74 75Q102 43 140 51T207 65"/>
+        <path d="M86 89q13-24 39-20t44-8M30 30q17 0 17 17"/>
+      </g>
+      <path d="M55 56Q56 28 82 34Q66 39 55 56M90 73Q83 56 105 53Q94 59 90 73M132 45Q160 26 180 38Q163 34 157 43Q149 36 132 45M138 70Q167 61 199 81Q161 81 138 70M186 49q22 9 40-5-7 15-40 5"/>
+      <circle cx="163" cy="48" r="3.5"/>
+      <circle cx="172" cy="53" r="2"/>
+      <circle cx="217" cy="63" r="2.5"/>
+    </g>
+  </defs>
+  <use href="#branch"/>
+  <use href="#branch" transform="matrix(0 1 1 0 0 0)"/>
+  <path d="M52 52Q56 64 69 69Q56 74 52 87Q49 74 36 69Q49 64 52 52" transform="rotate(-45 52 52)"/>
+  <path d="M94 79c-5 8-15 12-15 20a8 8 0 0 0 13 5q0 6-5 10h14q-5-4-5-10a8 8 0 0 0 13-5c0-8-10-12-15-20Z" transform="rotate(-45 94 94)"/>
+</svg>

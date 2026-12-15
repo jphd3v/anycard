@@ -3,6 +3,8 @@ import { useAtom } from "jotai";
 import {
   cardSetAtom,
   moveTypeAtom,
+  musicEnabledAtom,
+  musicVolumeAtom,
   screenOrientationAtom,
   soundEnabledAtom,
 } from "../../state";
@@ -58,6 +60,8 @@ export function SettingsSheet({
   const [cardSetId, setCardSet] = useAtom(cardSetAtom);
   const [moveType, setMoveType] = useAtom(moveTypeAtom);
   const [soundEnabled, setSoundEnabled] = useAtom(soundEnabledAtom);
+  const [musicEnabled, setMusicEnabled] = useAtom(musicEnabledAtom);
+  const [musicVolume, setMusicVolume] = useAtom(musicVolumeAtom);
   const [orientation, setOrientation] = useAtom(screenOrientationAtom);
 
   return (
@@ -77,35 +81,6 @@ export function SettingsSheet({
           </MenuSection>
         )}
 
-      <MenuSection label={t("Cards")}>
-        <div
-          role="radiogroup"
-          aria-label={t("Cards")}
-          className="settings-decks"
-        >
-          {CARD_SETS.map((set) => {
-            const base = `/cards/${set.path ?? set.id}`;
-            return (
-              <label key={set.id} className="settings-deck-option">
-                <input
-                  type="radio"
-                  name="cards"
-                  value={set.id}
-                  checked={cardSetId === set.id}
-                  onChange={() => setCardSet(set.id)}
-                  className="sr-only"
-                />
-                <span className="settings-deck" aria-hidden>
-                  <img src={`${base}/AS.svg`} alt="" loading="lazy" />
-                  <img src={`${base}/KH.svg`} alt="" loading="lazy" />
-                </span>
-                <span>{t(set.label)}</span>
-              </label>
-            );
-          })}
-        </div>
-      </MenuSection>
-
       <div className="settings-options">
         <MenuSection label={t("Playing")}>
           <MenuGroup>
@@ -115,6 +90,28 @@ export function SettingsSheet({
               checked={soundEnabled}
               onChange={() => setSoundEnabled((on) => !on)}
             />
+            <SwitchRow
+              icon={MenuIcons.music}
+              label={t("Music")}
+              sub="Evening Light"
+              checked={musicEnabled}
+              onChange={() => setMusicEnabled((on) => !on)}
+            />
+            {musicEnabled && (
+              <label className="menu-row music-volume">
+                <span>{t("Music volume")}</span>
+                <input
+                  type="range"
+                  min="1"
+                  max="100"
+                  value={musicVolume}
+                  aria-valuetext={`${musicVolume}%`}
+                  onChange={(event) =>
+                    setMusicVolume(event.target.valueAsNumber)
+                  }
+                />
+              </label>
+            )}
             <div className="menu-row flex-wrap">
               <span className="menu-row-icon">{MenuIcons.move}</span>
               <span className="menu-row-title flex-1">
@@ -156,6 +153,35 @@ export function SettingsSheet({
           {IS_NATIVE_APP && <ServerAddress />}
         </Disclosure>
       </div>
+
+      <MenuSection label={t("Cards")}>
+        <div
+          role="radiogroup"
+          aria-label={t("Cards")}
+          className="settings-decks"
+        >
+          {CARD_SETS.map((set) => {
+            const base = `/cards/${set.path ?? set.id}`;
+            return (
+              <label key={set.id} className="settings-deck-option">
+                <input
+                  type="radio"
+                  name="cards"
+                  value={set.id}
+                  checked={cardSetId === set.id}
+                  onChange={() => setCardSet(set.id)}
+                  className="sr-only"
+                />
+                <span className="settings-deck" aria-hidden>
+                  <img src={`${base}/AS.svg`} alt="" loading="lazy" />
+                  <img src={`${base}/KH.svg`} alt="" loading="lazy" />
+                </span>
+                <span>{t(set.label)}</span>
+              </label>
+            );
+          })}
+        </div>
+      </MenuSection>
     </Sheet>
   );
 }

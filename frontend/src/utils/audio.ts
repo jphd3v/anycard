@@ -24,6 +24,8 @@ const takes: Record<Sound, number[]> = {
 class AudioEngine {
   private ctx?: AudioContext;
   private enabled = false;
+  private music?: HTMLAudioElement;
+  private musicVolume = 0;
   private activated = false;
   private bank?: AudioBuffer;
   private loading = false;
@@ -52,7 +54,20 @@ class AudioEngine {
   };
 
   private unlock = () => {
-    if (!this.activated || !this.enabled || document.hidden) return;
+    if (!this.activated || document.hidden) return;
+    if (this.musicVolume > 0) {
+      // Stream the score. Decoding the full track into a stereo buffer
+      // would keep over 40 MB in memory on a phone.
+      if (!this.music) {
+        this.music = new Audio(
+          new URL("../audio/evening.mp3", import.meta.url).href
+        );
+        this.music.loop = true;
+      }
+      this.music.volume = this.musicVolume;
+      if (this.music.paused) void this.music.play().catch(() => {});
+    }
+    if (!this.enabled) return;
     try {
       if (!this.ctx) {
         this.ctx = new AudioContext();
@@ -68,14 +83,19 @@ class AudioEngine {
     }
   };
 
-  private pause = () => {
+  private pauseEffects() {
     this.stop();
     void this.ctx?.suspend().catch(() => {});
+  }
+
+  private pause = () => {
+    this.music?.pause();
+    this.pauseEffects();
   };
 
   private visibility = () => {
     if (document.hidden) this.pause();
-    else if (this.ctx) this.unlock();
+    else this.unlock();
   };
 
   listen() {
@@ -98,7 +118,13 @@ class AudioEngine {
   setEnabled(enabled: boolean) {
     this.enabled = enabled;
     if (enabled) this.unlock();
-    else this.pause();
+    else this.pauseEffects();
+  }
+
+  setMusic(percent: number) {
+    this.musicVolume = percent > 0 ? Math.min(1, percent / 100) : 0;
+    if (this.musicVolume) this.unlock();
+    else this.music?.pause();
   }
 
   stop() {

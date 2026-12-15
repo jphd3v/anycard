@@ -166,7 +166,7 @@ export function GameMenu({
             <MenuRow
               icon={MenuIcons.gear}
               title={t("Settings")}
-              sub={t("Cards, sound")}
+              sub={t("Cards, sounds and music")}
               onClick={onSettings}
               testId="menu-settings"
             />

@@ -1,4 +1,7 @@
 import type { CSSProperties } from "react";
+import { useAtom } from "jotai";
+import { musicEnabledAtom } from "../../state";
+import { SwitchRow } from "./menuControls";
 import { MenuIcons } from "./menuIcons";
 import { Segmented } from "./Segmented";
 import { AceFan } from "../AceFan";
@@ -23,6 +26,7 @@ export function Welcome({
   onFamily: () => void;
   onPlay: () => void;
 }) {
+  const [music, setMusic] = useAtom(musicEnabledAtom);
   return (
     <section
       className="welcome"
@@ -91,6 +95,12 @@ export function Welcome({
           value={language}
           onChange={onLanguage}
           testIdPrefix="welcome-lang-"
+        />
+        <SwitchRow
+          icon={MenuIcons.music}
+          label={t("Music")}
+          checked={music}
+          onChange={() => setMusic((on) => !on)}
         />
       </div>
     </section>

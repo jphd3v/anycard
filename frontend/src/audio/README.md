@@ -15,3 +15,18 @@ room reflections.
 The MP3 file is mono at 32 kHz and 80 kbps. Each take starts on a 400 ms
 boundary, with its tail fading to silence before the next take. The indices
 in [`audio.ts`](../utils/audio.ts) are zero-based.
+
+## Evening Light
+
+`evening.mp3` is an original 64-bar score in D major, in 6/8. The piano
+introduces the theme, with answering strings and plucked bass. The final
+chord decays into a short rest before the opening phrase returns.
+
+The Kawai grand piano notes come from the
+[Versilian Community Sample Library](https://github.com/sgossner/VCSL).
+The violin, viola, cello and contrabass notes come from
+[VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE).
+Both libraries release their instrument recordings under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+The stereo mix is 44.1 kHz at 128 kbps. Only the mix ships with the game.

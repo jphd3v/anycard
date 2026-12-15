@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 24" fill="#edc777">
+  <defs>
+    <linearGradient id="taper">
+      <stop stop-color="#dfb963" stop-opacity="0"/>
+      <stop offset="1" stop-color="#edc777"/>
+    </linearGradient>
+    <g id="vine">
+      <path d="M0 11.6l131-.4 3 .8-3 .8L0 12.4Z" fill="url(#taper)"/>
+      <path d="M132 12q14-1 22-4t15 4q-7 6-16 4t-21-4Z" fill="none" stroke="#e6bc65" stroke-width="1.1"/>
+      <path d="M144 12q15-4 19 0-5 4-19 0m18-6q-8-10-19-2 9-3 19 2m0 12q-8 10-19 2 9 3 19-2"/>
+      <circle cx="139" cy="12" r="1.7"/>
+    </g>
+  </defs>
+  <use href="#vine"/>
+  <use href="#vine" transform="translate(360) scale(-1 1)"/>
+  <path d="M180 3c-3 4-8 6-8 10a4 4 0 0 0 7 3q0 3-3 5h8q-3-2-3-5a4 4 0 0 0 7-3c0-4-5-6-8-10Z"/>
+</svg>

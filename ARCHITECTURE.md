@@ -1135,9 +1135,13 @@ stays silent on confirmation. Skipping and resetting stop active effects.
 Result cues wait for any score count to finish. The presenter uses only
 the viewer's data and passes cue names to the audio player.
 
-`App.tsx` applies the stored Sounds preference on Home and at the table.
-The audio player loads [local recordings](frontend/src/audio/README.md)
-on interaction and pauses while the page is hidden.
+`App.tsx` applies separate Sounds and Music preferences on Home and at the
+table. Music starts off. Players can turn it on at the welcome screen or
+in Settings and adjust its volume in Settings. After interaction the audio
+player decodes the [table sounds](frontend/src/audio/README.md) for Web Audio
+and streams the bundled score through a looping audio element if enabled.
+Leaving the page stops the effects and pauses the music. Returning resumes
+the score in place. Skipping a deal stops only the effects.
 
 The presenter owns the payload queue, the frame and the highlights, and
 composes smaller modules beside it, each with its own state and timers and

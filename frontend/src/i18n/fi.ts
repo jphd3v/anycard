@@ -96,7 +96,7 @@ export const fi: Readonly<Record<string, string>> = {
   "Deal a new hand": "Jaa uudet kortit",
   "New cards for everyone": "Uudet kortit kaikille",
   Settings: "Asetukset",
-  "Cards, sound": "Kortit, äänet",
+  "Cards, sounds and music": "Kortit, äänet ja musiikki",
   "The game is kept; continue it from Home.":
     "Peli säilyy; jatka sitä alkunäkymästä.",
   "Advanced options": "Lisäasetukset",
@@ -177,6 +177,8 @@ export const fi: Readonly<Record<string, string>> = {
   Cards: "Kortit",
   Playing: "Pelaaminen",
   Sounds: "Äänet",
+  Music: "Musiikki",
+  "Music volume": "Musiikin voimakkuus",
   "Move cards by": "Siirrä kortteja",
   Screen: "Näyttö",
   "Highlights, dealing": "Korostukset, jakaminen",
