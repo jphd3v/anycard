@@ -68,7 +68,7 @@ export function Zone({ zone, renderPile, disabled }: Props) {
 
   const labelElement =
     zone.label && zone.showLabel && !isSinglePileZone ? (
-      <div className="absolute top-0 inset-x-0 flex justify-center pt-2 pointer-events-none z-20">
+      <div className="absolute top-0 inset-x-0 flex justify-center pt-2 pointer-events-none z-[var(--layer-table-label)]">
         {isHandZone ? (
           <SeatPod
             seatId={zone.handForPlayerId ?? ""}
@@ -117,7 +117,10 @@ export function Zone({ zone, renderPile, disabled }: Props) {
         style={animationStyle}
       >
         {isDropTarget && (
-          <MoveTargetRing over={isOver} className="rounded-xl z-10" />
+          <MoveTargetRing
+            over={isOver}
+            className="rounded-xl z-[var(--layer-zone-ring)]"
+          />
         )}
         {labelElement}
         <div style={gridStyle}>
@@ -165,7 +168,10 @@ export function Zone({ zone, renderPile, disabled }: Props) {
       style={animationStyle}
     >
       {isDropTarget && (
-        <MoveTargetRing over={isOver} className="rounded-xl z-10" />
+        <MoveTargetRing
+          over={isOver}
+          className="rounded-xl z-[var(--layer-zone-ring)]"
+        />
       )}
       {labelElement}
       <div

@@ -94,7 +94,10 @@ function SeatTarget({
     >
       {children}
       {target.target && (
-        <MoveTargetRing over={target.isOver} className="rounded-full z-10" />
+        <MoveTargetRing
+          over={target.isOver}
+          className="rounded-full z-[var(--layer-zone-ring)]"
+        />
       )}
     </div>
   );

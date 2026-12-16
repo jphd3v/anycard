@@ -183,7 +183,7 @@ export function GameShell({
           onMenuClick={() => chrome.toggle("menu")}
           isMenuOpen={isMenuOpen}
         />
-        <div className="flex-1 relative overflow-hidden">
+        <div className="flex-1 relative isolate overflow-hidden">
           <GameRoot
             view={view}
             dealView={presentation.dealView}
@@ -203,6 +203,7 @@ export function GameShell({
             actions={announcementItems}
             onComplete={completeFloating}
             durationMs={2800}
+            viewTransitionName="announcement-overlay"
           />
           <FatalErrorOverlay
             gameId={gameId}

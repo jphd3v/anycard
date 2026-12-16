@@ -314,7 +314,7 @@ export function Pile({
         <div
           ref={podRef}
           data-side-hand={isVerticalHandLayout || undefined}
-          className={`absolute left-1/2 z-20 flex w-max max-w-[16rem] -translate-x-1/2 items-center justify-center gap-2 ${
+          className={`absolute left-1/2 z-[var(--layer-table-label)] flex w-max max-w-[16rem] -translate-x-1/2 items-center justify-center gap-2 ${
             isMine ? "bottom-full mb-1" : "top-full -mt-5"
           }`}
         >
@@ -375,7 +375,7 @@ export function Pile({
         data-testid={`pile:${pile.id}`}
         data-owner-away={ownerAway || undefined}
         className={`
-           rounded-lg
+           pile-cards rounded-lg
            ${isDropTarget && !isProxyTarget ? "cursor-pointer" : ""}
            ${className ?? ""}
          `}

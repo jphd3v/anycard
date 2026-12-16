@@ -111,6 +111,20 @@ dialog::backdrop {
   background: transparent;
 }
 
+/* Table layers, lowest first. The board is one stacking context (GameShell),
+   so these order the table's own elements and never compete with the header,
+   its panels or dialogs. A pile's cards share one isolated context, so card
+   z-indices order cards only within their pile; a pile holding a lifted or
+   selected card rises as a whole above the labels around it. */
+:root {
+  --layer-zone-ring: 10;
+  --layer-table-label: 20;
+  --layer-raised-cards: 60;
+  --layer-pile-count: 70;
+  --layer-table-veil: 80;
+  --layer-table-floating: 100;
+}
+
 /* 2. THE CARD ENGINE: Single source of truth */
 :root {
   /* Aspect Ratio of standard cards (2.5 x 3.5 inches -> ~0.714) */
@@ -693,10 +707,14 @@ body,
   }
 }
 
+/* Messages over the table stay above the cards flying under them. */
 ::view-transition-group(action-overlay),
 ::view-transition-old(action-overlay),
-::view-transition-new(action-overlay) {
-  z-index: 10000;
+::view-transition-new(action-overlay),
+::view-transition-group(announcement-overlay),
+::view-transition-old(announcement-overlay),
+::view-transition-new(announcement-overlay) {
+  z-index: 10001;
 }
 
 /* Game Menu View Transition */
@@ -783,6 +801,13 @@ body,
 
 .card-scene[data-selected="true"] {
   translate: 0 calc(var(--lift-direction, -1) * 12px);
+}
+
+/* Your hand's cards lift into the space of its pod; a card picked elsewhere
+   lifts into whatever labels the pile. */
+[data-my-hand] > .pile-cards,
+.pile-cards:has(.card-scene[data-selected="true"]) {
+  z-index: var(--layer-raised-cards);
 }
 
 .card-scene[data-selected="true"] .card-paper {
@@ -1257,7 +1282,7 @@ body,
   position: absolute;
   right: -7px;
   bottom: calc(1.25rem - 9px);
-  z-index: 70;
+  z-index: var(--layer-pile-count);
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
@@ -3770,7 +3795,7 @@ dialog.result-layer {
 .table-offline-veil {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: var(--layer-table-veil);
 }
 .game-table {
   transition: filter 400ms ease-out;

@@ -42,7 +42,7 @@ export function FloatingActionOverlay({
 
   return (
     <div
-      className="fixed inset-0 pointer-events-none z-[10000] overflow-hidden"
+      className="fixed inset-0 pointer-events-none z-[var(--layer-table-floating)] overflow-hidden"
       style={viewTransitionName ? { viewTransitionName } : undefined}
     >
       {actions.map((action) => (

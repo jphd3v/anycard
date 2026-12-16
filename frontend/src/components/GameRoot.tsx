@@ -672,7 +672,7 @@ export function GameRoot({
                 data-own-hand={zone.id === ownHand?.id || undefined}
                 className={`relative min-h-0 min-w-0 transition-all duration-700 rounded-xl ${
                   isHighlighted
-                    ? "ring-2 ring-primary/50 shadow-[0_10px_30px_rgba(0,0,0,0.2)] scale-[1.03] z-20"
+                    ? "ring-2 ring-primary/50 shadow-[0_10px_30px_rgba(0,0,0,0.2)] scale-[1.03] z-[var(--layer-table-label)]"
                     : ""
                 }`}
                 style={{
