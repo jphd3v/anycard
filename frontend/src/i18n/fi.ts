@@ -226,7 +226,7 @@ export const fi: Readonly<Record<string, string>> = {
   Finished: "Päättynyt",
   "Not available now": "Ei saatavilla nyt",
   "On this device": "Tällä laitteella",
-  "Online table": "Verkkopöytä",
+  "Online table": "Online-pöytä",
   "Waiting for 1 player": "Odotetaan 1 pelaajaa",
   "Waiting for {n} players": "Odotetaan {n} pelaajaa",
   "Copy {label}": "Kopioi: {label}",
@@ -392,7 +392,7 @@ export const fi: Readonly<Record<string, string>> = {
   "Cannot set AI seat after game end": "Bottia ei voi lisätä pelin päätyttyä",
   "Sign in to open this table": "Kirjaudu sisään avataksesi tämän pöydän",
   "To sit at an online table, sign in and enter the family code.":
-    "Kirjaudu sisään ja anna perhekoodi, niin pääset verkkopöytään.",
+    "Kirjaudu sisään ja anna perhekoodi, niin pääset online-pöytään.",
   "This game can't be opened": "Peliä ei voi avata",
   Error: "Virhe",
   "The game is stuck": "Peli on jumissa",
