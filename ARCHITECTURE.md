@@ -111,9 +111,10 @@ features, read this end-to-end.
   notices (a refused move, a failed save) pile up just above that line,
   newest nearest it, until each closes or is tapped. On a small screen the
   open actions panel (a bidding box) sits at the bottom of the middle's room,
-  between the side seats and just above the hand, which `RoleTable` shares as
-  `--table-middle-*` variables (both ways of drawing a table publish them through
-  `hooks/useMiddleRoom.ts`), and scrolls there when taller. `GameShell`
+  between the side seats and just above the hand. If the bids leave too
+  little room for a lone stack, it sits beside the top seat. A taller panel
+  scrolls within the middle. Both tables publish the middle's bounds as
+  `--table-middle-*` variables through `hooks/useMiddleRoom.ts`. `GameShell`
   publishes the open panel's height (`actionsPanelHeightAtom`), and
   `roleTableSizes` fits the middle's cards in the room above it, lifting them
   only as far as they must go to clear it; on a phone
@@ -827,8 +828,10 @@ table draws it moves. The frontend swaps the seats' piles between the
 layout's seat zones (`frontend/src/table/reseatLayout.ts`) before turning the
 layout for the viewer, so the viewer stays at the bottom and the others take
 their new places. The first seat in the order keeps its zone; the rest
-follow clockwise. Without the hook the layout file's places stand. The rule
-module plays turns in the same order and announces the change itself
+follow clockwise. The presenter applies the order before the first card
+moves so each card lands at the player's seat. The phone table uses that
+order too. Without the hook the layout file's places stand. The rule module
+plays turns in the same order and announces the change itself
 ([ADR 0008](docs/adr/0008-games-move-players-by-seat-order.md)).
 
 During an auction the optional hook `deriveSeatCallsForView(state,

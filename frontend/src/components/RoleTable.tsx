@@ -14,6 +14,7 @@ import {
   MIDDLE_COLUMN_GAP,
   MIDDLE_ROW_GAP,
   MIN_LAID,
+  MIN_MIDDLE_ROW,
   roleTableSizes,
 } from "../table/roleTableSizes";
 import { pileLayoutOf } from "../table/resolvePile";
@@ -302,6 +303,15 @@ export function RoleTable({
   const panelHeight = middlePiles.some((pile) => pile.count > 0)
     ? actionsHeight
     : 0;
+  // A lone stack fits beside the top seat when the bids need the full middle.
+  const cornerStack =
+    view.actions?.keypad &&
+    panelHeight > 0 &&
+    middleBox.height - panelHeight < MIN_MIDDLE_ROW + PANEL_GAP &&
+    sideStacks.length === 1 &&
+    middlePiles.every((p) => p.id === sideStacks[0].id || !p.count)
+      ? sideStacks[0]
+      : null;
   const sizes = roleTableSizes({
     width: box.width,
     height: box.height,
@@ -562,7 +572,9 @@ export function RoleTable({
           : {}),
     } as CSSProperties;
     const reserved = middleOrder[i]?.reserved;
-    const pile = renderPile(id, { nameAbove: true });
+    const pile = renderPile(id, {
+      nameAbove: !panelHeight || sizes.middleTitle > 0,
+    });
     return fit?.scroll ? (
       <ScrollingRow
         key={id}
@@ -713,7 +725,11 @@ export function RoleTable({
             paddingBottom: sizes.middleBelow,
           }}
         >
-          {asideStacks.length > 0 ? (
+          {cornerStack ? (
+            <div className="absolute top-2 right-5">
+              {renderPile(cornerStack.id, { nameAbove: false })}
+            </div>
+          ) : asideStacks.length > 0 ? (
             <div className="role-table-middle-row is-aside">
               <div className="role-table-aside-stacks">
                 {middleOrder

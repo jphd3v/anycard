@@ -647,6 +647,13 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
     const isNextDeal =
       isStartGameAction && describeLifecycle(prevView).isContinuation;
     let workingView = prevView;
+    // Resolve the deal's destinations before the first card moves.
+    if (
+      JSON.stringify(nextView.seatOrder) !== JSON.stringify(prevView.seatOrder)
+    ) {
+      workingView = { ...workingView, seatOrder: nextView.seatOrder };
+      commit({ view: workingView }, true);
+    }
     const flipPauseMs = effects.getFlipPauseMs();
     const lastMoveIndex = animationEvents.reduce(
       (last, event, index) =>

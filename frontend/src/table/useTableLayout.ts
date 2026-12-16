@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { GameLayout, GameView } from "../../../shared/schemas";
 import { useGameLayout } from "../hooks/useGameLayout";
 import { getRotationAngle, rotateLayout } from "../utils/layoutRotation";
+import { reseatLayout, type Seating } from "./reseatLayout";
 import type { TableWidget } from "./widgetAttention";
 import { useIsSmallTable } from "./smallTable";
 
@@ -17,7 +18,8 @@ const hasWidget = (layout: GameLayout | null, widget: TableWidget) =>
 
 /**
  * Resolves the table layout once for the app: fetched for the rules and the
- * screen orientation, then rotated so the viewer's seat sits at the bottom.
+ * screen orientation, its seats placed by the game's seat order when the
+ * view gives one, then rotated so the viewer's seat sits at the bottom.
  * The board, the presenter and the widget policy all read this one result.
  */
 export function useTableLayout(
@@ -25,7 +27,25 @@ export function useTableLayout(
   view: GameView | null,
   playerId: string | null
 ): TableLayout {
-  const baseLayout = useGameLayout(rulesId);
+  const fileLayout = useGameLayout(rulesId);
+
+  // Keyed on the seat order and the piles' owners, which change only when
+  // the players change places, so the layout keeps its identity across views.
+  const seatingKey = view?.seatOrder
+    ? JSON.stringify({
+        seatOrder: view.seatOrder,
+        piles: view.piles
+          .filter((pile) => pile.ownerId)
+          .map(({ id, ownerId, role }) => ({ id, ownerId, role })),
+      } satisfies Seating)
+    : null;
+  const baseLayout = useMemo(
+    () =>
+      fileLayout && seatingKey
+        ? reseatLayout(fileLayout, JSON.parse(seatingKey) as Seating)
+        : fileLayout,
+    [fileLayout, seatingKey]
+  );
 
   // Keyed on the angle so the layout keeps its identity across views.
   const angle = useMemo(() => {

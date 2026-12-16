@@ -1378,6 +1378,12 @@ body,
   gap: 6px;
   padding-right: 8px;
 }
+.game-layout:has(.action-panel-slot[data-open="true"])
+  [data-side-hand]
+  .seat-pod-status {
+  white-space: normal;
+  text-wrap: balance;
+}
 [data-side-hand] .seat-pod-name:not(:has(.seat-pod-role)) {
   display: block;
   white-space: normal;
@@ -1622,6 +1628,7 @@ body,
 
 /* A small table arranged by pile role. */
 .role-table {
+  position: relative;
   height: 100%;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -2220,8 +2227,8 @@ body,
     .seat-pod {
     flex-direction: column;
     gap: 4px;
-    width: 4.25rem;
-    padding: 6px 5px;
+    width: clamp(3rem, 50vw - 7rem, 4.25rem);
+    padding: 6px clamp(2px, 50vw - 10rem, 5px);
     border-radius: 14px;
   }
   .game-layout:has(.action-panel-slot[data-open="true"])
@@ -2305,6 +2312,16 @@ body,
   min-width: 0 !important;
   padding: 0 2px !important;
   white-space: nowrap;
+}
+@media (orientation: portrait) and (max-height: 610px),
+  (orientation: landscape) and (max-height: 340px) {
+  .game-layout:has(.role-table)
+    .action-panel-slot
+    .actions-grid
+    > div:not(.actions-single-row)
+    button {
+    min-height: 1.5rem !important;
+  }
 }
 /* An upright phone has least room across: buttons give up their side
    padding and minimum width, so a bidding box's six columns fit. */

@@ -51,6 +51,57 @@ const auctions = [
   { rulesId: "bridge", moves: 136, deal: "a later deal" },
 ];
 
+for (const [deal, moves, partner] of [
+  [9, 869, "E"],
+  [17, 1737, "W"],
+] as const) {
+  test(`Skruuvi deal ${deal} keeps the partner opposite and the bids clear of the seats`, async ({
+    page,
+  }) => {
+    await openSavedGame(page, await playedGame("skruuvi", moves));
+    for (const [width, height] of [
+      [320, 568],
+      [844, 390],
+      [1366, 768],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await waitForSettledTable(page);
+      const partnerPod = page.locator(`.seat-pod[data-seat-id="${partner}"]`);
+      const panel = page.locator(".action-panel-slot .header-protrude");
+      await expect(panel).toBeVisible();
+      const top = (await partnerPod.boundingBox())!;
+      const bids = (await panel.boundingBox())!;
+      expect(top.y + top.height).toBeLessThanOrEqual(bids.y);
+      expect(Math.abs(top.x + top.width / 2 - width / 2)).toBeLessThan(2);
+      const clipped = await page
+        .locator(".seat-pod-status")
+        .evaluateAll((labels) =>
+          labels
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.textContent)
+        );
+      expect(clipped).toEqual([]);
+      if (!(await page.getByTestId("role-table").isVisible())) continue;
+      const middle = (await page.locator(".role-table-middle").boundingBox())!;
+      expect(bids.x).toBeGreaterThanOrEqual(middle.x - 1);
+      expect(bids.x + bids.width).toBeLessThanOrEqual(
+        middle.x + middle.width + 1
+      );
+      const stock = (await page.getByTestId("pile:deck").boundingBox())!;
+      expect(stock.y + stock.height).toBeLessThanOrEqual(bids.y);
+      const label = page.getByTestId("pile-name:deck");
+      if (await label.isVisible()) {
+        expect((await label.boundingBox())!.y).toBeGreaterThanOrEqual(
+          top.y + top.height
+        );
+      }
+      await expect(page.getByTestId("action:pass")).toBeInViewport({
+        ratio: 0.99,
+      });
+    }
+  });
+}
+
 for (const size of [
   { width: 360, height: 780 },
   { width: 375, height: 667 },

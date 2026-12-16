@@ -72,9 +72,11 @@ export function arrangeByRole(
   /** The game's layout; its seat zones give each seat its edge. */
   layout?: GameLayout | null
 ): RoleArrangement {
+  const seatIds =
+    view.seatOrder ?? (view.seats ?? []).map((seat) => seat.seatId);
   const edges = viewerSeatId
     ? seatEdges(
-        (view.seats ?? []).map((seat) => seat.seatId),
+        seatIds,
         viewerSeatId,
         (seatId) => {
           const owned = view.piles.filter((pile) => pile.ownerId === seatId);
@@ -86,7 +88,6 @@ export function arrangeByRole(
         layout
       )
     : new Map<string, SeatEdge>();
-  const seatIds = (view.seats ?? []).map((seat) => seat.seatId);
   const targets = playTargets(view);
   const kept = new Set(
     Object.entries(layout?.pileStyles ?? {})

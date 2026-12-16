@@ -100,6 +100,7 @@ const PILE_TITLE = 24;
 /** How far each card of a stacked pile sits from the one under it (Pile). */
 const STACK_STEP = 0.25;
 const MIN_MIDDLE = 36;
+export const MIN_MIDDLE_ROW = MIN_MIDDLE + PILE_FOOT;
 /** Smallest laid card, which a cramped middle may take room from down to. */
 export const MIN_LAID = 44;
 /** Smallest middle card a row may keep before it scrolls instead. */

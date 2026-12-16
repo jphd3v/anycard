@@ -204,6 +204,20 @@ test("payloads are shown in arrival order, each animated from the previous view"
   assert.equal(last.transitionCardIds, null);
 });
 
+test("players who change places sit at their new places before the cards travel", async () => {
+  const { presenter, frames } = setup();
+  await presenter.receive(makeView(1, [1], [], { seatOrder: ["p1", "p2"] }));
+  await presenter.receive(
+    makeView(2, [], [1], {
+      seatOrder: ["p2", "p1"],
+      lastViewEvents: [deal(1)],
+    })
+  );
+  const flight = frames.find((frame) => frame.transitionCardIds?.has(1));
+  assert.deepEqual(flight?.view?.seatOrder, ["p2", "p1"]);
+  assert.deepEqual(cardsIn(flight?.view ?? null, "hand-p2"), []);
+});
+
 test("reset drops queued payloads and stops an in-flight animation from rendering", async () => {
   const transitions = new ManualTransitions();
   const { presenter, frames } = setup({ transitions });
