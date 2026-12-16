@@ -23,6 +23,17 @@ test("dummy shows exactly which cards can follow suit", async ({ page }) => {
   await expect(three).toHaveAttribute("data-selected", "true");
 });
 
+test("dummy dims with my hand when I am the one to play", async ({ page }) => {
+  await openSavedGame(page, await playedGame("bridge", 160), "game-table");
+  await waitForSettledTable(page);
+  const mine = page.getByTestId("pile:N-hand");
+  await expect(mine.locator(".card-attention-glow").first()).toBeVisible();
+  const dummy = page.getByTestId("pile:W-hand");
+  const cards = await dummy.locator('[data-testid^="card:"]').count();
+  expect(cards).toBeGreaterThan(0);
+  await expect(dummy.locator(".card-immovable-dim")).toHaveCount(cards);
+});
+
 /** Saved Bridge deals, played as North, with dummy at the top or a side. */
 const deals = [
   // North declares 7NT redoubled; South, across, is dummy.

@@ -84,7 +84,12 @@ export function AboutOverlay({ onClose }: Props) {
       <div className="about-splash">
         <button
           type="button"
-          onClick={onClose}
+          onClick={(event) => {
+            // The button may sit outside the splash's box, where the
+            // overlay would count the same tap as a backdrop tap.
+            event.stopPropagation();
+            onClose();
+          }}
           aria-label={t("Close")}
           data-testid="sheet-close"
           className="menu-sheet-close about-splash-close"

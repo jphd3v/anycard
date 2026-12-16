@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   assertNoConsoleErrors,
+  exitGameViaMenu,
   openGameMenu,
   trackConsoleMessages,
   waitForSettledTable,
@@ -185,6 +186,24 @@ test("sign-in over a game's sheet goes back to the sheet", async ({ page }) => {
   await page.goBack();
   await expect(page.getByTestId("sign-in-sheet")).toHaveCount(0);
   await expect(page.getByTestId("game-sheet")).toBeVisible();
+});
+
+test("About opened on Home after leaving a table closes back to Home", async ({
+  page,
+}) => {
+  await page.goto("/?offline=1");
+  await page.getByTestId("game-tile:bridge").click();
+  await playWithBots(page);
+  await exitGameViaMenu(page);
+
+  await page.getByTestId("home-about").click();
+  const about = page.getByRole("dialog", { name: "About AnyCard" });
+  await expect(about).toBeVisible();
+  await page.getByTestId("sheet-close").click();
+
+  await expect(about).toHaveCount(0);
+  await expect(page.getByTestId("home")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
 });
 
 for (const viewport of [

@@ -203,6 +203,10 @@ export function Pile({
     view?.legalIntents?.some(
       (intent) => intent.type === "move" && intent.fromPileId === pile.id
     );
+  // A hand laid face up for the viewer, such as Bridge's dummy, dims like
+  // their own when they have moves elsewhere.
+  const isExposedHand =
+    isHandPile && !isMine && count > 0 && pile.cards.every((c) => !c.faceDown);
   const isVerticalHandLayout = isHandPile && layout === "vertical";
   const compactNameSource =
     (isHandPile ? ownerName : labelText) || pile.ownerId || "";
@@ -509,7 +513,9 @@ export function Pile({
                       pileId={pile.id}
                       disabled={dragDisabled}
                       isMoveTarget={isDropTarget}
-                      dimImmovable={isHandPile && (isMine || canPlayHand)}
+                      dimImmovable={
+                        isHandPile && (isMine || canPlayHand || isExposedHand)
+                      }
                     />
                     {canReorderInClickMode && (
                       <div
