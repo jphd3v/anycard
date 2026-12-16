@@ -61,7 +61,8 @@ const seatCaption = (seat: SeatView | undefined, seatId: string) =>
     .join(" · ");
 
 const px = (value: number) => `${Math.round(value)}px`;
-/** Room the laid cards give up at a time to a middle squeezed too small. */
+/** Room the laid cards give up at a time, to a middle squeezed too small or
+ *  to rows of their own that do not all show. */
 const LAID_SHRINK_STEP = 8;
 /** How long the middle's measure must hold before the laid cards shrink. */
 const LAID_SETTLE_MS = 400;
@@ -364,6 +365,25 @@ export function RoleTable({
     );
     return () => clearTimeout(settled);
   }, [giveMiddleRoom, tableKey, laidCards, shrink, middleBox]);
+  // Laid cards wrapped onto more rows than their area holds would scroll out
+  // of sight: they give up size the same way until every row shows.
+  const laidCanShrink = sizes.laid.height > MIN_LAID;
+  useEffect(() => {
+    if (!laidCanShrink) return;
+    const settled = setTimeout(() => {
+      const overflows = [
+        ...(ref.current?.querySelectorAll(".role-table-laid") ?? []),
+      ].some((laid) => laid.scrollHeight > laid.clientHeight + 1);
+      if (!overflows) return;
+      setLaidShrink((prev) => ({
+        ...prev,
+        table: tableKey,
+        cards: laidCards,
+        px: shrink + LAID_SHRINK_STEP,
+      }));
+    }, LAID_SETTLE_MS);
+    return () => clearTimeout(settled);
+  }, [laidCanShrink, tableKey, laidCards, shrink]);
 
   const area = (size: { height: number; fan: number }): CSSProperties =>
     ({
@@ -576,7 +596,8 @@ export function RoleTable({
     } as CSSProperties;
     const reserved = middleOrder[i]?.reserved;
     const pile = renderPile(id, {
-      nameAbove: !panelHeight || sizes.middleTitle > 0,
+      // Without the room kept for them, names would run into the seats above.
+      nameAbove: sizes.middleTitle > 0,
     });
     return fit?.scroll ? (
       <ScrollingRow

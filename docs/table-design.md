@@ -69,10 +69,12 @@ takes the viewer's hand card size. Cards a team shares (a pile with a `team`)
 stand under the partners' names ("West & East", "You & North"): on a phone on
 its side the other team's stand level with yours on the side its seats sit,
 each team taking half the width; on larger screens a team's zone is one boxed
-area under the same names. `RoleTable.tsx` does not otherwise preserve the
-game's zone composition, and `roleTableSizes.ts` does not consider meld count.
-Treat these as limitations to investigate, not a requirement to preserve that
-arrangement.
+area under the same names. Laid cards that wrap onto more rows than their area
+holds get smaller, step by step during a deal, until every row shows; they
+never scroll out of sight. `RoleTable.tsx` does not otherwise preserve the
+game's zone composition, and `roleTableSizes.ts` sizes laid cards without
+knowing the meld count. Treat these as limitations to investigate, not a
+requirement to preserve that arrangement.
 
 ## Responsive behaviour
 

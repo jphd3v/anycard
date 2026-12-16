@@ -31,9 +31,22 @@ const phones = [
 ];
 
 /** Positions whose crowded piles once covered or pushed out other cards. */
-const crowded = [
+const crowded: {
+  rulesId: string;
+  moves: number;
+  seed?: string;
+  prefer?: Parameters<typeof playedGame>[3];
+}[] = [
   { rulesId: "ristiseiska", moves: 40 },
   { rulesId: "canasta", moves: 100 },
+  // South takes the discard pile whenever it may: two rows of team melds.
+  {
+    rulesId: "canasta",
+    moves: 200,
+    seed: "CROWD-3",
+    prefer: (intent, seat) =>
+      seat === "S" && intent.type === "move" && intent.fromPileId === "discard",
+  },
   { rulesId: "burraco", moves: 120 },
   { rulesId: "shithead", moves: 20 },
 ];
@@ -47,7 +60,8 @@ test.use({ reducedMotion: "reduce" });
  * hand off the table's centre, or a pod not over it (upright) or beside it
  * (on its side). Cards overlap on purpose only within a pile. A row that
  * scrolls shows only part of its cards, opening at its top card; the rest
- * stay reachable by scrolling.
+ * stay reachable by scrolling. Laid cards all show without scrolling, and the
+ * names over the middle's piles cover no seat.
  */
 function cardCollisions(table: Element): string[] {
   /** The part of an element its scrolling row shows, or all of it. */
@@ -85,8 +99,28 @@ function cardCollisions(table: Element): string[] {
       }))
       .filter(({ rect }) => rect.width > 0)
   );
+  for (const name of table.querySelectorAll(
+    '.role-table-middle [data-testid^="pile-name:"]'
+  )) {
+    items.push({
+      area: ".role-table-middle",
+      id: name.getAttribute("data-testid"),
+      rect: name.getBoundingClientRect(),
+    });
+  }
   const cards = items.filter((item) => item.id?.startsWith("card:"));
   const found: string[] = [];
+  for (const laid of table.querySelectorAll(".role-table-laid")) {
+    const view = laid.getBoundingClientRect();
+    for (const card of laid.querySelectorAll('[data-testid^="card:"]')) {
+      const rect = card.getBoundingClientRect();
+      if (rect.top < view.top - 1 || rect.bottom > view.bottom + 1) {
+        found.push(
+          `${card.getAttribute("data-testid")} is scrolled out of sight`
+        );
+      }
+    }
+  }
   const hand = cards.filter((card) => card.area === ".role-table-hand");
   if (hand.length > 0) {
     const left = Math.min(...hand.map((card) => card.rect.left));
@@ -195,12 +229,15 @@ for (const phone of phones) {
       hasTouch: true,
     });
 
-    for (const { rulesId, moves } of crowded) {
-      test(`${rulesId} after ${moves} moves: no cards or seats cover others`, async ({
+    for (const { rulesId, moves, seed, prefer } of crowded) {
+      test(`${rulesId} after ${moves} moves${seed ? ` (${seed})` : ""}: no cards or seats cover others`, async ({
         page,
       }) => {
         const errors = trackConsoleMessages(page);
-        await openSavedGame(page, await playedGame(rulesId, moves));
+        await openSavedGame(
+          page,
+          await playedGame(rulesId, moves, seed, prefer)
+        );
         await waitForSettledTable(page);
         // Piles ease into their size; measure once they are there.
         await page.waitForFunction(

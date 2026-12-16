@@ -1890,7 +1890,9 @@ body,
      otherwise cut off. */
   padding-top: 12px;
 }
-@media (orientation: portrait) and (max-height: 700px) {
+/* A short table keeps two rows of laid cards in view without scrolling. */
+@media (orientation: portrait) and (max-height: 700px),
+  (orientation: landscape) and (max-height: 520px) {
   .role-table-laid:has(.role-table-laid-caption) {
     padding-top: 0;
   }

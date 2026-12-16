@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { SavedGame } from "../../shared/schemas.js";
+import type { ClientIntent, SavedGame } from "../../shared/schemas.js";
 
 // Session modules read configuration on import; keep identity and saves off.
 process.env.SUPABASE_IDENTITY_ENABLED = "false";
@@ -25,12 +25,13 @@ configureGameData(fsGameData);
  * stopped on the first seat's turn, as the offline table saves it. Every seat
  * plays its first legal move that is not a pass nor cards it had to take
  * back, so the position is the same on every run; with the first seat to move, its bots wait and the table
- * settles once opened.
+ * settles once opened. A seat plays a move `prefer` picks before any other.
  */
 export async function playedGame(
   rulesId: string,
   moves: number,
-  seed = `PHONE-${rulesId}`
+  seed = `PHONE-${rulesId}`,
+  prefer?: (intent: ClientIntent, seat: string) => boolean
 ): Promise<SavedGame> {
   const initial = loadAndValidateGameConfig(rulesId, seed);
   const gameId = `${rulesId}-${seed}`;
@@ -58,10 +59,14 @@ export async function playedGame(
       const intents = legal(seat);
       const pick =
         intents.find(
+          (i) => prefer?.(i, seat) && !tried.has(JSON.stringify(i))
+        ) ??
+        intents.find(
           (i) =>
             !(i.type === "action" && /pass/i.test(i.action)) &&
             !tried.has(JSON.stringify(i))
-        ) ?? intents[0];
+        ) ??
+        intents[0];
       if (pick.type === "move") {
         const from = roleOf(pick.fromPileId);
         const to = roleOf(pick.toPileId);
