@@ -1665,8 +1665,11 @@ export const bridgeRules: GameRuleModule = {
     const { phase, contract } = getBridgeRulesState(gameState.rulesState);
     if (phase === "bidding") return phrase("place your bid");
     if (phase !== "contract") return null;
-    return phrase("{contract} Press Ready to start the play.", {
-      contract: recapText(formatContractSummary(contract)),
+    if (!contract) return phrase("start the play");
+    const doubled = contract.redoubled ? " XX" : contract.doubled ? " X" : "";
+    return phrase("start the play ({contract} by {player})", {
+      contract: `${formatBid(contract.level, contract.trumpSuit)}${doubled}`,
+      player: seatRef(contract.declarer),
     });
   },
 

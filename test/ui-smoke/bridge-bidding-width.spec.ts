@@ -90,3 +90,52 @@ for (const size of [
     expect(after!.width).toBeCloseTo(before!.width, 0);
   });
 }
+
+test("the contract in the turn prompt reads as one line of text", async ({
+  page,
+}) => {
+  const gameId = "contract-prompt";
+  state.initGame({
+    ...loadAndValidateGameConfig("bridge", "BIDDING-WIDTH"),
+    gameId,
+  });
+  for (const seat of ["E", "S", "W"]) state.setSeatBot(gameId, seat, true);
+  for (const [playerId, action] of [
+    ["N", "start-game"],
+    ["N", "1D"],
+    ["E", "pass"],
+    ["S", "pass"],
+    ["W", "pass"],
+  ]) {
+    const result = await replayMoves(gameId, [
+      { type: "action", gameId, playerId, action },
+    ]);
+    expect(result.refused).toBeUndefined();
+  }
+  const save = savedGameOf(gameId)!;
+  state.closeGame(gameId);
+
+  await page.setViewportSize({ width: 412, height: 915 });
+  await openSavedGame(page, save);
+  await waitForSettledTable(page);
+  const glyph = page.locator(".turn-prompt .suit-glyph");
+  await expect(glyph).toHaveCount(1);
+  // The level right before the suit sign sits beside it on the same line.
+  const gap = await glyph.evaluate((el) => {
+    const level = el.previousSibling ?? el.parentElement!.previousSibling;
+    const range = document.createRange();
+    const text = level!.textContent!;
+    range.setStart(level!, text.length - 1);
+    range.setEnd(level!, text.length);
+    const before = range.getBoundingClientRect();
+    const sign = el.getBoundingClientRect();
+    return {
+      dx: sign.left - before.right,
+      dy: Math.abs(
+        sign.top + sign.height / 2 - (before.top + before.height / 2)
+      ),
+    };
+  });
+  expect(gap.dx).toBeLessThan(4);
+  expect(gap.dy).toBeLessThan(4);
+});

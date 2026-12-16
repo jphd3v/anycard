@@ -12,8 +12,10 @@ const RED = new Set(["\u2665", "\u2666"]);
 export function SuitText({ text }: { text: string }) {
   const parts = text.split(SUITS);
   if (parts.length === 1) return <>{text}</>;
+  // One span, so a flex parent lays the text out as one run, not a column
+  // per piece.
   return (
-    <>
+    <span>
       {parts.map((part, i) =>
         i % 2 === 1 ? (
           <span
@@ -28,6 +30,6 @@ export function SuitText({ text }: { text: string }) {
           <Fragment key={i}>{part}</Fragment>
         )
       )}
-    </>
+    </span>
   );
 }
