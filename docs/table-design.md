@@ -26,7 +26,7 @@ layouts must remain balanced in portrait and landscape.
 | Melds and sequences                | Distinct, aligned groups. Overlap within each group while preserving information needed to understand and extend it. Keep partnership melds identifiable as team areas.                                               |
 | Shared play                        | A clear focus with meaningful relationships intact, including seat association where relevant. Preserve suit or other game-defined grouping.                                                                          |
 | Stock, discard and completed piles | Compact stacks with the visible cards, counts and markers needed for play. Additional inspection must respect the game's visibility rules.                                                                            |
-| Player information                 | Quiet names and a clear turn cue. Avoid simultaneous avatar rings, pill outlines and repeated turn labels.                                                                                                            |
+| Player information                 | Quiet names and a clear turn cue: a gold avatar, and a ring that spreads from it and fades every few seconds. Avoid lasting avatar rings, pill outlines and repeated turn labels.                                     |
 | Game actions                       | Up to four as buttons in the turn bar; more open in a panel on the player's turn, with no button to open it. When they are all the player can do, the player's hand fades until one is chosen; the table stays clear. |
 
 Every card that moves is seen to move: a dealt or played card flies from
