@@ -410,6 +410,19 @@ test("a tapped card lights only the piles it may go to, whatever was stored", as
   await expect(page.locator(".move-target-ring")).toHaveCount(1);
 });
 
+test("a pile you may take from has the same ring as one you may play to", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // Canasta, your turn to draw: only the stock may be taken from.
+  await openSavedGame(page, await playedGame("canasta", 29), "game-table");
+  await waitForSettledTable(page);
+  await expect(
+    page.getByTestId("pile:deck").locator(".move-target-ring")
+  ).toHaveCount(1);
+  await expect(page.locator(".move-target-ring")).toHaveCount(1);
+});
+
 test("Back to Home goes straight Home, and the game is kept", async ({
   page,
 }) => {

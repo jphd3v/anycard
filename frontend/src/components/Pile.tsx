@@ -277,6 +277,15 @@ export function Pile({
   }
 
   const isDropTarget = gesture.mayDropOn(pile.id);
+  // While no card is on its way, a pile on the table you may take a card from
+  // is ringed as a target is; a hand's own cards show it instead.
+  const isTakeSource =
+    !isHandPile &&
+    !gesture.card &&
+    count > 0 &&
+    !!view?.legalIntents?.some(
+      (intent) => intent.type === "move" && intent.fromPileId === pile.id
+    );
 
   const showCountBriefly = () => {
     const until = Date.now() + 1800;
@@ -389,7 +398,7 @@ export function Pile({
         }
         data-droptarget={isDropTarget ? "true" : undefined}
       >
-        {isDropTarget && !isProxyTarget && (
+        {((isDropTarget && !isProxyTarget) || isTakeSource) && (
           <MoveTargetRing over={isOver} className="rounded-lg z-50" />
         )}
         {showCompactSummary ? (
