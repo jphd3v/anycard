@@ -20,7 +20,7 @@ const MAX_ANNOUNCEMENT_QUEUE_SIZE = 12;
 const ANNOUNCEMENT_BURST_WINDOW_MS = 350;
 export const ANNOUNCEMENT_CHAIN_GAP_MS = 140;
 /** A shown announcement stays at least this long before a newer one for the same anchor replaces it. */
-export const ANNOUNCEMENT_MIN_VISIBLE_MS = 1400;
+export const ANNOUNCEMENT_MIN_VISIBLE_MS = 2200;
 
 function getAnchorKey(anchor?: AnnounceAnchor): string {
   if (anchor?.type === "pile") {
@@ -35,9 +35,9 @@ export function getAnnouncementDurationMs(
   isBurst: boolean
 ): number {
   if (isBurst) {
-    return Math.max(2800, Math.min(5600, Math.round(2800 + text.length * 16)));
+    return Math.max(3200, Math.min(6000, Math.round(3200 + text.length * 16)));
   }
-  return Math.max(2000, Math.min(4200, Math.round(1700 + text.length * 14)));
+  return Math.max(2600, Math.min(5000, Math.round(2200 + text.length * 16)));
 }
 
 /**

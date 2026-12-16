@@ -607,7 +607,7 @@ test("announcements show one at a time, keep only the latest per anchor and last
   const [deckNote] = shown();
   assert.equal(deckNote?.label, "Deck empty");
   assert.ok(
-    deckNote?.kind === "announcement" && deckNote.durationMs >= 2800,
+    deckNote?.kind === "announcement" && deckNote.durationMs >= 3200,
     "a burst gets the longer reading time"
   );
 
@@ -627,7 +627,7 @@ test("announcements show one at a time, keep only the latest per anchor and last
   );
   await clock.advance(16);
   const [single] = shown();
-  assert.ok(single?.kind === "announcement" && single.durationMs < 2800);
+  assert.ok(single?.kind === "announcement" && single.durationMs < 3200);
 });
 
 test("a newer announcement for the same anchor waits until the shown one has been readable", async () => {
