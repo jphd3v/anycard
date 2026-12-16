@@ -2,14 +2,13 @@ const DEFAULT_CARD_FLIP_MS = 320;
 
 const CARD_MOVE_MS = 560;
 const DEAL_MS = 180;
-const CATCH_UP_BACKLOG = 3;
 
-export function getDynamicDuration(
-  queueLength: number,
-  dealing: boolean
-): number {
-  if (dealing) return DEAL_MS;
-  return queueLength >= CATCH_UP_BACKLOG ? CARD_MOVE_MS / 2 : CARD_MOVE_MS;
+/**
+ * How long a card travels. Every play takes the same time however many
+ * moves wait behind it, so a burst of bot turns keeps one rhythm.
+ */
+export function cardTravelMs(dealing: boolean): number {
+  return dealing ? DEAL_MS : CARD_MOVE_MS;
 }
 
 function parseDurationMs(value: string, fallback: number): number {

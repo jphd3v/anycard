@@ -1166,6 +1166,28 @@ test("dealt cards fly faster than a draw and each flight has a destination", asy
   assert.deepEqual(flights, ["receive-card", "deal", "deal", "deal", "deal"]);
 });
 
+test("plays waiting behind one another travel at the same pace as a single play", async () => {
+  const transitions = new ManualTransitions();
+  const { presenter, durations } = setup({ transitions });
+  const cards = [1, 2, 3, 4, 5, 6];
+  const first = presenter.receive(makeView(1, cards, []));
+  await transitions.finishAll();
+  await first;
+  durations.length = 0;
+  const plays = cards.map((cardId, i) =>
+    presenter.receive(
+      makeView(i + 2, cards.slice(i + 1), cards.slice(0, i + 1), {
+        lastViewEvents: [deal(cardId)],
+      })
+    )
+  );
+  await transitions.finishAll();
+  await Promise.all(plays);
+  assert.equal(durations.length, cards.length);
+  assert.ok(durations[0] > 0);
+  assert.deepEqual(new Set(durations), new Set([durations[0]]));
+});
+
 test("with deals skipped, dealt cards land at once", async () => {
   let started = 0;
   const transitions: TransitionRunner = {

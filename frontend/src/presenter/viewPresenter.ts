@@ -22,7 +22,7 @@ import {
 } from "../utils/pileTransitions";
 import type { Text } from "../../../shared/phrase";
 import { sameText } from "../i18n/gameText";
-import { getDynamicDuration } from "../utils/animationTimings";
+import { cardTravelMs } from "../utils/animationTimings";
 import { createPayloadQueue } from "./payloadQueue";
 import { outcomeOf, seatResult } from "../../../shared/outcome";
 import { describeLifecycle } from "../../../shared/lifecycle";
@@ -440,9 +440,7 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
     }
     if (isDealing) startGame.beginDeal(lastAction?.id, isStartGameAction);
     if (isDealing && context.skipDeals) skip.skipFromNow();
-    const duration = skip.isRequested()
-      ? 0
-      : getDynamicDuration(remainingInQueue, isDealing);
+    const duration = skip.isRequested() ? 0 : cardTravelMs(isDealing);
     effects.setTransitionDuration(duration);
 
     const fatalError = payload.lastFatalErrors?.[0];

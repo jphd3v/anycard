@@ -1171,8 +1171,8 @@ reporting changes through `onChange`:
   until that deal finishes animating. `startAfterRestart` sends `start-game`
   shortly after a restart so the server has applied the restart first.
 - The presenter processes one payload at a time. Dealt cards travel faster
-  than played cards. Other moves keep a steady pace unless three or more
-  payloads are waiting, when `getDynamicDuration` halves the travel time.
+  than played cards. Other moves keep one steady pace (`cardTravelMs`),
+  however many payloads are waiting.
   After the last flight and flip, the presenter shows the final view
   immediately. Skip finishes the current payload and keeps only the newest
   queued payload.
