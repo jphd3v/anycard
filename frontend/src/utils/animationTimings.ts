@@ -4,6 +4,13 @@ const CARD_MOVE_MS = 560;
 const DEAL_MS = 180;
 
 /**
+ * How long cards rest where they landed when the same move takes them away
+ * again, as a trick swept to its winner or a capture to its pile, so the
+ * table shows what was completed before it goes.
+ */
+export const SHOWN_BEFORE_TAKEN_MS = 900;
+
+/**
  * How long a card travels. Every play takes the same time however many
  * moves wait behind it, so a burst of bot turns keeps one rhythm.
  */

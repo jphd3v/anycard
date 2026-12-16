@@ -22,7 +22,7 @@ import {
 } from "../utils/pileTransitions";
 import type { Text } from "../../../shared/phrase";
 import { sameText } from "../i18n/gameText";
-import { cardTravelMs } from "../utils/animationTimings";
+import { SHOWN_BEFORE_TAKEN_MS, cardTravelMs } from "../utils/animationTimings";
 import { createPayloadQueue } from "./payloadQueue";
 import { outcomeOf, seatResult } from "../../../shared/outcome";
 import { describeLifecycle } from "../../../shared/lifecycle";
@@ -128,6 +128,24 @@ function cardMotion(
   if (dealing) return "deal";
   if (destination === "hand") return "receive-card";
   return count > 1 ? "place-packet" : "play-card";
+}
+
+/**
+ * Whether the next card move after `index` takes away cards that the move at
+ * `index` has just landed, so they would leave before they were seen at rest.
+ */
+function takenAgainNext(events: ViewEventPayload[], index: number): boolean {
+  const landed = events[index];
+  if (landed.type !== "move-cards") return false;
+  const next = events
+    .slice(index + 1)
+    .find((event) => event.type === "move-cards" && event.cardIds.length > 0);
+  return (
+    next?.type === "move-cards" &&
+    next.fromPileId === landed.toPileId &&
+    next.fromPileId !== next.toPileId &&
+    landed.cardIds.some((cardId) => next.cardIds.includes(cardId))
+  );
 }
 
 function landing(motion: CardMotion, turnsOver: boolean): TableSound {
@@ -891,6 +909,14 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
           }
         } else {
           pendingFlipPause = true;
+        }
+      }
+      if (!isDealing && takenAgainNext(animationEvents, index)) {
+        await skip.wait(SHOWN_BEFORE_TAKEN_MS);
+        if (isStale()) return;
+        if (skip.isRequested()) {
+          skipToFinal(index + 1);
+          return;
         }
       }
     }

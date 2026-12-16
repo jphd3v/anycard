@@ -1172,7 +1172,10 @@ reporting changes through `onChange`:
   shortly after a restart so the server has applied the restart first.
 - The presenter processes one payload at a time. Dealt cards travel faster
   than played cards. Other moves keep one steady pace (`cardTravelMs`),
-  however many payloads are waiting.
+  however many payloads are waiting. Cards that land and are taken away by
+  the same payload's next move (a trick swept to its winner, a capture to
+  its pile, a burned pile) rest for `SHOWN_BEFORE_TAKEN_MS` first, so the
+  completed table is seen. The rule reads only the events, never a game.
   After the last flight and flip, the presenter shows the final view
   immediately. Skip finishes the current payload and keeps only the newest
   queued payload.

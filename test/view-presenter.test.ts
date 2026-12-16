@@ -14,6 +14,7 @@ import {
 } from "../frontend/src/presenter/viewPresenter.js";
 import { ACTION_BUBBLE_MS } from "../frontend/src/presenter/floating.js";
 import { COUNT_STEP_MS } from "../frontend/src/presenter/scoreCount.js";
+import { SHOWN_BEFORE_TAKEN_MS } from "../frontend/src/utils/animationTimings.js";
 import { START_GAME_PENDING_TIMEOUT_MS } from "../frontend/src/presenter/startGameProgress.js";
 import {
   ANNOUNCEMENT_CHAIN_GAP_MS,
@@ -1186,6 +1187,81 @@ test("plays waiting behind one another travel at the same pace as a single play"
   assert.equal(durations.length, cards.length);
   assert.ok(durations[0] > 0);
   assert.deepEqual(new Set(durations), new Set([durations[0]]));
+});
+
+test("cards that land and are taken away by the same move are shown at rest first", async () => {
+  let flights = 0;
+  const { presenter, clock } = setup({
+    transitions: {
+      isAvailable: () => true,
+      start(update) {
+        flights += 1;
+        update();
+        return { finished: Promise.resolve() };
+      },
+    },
+  });
+  await presenter.receive(makeView(1, [1], [2]));
+  // The last card of a trick lands, and the same move takes the trick.
+  const shown = presenter.receive(
+    makeView(2, [1, 2], [], {
+      lastViewEvents: [
+        {
+          type: "move-cards",
+          fromPileId: "deck",
+          toPileId: "hand-p2",
+          cardIds: [1],
+        },
+        {
+          type: "move-cards",
+          fromPileId: "hand-p2",
+          toPileId: "deck",
+          cardIds: [2, 1],
+        },
+      ],
+    })
+  );
+  await flushMicrotasks();
+  assert.equal(flights, 1);
+  await clock.advance(SHOWN_BEFORE_TAKEN_MS - 1);
+  assert.equal(flights, 1, "the landed cards are still at rest");
+  await clock.advance(1);
+  await shown;
+  assert.equal(flights, 2);
+});
+
+test("cards taken away by a move other than the one that landed them go at once", async () => {
+  let flights = 0;
+  const { presenter } = setup({
+    transitions: {
+      isAvailable: () => true,
+      start(update) {
+        flights += 1;
+        update();
+        return { finished: Promise.resolve() };
+      },
+    },
+  });
+  await presenter.receive(makeView(1, [1], [2]));
+  await presenter.receive(
+    makeView(2, [2], [1], {
+      lastViewEvents: [
+        {
+          type: "move-cards",
+          fromPileId: "deck",
+          toPileId: "hand-p2",
+          cardIds: [1],
+        },
+        {
+          type: "move-cards",
+          fromPileId: "hand-p2",
+          toPileId: "deck",
+          cardIds: [2],
+        },
+      ],
+    })
+  );
+  assert.equal(flights, 2);
 });
 
 test("with deals skipped, dealt cards land at once", async () => {
