@@ -10,20 +10,6 @@
       "fromPileId": "P1-hand",
       "toPileId": "P1-won",
       "cardId": 22
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 6
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 34
     }
   ],
   "expect": {

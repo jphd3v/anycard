@@ -22,10 +22,5 @@
   "Player 1": "Giocatore 1",
   "Player 2": "Giocatore 2",
   "Table": "Tavola",
-  "Points": "Punti",
-  "pick the cards your card takes": "scegli le carte che prende la tua carta",
-  "Take": "Prendi",
-  "Pick table cards that add up to your card's value, then press Take.": "Scegli carte in tavola che sommino il valore della tua carta, poi premi Prendi.",
-  "Pick the table cards your card takes, moving them to Capture.": "Scegli le carte in tavola che prende la tua carta spostandole su Presa.",
-  "That card doesn't add up to your card's value with the cards you've picked.": "Quella carta non somma il valore della tua carta con quelle già scelte."
+  "Points": "Punti"
 }

@@ -99,43 +99,6 @@ async function play(
   return result.state;
 }
 
-/** While a capture is being picked: P1 moves a table card to Capture. */
-async function pick(state: GameState, name: string): Promise<GameState> {
-  const result = await stepIntent(state, [], {
-    type: "move",
-    gameId: state.gameId,
-    playerId: "P1",
-    fromPileId: "table",
-    toPileId: "capture",
-    cardId: cardId(state, name),
-  });
-  assert.ok(result.valid, result.valid ? "" : english(result.reason));
-  return result.state;
-}
-
-async function refusedPick(state: GameState, name: string): Promise<void> {
-  const result = await stepIntent(state, [], {
-    type: "move",
-    gameId: state.gameId,
-    playerId: "P1",
-    fromPileId: "table",
-    toPileId: "capture",
-    cardId: cardId(state, name),
-  });
-  assert.equal(result.valid, false, `picking ${name}`);
-}
-
-async function take(state: GameState): Promise<GameState> {
-  const result = await stepIntent(state, [], {
-    type: "action",
-    gameId: state.gameId,
-    playerId: "P1",
-    action: "take",
-  });
-  assert.ok(result.valid, result.valid ? "" : english(result.reason));
-  return result.state;
-}
-
 const rules = (state: GameState) =>
   state.rulesState as {
     scores: Record<string, number>;
@@ -224,63 +187,19 @@ test("values: 'The big casino (10 of diamonds) is worth 10 on the table and 16 f
   assert.deepEqual(taken(await capture("10S", ["10D", "9H"])), ["10D", "10S"]);
 });
 
-test("'There are 9, 4, 3 and 2 on the table... the player can then use the 9 to take all the cards'", async () => {
-  let state = await capture("9H", ["9C", "4D", "3S", "2H"]);
-  for (const card of ["9C", "4D", "3S"]) state = await pick(state, card);
-  // The last card completes the capture: nothing else could join it.
-  state = await pick(state, "2H");
-  assert.deepEqual(taken(state), ["2H", "3S", "4D", "9C", "9H"]);
-  assert.deepEqual(left(state), []);
-  assert.equal(rules(state).sweeps.P1, 1);
-});
-
-test("'it is legal... to leave behind some cards or sets that could have been captured'", async () => {
-  let state = await capture("9H", ["9C", "4D", "3S", "2H"]);
-  state = await pick(state, "9C");
-  state = await take(state);
-  assert.deepEqual(taken(state), ["9C", "9H"]);
-  assert.deepEqual(left(state), ["2H", "3S", "4D"]);
-  assert.equal(state.currentPlayer, "P2");
-});
-
-test("'table cards are 2, 3, 5, 8 and you play a 10, you can take 2+3+5 or 2+8 but not all four cards'", async () => {
-  const table = ["2H", "3S", "5D", "8C"];
-  let low = await capture("10H", table);
-  for (const card of ["2H", "3S", "5D"]) low = await pick(low, card);
-  assert.deepEqual(taken(low), ["10H", "2H", "3S", "5D"]);
-  assert.deepEqual(left(low), ["8C"]);
-
-  let high = await capture("10H", table);
-  high = await pick(high, "8C");
-  high = await pick(high, "2H");
-  assert.deepEqual(taken(high), ["10H", "2H", "8C"]);
-  assert.deepEqual(left(high), ["3S", "5D"]);
-
-  // "The 2 can be used in one captured set or the other, but not both."
-  let both = await capture("10H", table);
-  both = await pick(both, "2H");
-  both = await pick(both, "8C");
-  await refusedPick(both, "3S");
-});
-
-test("'Several cards or sets of cards' at once: a 7 takes 5+2 and 4+3 together", async () => {
-  let state = await capture("7S", ["5H", "2D", "4C", "3D"]);
-  for (const card of ["5H", "2D", "4C", "3D"]) state = await pick(state, card);
-  assert.deepEqual(taken(state), ["2D", "3D", "4C", "5H", "7S"]);
-});
-
-test("Take is refused until the picked cards add up to the played card", async () => {
-  let state = await capture("7S", ["5H", "2D", "4C", "3D", "6C"]);
-  state = await pick(state, "5H");
-  const early = await stepIntent(state, [], {
-    type: "action",
-    gameId: state.gameId,
-    playerId: "P1",
-    action: "take",
-  });
-  assert.equal(early.valid, false);
-  // The 6 makes no set adding up to 7 with the cards on the table.
-  await refusedPick(state, "6C");
+test("'Several cards or sets of cards' at once, but 'the 2 can be used in one captured set or the other, but not both'", async () => {
+  // A 7 takes 5+2 and 4+3 together.
+  assert.deepEqual(taken(await capture("7S", ["5H", "2D", "4C", "3D"])), [
+    "2D",
+    "3D",
+    "4C",
+    "5H",
+    "7S",
+  ]);
+  // Both 5s pair with the single 2 only once: one 5 stays.
+  const once = await capture("7S", ["5H", "2D", "5C"]);
+  assert.equal(taken(once).length, 3);
+  assert.equal(left(once).length, 1);
 });
 
 test("'Captures are not compulsory': the card may be left on the table", async () => {

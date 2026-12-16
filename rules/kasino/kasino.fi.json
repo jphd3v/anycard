@@ -22,10 +22,5 @@
   "Player 1": "Pelaaja 1",
   "Player 2": "Pelaaja 2",
   "Table": "Pöytä",
-  "Points": "Pisteet",
-  "pick the cards your card takes": "valitse kortit, jotka korttisi ottaa",
-  "Take": "Ota",
-  "Pick table cards that add up to your card's value, then press Take.": "Valitse pöydästä kortit, joiden arvo täsmää korttisi arvoon, ja paina Ota.",
-  "Pick the table cards your card takes, moving them to Capture.": "Valitse pöydästä kortit, jotka korttisi ottaa, siirtämällä ne kohtaan Otto.",
-  "That card doesn't add up to your card's value with the cards you've picked.": "Tämä kortti ei täsmää korttisi arvoon yhdessä valitsemiesi korttien kanssa."
+  "Points": "Pisteet"
 }

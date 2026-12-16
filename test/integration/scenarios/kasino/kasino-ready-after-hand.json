@@ -5,7 +5,11 @@
   "rulesId": "kasino",
   "seed": "KASINO-READY-1",
   "intents": [
-    { "type": "action", "playerId": "P1", "action": "start-game" },
+    {
+      "type": "action",
+      "playerId": "P1",
+      "action": "start-game"
+    },
     {
       "type": "move",
       "playerId": "P1",
@@ -26,34 +30,6 @@
       "fromPileId": "P1-hand",
       "toPileId": "capture",
       "cardId": 22
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 37
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 42
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 38
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 41
     },
     {
       "type": "move",
@@ -211,27 +187,6 @@
     },
     {
       "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 17
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 44
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 39
-    },
-    {
-      "type": "move",
       "playerId": "P2",
       "fromPileId": "P2-hand",
       "toPileId": "capture",
@@ -285,27 +240,6 @@
       "fromPileId": "P1-hand",
       "toPileId": "capture",
       "cardId": 9
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 35
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 14
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 7
     },
     {
       "type": "move",

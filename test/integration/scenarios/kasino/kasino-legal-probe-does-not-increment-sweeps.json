@@ -11,34 +11,6 @@
       "toPileId": "P1-won",
       "cardId": 35,
       "probeLegalIntents": 5
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 46
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 3
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 44
-    },
-    {
-      "type": "move",
-      "playerId": "P1",
-      "fromPileId": "table",
-      "toPileId": "capture",
-      "cardId": 1
     }
   ],
   "expect": {

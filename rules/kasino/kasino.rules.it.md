@@ -41,7 +41,7 @@ Una carta giocata può prendere dalla tavola un numero qualsiasi di carte o di g
 - **Somma**: si prende un gruppo di carte la cui somma è il valore dalla mano (ad esempio un 10 prende un 7 e un 3).
 - **Prese multiple**: in un solo turno si possono prendere più carte e più gruppi, se ognuno corrisponde da solo, per valore o per somma, al valore della carta giocata.
 
-**Scegliere la presa**: se la carta può prendere più di un gruppo, scegli le carte in tavola che prende spostandole su **Presa**, poi premi **Prendi**. Puoi lasciare gruppi in tavola. Quando nessun'altra carta in tavola può aggiungersi a quelle scelte, la presa avviene subito; se la carta può prendere un solo gruppo, lo prende direttamente. I bot scelgono la presa con il **maggior numero di carte** e, a parità, quella con più carte che valgono punti (assi, Kasino e picche).
+**Ottimizzazione della presa**: se sono possibili più combinazioni, il gioco sceglie automaticamente quella con il **maggior numero di carte** (per aiutarti a conquistare il punto delle carte). In caso di parità dà la precedenza alle carte di maggior valore in punti (assi, Kasino e picche).
 
 _La presa non è obbligatoria: puoi lasciare la carta in tavola anche se potresti prendere._
 
