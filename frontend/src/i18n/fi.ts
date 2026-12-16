@@ -35,7 +35,8 @@ export const fi: Readonly<Record<string, string>> = {
   Russian: "Venäläinen",
   "About AnyCard": "Tietoa AnyCardista",
   Close: "Sulje",
-  "Card games for the family table": "Korttipelejä koko perheen pöytään",
+  "Card games, on one device or online":
+    "Korttipelejä samalla laitteella tai verkossa",
   "AnyCard is a card game engine designed for implementing and playing almost any card game.":
     "AnyCard on korttipelimoottori, jolla voi toteuttaa ja pelata lähes mitä tahansa korttipeliä.",
   Licence: "Lisenssi",
@@ -146,7 +147,6 @@ export const fi: Readonly<Record<string, string>> = {
   "Offline. Trying again…": "Ei yhteyttä. Yritetään uudelleen…",
   "Games against bots work as usual. Family play is back when you're online.":
     "Pelit botteja vastaan toimivat tavalliseen tapaan. Perheen kanssa voi pelata taas, kun yhteys palaa.",
-  Family: "Perhe",
   "Play with your family": "Pelaa perheesi kanssa",
   "Enter the family code once. Then you see who's around and join their tables.":
     "Kirjoita perhekoodi kerran. Sitten näet, kuka on paikalla, ja voit liittyä heidän pöytiinsä.",
@@ -226,7 +226,7 @@ export const fi: Readonly<Record<string, string>> = {
   Finished: "Päättynyt",
   "Not available now": "Ei saatavilla nyt",
   "On this device": "Tällä laitteella",
-  "Family table": "Perheen pöytä",
+  "Online table": "Verkkopöytä",
   "Waiting for 1 player": "Odotetaan 1 pelaajaa",
   "Waiting for {n} players": "Odotetaan {n} pelaajaa",
   "Copy {label}": "Kopioi: {label}",
@@ -391,8 +391,8 @@ export const fi: Readonly<Record<string, string>> = {
   "Intent game mismatch": "Pelipyyntö kuuluu toiseen peliin",
   "Cannot set AI seat after game end": "Bottia ei voi lisätä pelin päätyttyä",
   "Sign in to open this table": "Kirjaudu sisään avataksesi tämän pöydän",
-  "Family tables are for the family: sign in and enter the family code to sit down.":
-    "Perheen pöydät ovat perheelle: kirjaudu sisään ja anna perhekoodi istuaksesi pöytään.",
+  "To sit at an online table, sign in and enter the family code.":
+    "Kirjaudu sisään ja anna perhekoodi, niin pääset verkkopöytään.",
   "This game can't be opened": "Peliä ei voi avata",
   Error: "Virhe",
   "The game is stuck": "Peli on jumissa",

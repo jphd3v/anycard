@@ -23,10 +23,10 @@ Checks: `test/ui-smoke/welcome.spec.ts`, from an empty browser.
 
 ## 1. Home
 
-Order, top to bottom: the header, Your games, Family (online only), Games.
+Order, top to bottom: the header, Your games, Online (online only), Games.
 On a phone held upright that is one column. On a phone on its side and on
 larger screens it is two panes, each scrolling on its own: Your games and
-Family on the left with the footer under them, Games on the right.
+Online on the left with the footer under them, Games on the right.
 
 - **Header.** A small gold-edged card with a spade, then "AnyCard", and at
   the right, who you are: signed in, a chip with your initial and the name
@@ -44,13 +44,13 @@ Family on the left with the footer under them, Games on the right.
   players), the name, and where it is with when it was last played; tapping
   it opens the table. Finished games and online ones that cannot be reached
   stay out of the cards. "All N" opens a list sheet with every kept game,
-  newest first: name, "On this device" or "Family table", state (Your turn, Their
+  newest first: name, "On this device" or "Online table", state (Your turn, Their
   turn, Waiting, Finished, Not available now) and when it was last played.
   Finished games are listed, never removed. With no kept game the section
   is not shown, and Home starts at the games.
-- **Family (online).** For a family member: a compact row "Around now" with
+- **Online.** For a family member: a compact row "Around now" with
   who is online or was seen recently, then **Open tables** when any wait:
-  each family table with a free seat, who is waiting and how many seats are
+  each online table with a free seat, who is waiting and how many seats are
   open, and a Join button. Join sits the player in the table's first free
   seat. Signed out or without the family code, where sign-in works: one card
   "Play with your family" that says what the family code gives and opens
@@ -78,7 +78,7 @@ Family on the left with the footer under them, Games on the right.
 
 Checks: a Playwright test with saves in each state shows the right cards and
 list labels; the list sheet lists all saves; with no saves there are no
-cards; offline Home has no Family section; the filters narrow the list and
+cards; offline Home has no Online section; the filters narrow the list and
 say how many games are shown.
 
 ## 2. A game's sheet

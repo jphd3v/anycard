@@ -185,7 +185,7 @@ test("games on this device: Your games skips finished ones, the sheet lists all"
   const rows = await listedStates(page);
   expect(rows.map((row) => row.replace(/\s+/g, " "))).toEqual([
     "Briscola On this device · 1 minute ago Finished",
-    "Briscola Family table · 2 minutes ago Not available now",
+    "Briscola Online table · 2 minutes ago Not available now",
     "Briscola On this device · 5 minutes ago Their turn",
     "Briscola On this device · 1 hour ago Your turn",
   ]);
@@ -226,13 +226,13 @@ test("online games take whose turn it is and who is missing from the server", as
     "Waiting for 3 players"
   );
   await expect(page.getByTestId("continue:waiting")).toContainText(
-    "Family table"
+    "Online table"
   );
   const rows = await listedStates(page);
   expect(rows.map((row) => row.replace(/\s+/g, " "))).toEqual([
-    "Briscola Family table · 1 minute ago Waiting",
-    "Briscola Family table · 2 minutes ago Not available now",
-    "Briscola Family table · 3 minutes ago Their turn",
+    "Briscola Online table · 1 minute ago Waiting",
+    "Briscola Online table · 2 minutes ago Not available now",
+    "Briscola Online table · 3 minutes ago Their turn",
   ]);
   // Sign-in is off on the test server, so nothing offers it.
   await page.keyboard.press("Escape");

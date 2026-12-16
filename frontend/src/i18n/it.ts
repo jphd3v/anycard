@@ -35,8 +35,8 @@ export const it: Readonly<Record<string, string>> = {
   Russian: "Russe",
   "About AnyCard": "Informazioni su AnyCard",
   Close: "Chiudi",
-  "Card games for the family table":
-    "Giochi di carte per il tavolo di famiglia",
+  "Card games, on one device or online":
+    "Giochi di carte su un solo dispositivo o online",
   "AnyCard is a card game engine designed for implementing and playing almost any card game.":
     "AnyCard è un motore per giochi di carte, pensato per creare e giocare quasi ogni gioco di carte.",
   Licence: "Licenza",
@@ -147,7 +147,6 @@ export const it: Readonly<Record<string, string>> = {
   "Offline. Trying again…": "Offline. Riprovo…",
   "Games against bots work as usual. Family play is back when you're online.":
     "Le partite contro i bot funzionano come sempre. Il gioco in famiglia torna quando sei online.",
-  Family: "Famiglia",
   "Play with your family": "Gioca con la tua famiglia",
   "Enter the family code once. Then you see who's around and join their tables.":
     "Inserisci il codice famiglia una volta. Poi vedi chi c’è e ti unisci ai loro tavoli.",
@@ -226,7 +225,7 @@ export const it: Readonly<Record<string, string>> = {
   Finished: "Finita",
   "Not available now": "Non disponibile ora",
   "On this device": "Su questo dispositivo",
-  "Family table": "Tavolo di famiglia",
+  "Online table": "Tavolo online",
   "Waiting for 1 player": "Manca 1 giocatore",
   "Waiting for {n} players": "Mancano {n} giocatori",
   "Copy {label}": "Copia: {label}",
@@ -392,8 +391,8 @@ export const it: Readonly<Record<string, string>> = {
   "Cannot set AI seat after game end":
     "Non si può aggiungere un bot dopo la fine della partita",
   "Sign in to open this table": "Accedi per aprire questo tavolo",
-  "Family tables are for the family: sign in and enter the family code to sit down.":
-    "I tavoli di famiglia sono per la famiglia: accedi e inserisci il codice di famiglia per sederti.",
+  "To sit at an online table, sign in and enter the family code.":
+    "Per sederti a un tavolo online, accedi e inserisci il codice di famiglia.",
   "This game can't be opened": "Impossibile aprire questa partita",
   Error: "Errore",
   "The game is stuck": "La partita è bloccata",

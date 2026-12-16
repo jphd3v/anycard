@@ -116,7 +116,7 @@ export function AboutOverlay({ onClose }: Props) {
             className="about-tagline intro-fade"
             style={{ "--rise-delay": "480ms" } as CSSProperties}
           >
-            {t("Card games for the family table")}
+            {t("Card games, on one device or online")}
           </p>
         </header>
         <div className="about-splash-body flex flex-col gap-6 text-[0.9375rem] leading-relaxed text-ink">

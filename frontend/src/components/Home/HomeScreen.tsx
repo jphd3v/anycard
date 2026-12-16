@@ -149,7 +149,7 @@ export function HomeScreen({
             className="flex flex-col gap-3"
           >
             <h2 id="family-heading" className="home-section-title">
-              {t("Family")}
+              {t("Online")}
             </h2>
             {family && (
               <FamilyAround

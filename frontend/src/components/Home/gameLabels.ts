@@ -12,7 +12,7 @@ export const STATE_LABEL: Record<MyGameState, string> = {
 };
 
 export function whereLabel(game: MyGame): string {
-  return game.where === "device" ? t("On this device") : t("Family table");
+  return game.where === "device" ? t("On this device") : t("Online table");
 }
 
 export function playedAgo(game: MyGame, now: number): string {

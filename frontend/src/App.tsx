@@ -739,7 +739,7 @@ function RouteErrorMessage({
           testId="family-required"
           title={t("Sign in to open this table")}
           text={t(
-            "Family tables are for the family: sign in and enter the family code to sit down."
+            "To sit at an online table, sign in and enter the family code."
           )}
           primary={{ label: t("Sign in"), onClick: onSignIn }}
           secondary={home}
