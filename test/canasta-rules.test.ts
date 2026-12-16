@@ -341,3 +341,25 @@ test("a Canasta first dealer is drawn from the game seed, and the seat on the de
   }
   assert.ok(dealers.size > 1, "different seeds pick different dealers");
 });
+
+test("a Canasta seat sees every card it could meld as able to go to the meld, not only the first three", async () => {
+  const { legalIntentsForView } = await import("../backend/src/rule-engine.js");
+  const state = await build({
+    hands: { S: ["K♣", "K♦", "K♥", "K♠", "2♣", "Joker", "9♣"] },
+  });
+  const toMeld = (pileId: string) =>
+    new Set(
+      legalIntentsForView(state, [], "S").flatMap((intent) =>
+        intent.type === "move" &&
+        intent.fromPileId === "S-hand" &&
+        intent.toPileId === pileId
+          ? (intent.cardIds ?? [intent.cardId!])
+          : []
+      )
+    );
+  const kingsMeld = toMeld("A-meld-K");
+  for (const label of ["K♣", "K♦", "K♥", "K♠", "2♣", "Joker"]) {
+    assert.ok(kingsMeld.has(idOf(state, "S-hand", label)), label);
+  }
+  assert.equal(toMeld("A-meld-9").size, 0);
+});

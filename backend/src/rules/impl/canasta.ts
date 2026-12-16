@@ -1598,6 +1598,75 @@ export const canastaRules: GameRuleModule = {
     return intents;
   },
 
+  /**
+   * A person sees every card that may go to a meld, not only those in the
+   * bot's minimal melds: each natural on its own (melds are built a card at a
+   * time and checked when the turn is committed), and each wild with two
+   * naturals. The bot's intents come first, so tapping one of its cards
+   * still lays its whole meld.
+   */
+  listLegalIntentsForView(
+    state: ValidationState,
+    playerId: string
+  ): ClientIntent[] {
+    const intents = this.listLegalIntentsForPlayer(state, playerId);
+    const rulesState = getRulesState(state.rulesState);
+    if (
+      rulesState.turnPhase !== "meld-or-discard" ||
+      (state.currentPlayer && state.currentPlayer !== playerId)
+    ) {
+      return intents;
+    }
+    const myTeam = teamFor(playerId);
+    const handPileId = `${playerId}-hand`;
+    const hand = pileCards(state.piles[handPileId] ?? null);
+    const naturals = (rank: string) =>
+      hand.filter((c) => !isWild(c) && c.rank === rank).map((c) => c.id);
+    const extra: ClientIntent[] = [];
+    for (const c of hand) {
+      if (isWild(c)) {
+        for (const rank of MELD_RANKS) {
+          const toPileId = meldPileId(myTeam, rank);
+          extra.push({
+            type: "move",
+            gameId: state.gameId,
+            playerId,
+            fromPileId: handPileId,
+            toPileId,
+            cardId: c.id,
+          });
+          const pair = naturals(rank).slice(0, 2);
+          if (pair.length < 2) continue;
+          extra.push({
+            type: "move",
+            gameId: state.gameId,
+            playerId,
+            fromPileId: handPileId,
+            toPileId,
+            cardIds: [...pair, c.id],
+          });
+        }
+      } else if (isNaturalMeldRank(c.rank)) {
+        extra.push({
+          type: "move",
+          gameId: state.gameId,
+          playerId,
+          fromPileId: handPileId,
+          toPileId: meldPileId(myTeam, c.rank),
+          cardId: c.id,
+        });
+      }
+    }
+    const listed = new Set(intents.map((intent) => JSON.stringify(intent)));
+    for (const intent of extra) {
+      const key = JSON.stringify(intent);
+      if (listed.has(key) || !this.validate(state, intent).valid) continue;
+      listed.add(key);
+      intents.push(intent);
+    }
+    return intents;
+  },
+
   deriveDisplay(state: ValidationState) {
     const rulesState = getRulesState(state.rulesState);
     return {
