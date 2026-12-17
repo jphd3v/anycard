@@ -1376,8 +1376,12 @@ body,
     }
   }
   /* A ring that spreads from the avatar and fades, every few seconds, so
-     the player on turn is found at a glance; nothing stays on screen. */
-  .seat-pod.is-turn .seat-pod-avatar::after {
+     the player on turn is found at a glance; nothing stays on screen. It
+     waits while cards move, and a moment after, so a player who has already
+     seen the turn can move before it starts. The animation restarts whenever
+     the selector matches again, so the delay counts from the later of the
+     turn and the table settling. */
+  [data-table-settled="true"] .seat-pod.is-turn .seat-pod-avatar::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -1385,7 +1389,7 @@ body,
     box-shadow: 0 0 0 2px var(--turn-gold);
     pointer-events: none;
     opacity: 0;
-    animation: turn-ripple 2.6s ease-out 400ms infinite;
+    animation: turn-ripple 2.6s ease-out 1.5s infinite;
   }
   @keyframes turn-ripple {
     0% {
