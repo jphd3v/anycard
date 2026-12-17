@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { isSupabaseIdentityEnabledOnClient } from "../auth/supabase-identity";
+import { convexIdentity } from "../auth/convex-identity";
 import { t } from "../i18n";
 import type { StatusMessage } from "../state";
 import type { Account } from "./AccountContext";
@@ -35,7 +35,7 @@ export function useAccountValue(inputs: {
   const [authEmail, setAuthEmail] = useState("");
 
   const isIdentityAvailable =
-    isSupabaseIdentityEnabledOnClient() && serverIdentityEnabled;
+    convexIdentity.isAvailable() && serverIdentityEnabled;
   const { mode, label } = describeIdentity(
     identity.identity,
     isIdentityAvailable

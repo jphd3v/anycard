@@ -1,11 +1,9 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_SERVER_URL: string;
+  /** The Convex deployment the app plays on; without one it plays offline. */
+  readonly VITE_CONVEX_URL?: string;
   readonly VITE_ALLOW_INSECURE_HTTP?: string;
-  readonly VITE_SUPABASE_URL?: string;
-  readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
-  readonly VITE_SUPABASE_EMAIL_REDIRECT_TO?: string;
 }
 
 interface ImportMeta {

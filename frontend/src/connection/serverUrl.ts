@@ -17,7 +17,7 @@ function normalizeServerUrlInput(raw: string): string | null {
       return null;
     }
     if (!parsed.port && parsed.protocol === "http:") {
-      parsed.port = "3000";
+      parsed.port = "3210";
     }
     return parsed.origin;
   } catch {
@@ -36,24 +36,17 @@ function readServerUrlOverride(): string | null {
   }
 }
 
-// The web app always talks to the origin that served it (in development, Vite
-// proxies the API to the backend). Only the Android app, whose page comes from
-// the WebView's own origin, needs a separate server URL.
+// The Convex deployment the app plays on. The Android app may be pointed at
+// another one in its settings.
 export const IS_NATIVE_APP = platform.isNative;
 
-const defaultServerUrl =
-  (IS_NATIVE_APP ? import.meta.env.VITE_SERVER_URL : undefined) ??
-  (typeof window !== "undefined" && window.location?.origin
-    ? window.location.origin
-    : "http://localhost:3000");
+const defaultServerUrl = import.meta.env.VITE_CONVEX_URL?.trim() || null;
 
-export const SERVER_URL =
+export const SERVER_URL: string | null =
   (IS_NATIVE_APP ? readServerUrlOverride() : null) ?? defaultServerUrl;
 
-/** The Android app was built with, or given, a server to play on. */
-export const HAS_NATIVE_SERVER_URL =
-  IS_NATIVE_APP &&
-  Boolean(import.meta.env.VITE_SERVER_URL || readServerUrlOverride());
+/** The app was built with, or given, a deployment to play on. */
+export const HAS_SERVER_URL = SERVER_URL !== null;
 
 export function getServerUrlOverride(): string | null {
   return readServerUrlOverride();

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "jotai";
 import App from "./App";
+import { OnlineAuthProvider } from "./auth/OnlineAuthProvider";
 import { AppErrorBoundary } from "./components/ErrorBoundary";
 import "./index.css";
 
@@ -15,7 +16,9 @@ createRoot(rootElement).render(
   <StrictMode>
     <Provider>
       <AppErrorBoundary>
-        <App />
+        <OnlineAuthProvider>
+          <App />
+        </OnlineAuthProvider>
       </AppErrorBoundary>
     </Provider>
   </StrictMode>

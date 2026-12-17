@@ -2,10 +2,7 @@ import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import {
-  io as connect,
-  type Socket as ClientSocket,
-} from "../frontend/node_modules/socket.io-client/build/esm/index.js";
+import { io as connect, type Socket as ClientSocket } from "socket.io-client";
 import "../backend/src/game-data-fs.js";
 
 process.env.SUPABASE_IDENTITY_ENABLED = "false";

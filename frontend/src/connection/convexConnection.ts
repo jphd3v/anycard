@@ -1,0 +1,343 @@
+import type { ConvexReactClient } from "convex/react";
+import { ConvexError } from "convex/values";
+import type { FunctionReference } from "convex/server";
+import type {
+  CommandOutcome,
+  TableSnapshot,
+  ViewResult,
+} from "../../../shared/online-table";
+import {
+  GameErrorCodeSchema,
+  type ClientIntent,
+  type GameErrorPayload,
+} from "../../../shared/schemas";
+import { convexApi } from "./convexApi";
+import { onlineAuth } from "./onlineAuth";
+import {
+  REQUEST_DESCRIPTIONS,
+  parseAck,
+  parseServerEvent,
+  type ServerCommands,
+  type ServerConnection,
+  type ServerEvent,
+  type ServerRequests,
+  type StartGameOptions,
+} from "./serverConnection";
+
+const REQUEST_TIMEOUT_MS = 10000;
+
+/** The table being shown, and what of it has been shown. */
+type Watch = {
+  gameId: string;
+  stop: () => void;
+  latest: ViewResult | undefined;
+  /** The state version last shown; null before the first. */
+  version: number | null;
+  seatsJson: string | null;
+};
+
+const errorCode = (code: unknown) => {
+  const parsed = GameErrorCodeSchema.safeParse(code);
+  return parsed.success ? { code: parsed.data } : {};
+};
+
+/**
+ * The Convex adapter. A reactive query of the table, as its viewer sees it,
+ * becomes `game:seats` and `game:state` events; commands are mutations, and a
+ * refused one is reported as the server reported it. The connection counts as
+ * up once the WebSocket is open and the sign-in has settled.
+ */
+export function createConvexConnection(
+  client: ConvexReactClient
+): ServerConnection {
+  const listeners = new Set<(event: ServerEvent) => void>();
+  let up = false;
+  let watch: Watch | null = null;
+  let familyStatus: { required: boolean; member: boolean } | null = null;
+  const held: (() => void)[] = [];
+
+  const emit = (name: string, payload?: unknown) => {
+    const event = parseServerEvent(name, payload);
+    if (!event) {
+      console.warn("[convex] Ignoring malformed payload", name, payload);
+      return;
+    }
+    for (const listener of [...listeners]) listener(event);
+  };
+  const whenUp = (command: () => void) => {
+    if (up) command();
+    else held.push(command);
+  };
+
+  const reportError = (payload: GameErrorPayload) =>
+    emit("game:error", payload);
+  const reportFailure = (error: unknown) => {
+    const data =
+      error instanceof ConvexError
+        ? (error.data as { code?: unknown; message?: unknown })
+        : null;
+    console.warn("[convex] Command failed", error);
+    reportError({
+      message:
+        typeof data?.message === "string"
+          ? data.message
+          : "Something went wrong. Try again.",
+      source: "app",
+      ...errorCode(data?.code),
+    });
+  };
+  const report = (outcome: CommandOutcome) => {
+    if (outcome.ok) return;
+    if (outcome.kind === "invalid") {
+      emit("game:validation", {
+        valid: false,
+        reason: outcome.reason,
+        nextPlayer: null,
+        source: "engine",
+      });
+    } else if (outcome.kind === "engine") {
+      reportError({ message: outcome.message, source: "engine" });
+    } else {
+      reportError({
+        message: outcome.message,
+        source: "app",
+        ...errorCode(outcome.code),
+      });
+    }
+  };
+  const command = <Ref extends FunctionReference<"mutation">>(
+    ref: Ref,
+    args: Ref["_args"]
+  ) =>
+    whenUp(() => {
+      client
+        .mutation(ref, args)
+        .then((outcome) => report(outcome as CommandOutcome), reportFailure);
+    });
+
+  const show = (current: Watch) => {
+    const result = current.latest;
+    if (!up || !result) return;
+    if (!result.ok) {
+      reportError({
+        message: result.message,
+        source: "app",
+        ...errorCode(result.code),
+      });
+      return;
+    }
+    const snapshot = JSON.parse(result.snapshotJson) as TableSnapshot;
+    const seatsJson = JSON.stringify(snapshot.seats);
+    if (seatsJson !== current.seatsJson) {
+      current.seatsJson = seatsJson;
+      emit("game:seats", snapshot.seats);
+    }
+    const shown = current.version;
+    const newer =
+      shown === null
+        ? []
+        : snapshot.changes.filter((change) => change.version > shown);
+    // Changes the client saw from the start play out; after a gap too long
+    // for the buffer, the table snaps to the new state.
+    const played = newer[0]?.from === shown ? newer : [];
+    const viewEvents = played.flatMap((change) => change.viewEvents);
+    const fatalErrors = played.flatMap((change) => change.fatalErrors);
+    const actionIsNew = newer.some(
+      (change) => change.version === snapshot.version
+    );
+    current.version = snapshot.version;
+    emit("game:state", {
+      ...snapshot.view,
+      ...(viewEvents.length > 0 ? { lastViewEvents: viewEvents } : {}),
+      ...(fatalErrors.length > 0 ? { lastFatalErrors: fatalErrors } : {}),
+      ...(snapshot.lastAction && actionIsNew
+        ? { lastAction: snapshot.lastAction }
+        : {}),
+    });
+  };
+
+  const stopWatching = () => {
+    watch?.stop();
+    watch = null;
+  };
+  const watchGame = (gameId: string) => {
+    if (watch?.gameId === gameId) {
+      // Shown again from scratch, as after a reconnect.
+      watch.version = null;
+      watch.seatsJson = null;
+      show(watch);
+      return;
+    }
+    stopWatching();
+    const query = client.watchQuery(convexApi.games.view, { gameId });
+    const current: Watch = {
+      gameId,
+      stop: () => {},
+      latest: undefined,
+      version: null,
+      seatsJson: null,
+    };
+    const update = () => {
+      try {
+        current.latest = query.localQueryResult();
+      } catch (error) {
+        reportFailure(error);
+        return;
+      }
+      show(current);
+    };
+    current.stop = query.onUpdate(update);
+    watch = current;
+    update();
+  };
+
+  const follow = <Result>(
+    ref: FunctionReference<"query", "public", Record<string, never>, Result>,
+    onValue: (value: Result) => void
+  ) => {
+    const query = client.watchQuery(ref, {});
+    const update = () => {
+      try {
+        const value = query.localQueryResult();
+        if (value !== undefined) onValue(value);
+      } catch (error) {
+        console.warn("[convex] Query failed", error);
+      }
+    };
+    query.onUpdate(update);
+    update();
+  };
+  follow(convexApi.family.status, ({ required, member }) => {
+    familyStatus = { required, member };
+    if (up) emit("family:status", familyStatus);
+  });
+  follow(convexApi.family.people, (people) => {
+    if (up) emit("family:people", { people });
+  });
+
+  const setUp = () => {
+    const next =
+      client.connectionState().isWebSocketConnected && onlineAuth.settled();
+    if (next === up) return;
+    up = next;
+    emit(up ? "connect" : "disconnect");
+    if (!up) return;
+    if (familyStatus) emit("family:status", familyStatus);
+    if (watch) {
+      watch.version = null;
+      watch.seatsJson = null;
+      show(watch);
+    }
+    for (const command of held.splice(0)) command();
+  };
+  client.subscribeToConnectionState(setUp);
+  onlineAuth.subscribe(setUp);
+
+  const send = <K extends keyof ServerCommands>(
+    name: K,
+    ...args: ServerCommands[K]
+  ) => {
+    switch (name) {
+      case "game:start": {
+        const [rulesId, seed, options] = args as [
+          string,
+          string | undefined,
+          StartGameOptions | undefined,
+        ];
+        whenUp(() => {
+          client
+            .mutation(convexApi.games.start, {
+              rulesId,
+              ...(seed ? { seed } : {}),
+              ...(options?.seatId ? { seatId: options.seatId } : {}),
+              ...(options?.bots ? { bots: true } : {}),
+            })
+            .then((started) => {
+              emit("game:start:success", started);
+              watchGame(started.gameId);
+            }, reportFailure);
+        });
+        return;
+      }
+      case "game:join": {
+        const [{ gameId, playerId }] = args as ServerCommands["game:join"];
+        watchGame(gameId);
+        command(convexApi.games.join, { gameId, seatId: playerId });
+        return;
+      }
+      case "game:watch": {
+        const [{ gameId }] = args as ServerCommands["game:watch"];
+        watchGame(gameId);
+        return;
+      }
+      case "game:leave":
+        stopWatching();
+        return;
+      case "game:intent": {
+        const [intent] = args as [ClientIntent];
+        command(convexApi.games.submitIntent, { intent });
+        return;
+      }
+      case "game:set-seat-ai": {
+        const [seat] = args as ServerCommands["game:set-seat-ai"];
+        command(convexApi.games.setSeatBotFlag, seat);
+        return;
+      }
+      case "game:fill-with-bots": {
+        const [{ gameId }] = args as ServerCommands["game:fill-with-bots"];
+        command(convexApi.games.fillWithBots, { gameId });
+        return;
+      }
+      default:
+        emit("game:status", {
+          message: "Online games can't do that yet.",
+          tone: "warning",
+          source: "app",
+        });
+    }
+  };
+
+  const request = <K extends keyof ServerRequests>(
+    name: K,
+    payload: ServerRequests[K]["payload"]
+  ): Promise<ServerRequests[K]["ack"]> => {
+    const answer = (): Promise<unknown> => {
+      if (name === "family:join") {
+        return client.mutation(
+          convexApi.family.join,
+          payload as ServerRequests["family:join"]["payload"]
+        );
+      }
+      if (name === "game:get-log") {
+        return Promise.resolve({
+          ok: false,
+          message: "The game log isn't available online yet.",
+        });
+      }
+      return Promise.resolve({
+        ok: false,
+        message: "This game isn't available.",
+      });
+    };
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        reject(new Error(`Timed out while ${REQUEST_DESCRIPTIONS[name]}`));
+      }, REQUEST_TIMEOUT_MS);
+      answer()
+        .then((raw) => resolve(parseAck(name, raw)), reject)
+        .finally(() => clearTimeout(timeout));
+    });
+  };
+
+  return {
+    connect: setUp,
+    send,
+    request,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}

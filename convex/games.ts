@@ -6,20 +6,14 @@ import {
   ClientIntentSchema,
   type ClientIntent,
   type GameState,
-  type LastAction,
-  type SeatStatusEvent,
 } from "../shared/schemas.js";
-import type { EngineEvent } from "../shared/validation.js";
 import { isOver } from "../shared/outcome.js";
 import { describeLifecycle } from "../shared/lifecycle.js";
-import { phrase, type Text } from "../shared/phrase.js";
+import { phrase } from "../shared/phrase.js";
 import { loadAndValidateGameConfig } from "../backend/src/game-config.js";
 import { startingTurn } from "../backend/src/state.js";
 import { loadGameMeta } from "../backend/src/game-meta.js";
-import {
-  projectChange,
-  type ViewerPayload,
-} from "../backend/src/view-projection.js";
+import { projectChange } from "../backend/src/view-projection.js";
 import { SPECTATOR_VIEW_ID } from "../backend/src/view-ids.js";
 import {
   authorizeSeatIntent,
@@ -28,6 +22,13 @@ import {
   seatStatusOf,
 } from "../backend/src/session/table-rules.js";
 import { currentMember, requireMember } from "./lib/access";
+import type {
+  CommandOutcome,
+  Rejection,
+  TableSnapshot,
+  ViewChange,
+  ViewResult,
+} from "../shared/online-table.js";
 import {
   applyEngineIntent,
   applyIntent,
@@ -36,12 +37,8 @@ import {
   saveTable,
   seatOf,
   setSeatBot,
-  type Rejection,
   type Table,
 } from "./lib/table";
-
-/** What a command answers: done, or why not, in the shape clients report. */
-export type CommandOutcome = { ok: true } | ({ ok: false } & Rejection);
 
 const done = { ok: true } as const;
 
@@ -289,31 +286,6 @@ export const submitIntent = mutation({
   },
 });
 
-/** One recent change as a viewer sees it. */
-export type ViewChange = {
-  /** The state version right after the change. */
-  version: number;
-  /** The version the change started from. */
-  from: number;
-  viewEvents: unknown[];
-  fatalErrors: EngineEvent[];
-};
-
-/** Everything a client shows of one table, for the signed-in viewer. */
-export type TableSnapshot = {
-  /** The view without its last-change fields, which `changes` carries. */
-  view: ViewerPayload;
-  changes: ViewChange[];
-  lastAction?: LastAction;
-  seats: SeatStatusEvent;
-  /** The viewer's own seat, if they hold one. */
-  seatId: string | null;
-};
-
-export type ViewResult =
-  | { ok: true; snapshotJson: string }
-  | { ok: false; code: string; message: Text };
-
 /**
  * The table as the signed-in viewer may see it: their seat's view, or the
  * public view for a member who holds no seat. Card ids are the viewer's own;
@@ -397,7 +369,8 @@ export const view = query({
     });
 
     const snapshot: TableSnapshot = {
-      view: view as ViewerPayload,
+      view: view as TableSnapshot["view"],
+      version: game.version,
       changes,
       ...(lastAction ? { lastAction } : {}),
       seats: seatStatusOf(state, {

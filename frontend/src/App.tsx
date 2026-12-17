@@ -88,7 +88,7 @@ export default function App() {
   const connection = useAtomValue(connectionAtom);
   // A game on the device never waits for the server.
   const atOnlineTable = gameId !== "" && !isOnDevice(gameId);
-  // A short drop shows nothing; socket.io holds the moves sent meanwhile.
+  // A short drop shows nothing; the connection holds the moves sent meanwhile.
   const tableConnection = useShownConnection(atOnlineTable ? connection : null);
   const isConnected = tableConnection !== "offline";
   const [availableGames, setAvailableGames] = useAtom(availableGamesAtom);

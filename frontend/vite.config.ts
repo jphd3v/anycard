@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import { createLogger, defineConfig } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -58,71 +58,6 @@ const commitDate = (() => {
   return buildTimestamp;
 })();
 
-function isLocalhostLikeHost(hostname: string): boolean {
-  const normalized = hostname.toLowerCase();
-  return (
-    normalized === "localhost" ||
-    normalized === "127.0.0.1" ||
-    normalized === "::1"
-  );
-}
-
-function validateSupabaseEnvForProductionBuild(
-  command: "build" | "serve",
-  mode: string
-): void {
-  if (command !== "build" || mode !== "production") {
-    return;
-  }
-
-  const resolvedEnv = process.env;
-
-  const supabaseUrl = resolvedEnv.VITE_SUPABASE_URL?.trim();
-  const supabaseKey = resolvedEnv.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-  const supabaseRedirectTo =
-    resolvedEnv.VITE_SUPABASE_EMAIL_REDIRECT_TO?.trim();
-  const anySupabaseEnvSet = Boolean(
-    supabaseUrl || supabaseKey || supabaseRedirectTo
-  );
-
-  if (!anySupabaseEnvSet) {
-    return;
-  }
-
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error(
-      "Invalid Supabase env configuration: set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY for production builds."
-    );
-  }
-
-  if (!supabaseRedirectTo) {
-    throw new Error(
-      "Invalid Supabase env configuration: set VITE_SUPABASE_EMAIL_REDIRECT_TO to your public HTTPS app URL for production builds."
-    );
-  }
-
-  let parsedRedirectTo: URL;
-  try {
-    parsedRedirectTo = new URL(supabaseRedirectTo);
-  } catch {
-    throw new Error(
-      "Invalid Supabase env configuration: VITE_SUPABASE_EMAIL_REDIRECT_TO must be a full URL."
-    );
-  }
-
-  if (parsedRedirectTo.protocol !== "https:") {
-    throw new Error(
-      "Invalid Supabase env configuration: VITE_SUPABASE_EMAIL_REDIRECT_TO must use https:// in production builds."
-    );
-  }
-
-  if (isLocalhostLikeHost(parsedRedirectTo.hostname)) {
-    throw new Error(
-      "Invalid Supabase env configuration: VITE_SUPABASE_EMAIL_REDIRECT_TO cannot point to localhost in production builds."
-    );
-  }
-}
-
 // Local settings live outside the repository, so no secret sits in a checkout.
 // Variables already set win, so a release or a test can blank one; Vite passes
 // the VITE_ ones to the app. The offline Android build reads none.
@@ -137,36 +72,15 @@ function loadLocalSettings(mode: string): void {
   }
 }
 
-// The dev and preview servers forward API routes and the socket to the
-// backend, so the page talks to its own origin as it does in production.
-const devBackendUrl = process.env.VITE_SERVER_URL ?? "http://localhost:3000";
-const devProxy = {
-  "^/(active-games|config|healthz)(/|$)": devBackendUrl,
-  "/socket.io": { target: devBackendUrl, ws: true },
-};
-
-// A page that closes while the socket proxy is writing (every browser test
-// does) makes Vite log a stack trace for the closed connection; that is noise,
-// any other proxy error still shows.
-const logger = createLogger();
-const logError = logger.error.bind(logger);
-logger.error = (message, options) => {
-  if (
-    /ws proxy (socket )?error/.test(message) &&
-    /EPIPE|ECONNRESET/.test(`${message} ${options?.error?.message ?? ""}`)
-  ) {
-    return;
-  }
-  logError(message, options);
-};
-
 export default defineConfig(({ command, mode }) => {
   loadLocalSettings(mode);
-  validateSupabaseEnvForProductionBuild(command, mode);
+  // The dev server plays against the local Convex backend unless told otherwise.
+  if (command === "serve") {
+    process.env.VITE_CONVEX_URL ??= "http://127.0.0.1:3210";
+  }
 
   return {
     envDir: false,
-    customLogger: logger,
     plugins: [react(), tailwindcss()],
     define: {
       __COMMIT_HASH__: JSON.stringify(commitHash),
@@ -174,7 +88,6 @@ export default defineConfig(({ command, mode }) => {
     },
     server: {
       host: true,
-      proxy: devProxy,
       fs: {
         allow: [workspaceRoot],
       },

@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { FamilyJoinAck, FamilyPerson } from "../shared/schemas.js";
 import { currentMember } from "./lib/access";
+import { anonymousSignIn } from "./auth";
 
 const MAX_NAME_LENGTH = 24;
 const WRONG_CODE_WINDOW_MS = 10 * 60 * 1000;
@@ -116,6 +117,15 @@ export const join = mutation({
     else await ctx.db.insert("members", { userId, name, joinedAt: now });
     return { ok: true };
   },
+});
+
+/**
+ * How people sign in here. Where anyone may sign in without an address
+ * (development and tests), clients do so by themselves and show no sign-in.
+ */
+export const config = query({
+  args: {},
+  handler: async () => ({ anonymousSignIn }),
 });
 
 /** Whether the caller may play online here. */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvailableGame, BackendRuntimeInfo } from "../state";
 import type { ActiveGameSummary } from "../../../shared/schemas";
-import { isSupabaseIdentityEnabledOnClient } from "../auth/supabase-identity";
+import { convexIdentity } from "../auth/convex-identity";
 import { onlineGames } from "../connection/onlineGames";
 import { serverConnection } from "../connection/connection";
 import { registerCatalogTranslations } from "../connection/gameDefinitions";
@@ -73,7 +73,7 @@ export function useLobbyData({
       setBackendRuntime(config.backendRuntime ?? null);
       setServerIdentityEnabled(config.identityEnabled === true);
       setIdentityWarning(
-        config.identityEnabled === false && isSupabaseIdentityEnabledOnClient()
+        config.identityEnabled === false && convexIdentity.isAvailable()
           ? t(
               "Sign-in isn't available on this server. Games against bots work without it."
             )

@@ -12,7 +12,8 @@ import type {
 import type { EngineEvent } from "../../shared/validation.js";
 import { isOver } from "../../shared/outcome.js";
 import { describeLifecycle } from "../../shared/lifecycle.js";
-import { phrase, type Text } from "../../shared/phrase.js";
+import { phrase } from "../../shared/phrase.js";
+import type { Rejection } from "../../shared/online-table.js";
 import { runIntentStep } from "../../backend/src/intent-step.js";
 import { trimLogTail, type LogWindow } from "../../backend/src/event-log.js";
 import { applyEvent } from "../../backend/src/event-application.js";
@@ -84,10 +85,6 @@ export async function loadTable(
 }
 
 /** Why an intent was not applied, in the shape clients report it. */
-export type Rejection =
-  | { kind: "error"; message: Text; code?: string }
-  | { kind: "invalid"; reason: Text }
-  | { kind: "engine"; message: string };
 
 function record(table: Table, applied: GameEvent[], batch: ChangeBatch): void {
   table.log = {

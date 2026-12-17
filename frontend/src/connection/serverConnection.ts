@@ -24,8 +24,8 @@ import {
 } from "../../../shared/schemas";
 
 /**
- * The frontend's one connection to the game server. Adapters: socket.io in
- * the browser (`socketConnection.ts`), in memory for tests
+ * The frontend's one connection to the game server. Adapters: Convex in
+ * the browser (`convexConnection.ts`), in memory for tests
  * (`memoryConnection.ts`). Both check incoming payloads with
  * `parseServerEvent` and `parseAck`, so code above the port only sees
  * payloads that match `shared/schemas.ts`.

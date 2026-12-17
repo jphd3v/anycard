@@ -13,7 +13,7 @@ import { t } from "../../i18n";
  */
 export function ServerAddress() {
   const [input, setInput] = useState(
-    () => getServerUrlOverride() ?? SERVER_URL
+    () => getServerUrlOverride() ?? SERVER_URL ?? ""
   );
   const [error, setError] = useState<string | null>(null);
   const hasOverride = Boolean(getServerUrlOverride());

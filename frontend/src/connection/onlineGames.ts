@@ -1,15 +1,16 @@
 import type { ActiveGameSummary } from "../../../shared/schemas";
-import { IS_OFFLINE } from "./connection";
+import type { BackendRuntimeInfo } from "../state";
+import { convexApi } from "./convexApi";
+import { convexClient } from "./connection";
 import { isOnDevice } from "./gamePlace";
-import {
-  fetchActiveGames,
-  fetchGameInfo,
-  fetchServerConfig,
-  type ServerConfig,
-} from "./restClient";
 
 // One list, so a store holding it sees no change when offline asks again.
 const NO_GAMES: ActiveGameSummary[] = [];
+
+export type ServerConfig = {
+  identityEnabled?: boolean;
+  backendRuntime?: BackendRuntimeInfo;
+};
 
 /**
  * What the server says about games, whatever the app's connection: with no
@@ -19,14 +20,17 @@ const NO_GAMES: ActiveGameSummary[] = [];
  */
 export const onlineGames = {
   /** The server's games that are still going. */
-  active: async (): Promise<ActiveGameSummary[]> =>
-    IS_OFFLINE ? NO_GAMES : fetchActiveGames(),
+  active: async (): Promise<ActiveGameSummary[]> => NO_GAMES,
+  /** Online play always signs in, if only without an address in development. */
   config: async (): Promise<ServerConfig> =>
-    IS_OFFLINE ? {} : fetchServerConfig(),
+    convexClient ? { identityEnabled: true } : {},
   /**
    * False only when the server says it doesn't have the game; the device's
    * table answers for its own games when they are opened.
    */
-  exists: async (gameId: string): Promise<boolean> =>
-    IS_OFFLINE || isOnDevice(gameId) || (await fetchGameInfo(gameId)) !== null,
+  exists: async (gameId: string): Promise<boolean> => {
+    if (!convexClient || isOnDevice(gameId)) return true;
+    const result = await convexClient.query(convexApi.games.view, { gameId });
+    return result.ok || result.code !== "game-not-found";
+  },
 };
