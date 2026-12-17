@@ -2329,6 +2329,13 @@ body,
   ) !important;
   transform: translate(-50%, -50%);
 }
+/* The open actions cover only the middle's empty places; one taller than the
+   box would show its outline at the box's edges. */
+.game-layout:has(.action-panel-slot[data-open="true"])
+  :is([data-middle], .role-table-middle)
+  .pile-empty-placeholder {
+  visibility: hidden;
+}
 
 /* A column's name over its buttons, in an action grid. */
 .action-heading {

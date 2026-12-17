@@ -152,3 +152,38 @@ for (const viewport of [
       .toEqual([]);
   });
 }
+
+// An empty place in the middle may lie under the open box; taller than the
+// box, its outline would show at the box's edges.
+for (const viewport of [
+  { width: 1920, height: 1080 },
+  { width: 844, height: 390 },
+]) {
+  test(`no empty place shows around the bidding box at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await openSavedGame(page, await playedGame("bridge", 2), "game-table");
+    await waitForSettledTable(page);
+    const panel = page.locator(
+      '.action-panel-slot[data-open="true"] .header-protrude'
+    );
+    await expect(panel).toBeVisible();
+    const box = (await panel.boundingBox())!;
+    const peeking = await page.evaluate(
+      (box) =>
+        [...document.querySelectorAll(".pile-empty-placeholder")]
+          .filter((el) => getComputedStyle(el).visibility !== "hidden")
+          .map((el) => el.getBoundingClientRect())
+          .filter(
+            (r) =>
+              r.right > box.x &&
+              r.left < box.x + box.width &&
+              r.bottom > box.y &&
+              r.top < box.y + box.height
+          ).length,
+      box
+    );
+    expect(peeking).toBe(0);
+  });
+}
