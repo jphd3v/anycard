@@ -70,7 +70,7 @@ test("Golf's player cards use their desktop grid without repeated labels", async
       }
       return {
         cardTallerThanStock:
-          !!card && !!stock && card.height > stock.height * 1.25,
+          !!card && !!stock && card.height > stock.height * 1.2,
         overlaps,
       };
     });

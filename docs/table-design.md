@@ -76,6 +76,18 @@ game's zone composition, and `roleTableSizes.ts` sizes laid cards without
 knowing the meld count. Treat these as limitations to investigate, not a
 requirement to preserve that arrangement.
 
+On larger screens the game's grid layout is kept, and its rows are sized to what
+they hold rather than shared out evenly (`fitGridRows.ts`, used by
+`useCardSizing.ts`). A row needs its tallest zone's cards plus what is drawn
+around them: names, captions, seat pods and zone labels, measured from the
+last render. The table takes the largest card at which every zone fits. Your
+hand and a seat's grid of cards may be 1.25 times the table's cards. A zone of
+several laid piles may wrap onto more rows with smaller cards of its own, down
+to 0.6 times the table's. Score and bid widgets keep at least an even share of
+the height, more if their content needs it. An open action panel reserves its
+height under the middle cards. Height left over goes first to zones short of
+their full size, then to seat grids, otherwise evenly to every row.
+
 ## Responsive behaviour
 
 Keep seat order, group identity and ownership understandable across orientations.

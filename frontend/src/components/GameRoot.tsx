@@ -226,20 +226,21 @@ export function GameRoot({
     Object.values(layout?.pileStyles ?? {}).some((style) => style.over)
       ? dealView
       : view;
-  const { boardRef, styleVars, zoneSizes } = useCardSizing(
+  const panelHeight = useAtomValue(actionsPanelHeightAtom);
+  const { boardRef, styleVars, zoneSizes, rowTemplate } = useCardSizing(
     layout,
     sizingView,
     cardAspectRatio,
     compactOpponentHandPileIds,
     columnWeights,
     rowWeights,
-    ownHand?.id
+    ownHand?.id,
+    panelHeight
   );
   // A panel over the table (the actions) centres on the middle, the zones
   // that hold piles but no hand, or on the band under the middle's cards when
   // it fits there (table/panelRoom.ts). The grid shares that room as
   // variables, as RoleTable does for its own middle.
-  const panelHeight = useAtomValue(actionsPanelHeightAtom);
   const middleRoom = useMemo<MiddleRoomSource | null>(
     () =>
       usesRoleTable
@@ -631,7 +632,9 @@ export function GameRoot({
             // 1fr = distribute space equally
             // minmax(0, ...) = allow shrinking below content size (prevents overflow)
             gridTemplateRows:
-              gridTemplateRows || `repeat(${layout.rows}, minmax(0, 1fr))`,
+              rowTemplate ||
+              gridTemplateRows ||
+              `repeat(${layout.rows}, minmax(0, 1fr))`,
             gridTemplateColumns:
               gridTemplateColumns || `repeat(${layout.cols}, minmax(0, 1fr))`,
             gap: "var(--zone-gap)",
@@ -685,7 +688,10 @@ export function GameRoot({
                 }}
               >
                 {isWidgetZone ? (
-                  <div className="w-full h-full flex items-center justify-center">
+                  <div
+                    data-widget-zone={zone.id}
+                    className="w-full h-full flex items-center justify-center"
+                  >
                     {renderZoneContent(zone)}
                   </div>
                 ) : (

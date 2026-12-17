@@ -68,7 +68,10 @@ export function Zone({ zone, renderPile, disabled }: Props) {
 
   const labelElement =
     zone.label && zone.showLabel && !isSinglePileZone ? (
-      <div className="absolute top-0 inset-x-0 flex justify-center pt-2 pointer-events-none z-[var(--layer-table-label)]">
+      <div
+        data-zone-label
+        className="absolute top-0 inset-x-0 flex justify-center pt-2 pointer-events-none z-[var(--layer-table-label)]"
+      >
         {isHandZone ? (
           <SeatPod
             seatId={zone.handForPlayerId ?? ""}

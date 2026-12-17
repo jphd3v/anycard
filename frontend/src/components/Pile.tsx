@@ -322,6 +322,7 @@ export function Pile({
         // screen's top edge.
         <div
           ref={podRef}
+          data-pile-pod
           data-side-hand={isVerticalHandLayout || undefined}
           className={`absolute left-1/2 z-[var(--layer-table-label)] flex w-max max-w-[16rem] -translate-x-1/2 items-center justify-center gap-2 ${
             isMine ? "bottom-full mb-1" : "top-full -mt-5"

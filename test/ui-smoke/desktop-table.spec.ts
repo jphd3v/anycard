@@ -78,6 +78,63 @@ for (const viewport of [
   });
 }
 
+// Rows take the height their zones' cards need, so a table of many melds
+// keeps its cards large without cutting any off.
+for (const { width, height, least } of [
+  { width: 1366, height: 768, least: 70 },
+  { width: 1024, height: 600, least: 40 },
+]) {
+  test(`a crowded table keeps cards large and whole at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await openSavedGame(
+      page,
+      await playedGame(
+        "canasta",
+        200,
+        "CROWD-3",
+        (intent, seat) =>
+          seat === "S" &&
+          intent.type === "move" &&
+          intent.fromPileId === "discard"
+      ),
+      "game-table"
+    );
+    await waitForSettledTable(page);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const cut: string[] = [];
+            for (const zone of document.querySelectorAll("[data-zone]")) {
+              const content = zone.lastElementChild;
+              if (!content || getComputedStyle(content).overflow === "visible")
+                continue;
+              const z = zone.getBoundingClientRect();
+              for (const part of zone.querySelectorAll(
+                '[data-testid^="pile:"], .pile-name'
+              )) {
+                const r = part.getBoundingClientRect();
+                if (
+                  r.top < z.top - 1 ||
+                  r.bottom > z.bottom + 1 ||
+                  r.left < z.left - 1 ||
+                  r.right > z.right + 1
+                )
+                  cut.push(part.getAttribute("data-testid") ?? part.className);
+              }
+            }
+            return cut;
+          }),
+        { timeout: 5000 }
+      )
+      .toEqual([]);
+    const deck = (await box(page, "pile:deck"))!;
+    expect(deck.height).toBeGreaterThanOrEqual(least);
+  });
+}
+
 test("your seat is at the bottom of the table, whatever was stored", async ({
   page,
 }) => {
