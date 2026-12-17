@@ -40,3 +40,7 @@ supabase/.temp/
 /fastlane/report.xml
 # Android bundles and APKs built for release
 /dist-android/
+
+# Convex: the local backend and generated rules data
+.convex/
+convex/lib/rulesFiles.generated.ts

@@ -100,8 +100,9 @@ const banned = [
   [/not implemented|unimplemented/i, "unimplemented stub"],
 ];
 // Prose may name these markers; only code and configuration are checked.
+// Convex's generated bindings are tool output that must be committed as written.
 for (const { file: f, text } of addedLines) {
-  if (f.endsWith(".md")) continue;
+  if (f.endsWith(".md") || f.startsWith("convex/_generated/")) continue;
   for (const [re, what] of banned)
     if (re.test(text)) problems.push(`${f}: added ${what}: ${text.trim()}`);
   if (isTest(f) && /\b(skip|only|todo)\s*:\s*(true|["'`])/.test(text))
