@@ -1,0 +1,258 @@
+import "./engine.js";
+import { ConvexError } from "convex/values";
+import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import type {
+  ClientIntent,
+  GameEvent,
+  GameState,
+  LastAction,
+} from "../../shared/schemas.js";
+import type { EngineEvent } from "../../shared/validation.js";
+import { isOver } from "../../shared/outcome.js";
+import { describeLifecycle } from "../../shared/lifecycle.js";
+import { phrase, type Text } from "../../shared/phrase.js";
+import { runIntentStep } from "../../backend/src/intent-step.js";
+import { trimLogTail, type LogWindow } from "../../backend/src/event-log.js";
+import { applyEvent } from "../../backend/src/event-application.js";
+import { countTurns, type TurnCount } from "../../backend/src/state.js";
+import {
+  eventStateSlice,
+  type EventState,
+} from "../../backend/src/view-projection.js";
+import { findTurnDeadlock } from "../../backend/src/deadlock-detection.js";
+import { describeLastAction } from "../../backend/src/move-labels.js";
+import { toEngineIntent } from "../../backend/src/view-ids.js";
+
+/** Bots wait at least this long per move so people can follow the table. */
+export const BOT_DELAY_MS = 300;
+
+/** Change batches a view keeps, so a client that skipped versions still animates. */
+export const RECENT_BATCHES = 8;
+
+/** One change to a game: its events and what redacting them needs. */
+export type ChangeBatch = {
+  /** The state version right after the batch. */
+  version: number;
+  events: EngineEvent[];
+  /** Each event's `eventStateSlice`, in order. */
+  states: EventState[];
+  lastAction?: LastAction;
+};
+
+/** A game's hot document, decoded, while a mutation works on it. */
+export type Table = {
+  game: Doc<"games">;
+  state: GameState;
+  log: LogWindow;
+  turn: TurnCount;
+  recent: ChangeBatch[];
+  seats: Doc<"games">["seats"];
+  /** Moves accepted in this mutation, written with the table. */
+  moves: { intent: ClientIntent; turnNumber: number }[];
+};
+
+export function readTable(game: Doc<"games">): Table {
+  return {
+    game,
+    state: JSON.parse(game.stateJson) as GameState,
+    log: {
+      count: game.version,
+      tail: JSON.parse(game.tailJson) as GameEvent[],
+    },
+    turn: JSON.parse(game.turnJson) as TurnCount,
+    recent: JSON.parse(game.recentJson) as ChangeBatch[],
+    seats: game.seats,
+    moves: [],
+  };
+}
+
+export async function loadTable(
+  ctx: MutationCtx,
+  gameId: string
+): Promise<Table> {
+  const id = ctx.db.normalizeId("games", gameId);
+  const game = id ? await ctx.db.get(id) : null;
+  if (!game) {
+    throw new ConvexError({
+      code: "game-not-found",
+      message: "This game can no longer be found.",
+    });
+  }
+  return readTable(game);
+}
+
+/** Why an intent was not applied, in the shape clients report it. */
+export type Rejection =
+  | { kind: "error"; message: Text; code?: string }
+  | { kind: "invalid"; reason: Text }
+  | { kind: "engine"; message: string };
+
+function record(table: Table, applied: GameEvent[], batch: ChangeBatch): void {
+  table.log = {
+    count: table.log.count + applied.length,
+    tail: trimLogTail([...table.log.tail, ...applied]),
+  };
+  table.turn = countTurns(table.turn, applied);
+  table.recent = [...table.recent, batch].slice(-RECENT_BATCHES);
+}
+
+/**
+ * Runs one intent in view card ids, as the seat `intent.playerId` sees them,
+ * through the rules and onto `table`. Nothing is written until `saveTable`.
+ */
+export async function applyIntent(
+  table: Table,
+  intent: ClientIntent
+): Promise<Rejection | null> {
+  const engineIntent = toEngineIntent(table.state, intent, table.game.viewSalt);
+  if (!engineIntent) return { kind: "invalid", reason: "Unknown card" };
+  return applyEngineIntent(table, intent, engineIntent);
+}
+
+/** Like `applyIntent`, for an intent already in engine card ids. */
+export async function applyEngineIntent(
+  table: Table,
+  intent: ClientIntent,
+  engineIntent: ClientIntent
+): Promise<Rejection | null> {
+  const before = table.state;
+  const turnNumber = table.turn.turnNumber;
+  const step = await runIntentStep(before, table.log, engineIntent, {
+    eventId: (index) => table.log.count + index + 1,
+  });
+  if (!step.ok) {
+    return step.kind === "invalid"
+      ? { kind: "invalid", reason: step.reason }
+      : { kind: "engine", message: step.message };
+  }
+  const applied = step.applied.map((entry) => entry.event);
+  table.state = step.applied.at(-1)?.stateAfter ?? before;
+  record(table, applied, {
+    version: table.log.count + applied.length,
+    events: step.applied.map((entry) => entry.engineEvent),
+    states: step.applied.map((entry) =>
+      eventStateSlice(entry.engineEvent, entry.stateAfter)
+    ),
+    lastAction: describeLastAction(
+      before,
+      intent,
+      engineIntent,
+      Math.random().toString(36).substring(2, 11)
+    ),
+  });
+  table.moves.push({ intent: engineIntent, turnNumber });
+  return null;
+}
+
+/** Records an unrecoverable problem in the log; viewers see it at once. */
+export function recordFatalError(
+  table: Table,
+  message: string,
+  source: "ai" | "rules" | "engine"
+): void {
+  const event: GameEvent = {
+    id: table.log.count + 1,
+    gameId: table.state.gameId,
+    playerId: null,
+    type: "fatal-error",
+    message,
+    source,
+  };
+  table.state = applyEvent(table.state, event);
+  record(table, [event], {
+    version: table.log.count + 1,
+    events: [{ type: "fatal-error", message, source }],
+    states: [{ piles: {}, cards: {} }],
+  });
+}
+
+/** Sets who runs a seat; the log is untouched. */
+export function setSeatBot(table: Table, seatId: string, bot: boolean): void {
+  table.state = {
+    ...table.state,
+    players: table.state.players.map((player) =>
+      player.id === seatId ? { ...player, bot } : player
+    ),
+  };
+}
+
+function phaseOf(state: GameState): Doc<"games">["phase"] {
+  if (isOver(state)) return "finished";
+  return describeLifecycle(state).awaitingStart ? "open" : "playing";
+}
+
+/** The seat a bot should move for now, if any. */
+export function botToMove(state: GameState): string | null {
+  if (isOver(state) || describeLifecycle(state).awaitingStart) return null;
+  const seat = state.players.find(
+    (player) => player.id === state.currentPlayer
+  );
+  return seat?.bot ? seat.id : null;
+}
+
+/**
+ * Writes the table back in one patch, after the turn-deadlock self-check, and
+ * schedules the next bot turn. Every change to a game ends here.
+ */
+export async function saveTable(ctx: MutationCtx, table: Table): Promise<void> {
+  const { game } = table;
+  let deadlockVersion = game.deadlockVersion;
+  const lastBatch = table.recent.at(-1);
+  const justFailed =
+    lastBatch?.version === table.log.count &&
+    lastBatch.events.some((event) => event.type === "fatal-error");
+  if (!justFailed && deadlockVersion !== table.log.count) {
+    const message = findTurnDeadlock(table.state, table.log);
+    if (message) {
+      recordFatalError(table, message, "engine");
+      deadlockVersion = table.log.count;
+    }
+  }
+
+  const now = Date.now();
+  const phase = phaseOf(table.state);
+  const revision = game.revision + 1;
+  await ctx.db.patch(game._id, {
+    phase,
+    version: table.log.count,
+    revision,
+    moveCount: game.moveCount + table.moves.length,
+    stateJson: JSON.stringify(table.state),
+    tailJson: JSON.stringify(table.log.tail),
+    turnJson: JSON.stringify(table.turn),
+    recentJson: JSON.stringify(table.recent),
+    seats: table.seats,
+    updatedAt: now,
+    ...(deadlockVersion !== undefined ? { deadlockVersion } : {}),
+    ...(phase === "finished" && game.finishedAt === undefined
+      ? { finishedAt: now }
+      : {}),
+  });
+  for (const [index, move] of table.moves.entries()) {
+    await ctx.db.insert("moves", {
+      gameId: game._id,
+      seq: game.moveCount + index,
+      intentJson: JSON.stringify(move.intent),
+      turnNumber: move.turnNumber,
+      at: now,
+    });
+  }
+  if (botToMove(table.state)) {
+    await ctx.scheduler.runAfter(BOT_DELAY_MS, internal.bots.play, {
+      gameId: game._id,
+      revision,
+    });
+  }
+}
+
+/** The seat a member holds in this game, if any. */
+export function seatOf(
+  table: Pick<Table, "seats">,
+  memberId: Id<"members">
+): string | undefined {
+  return table.seats.find((seat) => seat.memberId === memberId)?.seatId;
+}
+
+export const GAME_GONE = phrase("This game can no longer be found.");

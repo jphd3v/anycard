@@ -1,0 +1,91 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+import { authTables } from "@convex-dev/auth/server";
+
+/**
+ * Engine values (states, events, intents) are stored as JSON strings: they
+ * stay out of validators and Convex's value limits, and the engine's types
+ * may change without a schema change.
+ */
+export const seatValidator = v.object({
+  seatId: v.string(),
+  /** The member who holds the seat for the life of the game. */
+  memberId: v.optional(v.id("members")),
+  /** The holder's family name, as everyone at the table sees it. */
+  name: v.optional(v.string()),
+});
+
+export default defineSchema({
+  ...authTables,
+
+  /** Accounts that joined the family with its code. */
+  members: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    joinedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_name", ["name"]),
+
+  /**
+   * One game's hot document: everything a move reads and writes. Moves on one
+   * game conflict on it, so Convex serializes them.
+   */
+  games: defineTable({
+    rulesId: v.string(),
+    seed: v.string(),
+    viewSalt: v.string(),
+    phase: v.union(
+      v.literal("open"),
+      v.literal("playing"),
+      v.literal("finished")
+    ),
+    /** The engine event count: the state version clients see. */
+    version: v.number(),
+    /** Bumped by every write; scheduled work runs only for its revision. */
+    revision: v.number(),
+    moveCount: v.number(),
+    /** The current state, seat bot flags included. */
+    stateJson: v.string(),
+    /** The tail of the event log that rules and bots read (`LogWindow`). */
+    tailJson: v.string(),
+    /** `TurnCount`: whose turn it is and how often the turn has passed. */
+    turnJson: v.string(),
+    /** The last few change batches, for animations. */
+    recentJson: v.string(),
+    /** The version a turn deadlock was recorded for. */
+    deadlockVersion: v.optional(v.number()),
+    seats: v.array(seatValidator),
+    createdBy: v.id("members"),
+    updatedAt: v.number(),
+    finishedAt: v.optional(v.number()),
+  }),
+
+  /** Who sits in which game, for "my games". */
+  seatings: defineTable({
+    gameId: v.id("games"),
+    memberId: v.id("members"),
+    seatId: v.string(),
+  })
+    .index("by_member", ["memberId"])
+    .index("by_game", ["gameId"]),
+
+  /** Every executed intent, in engine card ids: the game's history. */
+  moves: defineTable({
+    gameId: v.id("games"),
+    seq: v.number(),
+    intentJson: v.string(),
+    turnNumber: v.number(),
+    at: v.number(),
+  }).index("by_game_seq", ["gameId", "seq"]),
+
+  /** Wrong family codes, per account and for everyone. */
+  familyAttempts: defineTable({
+    key: v.string(),
+    windowStart: v.number(),
+    count: v.number(),
+    stoppedUntil: v.optional(v.number()),
+    nextStopMs: v.optional(v.number()),
+    lastWrongAt: v.optional(v.number()),
+  }).index("by_key", ["key"]),
+});

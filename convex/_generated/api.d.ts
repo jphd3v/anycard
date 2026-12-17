@@ -8,8 +8,14 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
+import type * as bots from "../bots.js";
+import type * as family from "../family.js";
+import type * as games from "../games.js";
+import type * as http from "../http.js";
+import type * as lib_access from "../lib/access.js";
 import type * as lib_engine from "../lib/engine.js";
-import type * as spike from "../spike.js";
+import type * as lib_table from "../lib/table.js";
 
 import type {
   ApiFromModules,
@@ -18,8 +24,14 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
+  bots: typeof bots;
+  family: typeof family;
+  games: typeof games;
+  http: typeof http;
+  "lib/access": typeof lib_access;
   "lib/engine": typeof lib_engine;
-  spike: typeof spike;
+  "lib/table": typeof lib_table;
 }>;
 
 /**
