@@ -202,6 +202,7 @@ test("shithead names the one left holding cards as the loser, and a tie when nob
       game = applyEvent(game, {
         id: (eventId += 1),
         gameId: game.gameId,
+        playerId: null,
         type: "move-cards",
         fromPileId: pileId,
         toPileId: "burned",

@@ -8,8 +8,8 @@ const eventExpect = z
     includeTypes: z.array(z.string()).optional(),
     excludeTypes: z.array(z.string()).optional(),
     exactTypes: z.array(z.string()).optional(),
-    minCounts: z.record(count).optional(),
-    maxCounts: z.record(count).optional(),
+    minCounts: z.record(z.string(), count).optional(),
+    maxCounts: z.record(z.string(), count).optional(),
   })
   .strict();
 const intentExtras = {
@@ -19,7 +19,7 @@ const intentExtras = {
   expectEvents: eventExpect.optional(),
   probeLegalIntents: count.optional(),
 };
-const [move, action] = ClientIntentSchema.innerType().options;
+const [move, action] = ClientIntentSchema.options;
 const intent = z.discriminatedUnion("type", [
   move.extend(intentExtras).strict(),
   action.extend(intentExtras).strict(),
@@ -46,7 +46,7 @@ export const ScenarioSchema = z
       )
       .min(1)
       .optional(),
-    initialRulesState: z.record(z.unknown()).optional(),
+    initialRulesState: z.record(z.string(), z.unknown()).optional(),
     mode: z.enum(["scripted", "auto"]).default("scripted"),
     intents: z.array(intent).optional(),
     auto: z
@@ -79,10 +79,14 @@ export const ScenarioSchema = z
         scoreboards: z.unknown().optional(),
         rulesState: z.unknown().optional(),
         cardVisuals: z
-          .record(z.object({ rotationDeg: z.number().optional() }).strict())
+          .record(
+            z.string(),
+            z.object({ rotationDeg: z.number().optional() }).strict()
+          )
           .optional(),
         pileProperties: z
           .record(
+            z.string(),
             z
               .object({
                 layout: z.string().optional(),
@@ -95,6 +99,7 @@ export const ScenarioSchema = z
           .optional(),
         piles: z
           .record(
+            z.string(),
             z
               .object({
                 cardIds: z.array(count).optional(),
