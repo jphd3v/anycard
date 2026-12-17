@@ -86,6 +86,32 @@ test("Canasta card values: 'Jokers 50, aces and twos 20, K to 8 10, 7 to 4 5' an
   assert.equal(rules(out.state).lastHandScore.A, 570 + 100 - 125);
 });
 
+test("Canasta's score after a hand lists what each team scored, without the live table", async () => {
+  const state = await build({
+    hands: {
+      S: ["9♣"],
+      N: ["Joker", "A♦", "2♥", "K♠", "8♦", "7♦", "4♦", "3♠"],
+    },
+    melds: { A: { K: kings } },
+  });
+  const out = await move(state, "S-hand", "discard", ["9♣"]);
+  assert.ok(out.valid, JSON.stringify(out));
+  const board = out.state.scoreboards[0];
+  const grid: string[][] = Array.from({ length: board.rows }, () =>
+    Array.from({ length: board.cols }, () => "")
+  );
+  for (const cell of board.cells) grid[cell.row][cell.col] = english(cell.text);
+  const rowOf = (label: string) => grid.find((row) => row[0] === label);
+  assert.equal(rowOf("Melded cards")?.[1], "+70");
+  assert.equal(rowOf("Canastas")?.[1], "+500");
+  assert.equal(rowOf("Going out")?.[1], "+100");
+  assert.equal(rowOf("Cards in hand")?.[1], "−125");
+  assert.equal(rowOf("Hand 1")?.[1], "545");
+  assert.equal(rowOf("Red threes"), undefined);
+  const text = grid.flat().join(" ");
+  assert.doesNotMatch(text, /Turn|Phase|Stock|Frozen|melded:/);
+});
+
 test("Canasta: 'Adding a wild card to a natural canasta makes it mixed', worth 300", async () => {
   const after = await goOut({ melds: { A: { K: [...kings, "2♣"] } } });
   // kings 70 + two 20 + mixed 300 + going out 100 - North's 4♦ 5

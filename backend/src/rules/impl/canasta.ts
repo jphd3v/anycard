@@ -90,6 +90,8 @@ interface CanastaRulesState {
   meldHistory: Record<string, MeldHistoryEntry>;
   gameScore: Record<Team, number>;
   lastHandScore: Record<Team, number>;
+  /** What each team scored in the last hand, by category. */
+  lastHandParts?: Record<Team, HandParts>;
   result: Text | null;
   recap: Text[]; // Turn-by-turn summaries; the game log shows them
 }
@@ -405,168 +407,73 @@ function buildActions(
   return { rows: 1, cols: 1, cells };
 }
 
+/** Scores by team: the last hand by category, then the match totals. */
 function buildScoreboard(
   state: ValidationState,
   rulesState: CanastaRulesState
 ): Scoreboard {
-  const aScore = rulesState.gameScore.A ?? 0;
-  const bScore = rulesState.gameScore.B ?? 0;
-
-  const discardTop = topCard(state.piles["discard"]);
-  const deckSize = state.piles["deck"]?.size ?? 0;
-  const discardSize = state.piles["discard"]?.size ?? 0;
-
-  const teamAHasMeld = teamHasAnyMeld(state, "A");
-  const teamBHasMeld = teamHasAnyMeld(state, "B");
-  const teamAHasCanasta = teamHasCanasta(state, "A");
-  const teamBHasCanasta = teamHasCanasta(state, "B");
-
-  const rows = 7;
-  const cols = 4;
-  const melded = (team: Team, yes: boolean): Text =>
-    yes
-      ? phrase("{team} melded: yes", { team })
-      : phrase("{team} melded: no", { team });
-  const canasta = (team: Team, yes: boolean): Text =>
-    yes
-      ? phrase("{team} canasta: yes", { team })
-      : phrase("{team} canasta: no", { team });
   const partners = (a: string, b: string): Text =>
     phrase("{a} & {b}", { a: seatRef(a), b: seatRef(b) });
-  const cells: Scoreboard["cells"] = [
-    { row: 0, col: 0, text: phrase("Team"), role: "header", align: "left" },
-    {
-      row: 0,
-      col: 1,
-      text: phrase("Players"),
-      role: "header",
-      align: "left",
-    },
-    { row: 0, col: 2, text: phrase("Hand"), role: "header", align: "right" },
-    { row: 0, col: 3, text: phrase("Total"), role: "header", align: "right" },
+  const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : "0");
+  const cells: Scoreboard["cells"] = [];
+  let row = 0;
+  const line = (
+    label: Text,
+    a: string,
+    b: string,
+    role?: Scoreboard["cells"][number]["role"]
+  ) => {
+    cells.push(
+      { row, col: 0, text: label, role: role ?? "header", align: "left" },
+      { row, col: 1, text: a, role, align: "right" },
+      { row, col: 2, text: b, role, align: "right" }
+    );
+    row++;
+  };
+  cells.push(
+    { row, col: 0, text: "", role: "header" },
+    { row, col: 1, text: partners("S", "N"), role: "header", align: "right" },
+    { row, col: 2, text: partners("W", "E"), role: "header", align: "right" }
+  );
+  row++;
 
-    { row: 1, col: 0, text: "A", role: "header", align: "left" },
-    { row: 1, col: 1, text: partners("S", "N"), align: "left" },
-    {
-      row: 1,
-      col: 2,
-      text: String(rulesState.lastHandScore.A ?? 0),
-      align: "right",
-    },
-    { row: 1, col: 3, text: String(aScore), role: "total", align: "right" },
-
-    { row: 2, col: 0, text: "B", role: "header", align: "left" },
-    { row: 2, col: 1, text: partners("W", "E"), align: "left" },
-    {
-      row: 2,
-      col: 2,
-      text: String(rulesState.lastHandScore.B ?? 0),
-      align: "right",
-    },
-    { row: 2, col: 3, text: String(bScore), role: "total", align: "right" },
-
-    {
-      row: 3,
-      col: 0,
-      text: phrase("Deal: {n}", { n: rulesState.dealNumber }),
-      align: "left",
-    },
-    {
-      row: 3,
-      col: 1,
-      text: phrase("Dealer: {player}", {
-        player: seatRef(PLAYERS[rulesState.dealerIndex % 4]),
-      }),
-      align: "left",
-    },
-    {
-      row: 3,
-      col: 2,
-      text: phrase("Turn: {player}", {
-        player: state.currentPlayer ? seatRef(state.currentPlayer) : "-",
-      }),
-      align: "left",
-    },
-    {
-      row: 3,
-      col: 3,
-      text:
-        rulesState.turnPhase === "must-draw"
-          ? phrase("Phase: draw")
-          : phrase("Phase: meld"),
-      align: "left",
-    },
-
-    {
-      row: 4,
-      col: 0,
-      text: phrase("Stock: {n}", { n: deckSize }),
-      align: "left",
-    },
-    {
-      row: 4,
-      col: 1,
-      text: phrase("Discard: {n}", { n: discardSize }),
-      align: "left",
-    },
-    {
-      row: 4,
-      col: 2,
-      text: phrase("Top: {card}", {
-        card: discardTop ? formatCard(discardTop.rank, discardTop.suit) : "-",
-      }),
-      align: "left",
-    },
-    {
-      row: 4,
-      col: 3,
-      text: isDiscardFrozen(state)
-        ? phrase("Frozen: yes")
-        : phrase("Frozen: no"),
-      align: "left",
-    },
-
-    {
-      row: 5,
-      col: 0,
-      text: melded("A", teamAHasMeld),
-      align: "left",
-    },
-    {
-      row: 5,
-      col: 1,
-      text: canasta("A", teamAHasCanasta),
-      align: "left",
-    },
-    {
-      row: 5,
-      col: 2,
-      text: melded("B", teamBHasMeld),
-      align: "left",
-    },
-    {
-      row: 5,
-      col: 3,
-      text: canasta("B", teamBHasCanasta),
-      align: "left",
-    },
-
-    {
-      row: 6,
-      col: 0,
-      text: phrase("Goal: {n}", { n: 5000 }),
-      align: "left",
-    },
-    { row: 6, col: 1, text: "", align: "left" },
-    { row: 6, col: 2, text: "", align: "left" },
-    { row: 6, col: 3, text: "", align: "left" },
-  ];
+  const parts = rulesState.lastHandParts;
+  if (parts) {
+    const labels: Record<keyof HandParts, Text> = {
+      meldCards: phrase("Melded cards"),
+      canastas: phrase("Canastas"),
+      redThrees: phrase("Red threes"),
+      goingOut: phrase("Going out"),
+      inHand: phrase("Cards in hand"),
+    };
+    for (const key of HAND_PARTS) {
+      if (parts.A[key] === 0 && parts.B[key] === 0) continue;
+      line(labels[key], signed(parts.A[key]), signed(parts.B[key]));
+    }
+    // Between hands the last one is this deal's; in play, the one before.
+    const n =
+      rulesState.phase === "playing"
+        ? rulesState.dealNumber - 1
+        : rulesState.dealNumber;
+    line(
+      phrase("Hand {n}", { n }),
+      String(rulesState.lastHandScore.A ?? 0),
+      String(rulesState.lastHandScore.B ?? 0),
+      "total"
+    );
+  }
+  line(
+    phrase("Total"),
+    String(rulesState.gameScore.A ?? 0),
+    String(rulesState.gameScore.B ?? 0),
+    "total"
+  );
 
   return {
     id: "canasta-main",
-    title: phrase("Canasta"),
-    rows,
-    cols,
+    title: phrase("Canasta, first to {n}", { n: 5000 }),
+    rows: row,
+    cols: 3,
     cells,
   };
 }
@@ -914,58 +821,66 @@ function sumMeldCardValues(
   return total;
 }
 
-function computeHandScore(
+const HAND_PARTS = [
+  "meldCards",
+  "canastas",
+  "redThrees",
+  "goingOut",
+  "inHand",
+] as const;
+type HandParts = Record<(typeof HAND_PARTS)[number], number>;
+
+/** What each team scores for the hand, by category. */
+function scoreHand(
   state: ValidationState,
   wentOutTeam: Team | null,
   concealedOutTeam: Team | null
-): Record<Team, number> {
-  const totals: Record<Team, number> = { A: 0, B: 0 };
+): Record<Team, HandParts> {
+  const empty = (): HandParts => ({
+    meldCards: 0,
+    canastas: 0,
+    redThrees: 0,
+    goingOut: 0,
+    inHand: 0,
+  });
+  const parts: Record<Team, HandParts> = { A: empty(), B: empty() };
 
   for (const team of ["A", "B"] as const) {
-    // bonuses
+    const p = parts[team];
     if (wentOutTeam === team) {
-      totals[team] += concealedOutTeam === team ? 200 : 100;
+      p.goingOut = concealedOutTeam === team ? 200 : 100;
     }
 
     for (const rank of MELD_RANKS) {
       const cards = pileCards(state.piles[meldPileId(team, rank)] ?? null);
       if (cards.length >= 7) {
-        const wild = cards.some(isWild);
-        totals[team] += wild ? 300 : 500;
+        p.canastas += cards.some(isWild) ? 300 : 500;
       }
-    }
-
-    // red threes
-    const red3Count = state.piles[`${team}-red3`]?.size ?? 0;
-    const hasMeld = teamHasAnyMeld(state, team);
-    if (red3Count > 0) {
-      const base = hasMeld ? 100 : -100;
-      totals[team] += red3Count * base;
-      if (red3Count === 4) {
-        totals[team] += hasMeld ? 400 : -400;
-      }
-    }
-
-    // melded card values (excluding red threes)
-    for (const rank of MELD_RANKS) {
-      for (const c of pileCards(state.piles[meldPileId(team, rank)] ?? null)) {
-        totals[team] += cardPointValue(c);
-      }
+      for (const c of cards) p.meldCards += cardPointValue(c);
     }
     for (const c of pileCards(state.piles[`${team}-black3-out`] ?? null)) {
-      totals[team] += cardPointValue(c);
+      p.meldCards += cardPointValue(c);
+    }
+
+    const red3Count = state.piles[`${team}-red3`]?.size ?? 0;
+    if (red3Count > 0) {
+      const sign = teamHasAnyMeld(state, team) ? 1 : -1;
+      p.redThrees = sign * (red3Count * 100 + (red3Count === 4 ? 400 : 0));
     }
   }
 
-  // subtract remaining hand cards
   for (const pid of PLAYERS) {
-    const team = teamFor(pid);
     for (const c of pileCards(state.piles[`${pid}-hand`] ?? null)) {
-      totals[team] -= cardPointValue(c);
+      parts[teamFor(pid)].inHand -= cardPointValue(c);
     }
   }
 
-  return totals;
+  return parts;
+}
+
+function handTotals(parts: Record<Team, HandParts>): Record<Team, number> {
+  const sum = (p: HandParts) => HAND_PARTS.reduce((t, k) => t + p[k], 0);
+  return { A: sum(parts.A), B: sum(parts.B) };
 }
 
 function checkBoardValidity(
@@ -1223,7 +1138,8 @@ function endHandWithoutGoingOut(
   engineEvents: EngineEvent[],
   result: (handScore: Record<Team, number>) => Text
 ): ValidationResult {
-  const handScore = computeHandScore(handEndState, null, null);
+  const handParts = scoreHand(handEndState, null, null);
+  const handScore = handTotals(handParts);
   const updatedGameScore: Record<Team, number> = {
     A: (rulesState.gameScore.A ?? 0) + (handScore.A ?? 0),
     B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
@@ -1237,6 +1153,7 @@ function endHandWithoutGoingOut(
     dealerIndex: (rulesState.dealerIndex + 1) % 4,
     gameScore: updatedGameScore,
     lastHandScore: handScore,
+    lastHandParts: handParts,
     turnPhase: "must-draw",
     tookDiscardThisTurn: false,
     pickedUpFromDiscardCardIds: [],
@@ -1372,7 +1289,7 @@ export const canastaRules: GameRuleModule = {
   evaluateForSeat(state, seat) {
     const { gameScore } = getRulesState(state.rulesState);
     // The match score so far and what the hand would add if it ended now,
-    // counted as computeHandScore does, less going out.
+    // counted as scoreHand does, less going out.
     const worth = (team: Team) => {
       let total = gameScore[team] ?? 0;
       let hasMeld = false;
@@ -1838,11 +1755,12 @@ export const canastaRules: GameRuleModule = {
         const handEndState = buildStateFromProjected(state, projected);
 
         const concealed = wentOutConcealed(handEndState, rulesState, current);
-        const handScore = computeHandScore(
+        const handParts = scoreHand(
           handEndState,
           team,
           concealed ? team : null
         );
+        const handScore = handTotals(handParts);
         const updatedGameScore: Record<Team, number> = {
           A: (rulesState.gameScore.A ?? 0) + (handScore.A ?? 0),
           B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
@@ -1857,6 +1775,7 @@ export const canastaRules: GameRuleModule = {
           dealerIndex: (rulesState.dealerIndex + 1) % 4,
           gameScore: updatedGameScore,
           lastHandScore: handScore,
+          lastHandParts: handParts,
           turnPhase: "must-draw",
           tookDiscardThisTurn: false,
           pickedUpFromDiscardCardIds: [],
@@ -2429,11 +2348,12 @@ export const canastaRules: GameRuleModule = {
               rulesState,
               current
             );
-            const handScore = computeHandScore(
+            const handParts = scoreHand(
               handEndState,
               myTeam,
               concealed ? myTeam : null
             );
+            const handScore = handTotals(handParts);
             const updatedGameScore: Record<Team, number> = {
               A: (rulesState.gameScore.A ?? 0) + (handScore.A ?? 0),
               B: (rulesState.gameScore.B ?? 0) + (handScore.B ?? 0),
@@ -2461,6 +2381,7 @@ export const canastaRules: GameRuleModule = {
               dealerIndex: (rulesState.dealerIndex + 1) % 4,
               gameScore: updatedGameScore,
               lastHandScore: handScore,
+              lastHandParts: handParts,
               turnPhase: "must-draw",
               tookDiscardThisTurn: false,
               pickedUpFromDiscardCardIds: [],

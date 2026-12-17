@@ -403,88 +403,40 @@
   "scoreboards": [
     {
       "id": "canasta-main",
-      "title": "Canasta – Score",
-      "rows": 4,
+      "title": { "key": "Canasta, first to {n}", "params": { "n": 5000 } },
+      "rows": 2,
       "cols": 3,
       "cells": [
-        {
-          "row": 0,
-          "col": 0,
-          "text": "Team",
-          "role": "header",
-          "align": "left"
-        },
+        { "row": 0, "col": 0, "text": "", "role": "header" },
         {
           "row": 0,
           "col": 1,
-          "text": "Score",
+          "text": {
+            "key": "{a} & {b}",
+            "params": { "a": { "seat": "S" }, "b": { "seat": "N" } }
+          },
           "role": "header",
           "align": "right"
         },
         {
           "row": 0,
           "col": 2,
-          "text": "Target",
+          "text": {
+            "key": "{a} & {b}",
+            "params": { "a": { "seat": "W" }, "b": { "seat": "E" } }
+          },
           "role": "header",
           "align": "right"
         },
         {
           "row": 1,
           "col": 0,
-          "text": "NS",
-          "role": "header",
+          "text": { "key": "Total" },
+          "role": "total",
           "align": "left"
         },
-        {
-          "row": 1,
-          "col": 1,
-          "text": "0",
-          "align": "right"
-        },
-        {
-          "row": 1,
-          "col": 2,
-          "text": "5000",
-          "align": "right"
-        },
-        {
-          "row": 2,
-          "col": 0,
-          "text": "EW",
-          "role": "header",
-          "align": "left"
-        },
-        {
-          "row": 2,
-          "col": 1,
-          "text": "0",
-          "align": "right"
-        },
-        {
-          "row": 2,
-          "col": 2,
-          "text": "5000",
-          "align": "right"
-        },
-        {
-          "row": 3,
-          "col": 0,
-          "text": "Phase",
-          "role": "header",
-          "align": "left"
-        },
-        {
-          "row": 3,
-          "col": 1,
-          "text": "Setup",
-          "align": "left"
-        },
-        {
-          "row": 3,
-          "col": 2,
-          "text": "",
-          "align": "left"
-        }
+        { "row": 1, "col": 1, "text": "0", "role": "total", "align": "right" },
+        { "row": 1, "col": 2, "text": "0", "role": "total", "align": "right" }
       ]
     }
   ]
