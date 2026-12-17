@@ -22,7 +22,11 @@ import {
 } from "../utils/pileTransitions";
 import type { Text } from "../../../shared/phrase";
 import { sameText } from "../i18n/gameText";
-import { SHOWN_BEFORE_TAKEN_MS, cardTravelMs } from "../utils/animationTimings";
+import {
+  GATHER_MS,
+  SHOWN_BEFORE_TAKEN_MS,
+  cardTravelMs,
+} from "../utils/animationTimings";
 import { createPayloadQueue } from "./payloadQueue";
 import { outcomeOf, seatResult } from "../../../shared/outcome";
 import { describeLifecycle } from "../../../shared/lifecycle";
@@ -678,6 +682,28 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
     );
     let pendingFlipPause = false;
     let shuffled = false;
+    // The moves from `start` on that take cards on the table back to the
+    // stock, as a new round begins; they fly together.
+    const gatherRun = (start: number) => {
+      const run: Extract<ViewEventPayload, { type: "move-cards" }>[] = [];
+      for (const event of animationEvents.slice(start)) {
+        if (
+          event.type !== "move-cards" ||
+          event.cardIds.length === 0 ||
+          event.fromPileId === event.toPileId ||
+          nextView.piles.find((pile) => pile.id === event.toPileId)?.role !==
+            "stock" ||
+          ![event.fromPileId, event.toPileId].every(
+            (pileId) =>
+              visiblePileIds.has(pileId) &&
+              !context.outOfSightPileIds?.has(pileId)
+          )
+        )
+          break;
+        run.push(event);
+      }
+      return run;
+    };
     let alreadyLifted =
       lastAction?.action === "move" && lastAction.playerId === context.playerId;
 
@@ -720,6 +746,61 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       }
 
       const uniqueCardIds = Array.from(new Set(event.cardIds));
+      const gathered = isNextDeal ? gatherRun(index) : [];
+      if (gathered.length > 1) {
+        let gatheredView = workingView;
+        for (const move of gathered) {
+          gatheredView = sortForDisplay(
+            applyViewEventToView(gatheredView, move, nextView, {
+              animateOnlyCards: true,
+            }),
+            context
+          );
+        }
+        const cardIds = [...new Set(gathered.flatMap((move) => move.cardIds))];
+        const lastIndex = index + gathered.length - 1;
+        if (lastIndex === lastMoveIndex && remainingInQueue === 0) {
+          tailView = nextView;
+        }
+        commit(
+          {
+            transitionCardIds: new Set(cardIds.slice(0, MAX_TRANSITION_CARDS)),
+            movingCardIds: new Set(cardIds),
+            headerTransitionCards: [],
+          },
+          true
+        );
+        if (audible) effects.playSound("sweep");
+        effects.setTransitionDuration(GATHER_MS);
+        const land = () => {
+          workingView = gatheredView;
+          lastAuthoritativeView = workingView;
+          commit({ view: workingView }, true);
+        };
+        const transition = transitions.start(() => {
+          if (!isStale()) land();
+        }, "gather");
+        if (transition) await skip.awaitTransition(transition);
+        else land();
+        effects.setTransitionDuration(duration);
+        if (isStale()) return;
+        if (skip.isRequested()) {
+          skipToFinal(lastIndex + 1);
+          return;
+        }
+        commit({ transitionCardIds: null }, true);
+        for (const move of gathered) {
+          workingView = sortForDisplay(
+            applyMoveRevealToView(workingView, move, nextView),
+            context
+          );
+        }
+        lastAuthoritativeView = workingView;
+        commit({ view: workingView }, true);
+        if (audible) effects.playSound("packet");
+        index = lastIndex;
+        continue;
+      }
       const movingIds = new Set<number>(uniqueCardIds);
       const nextWorkingView = sortForDisplay(
         applyViewEventToView(workingView, event, nextView, {

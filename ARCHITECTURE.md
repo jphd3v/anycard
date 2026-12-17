@@ -1176,6 +1176,9 @@ reporting changes through `onChange`:
   the same payload's next move (a trick swept to its winner, a capture to
   its pile, a burned pile) rest for `SHOWN_BEFORE_TAKEN_MS` first, so the
   completed table is seen. The rule reads only the events, never a game.
+  When a later deal starts, the consecutive moves that take cards on the
+  table back to a stock fly as one transition (`GATHER_MS`), each card
+  leaving a little apart on its own tilt and arc (`utils/viewTransition.ts`).
   After the last flight and flip, the presenter shows the final view
   immediately. Skip finishes the current payload and keeps only the newest
   queued payload.

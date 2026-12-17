@@ -519,6 +519,60 @@ for (const deckOnTable of [true, false]) {
   });
 }
 
+test("next round gathers every pile's cards in one flight", async () => {
+  const layout: GameLayout = {
+    ...LAYOUT,
+    rows: 3,
+    zones: [
+      ...LAYOUT.zones,
+      { id: "zone-table", cell: { row: 2, col: 0 }, piles: ["table"] },
+    ],
+  };
+  const types: (string | undefined)[] = [];
+  const { presenter, frames } = setup({
+    layout,
+    transitions: {
+      isAvailable: () => true,
+      start: (update, type) => {
+        types.push(type);
+        update();
+        return { finished: Promise.resolve() };
+      },
+    },
+  });
+  const stock = { ...pile("deck", []), role: "stock" as const };
+  await presenter.receive(
+    makeView(1, [], [1, 2], {
+      piles: [stock, pile("hand-p2", [1, 2], "p2"), pile("table", [3, 4])],
+      rulesState: { hasDealt: false, dealNumber: 1 },
+    })
+  );
+  const gather = (
+    from: string,
+    cardIds: [number, ...number[]]
+  ): ViewEventPayload => ({
+    type: "move-cards",
+    fromPileId: from,
+    toPileId: "deck",
+    cardIds,
+  });
+  await presenter.receive(
+    makeView(2, [1, 2, 3, 4], [], {
+      piles: [
+        { ...stock, cards: pile("deck", [1, 2, 3, 4]).cards },
+        pile("hand-p2", [], "p2"),
+        pile("table", []),
+      ],
+      lastAction: { id: "s2", playerId: "p1", action: "start-game" },
+      lastViewEvents: [gather("hand-p2", [1, 2]), gather("table", [3, 4])],
+    })
+  );
+  assert.deepEqual(types, ["gather"], "one flight");
+  const flight = frames.find((frame) => frame.transitionCardIds?.size);
+  assert.deepEqual([...flight!.transitionCardIds!].sort(), [1, 2, 3, 4]);
+  assert.deepEqual(cardsIn(presenter.getFrame().view, "deck"), [1, 2, 3, 4]);
+});
+
 test("a deal comes from the menu button even from a stock on the table; a draw comes from the stock", async () => {
   const fromHeader = async (lastAction?: GameView["lastAction"]) => {
     const { presenter, frames } = setup();
