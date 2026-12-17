@@ -1518,15 +1518,22 @@ reads a world the bot sampled, never the real hidden cards.
 The engine builds candidates from `listLegalIntentsForPlayer` and gives them
 opaque `c0`, `c1`, ... ids.
 
-### 8.4 Fireproof Legal Intents (Candidate + Filter Pattern)
+### 8.4 Legal intents come from `validate` (candidate + filter)
 
-To avoid duplicating complex logic between `validate` and `listLegalIntentsForPlayer`, rule modules should follow the **Candidate + Filter** pattern.
+`validate` is the single source of truth for a game's rules. A rule module
+lists legal intents without restating them:
 
-1.  **Generation**: The rule module identifies all logically plausible moves based on the physical state (e.g., "any card in hand could potentially be played to the center").
-2.  **Filtering**: Each candidate intent is passed through the module's own `validate(state, candidate)` function.
-3.  **Enumeration**: Only candidates that return `{ valid: true }` are included in the legal intents list.
+1.  **Generate** every plausible move from the table (for example, any card
+    in hand to the centre).
+2.  **Filter** each through the module's own `validate(state, candidate)`.
+3.  **List** only the candidates it accepts.
 
-This architecture treats `validate` as the **single source of truth** for game rules. It prevents "desync" bugs where the AI is offered a move that the engine subsequently rejects, which is a fatal error for the AI subsystem.
+Both lists the engine hands out are built this way, so neither can drift from
+the rules: the bot's candidates (a refused move would cost a fallback, or a
+fatal AI error), and the person's list the table marks playable cards from.
+A game whose bot considers fewer moves than a person may make, such as only
+whole melds, gives the person's list through `listLegalIntentsForView`;
+otherwise a legal card would show as unplayable.
 
 ### 8.5 Policy flow
 
@@ -1980,6 +1987,9 @@ have an automated winner or subsequent-deal scenario. See
 ## 14. Design Philosophy: Explicit Intent over Automation
 
 When implementing game rules, prefer **Explicit Intent** over **Implicit Automation**.
+What the engine may still resolve by itself, and when a game may settle a
+minor choice for the player, is decided in
+[ADR 0009](docs/adr/0009-the-engine-resolves-consequences-players-make-choices.md).
 
 ### 14.1 The Principle
 
