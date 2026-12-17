@@ -225,6 +225,16 @@ export const fi: Readonly<Record<string, string>> = {
   Waiting: "Odottaa",
   Finished: "Päättynyt",
   "Not available now": "Ei saatavilla nyt",
+  Statistics: "Tilastot",
+  "Finished games: {n}": "Päättyneitä pelejä: {n}",
+  "No finished games yet. Your results appear here once a game ends.":
+    "Ei vielä päättyneitä pelejä. Tuloksesi näkyvät tässä, kun peli päättyy.",
+  Won: "Voitot",
+  Lost: "Tappiot",
+  Tied: "Tasapelit",
+  "{win} won · {loss} lost · {tie} tied":
+    "{win} voittoa · {loss} tappiota · {tie} tasapeliä",
+  "By game": "Peleittäin",
   "Clear finished ({n})": "Poista päättyneet ({n})",
   Delete: "Poista",
   Remove: "Poista listalta",

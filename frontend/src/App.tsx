@@ -18,6 +18,7 @@ import {
   isMenuOpenAtom,
   isScoreboardOpenAtom,
   backendRuntimeAtom,
+  gameResultsAtom,
   recentGamesAtom,
   welcomedAtom,
   soundEnabledAtom,
@@ -43,6 +44,7 @@ import { HomeScreen } from "./components/Home/HomeScreen";
 import { getGameDefinition } from "./connection/gameDefinitions";
 import { firstFreeSeat } from "./session/freeSeat";
 import { MyGamesSheet } from "./components/Home/MyGamesSheet";
+import { StatsSheet } from "./components/Home/StatsSheet";
 import { Welcome } from "./components/Home/Welcome";
 import { listMyGames } from "./session/myGames";
 import { deleteDeviceGames } from "./worker/saveStore";
@@ -92,6 +94,9 @@ export default function App() {
   const [availableGames, setAvailableGames] = useAtom(availableGamesAtom);
   const [activeGames, setActiveGames] = useAtom(activeGamesAtom);
   const [recentGames, setRecentGames] = useAtom(recentGamesAtom);
+  const gameResults = useAtomValue(gameResultsAtom);
+  const nameOfGame = (id: string) =>
+    gameWords(id, availableGames.find((game) => game.id === id)?.name ?? id);
   const setBackendRuntime = useSetAtom(backendRuntimeAtom);
 
   const rulesId = useAtomValue(rulesIdAtom);
@@ -435,13 +440,7 @@ export default function App() {
               {!gameId && routeError && (
                 <RouteErrorMessage
                   error={routeError}
-                  gameName={(rulesId) =>
-                    gameWords(
-                      rulesId,
-                      availableGames.find((game) => game.id === rulesId)
-                        ?.name ?? rulesId
-                    )
-                  }
+                  gameName={nameOfGame}
                   onHome={() =>
                     session.dismissRouteError({ refreshLobby: true })
                   }
@@ -494,6 +493,7 @@ export default function App() {
                   onOpenSettings={() => menu.openLayer("settings")}
                   onOpenSignIn={() => menu.openLayer("sign-in")}
                   onOpenAbout={() => menu.openLayer("about")}
+                  onOpenStats={() => menu.openLayer("stats")}
                   family={
                     family.status.member
                       ? {
@@ -514,13 +514,7 @@ export default function App() {
               {!gameId && !routeError && menu.route.screen === "my-games" && (
                 <MyGamesSheet
                   games={myGames}
-                  nameOf={(rulesId) =>
-                    gameWords(
-                      rulesId,
-                      availableGames.find((game) => game.id === rulesId)
-                        ?.name ?? rulesId
-                    )
-                  }
+                  nameOf={nameOfGame}
                   now={Date.now()}
                   onOpen={(game) => {
                     menu.clear();
@@ -592,6 +586,15 @@ export default function App() {
                       );
                     case "about":
                       return <AboutOverlay key={key} onClose={menu.back} />;
+                    case "stats":
+                      return (
+                        <StatsSheet
+                          key={key}
+                          results={gameResults}
+                          nameOf={nameOfGame}
+                          onClose={menu.back}
+                        />
+                      );
                   }
                 })}
 

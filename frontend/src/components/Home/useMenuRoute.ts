@@ -18,7 +18,8 @@ export type MenuBase =
   | { screen: "table-menu" };
 
 /** A sheet over a screen or over another layer. */
-export type MenuLayer = "rules" | "scores" | "sign-in" | "settings" | "about";
+export type MenuLayer =
+  "rules" | "scores" | "sign-in" | "settings" | "about" | "stats";
 
 export type MenuRoute = MenuBase & { layers: MenuLayer[] };
 
@@ -28,6 +29,7 @@ const LAYERS: readonly MenuLayer[] = [
   "sign-in",
   "settings",
   "about",
+  "stats",
 ];
 const isLayer = (segment: string): segment is MenuLayer =>
   (LAYERS as readonly string[]).includes(segment);

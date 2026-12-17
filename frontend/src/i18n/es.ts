@@ -224,6 +224,16 @@ export const es: Readonly<Record<string, string>> = {
   Waiting: "Esperando",
   Finished: "Terminada",
   "Not available now": "No disponible ahora",
+  Statistics: "Estadísticas",
+  "Finished games: {n}": "Partidas terminadas: {n}",
+  "No finished games yet. Your results appear here once a game ends.":
+    "Aún no hay partidas terminadas. Tus resultados aparecerán aquí cuando termine una.",
+  Won: "Ganadas",
+  Lost: "Perdidas",
+  Tied: "Empatadas",
+  "{win} won · {loss} lost · {tie} tied":
+    "{win} ganadas · {loss} perdidas · {tie} empatadas",
+  "By game": "Por juego",
   "Clear finished ({n})": "Borrar terminadas ({n})",
   Delete: "Borrar",
   Remove: "Quitar",

@@ -12,6 +12,7 @@ import type {
 } from "../../shared/schemas";
 import type { Text } from "../../shared/phrase";
 import type { RecentGameEntry } from "./session/gameSession";
+import type { GameResult } from "./session/gameResults";
 
 export type AvailableGame = {
   id: string;
@@ -88,6 +89,12 @@ export const activeGamesAtom = atomWithImmer<ActiveGameSummary[]>([]);
 export const welcomedAtom = atomWithStorage<boolean>("welcomed", false);
 export const recentGamesAtom = atomWithStorage<RecentGameEntry[]>(
   "recent-games",
+  []
+);
+
+/** How the viewer's finished games went, for Statistics; see `gameResults.ts`. */
+export const gameResultsAtom = atomWithStorage<GameResult[]>(
+  "game-results",
   []
 );
 

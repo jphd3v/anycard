@@ -27,6 +27,7 @@ type HomeScreenProps = {
   onOpenSettings: () => void;
   onOpenSignIn: () => void;
   onOpenAbout: () => void;
+  onOpenStats: () => void;
   /** The family, once this player is in it; null while they are not. */
   family: { people: FamilyPerson[]; myUserId: string | null } | null;
   /** Family tables with a free seat; null where this player can't join. */
@@ -52,6 +53,7 @@ export function HomeScreen({
   onOpenSettings,
   onOpenSignIn,
   onOpenAbout,
+  onOpenStats,
   family,
   openTables,
   onJoinTable,
@@ -198,7 +200,7 @@ export function HomeScreen({
       </div>
 
       <footer className="home-footer">
-        <span className="flex gap-2">
+        <span className="flex flex-wrap justify-center gap-2">
           <button
             type="button"
             data-testid="home-settings"
@@ -208,6 +210,16 @@ export function HomeScreen({
           >
             {MenuIcons.gear}
             {t("Settings")}
+          </button>
+          <button
+            type="button"
+            data-testid="home-stats"
+            onClick={onOpenStats}
+            aria-haspopup="dialog"
+            className="footer-button"
+          >
+            {MenuIcons.chart}
+            {t("Statistics")}
           </button>
           <button
             type="button"

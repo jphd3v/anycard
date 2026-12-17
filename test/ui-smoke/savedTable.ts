@@ -87,6 +87,38 @@ export async function playedGame(
 }
 
 /**
+ * A game played from `seed` on the engine to its end, every seat playing its
+ * first legal move, as the offline table saves it.
+ */
+export async function finishedGame(
+  rulesId: string,
+  seed: string
+): Promise<SavedGame> {
+  const initial = loadAndValidateGameConfig(rulesId, seed);
+  const gameId = `local-${rulesId}-${seed}`;
+  state.initGame({ ...initial, gameId });
+  const seats = initial.players.map((player) => player.id);
+  try {
+    for (let made = 0; made < 5000; made++) {
+      const game = state.projectState(gameId)!;
+      if (game.winner !== null) return savedGameOf(gameId)!;
+      const events = state.getEvents(gameId);
+      const moves = seats.flatMap((seat) =>
+        legalIntentsForPlayer(game, events, seat).filter(
+          (intent) => intent.type === "move" || intent.type === "action"
+        )
+      );
+      if (moves.length === 0) throw new Error(`${rulesId}: no seat can move`);
+      const { refused } = await replayMoves(gameId, [{ ...moves[0], gameId }]);
+      if (refused) throw new Error(`${rulesId}: ${refused}`);
+    }
+    throw new Error(`${rulesId}: the game never ended`);
+  } finally {
+    state.closeGame(gameId);
+  }
+}
+
+/**
  * Opens `save` on the offline table as its first seat, and waits for the
  * phone's table unless `table` names the larger screens' one.
  */

@@ -83,13 +83,23 @@ Online on the left with the footer under them, Games on the right.
   row that scrolls sideways, so the games start high on the screen. Home is
   calmer than a table: rows and cards answer a pointer by colour, never by
   moving, and the name in the header does not shimmer.
-- **Footer.** Settings · About, and one line with copyright, licence and
-  version.
+- **Footer.** Settings · Statistics · About, and one line with copyright,
+  licence and version. The buttons wrap onto a second row when they do not
+  fit.
+- **Statistics.** A sheet with how the player's finished games went: Won,
+  Lost and Tied counts for all games, one line each for On this device and
+  Online, and one line per game, the most played first. A game counts when
+  this browser sees it end with the player in a seat, once, as a win, loss
+  or tie for that seat (a partner's win is the player's win). Results are
+  kept on the device apart from the games, so deleting a game leaves its
+  result counted. Games that ended before results were kept are not counted.
+  With nothing counted yet, the sheet says so.
 
 Checks: a Playwright test with saves in each state shows the right cards and
 list labels; the list sheet lists all saves; with no saves there are no
 cards; offline Home has no Online section; the filters narrow the list and
-say how many games are shown.
+say how many games are shown; a game played to its end on the device shows
+in Statistics.
 
 ## 2. A game's sheet
 

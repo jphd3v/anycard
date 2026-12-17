@@ -3945,6 +3945,32 @@ dialog.result-layer {
 .menu-disclosure-body > * + * {
   border-top: 1px solid var(--menu-line);
 }
+.stats-counts {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.stats-count {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 0.75rem 0.5rem;
+  background: var(--menu-card);
+  border: 1px solid var(--menu-line);
+  border-radius: 1rem;
+}
+.stats-count dd {
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+.stats-count dt {
+  font-size: 0.875rem;
+  color: var(--color-ink-muted);
+}
 .my-game-remove {
   display: grid;
   flex: none;

@@ -6,6 +6,7 @@ import {
   gameIdAtom,
   connectionAtom,
   playerIdAtom,
+  gameResultsAtom,
   recentGamesAtom,
   gameSeedAtom,
   rulesIdAtom,
@@ -21,6 +22,7 @@ import {
   type GameSessionState,
 } from "./gameSession";
 import { usePresentedView } from "../presenter/presented";
+import { recordResult } from "./gameResults";
 
 const browserHistory: GameSessionHistory = {
   path: () => window.location.pathname,
@@ -101,6 +103,15 @@ export function useGameSession(presenter: ViewPresenter): {
   useEffect(() => {
     if (view) session.noteProgress(view);
   }, [session, view]);
+
+  useEffect(() => {
+    if (!view) return;
+    const entry = recentGames.find((game) => game.gameId === view.gameId);
+    if (!entry) return;
+    const results = store.get(gameResultsAtom);
+    const next = recordResult(results, entry, view, Date.now());
+    if (next !== results) store.set(gameResultsAtom, next);
+  }, [store, view, recentGames]);
 
   useEffect(() => {
     const handleOnline = () => session.networkChanged(true);
