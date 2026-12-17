@@ -23,7 +23,7 @@
   "Choose a card from your hand.": "Elige una carta de tu mano.",
   "Follow suit: play a {suit}.": "Hay que asistir: juega {suit}.",
   "You have no {lead}, so you must play a trump ({trump}).": "No tienes {lead}, así que debes fallar con triunfo ({trump}).",
-  "{player} takes the trick": "{player} se lleva la baza",
+  "{player} takes the trick": "{player} se llevó la baza",
   "Take tricks and declare marriages with your partner.": "Gana bazas y canta con tu compañero.",
   "Trick-taking": "Bazas",
   "No declaration": "Sin cante",

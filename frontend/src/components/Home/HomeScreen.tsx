@@ -11,6 +11,7 @@ import { MenuIcons } from "./menuIcons";
 import { LogoMark, Wordmark } from "../Wordmark";
 import { useShownConnection } from "../../hooks/useShownConnection";
 import { t } from "../../i18n";
+import { AnimatedEllipsis } from "../AnimatedEllipsis";
 import { gameWords } from "../../i18n/gameText";
 
 type HomeScreenProps = {
@@ -135,7 +136,7 @@ export function HomeScreen({
             className="menu-card flex min-h-12 flex-col justify-center gap-0.5 px-4 py-2.5"
           >
             <span className="text-[0.9375rem] font-semibold text-ink">
-              {t("Offline. Trying again…")}
+              <AnimatedEllipsis text={t("Offline. Trying again…")} />
             </span>
             <span className="text-[0.8125rem] text-ink-muted">
               {t(

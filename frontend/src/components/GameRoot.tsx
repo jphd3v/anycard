@@ -56,6 +56,7 @@ import type { HighlightedWidget } from "../presenter/viewPresenter";
 import type { FloatingDecoration } from "../presenter/floating";
 import { usePositionedFloatingItems } from "../hooks/usePositionedFloatingItems";
 import { t } from "../i18n";
+import { AnimatedEllipsis } from "./AnimatedEllipsis";
 
 const MOBILE_COMPACT_HANDS_QUERY =
   "(pointer: coarse) and ((max-width: 900px) or (max-height: 520px))";
@@ -584,7 +585,7 @@ export function GameRoot({
     if (!layout) {
       return (
         <div className="w-full h-full flex items-center justify-center p-8 text-ink-muted">
-          {t("Loading the table…")}
+          <AnimatedEllipsis text={t("Loading the table…")} />
         </div>
       );
     }

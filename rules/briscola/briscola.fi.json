@@ -7,7 +7,7 @@
   "Play a card from your hand onto the trick.": "Pelaa kortti kädestäsi tikkiin.",
   "Only the two players at the table can play.": "Vain pöydän kaksi pelaajaa voivat pelata.",
   "That isn't possible right now.": "Se ei onnistu juuri nyt.",
-  "{player} takes the trick.": "{player} vie tikin.",
+  "{player} takes the trick.": "{player} vei tikin.",
   "Hand {hand}: {first} {firstPoints}, {second} {secondPoints}.": "Jako {hand}: {first} {firstPoints}, {second} {secondPoints}.",
   "Briscola": "Briscola",
   "Use trumps to capture the most valuable cards.": "Kerää arvokkaimmat kortit valttien avulla.",

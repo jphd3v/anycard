@@ -71,7 +71,7 @@
   "Deal the cards to begin.": "Reparte las cartas para empezar.",
   "Now play a card from your hand.": "Ahora juega una carta de tu mano.",
   "Play your cards first.": "Primero juega tus cartas.",
-  "{player} takes trick {n}.": "{player} gana la baza {n}.",
+  "{player} takes trick {n}.": "{player} ganó la baza {n}.",
   "Choose Pass or Double.": "Elige Paso o Doblo.",
   "Choose Pass or Redouble.": "Elige Paso o Redoblo.",
   "Everyone passed: All-pass Misère.": "Todos pasaron: Misère de todos pasan.",

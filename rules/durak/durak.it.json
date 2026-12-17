@@ -17,7 +17,7 @@
   "There is no attack card to beat.": "Non c'è nessuna carta d'attacco da battere.",
   "That card can't beat the {card}. Play a higher card of the same suit, or a trump ({trump}).": "Quella carta non batte {card}. Gioca una carta più alta dello stesso seme o una briscola ({trump}).",
   "You can end the bout once every attack card is beaten.": "Puoi chiudere l'attacco quando ogni carta d'attacco è stata battuta.",
-  "{player} takes the cards.": "{player} raccoglie le carte.",
+  "{player} takes the cards.": "{player} ha raccolto le carte.",
   "Exchange the six of trumps": "Scambia il sei di briscola",
   "Only the player dealt or drawing the six of trumps may exchange it for the face-up trump, while the talon lasts.": "Solo chi ha ricevuto o pescato il sei di briscola può scambiarlo con la briscola scoperta, e solo finché resta il mazzo.",
   "{player} exchanges the six of trumps for the {card}.": "{player} scambia il sei di briscola con il {card}.",

@@ -23,7 +23,7 @@
   "Choose a card from your hand.": "Scegli una carta dalla mano.",
   "Follow suit: play a {suit}.": "Devi rispondere al seme: gioca {suit}.",
   "You have no {lead}, so you must play a trump ({trump}).": "Non hai {lead}, quindi devi giocare una briscola ({trump}).",
-  "{player} takes the trick": "{player} fa la presa",
+  "{player} takes the trick": "{player} ha fatto la presa",
   "Take tricks and declare marriages with your partner.": "Fai prese e accusa re e donna con il tuo compagno.",
   "Trick-taking": "Prese",
   "No declaration": "Nessuna accusa",

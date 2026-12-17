@@ -7,7 +7,7 @@
   "Play a card from your hand onto the trick.": "Gioca una carta dalla mano in tavola.",
   "Only the two players at the table can play.": "Possono giocare solo i due giocatori al tavolo.",
   "That isn't possible right now.": "Adesso non si può.",
-  "{player} takes the trick.": "{player} fa la presa.",
+  "{player} takes the trick.": "{player} ha fatto la presa.",
   "Hand {hand}: {first} {firstPoints}, {second} {secondPoints}.": "Smazzata {hand}: {first} {firstPoints}, {second} {secondPoints}.",
   "Briscola": "Briscola",
   "Use trumps to capture the most valuable cards.": "Usa le briscole per prendere le carte che valgono di più.",

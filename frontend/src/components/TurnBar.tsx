@@ -13,6 +13,7 @@ import { statusMessageAtom } from "../state";
 import { useToast } from "../hooks/useToast";
 import { promptView, turnPrompt } from "../table/turnPrompt";
 import { SuitText } from "./SuitText";
+import { AnimatedEllipsis } from "./AnimatedEllipsis";
 import { CloudOffIcon } from "./CloudIcons";
 import { t } from "../i18n";
 import { say } from "../i18n/gameText";
@@ -265,7 +266,11 @@ export function TurnBar({
           ) : (
             <span className="turn-prompt-dot" aria-hidden="true" />
           )}
-          <SuitText text={prompt} />
+          {prompt.endsWith("…") ? (
+            <AnimatedEllipsis text={prompt} />
+          ) : (
+            <SuitText text={prompt} />
+          )}
           {waitingForTurn && (
             <span className="turn-waiting-dots" aria-hidden="true">
               <span />

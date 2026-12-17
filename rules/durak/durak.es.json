@@ -17,7 +17,7 @@
   "There is no attack card to beat.": "No hay ninguna carta de ataque que ganar.",
   "That card can't beat the {card}. Play a higher card of the same suit, or a trump ({trump}).": "Esa carta no gana a {card}. Juega una carta más alta del mismo palo o un triunfo ({trump}).",
   "You can end the bout once every attack card is beaten.": "Puedes terminar el asalto cuando todas las cartas de ataque estén ganadas.",
-  "{player} takes the cards.": "{player} recoge las cartas.",
+  "{player} takes the cards.": "{player} recogió las cartas.",
   "Exchange the six of trumps": "Cambiar el seis de triunfo",
   "Only the player dealt or drawing the six of trumps may exchange it for the face-up trump, while the talon lasts.": "Solo quien recibió o robó el seis de triunfo puede cambiarlo por el triunfo descubierto, y solo mientras quede mazo.",
   "{player} exchanges the six of trumps for the {card}.": "{player} cambia el seis de triunfo por el {card}.",

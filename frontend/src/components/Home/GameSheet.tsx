@@ -9,6 +9,7 @@ import { Disclosure, MenuGroup, MenuRow } from "./menuControls";
 import { MenuIcons } from "./menuIcons";
 import { Sheet } from "./Sheet";
 import { t } from "../../i18n";
+import { AnimatedEllipsis } from "../AnimatedEllipsis";
 import { gameWords } from "../../i18n/gameText";
 
 /** Loads a game's definition once the sheet opens; null until it arrives. */
@@ -86,7 +87,7 @@ export function GameSheet({
           className="menu-button-gold w-full gap-2"
         >
           {MenuIcons.play}
-          {isStarting ? t("Starting…") : t("Play")}
+          {isStarting ? <AnimatedEllipsis text={t("Starting…")} /> : t("Play")}
         </button>
         {withFamily && (
           <p className="-mt-1 text-center text-[0.875rem] text-ink-muted">

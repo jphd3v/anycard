@@ -17,7 +17,7 @@
   "There is no attack card to beat.": "Pöydässä ei ole kaadettavaa hyökkäyskorttia.",
   "That card can't beat the {card}. Play a higher card of the same suit, or a trump ({trump}).": "Tuo kortti ei kaada korttia {card}. Pelaa saman maan korkeampi kortti tai valtti ({trump}).",
   "You can end the bout once every attack card is beaten.": "Voit lopettaa kierroksen, kun jokainen hyökkäyskortti on kaadettu.",
-  "{player} takes the cards.": "{player} ottaa kortit.",
+  "{player} takes the cards.": "{player} otti kortit.",
   "Exchange the six of trumps": "Vaihda valttikutonen",
   "Only the player dealt or drawing the six of trumps may exchange it for the face-up trump, while the talon lasts.": "Valttikutosen voi vaihtaa näkyvään valttiin vain pelaaja, joka sai sen jaossa tai nosti sen pakasta, ja vain niin kauan kuin pakkaa on jäljellä.",
   "{player} exchanges the six of trumps for the {card}.": "{player} vaihtaa valttikutosen korttiin {card}.",

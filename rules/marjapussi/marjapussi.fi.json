@@ -23,7 +23,7 @@
   "Choose a card from your hand.": "Valitse kortti kädestäsi.",
   "Follow suit: play a {suit}.": "Maata on tunnustettava: pelaa {suit}.",
   "You have no {lead}, so you must play a trump ({trump}).": "Sinulla ei ole maata {lead}, joten sinun on lyötävä valtilla ({trump}).",
-  "{player} takes the trick": "{player} vie tikin",
+  "{player} takes the trick": "{player} vei tikin",
   "Take tricks and declare marriages with your partner.": "Vie tikkejä ja ilmoita pareja kaverisi kanssa.",
   "Trick-taking": "Tikkipeli",
   "No declaration": "Ei ilmoitusta",

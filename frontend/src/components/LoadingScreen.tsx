@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
+import { AnimatedEllipsis } from "./AnimatedEllipsis";
 
 /** How long the words stand alone before saying the wait may be long. */
 const EXPLAIN_AFTER_MS = 3000;
@@ -32,10 +33,6 @@ export function LoadingScreen({
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
-  // The title's "…" is drawn as dots that take turns, so a long wait (a
-  // sleeping server can take a minute to wake) still looks alive.
-  const words = title.replace(/…$/, "");
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onBack();
@@ -58,14 +55,7 @@ export function LoadingScreen({
       data-testid="loading-screen"
     >
       <p className="font-serif-display text-[1.5rem] leading-tight text-ink">
-        {words}
-        {words !== title && (
-          <span className="loading-dots" aria-hidden>
-            <span>.</span>
-            <span>.</span>
-            <span>.</span>
-          </span>
-        )}
+        <AnimatedEllipsis text={title} />
       </p>
       {explain && (
         <p className="loading-screen-note text-[0.875rem] text-ink-muted">
