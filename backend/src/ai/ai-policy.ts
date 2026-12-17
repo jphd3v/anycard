@@ -2,10 +2,10 @@
 
 import type {
   ClientIntent,
-  GameEvent,
   GameState,
   GameView as PlayerGameView,
 } from "../../../shared/schemas.js";
+import type { EventLog } from "../event-log.js";
 import type { SeatProjection } from "../view-projection.js";
 import { GAME_PLUGINS } from "../rules/registry.js";
 import { legalIntentsForPlayer } from "../rule-engine.js";
@@ -38,7 +38,7 @@ export interface AiPolicyInput {
    * The table as the engine holds it, for policies that simulate. Only the
    * host running the engine supplies it; the seat's view stays the contract.
    */
-  table?: { state: GameState; events: GameEvent[]; viewSalt: string };
+  table?: { state: GameState; events: EventLog; viewSalt: string };
 }
 
 /** Where a decision reports what it did. */

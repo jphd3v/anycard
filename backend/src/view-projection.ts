@@ -1,7 +1,6 @@
 import { outcomeOf } from "../../shared/outcome.js";
 import type {
   ClientIntent,
-  GameEvent,
   GameState,
   GameView,
   LastAction,
@@ -10,6 +9,7 @@ import type {
   SeatPresence,
 } from "../../shared/schemas.js";
 import type { EngineEvent } from "../../shared/validation.js";
+import { logCount, type EventLog } from "./event-log.js";
 import { legalIntentsForPlayer, legalIntentsForView } from "./rule-engine.js";
 import { toViewCardId, toViewIntent } from "./view-ids.js";
 import { applyLegalActionsToView } from "./util/actions.js";
@@ -30,18 +30,24 @@ import type { Text } from "../../shared/phrase.js";
  */
 
 export type ProjectionInputs = {
-  /** The game's event log; its length is the state version. */
-  events: GameEvent[];
+  /** The game's event log; its event count is the state version. */
+  events: EventLog;
   viewSalt: string;
   /** From the game's metadata: actions are shown to every viewer. */
   showActionsToAll: boolean;
   warn?: (message: string, details: Record<string, unknown>) => void;
 };
 
+/**
+ * What redacting an event reads of the state right after it: a whole state,
+ * or the slice `eventStateSlice` keeps.
+ */
+export type EventState = Pick<GameState, "piles" | "cards" | "cardVisuals">;
+
 /** Events just applied, with the state right after each when known. */
 export type ProjectedChange = {
   events?: EngineEvent[];
-  statesAfter?: GameState[];
+  statesAfter?: EventState[];
   lastAction?: LastAction;
 };
 
@@ -100,7 +106,7 @@ export function projectChange(
       : [{ event, stateAfter: recent.statesAfter?.[index] }]
   );
   const fatalErrors = rawEvents.filter((event) => event.type === "fatal-error");
-  const stateVersion = inputs.events.length;
+  const stateVersion = logCount(inputs.events);
   const legal = legalIntentsBySeat(state, inputs);
 
   return {
@@ -164,11 +170,7 @@ function legalIntentsBySeat(
   { viewSalt, events }: ProjectionInputs
 ): LegalIntentsBySeat {
   const memo = (
-    list: (
-      state: GameState,
-      events: GameEvent[],
-      seatId: string
-    ) => ClientIntent[]
+    list: (state: GameState, events: EventLog, seatId: string) => ClientIntent[]
   ) => {
     const bySeat = new Map<string, ClientIntent[]>();
     return (seatId: string) => {
@@ -427,7 +429,7 @@ function rulesStateForViewer(
 
 function redactEvent(
   event: EngineEvent,
-  eventState: GameState | undefined,
+  eventState: EventState | undefined,
   viewSalt: string,
   viewerId: string
 ): EngineEvent {
@@ -472,6 +474,31 @@ function redactEvent(
   }
 
   return event;
+}
+
+/**
+ * The part of `stateAfter` that redacting `event` reads, for hosts that keep
+ * recent events to project later without keeping whole states.
+ */
+export function eventStateSlice(
+  event: EngineEvent,
+  stateAfter: GameState
+): EventState {
+  if (event.type !== "move-cards") return { piles: {}, cards: {} };
+  const pile = stateAfter.piles[event.toPileId];
+  const cards: GameState["cards"] = {};
+  const cardVisuals: NonNullable<GameState["cardVisuals"]> = {};
+  for (const id of event.cardIds) {
+    const card = stateAfter.cards[id];
+    if (card) cards[id] = card;
+    const visual = stateAfter.cardVisuals?.[id];
+    if (visual) cardVisuals[id] = visual;
+  }
+  return {
+    piles: pile ? { [event.toPileId]: { ...pile, cardIds: [] } } : {},
+    cards,
+    ...(Object.keys(cardVisuals).length > 0 ? { cardVisuals } : {}),
+  };
 }
 
 function personalizeLastAction(

@@ -1,16 +1,13 @@
 import { isOver } from "../../shared/outcome.js";
-import type {
-  ClientIntent,
-  GameState,
-  GameEvent,
-} from "../../shared/schemas.js";
+import type { ClientIntent, GameState } from "../../shared/schemas.js";
+import type { EventLog } from "./event-log.js";
 import type { ValidationResult } from "../../shared/validation.js";
 import { buildValidationState } from "./validation-state.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
 
 function buildValidationStateForPlayer(
   gameState: GameState,
-  events: GameEvent[],
+  events: EventLog,
   playerId: string
 ) {
   const probeIntent: ClientIntent = {
@@ -24,7 +21,7 @@ function buildValidationStateForPlayer(
 
 export async function validateMove(
   state: GameState,
-  events: GameEvent[],
+  events: EventLog,
   intent: ClientIntent
 ): Promise<ValidationResult> {
   // Build a single ValidationState from the pre-move state + current event log
@@ -54,7 +51,7 @@ export async function validateMove(
 /** Legal intents for `playerId` in `state`; none once the game has a winner. */
 export function legalIntentsForPlayer(
   gameState: GameState,
-  events: GameEvent[],
+  events: EventLog,
   playerId: string
 ): ClientIntent[] {
   if (isOver(gameState)) return [];
@@ -77,7 +74,7 @@ export function legalIntentsForPlayer(
  */
 export function legalIntentsForView(
   gameState: GameState,
-  events: GameEvent[],
+  events: EventLog,
   playerId: string
 ): ClientIntent[] {
   if (isOver(gameState)) return [];

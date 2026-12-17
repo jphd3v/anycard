@@ -1,4 +1,5 @@
-import type { ClientIntent, GameEvent } from "../../../shared/schemas.js";
+import type { ClientIntent } from "../../../shared/schemas.js";
+import { logWindow, type EventLog } from "../event-log.js";
 
 /**
  * Whether `intent` sends a card straight back to the pile `seat`'s own move
@@ -8,15 +9,16 @@ import type { ClientIntent, GameEvent } from "../../../shared/schemas.js";
  * turn passed to `seat`.
  */
 function undoesOwnMove(
-  events: readonly GameEvent[],
+  events: EventLog,
   seat: string,
   intent: ClientIntent
 ): boolean {
   if (intent.type !== "move") return false;
   const cardIds =
     intent.cardIds ?? (intent.cardId === undefined ? [] : [intent.cardId]);
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index];
+  const { tail } = logWindow(events);
+  for (let index = tail.length - 1; index >= 0; index -= 1) {
+    const event = tail[index];
     if (event.type === "set-current-player" && event.player !== seat) {
       return false;
     }
@@ -41,7 +43,7 @@ function undoesOwnMove(
  */
 export function withoutUndos<T>(
   items: readonly T[],
-  events: readonly GameEvent[],
+  events: EventLog,
   seat: string,
   intentOf: (item: T) => ClientIntent,
   ownsPile?: (pileId: string) => boolean

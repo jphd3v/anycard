@@ -739,6 +739,14 @@ Use it for temporal logic:
 
 Do not treat it as primary state.
 
+Rules see no more of the log than `moveIndex` (the event count) and
+`recentEvents`. Play therefore needs only the count and the end of the log, so
+engine calls take either the whole log or a window on it
+(`backend/src/event-log.ts`). The window keeps the recent events and the
+current turn, which bots read to avoid undoing their own moves. A full log is
+needed only to show the game log; a host that keeps only a window rebuilds the
+log by replaying the moves.
+
 ---
 
 ## 4. Engine events: the only way to change state

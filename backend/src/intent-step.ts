@@ -11,6 +11,7 @@ import { legalIntentsForPlayer, validateMove } from "./rule-engine.js";
 import { buildValidationState } from "./validation-state.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
 import { applyEvent } from "./event-application.js";
+import { appendToLog, type EventLog } from "./event-log.js";
 import { resolveEventAttribution } from "./event-attribution.js";
 
 /**
@@ -46,7 +47,7 @@ export type IntentStepOptions = {
 
 export async function runIntentStep(
   state: GameState,
-  log: GameEvent[],
+  log: EventLog,
   intent: ClientIntent,
   options: IntentStepOptions
 ): Promise<IntentStepResult> {
@@ -125,7 +126,10 @@ export async function runIntentStep(
     const shown = deriveDisplay(
       buildValidationState(
         workingState,
-        [...log, ...applied.map((entry) => entry.event)],
+        appendToLog(
+          log,
+          applied.map((entry) => entry.event)
+        ),
         intent
       )
     );
@@ -148,7 +152,7 @@ export async function runIntentStep(
  */
 function offeredOutOfTurn(
   state: GameState,
-  log: GameEvent[],
+  log: EventLog,
   intent: ClientIntent
 ): boolean {
   if (intent.type !== "action") return false;
@@ -163,7 +167,7 @@ function offeredOutOfTurn(
  */
 function preValidateIntent(
   state: GameState,
-  log: GameEvent[],
+  log: EventLog,
   intent: ClientIntent
 ): Text | null {
   if (isOver(state)) {

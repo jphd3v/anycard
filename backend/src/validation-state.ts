@@ -1,11 +1,7 @@
 import { outcomeOf } from "../../shared/outcome.js";
 import type { GameOutcome } from "../../shared/schemas.js";
-import type {
-  ClientIntent,
-  GameEvent,
-  GameState,
-  Pile,
-} from "../../shared/schemas.js";
+import type { ClientIntent, GameState, Pile } from "../../shared/schemas.js";
+import { logWindow, RECENT_EVENT_COUNT, type EventLog } from "./event-log.js";
 import type { ValidationHints } from "./rules/interface.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
 import { isPileVisibleToPlayer } from "./visibility.js";
@@ -106,7 +102,7 @@ function shouldIncludeTopCard(
 
 export function buildValidationState(
   gameState: GameState,
-  events: GameEvent[],
+  events: EventLog,
   intent: ClientIntent
 ): ValidationState {
   const piles: Record<string, ValidationPileSummary> = {};
@@ -158,25 +154,25 @@ export function buildValidationState(
     piles[pileId] = pileSummary;
   }
 
-  // Map GameEvent[] to SimplifiedEvent[]
-  const allSimplifiedEvents: SimplifiedEvent[] = events.map((event, index) => {
-    const simplified: SimplifiedEvent = {
-      index,
-      type: event.type,
-      playerId: event.playerId,
-    };
+  const { count, tail } = logWindow(events);
+  const tailStart = count - tail.length;
+  const recentEvents = tail
+    .slice(-RECENT_EVENT_COUNT)
+    .map((event, offset, recent) => {
+      const simplified: SimplifiedEvent = {
+        index: tailStart + tail.length - recent.length + offset,
+        type: event.type,
+        playerId: event.playerId,
+      };
 
-    if (event.type === "move-cards") {
-      simplified.fromPileId = event.fromPileId;
-      simplified.toPileId = event.toPileId;
-      simplified.cardIds = event.cardIds;
-    }
+      if (event.type === "move-cards") {
+        simplified.fromPileId = event.fromPileId;
+        simplified.toPileId = event.toPileId;
+        simplified.cardIds = event.cardIds;
+      }
 
-    return simplified;
-  });
-
-  // Take only the last 10 events
-  const recentEvents = allSimplifiedEvents.slice(-10);
+      return simplified;
+    });
 
   const allCards: Record<number, { id: number; rank: string; suit: string }> =
     {};
@@ -198,7 +194,7 @@ export function buildValidationState(
     pileProperties: gameState.pileProperties,
     piles,
     rulesState: rulesState ?? null,
-    moveIndex: events.length,
+    moveIndex: count,
     recentEvents,
     allCards,
     players: gameState.players.map((p) => ({

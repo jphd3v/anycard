@@ -21,6 +21,7 @@ const tsconfigRootDir = path.dirname(fileURLToPath(import.meta.url));
 // facilities.
 const engineCoreFiles = [
   "backend/src/intent-step.ts",
+  "backend/src/event-log.ts",
   "backend/src/rule-engine.ts",
   "backend/src/validation-state.ts",
   "backend/src/visibility.ts",

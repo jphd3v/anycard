@@ -1,9 +1,6 @@
 import { outcomeOf, seatResult } from "../../../shared/outcome.js";
-import type {
-  ClientIntent,
-  GameEvent,
-  GameState,
-} from "../../../shared/schemas.js";
+import type { ClientIntent, GameState } from "../../../shared/schemas.js";
+import { appendToLog, logCount, type EventLog } from "../event-log.js";
 import { runIntentStep } from "../intent-step.js";
 import { legalIntentsForPlayer } from "../rule-engine.js";
 import { isPileVisibleToPlayer } from "../visibility.js";
@@ -56,7 +53,7 @@ export function planSearch(
 
 export type SimulationInput = {
   state: GameState;
-  events: GameEvent[];
+  events: EventLog;
   seat: string;
   /** The seat's legal intents, in engine card ids. */
   intents: ClientIntent[];
@@ -128,7 +125,7 @@ function inWorld(
 /** Who may act now and what they may do. */
 function nextActor(
   state: GameState,
-  events: GameEvent[]
+  events: EventLog
 ): { seat: string; intents: ClientIntent[] } | null {
   const seats = state.currentPlayer
     ? [state.currentPlayer]
@@ -142,16 +139,19 @@ function nextActor(
 
 async function step(
   state: GameState,
-  events: GameEvent[],
+  events: EventLog,
   intent: ClientIntent
-): Promise<{ state: GameState; events: GameEvent[] } | null> {
+): Promise<{ state: GameState; events: EventLog } | null> {
   const result = await runIntentStep(state, events, intent, {
-    eventId: (index) => events.length + index + 1,
+    eventId: (index) => logCount(events) + index + 1,
   });
   if (!result.ok) return null;
   return {
     state: result.applied[result.applied.length - 1]?.stateAfter ?? state,
-    events: [...events, ...result.applied.map((applied) => applied.event)],
+    events: appendToLog(
+      events,
+      result.applied.map((applied) => applied.event)
+    ),
   };
 }
 
@@ -185,7 +185,7 @@ function standing(state: GameState, seat: string): number {
 }
 
 async function playout(
-  start: { state: GameState; events: GameEvent[] },
+  start: { state: GameState; events: EventLog },
   seat: string,
   random: () => number,
   moves: number
