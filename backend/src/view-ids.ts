@@ -59,3 +59,45 @@ export function resolveEngineCardId(
   }
   return null;
 }
+
+/**
+ * The intent with the acting seat's view card ids replaced by engine card ids;
+ * null when a card id names no card that seat can see.
+ */
+export function toEngineIntent(
+  state: GameState,
+  intent: ClientIntent,
+  viewSalt: string
+): ClientIntent | null {
+  if (intent.type !== "move") return intent;
+  const toEngine = (viewCardId: number) =>
+    resolveEngineCardId(viewCardId, viewSalt, intent.playerId, state);
+  const targetIndex =
+    typeof intent.targetIndex === "number"
+      ? { targetIndex: intent.targetIndex }
+      : {};
+  const base = {
+    type: "move" as const,
+    gameId: intent.gameId,
+    playerId: intent.playerId,
+    fromPileId: intent.fromPileId,
+    toPileId: intent.toPileId,
+    ...targetIndex,
+  };
+
+  if (intent.cardIds && intent.cardIds.length > 0) {
+    const engineCardIds: number[] = [];
+    for (const viewCardId of intent.cardIds) {
+      const engineCardId = toEngine(viewCardId);
+      if (engineCardId == null) return null;
+      engineCardIds.push(engineCardId);
+    }
+    return { ...base, cardIds: engineCardIds };
+  }
+  if (intent.cardId !== undefined) {
+    const engineCardId = toEngine(intent.cardId);
+    if (engineCardId == null) return null;
+    return { ...base, cardId: engineCardId };
+  }
+  return intent;
+}

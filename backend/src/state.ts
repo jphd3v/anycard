@@ -142,14 +142,15 @@ function changed(gameId: string, record: GameRecord): void {
   notifyPersistenceChange(gameId, "upsert");
 }
 
-type TurnCount = { currentPlayerId: string | null; turnNumber: number };
+/** Who holds the turn and how many times it has passed to a seat. */
+export type TurnCount = { currentPlayerId: string | null; turnNumber: number };
 
-function startingTurn(initialState: GameState): TurnCount {
+export function startingTurn(initialState: GameState): TurnCount {
   const currentPlayerId = initialState.currentPlayer ?? null;
   return { currentPlayerId, turnNumber: currentPlayerId ? 1 : 0 };
 }
 
-function countTurns(from: TurnCount, events: GameEvent[]): TurnCount {
+export function countTurns(from: TurnCount, events: GameEvent[]): TurnCount {
   let { currentPlayerId, turnNumber } = from;
   for (const event of events) {
     if (event.type !== "set-current-player") continue;

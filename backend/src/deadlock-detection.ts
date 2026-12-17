@@ -5,6 +5,7 @@ import {
   type GameState,
 } from "../../shared/schemas.js";
 import { appendEvent, getEvents } from "./state.js";
+import type { EventLog } from "./event-log.js";
 import { legalIntentsForPlayer, legalIntentsForView } from "./rule-engine.js";
 import { GAME_PLUGINS } from "./rules/registry.js";
 import { describeLifecycle } from "../../shared/lifecycle.js";
@@ -31,7 +32,7 @@ export function clearDeadlockAssertForGame(gameId: string): void {
  */
 function countSeatIntents(
   state: GameState,
-  events: GameEvent[],
+  events: EventLog,
   playerId: string
 ): number {
   const bot = legalIntentsForPlayer(state, events, playerId).length;
@@ -40,44 +41,24 @@ function countSeatIntents(
 }
 
 /**
- * Checks for a turn deadlock in `state` and, if found, appends the
- * fatal-error event and records the dedup cache entry so the same state
- * version isn't re-flagged on the next check. Only the intent pipeline calls
- * this, inside the game's queue. Returns the event to
- * broadcast, or null if there's no deadlock (or it was already recorded for
- * this state version).
+ * Why `state` is a turn deadlock, as the fatal-error message, or null when
+ * some seat can act, the game is over or it waits for its deal. Pure: hosts
+ * decide whether a deadlock was already recorded for this state.
  */
-export function checkAndRecordTurnDeadlock(
-  gameId: string,
-  state: GameState
-): GameEvent | null {
+export function findTurnDeadlock(
+  state: GameState,
+  events: EventLog
+): string | null {
   const plugin = GAME_PLUGINS[state.rulesId];
-  if (!plugin || !plugin.ruleModule.listLegalIntentsForPlayer) {
-    return null;
-  }
-
-  if (isOver(state)) {
-    clearDeadlockAssertForGame(gameId);
-    return null;
-  }
-
+  if (!plugin || !plugin.ruleModule.listLegalIntentsForPlayer) return null;
+  if (isOver(state)) return null;
   // Before the deal a table waits for start-game, which is not a seat's turn.
-  if (describeLifecycle(state).awaitingStart) {
-    clearDeadlockAssertForGame(gameId);
-    return null;
-  }
+  if (describeLifecycle(state).awaitingStart) return null;
 
   const currentPlayer = state.currentPlayer;
-  const events = getEvents(gameId);
-  const stateVersion = events.length;
-  if (deadlockAssertStateVersionByGame.get(gameId) === stateVersion) {
-    return null;
-  }
-
   let detail: string;
   try {
     if (currentPlayer && countSeatIntents(state, events, currentPlayer) > 0) {
-      clearDeadlockAssertForGame(gameId);
       return null;
     }
 
@@ -101,10 +82,7 @@ export function checkAndRecordTurnDeadlock(
 
     // With nobody to move, a seat that can act (a Ready press, say) keeps
     // the table going.
-    if (!currentPlayer && otherPlayersWithIntents.length > 0) {
-      clearDeadlockAssertForGame(gameId);
-      return null;
-    }
+    if (!currentPlayer && otherPlayersWithIntents.length > 0) return null;
 
     const seats = otherPlayersWithIntents
       .map((entry) => `${entry.playerId}:${entry.count}`)
@@ -117,13 +95,37 @@ export function checkAndRecordTurnDeadlock(
   } catch (error) {
     // Rules that cannot list the moves leave every seat stuck as surely.
     console.error("[DEADLOCK_ASSERT] Failed to evaluate deadlock", {
-      gameId,
+      gameId: state.gameId,
       error,
     });
     detail = `the rules failed while listing legal intents: ${error instanceof Error ? error.message : String(error)}`;
   }
 
-  const message = `${DEADLOCK_ASSERT_PREFIX} ${detail} game=${gameId} rules=${state.rulesId}`;
+  return `${DEADLOCK_ASSERT_PREFIX} ${detail} game=${state.gameId} rules=${state.rulesId}`;
+}
+
+/**
+ * Checks for a turn deadlock in `state` and, if found, appends the
+ * fatal-error event and records the dedup cache entry so the same state
+ * version isn't re-flagged on the next check. Only the intent pipeline calls
+ * this, inside the game's queue. Returns the event to
+ * broadcast, or null if there's no deadlock (or it was already recorded for
+ * this state version).
+ */
+export function checkAndRecordTurnDeadlock(
+  gameId: string,
+  state: GameState
+): GameEvent | null {
+  const events = getEvents(gameId);
+  const stateVersion = events.length;
+  if (deadlockAssertStateVersionByGame.get(gameId) === stateVersion) {
+    return null;
+  }
+  const message = findTurnDeadlock(state, events);
+  if (!message) {
+    clearDeadlockAssertForGame(gameId);
+    return null;
+  }
   const fatalEvent: GameEvent = {
     id: Date.now(),
     gameId,

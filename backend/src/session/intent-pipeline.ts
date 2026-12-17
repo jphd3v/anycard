@@ -18,13 +18,13 @@ import {
   trimFinishedGamesNow,
 } from "../state.js";
 import { runIntentStep, type IntentStepResult } from "../intent-step.js";
-import { resolveEngineCardId } from "../view-ids.js";
+import { toEngineIntent } from "../view-ids.js";
 import { maybeScheduleAiTurn } from "../ai/ai-scheduler.js";
 import {
   checkAndRecordTurnDeadlock,
   clearDeadlockAssertForGame,
 } from "../deadlock-detection.js";
-import { findActionLabel, findMoveLabel } from "../move-labels.js";
+import { describeLastAction } from "../move-labels.js";
 import { notifier, type RecentChange } from "./notifier.js";
 import { english, phrase, type Text } from "../../../shared/phrase.js";
 
@@ -150,7 +150,11 @@ async function processIntent(
     intent = decision.intent;
   }
 
-  const intentForEngine = toEngineCardIds(state, intent);
+  const intentForEngine = toEngineIntent(
+    state,
+    intent,
+    getViewSalt(state.gameId)
+  );
   if (!intentForEngine) {
     return { ok: false, kind: "invalid", reason: "Unknown card" };
   }
@@ -195,26 +199,12 @@ async function processIntent(
     return { ok: false, kind: "error", message };
   }
 
-  const lastAction: LastAction = {
-    id: Math.random().toString(36).substring(2, 11),
-    playerId: intent.playerId,
-    action: intent.type === "action" ? intent.action : "move",
-    label:
-      intent.type === "action"
-        ? findActionLabel(state, intent.action)
-        : findMoveLabel(state, intentForEngine),
-    ...(intent.type === "action" &&
-    state.actions?.cells?.find((cell) => cell.id === intent.action)?.quiet
-      ? { quiet: true }
-      : {}),
-    ...(intentForEngine.type === "move"
-      ? {
-          cardId: intentForEngine.cardId,
-          fromPileId: intentForEngine.fromPileId,
-          toPileId: intentForEngine.toPileId,
-        }
-      : {}),
-  };
+  const lastAction = describeLastAction(
+    state,
+    intent,
+    intentForEngine,
+    Math.random().toString(36).substring(2, 11)
+  );
 
   notifyAfterChange(
     nextState,
@@ -309,45 +299,6 @@ function notifyAfterChange(state: GameState, change?: RecentChange): void {
   } else {
     notifier.stateChanged(state.gameId, change);
   }
-}
-
-/** Intents carry per-viewer card ids; the engine only understands its own. */
-function toEngineCardIds(
-  state: GameState,
-  intent: ClientIntent
-): ClientIntent | null {
-  if (intent.type !== "move") return intent;
-  const viewSalt = getViewSalt(state.gameId);
-  const toEngine = (viewCardId: number) =>
-    resolveEngineCardId(viewCardId, viewSalt, intent.playerId, state);
-  const targetIndex =
-    typeof intent.targetIndex === "number"
-      ? { targetIndex: intent.targetIndex }
-      : {};
-  const base = {
-    type: "move" as const,
-    gameId: intent.gameId,
-    playerId: intent.playerId,
-    fromPileId: intent.fromPileId,
-    toPileId: intent.toPileId,
-    ...targetIndex,
-  };
-
-  if (intent.cardIds && intent.cardIds.length > 0) {
-    const engineCardIds: number[] = [];
-    for (const viewCardId of intent.cardIds) {
-      const engineCardId = toEngine(viewCardId);
-      if (engineCardId == null) return null;
-      engineCardIds.push(engineCardId);
-    }
-    return { ...base, cardIds: engineCardIds };
-  }
-  if (intent.cardId !== undefined) {
-    const engineCardId = toEngine(intent.cardId);
-    if (engineCardId == null) return null;
-    return { ...base, cardId: engineCardId };
-  }
-  return intent;
 }
 
 /**

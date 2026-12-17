@@ -1,4 +1,8 @@
-import type { ClientIntent, GameState } from "../../shared/schemas.js";
+import type {
+  ClientIntent,
+  GameState,
+  LastAction,
+} from "../../shared/schemas.js";
 import { phrase, type Text } from "../../shared/phrase.js";
 import { getSuitSymbol } from "./util/card-notation.js";
 import { isPileVisibleToPlayer } from "./visibility.js";
@@ -53,4 +57,36 @@ export function findMoveLabel(
   }
 
   return card.label || `${card.rank}${getSuitSymbol(card.suit)}`;
+}
+
+/**
+ * What everyone is told about an accepted intent: who did what, labelled from
+ * the pre-move state, with the engine card ids of a move.
+ */
+export function describeLastAction(
+  state: GameState,
+  intent: ClientIntent,
+  engineIntent: ClientIntent,
+  id: string
+): LastAction {
+  return {
+    id,
+    playerId: intent.playerId,
+    action: intent.type === "action" ? intent.action : "move",
+    label:
+      intent.type === "action"
+        ? findActionLabel(state, intent.action)
+        : findMoveLabel(state, engineIntent),
+    ...(intent.type === "action" &&
+    state.actions?.cells?.find((cell) => cell.id === intent.action)?.quiet
+      ? { quiet: true }
+      : {}),
+    ...(engineIntent.type === "move"
+      ? {
+          cardId: engineIntent.cardId,
+          fromPileId: engineIntent.fromPileId,
+          toPileId: engineIntent.toPileId,
+        }
+      : {}),
+  };
 }
