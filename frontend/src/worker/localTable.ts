@@ -25,7 +25,7 @@ const DEVICE = "device";
 
 export type LocalTableOptions = {
   /** Where every game is kept; without one, games last only in memory. */
-  saves?: LocalSaveStore;
+  saves?: Omit<LocalSaveStore, "remove">;
 };
 
 export function createLocalTable(

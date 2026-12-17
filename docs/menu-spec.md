@@ -35,19 +35,26 @@ Online on the left with the footer under them, Games on the right.
   below is the one way in, and Settings has the same sign-in. Where sign-in
   can't work (a build without a server, or sign-in off): a Settings button.
   The connection status sits beside it (section 6).
-- **Your games.** With any kept game: cards that scroll sideways, newest
-  first, for each game that can still be played. A card shows the table as
+- **Your games.** With any kept game: the games that can still be played,
+  newest first, in two groups under small titles, "On this device" and
+  "Online", each a row of cards that scroll sideways. A card shows the table as
   it was last seen (your cards, how many the others hold, what lies in the
   middle; drawn small from a few cards kept with the game, the same for every
   game), or the game's stock preview until the table has been seen, with its
-  state on it (Your turn, Their turn, Waiting for N
-  players), the name, and where it is with when it was last played; tapping
-  it opens the table. Finished games and online ones that cannot be reached
-  stay out of the cards. "All N" opens a list sheet with every kept game,
-  newest first: name, "On this device" or "Online table", state (Your turn, Their
-  turn, Waiting, Finished, Not available now) and when it was last played.
-  Finished games are listed, never removed. With no kept game the section
-  is not shown, and Home starts at the games.
+  state on it (Your turn, Their turn, Waiting for N players), the name, and
+  when it was last played; tapping it opens the table. Finished games and
+  online ones that cannot be reached stay out of the cards. "All N" opens a
+  list sheet with every kept game in the same two groups, newest first: name,
+  state (Your turn, Their turn, Waiting, Finished, Not available now) and when
+  it was last played. With no kept game the section is not shown, and Home
+  starts at the games.
+- **Removing games.** In the list sheet, each game on this device has a
+  delete button, and its group a "Clear finished (N)" button; both ask first
+  and then delete the game's save from the device. An online game is shared,
+  so it can only leave this player's list, and only once no one can play it
+  (finished, or no longer on the server): the server keeps it for the other
+  players. An online game still in play has no remove button. When the last
+  game goes, the sheet closes.
 - **Online.** For a family member: a compact row "Around now" with
   who is online or was seen recently, then **Open tables** when any wait:
   each online table with a free seat, who is waiting and how many seats are
@@ -68,11 +75,14 @@ Online on the left with the footer under them, Games on the right.
   starring never opens the sheet or moves the game. Once any game is starred,
   a "Favorites" chip with the count joins the filter chips and shows only the
   starred games; it is off again when the last star goes. On a screen with a
-  pointer the star's frame lights up under it; starring pops the star once. Two rows of chips filter them: the number of players, and
+  pointer the star's frame lights up under it; starring pops the star once. Two groups of chips filter them: the number of players, and
   the type (`category` in `meta.json`: Trick-taking, Rummy, Capture,
   Shedding, Other). A chip toggles; one of each row may be on. The line under
   the chips says "N games", or with a filter on "Showing N of M games" and
-  "Show all". The chips wrap onto as many rows as they need.
+  "Show all". The chips wrap onto as many rows as they need; on a phone they are one
+  row that scrolls sideways, so the games start high on the screen. Home is
+  calmer than a table: rows and cards answer a pointer by colour, never by
+  moving, and the name in the header does not shimmer.
 - **Footer.** Settings · About, and one line with copyright, licence and
   version.
 

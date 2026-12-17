@@ -10,6 +10,8 @@ export type LocalSaveStore = {
   put(save: SavedGame): Promise<void>;
   /** Keeps a copy of a record that no longer replays in full. */
   keep(gameId: string, record: unknown): Promise<void>;
+  /** Deletes the games' records and every copy kept aside of them. */
+  remove(gameIds: string[]): Promise<void>;
 };
 
 const DB_NAME = "anycard";
@@ -64,7 +66,34 @@ export function indexedDbSaveStore(): LocalSaveStore {
         .add({ gameId, keptAt: new Date().toISOString(), record });
       await committed(transaction);
     },
+    async remove(gameIds) {
+      const ids = new Set(gameIds);
+      const transaction = (await db()).transaction([GAMES, KEPT], "readwrite");
+      const games = transaction.objectStore(GAMES);
+      ids.forEach((id) => games.delete(id));
+      const cursor = transaction.objectStore(KEPT).openCursor();
+      cursor.onsuccess = () => {
+        const at = cursor.result;
+        if (!at) return;
+        if (ids.has((at.value as { gameId?: string }).gameId ?? "")) {
+          at.delete();
+        }
+        at.continue();
+      };
+      await committed(transaction);
+    },
   };
+}
+
+let pageSaves: LocalSaveStore | null = null;
+
+/** Deletes games kept on this device, from the page rather than the worker. */
+export function deleteDeviceGames(gameIds: string[]): void {
+  if (gameIds.length === 0) return;
+  pageSaves ??= indexedDbSaveStore();
+  pageSaves.remove(gameIds).catch((err: unknown) => {
+    console.error("[local] Failed to delete saved games", err);
+  });
 }
 
 /** Games in memory, for tests. */
@@ -83,6 +112,11 @@ export function memorySaveStore(): LocalSaveStore & {
     },
     keep: async (gameId, record) => {
       kept.push({ gameId, record: structuredClone(record) });
+    },
+    remove: async (gameIds) => {
+      gameIds.forEach((id) => games.delete(id));
+      const left = kept.filter((entry) => !gameIds.includes(entry.gameId));
+      kept.splice(0, kept.length, ...left);
     },
   };
 }

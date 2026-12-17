@@ -91,3 +91,16 @@ export function openGames(games: MyGame[]): MyGame[] {
     (game) => game.state !== "finished" && game.state !== "unavailable"
   );
 }
+
+/**
+ * Whether the viewer may take a game off their list. A game on this device is
+ * theirs alone. An online game is shared, so it goes only once no one can
+ * play it, and then only from this list: the server keeps it for the others.
+ */
+export function canRemove(game: MyGame): boolean {
+  return (
+    game.where === "device" ||
+    game.state === "finished" ||
+    game.state === "unavailable"
+  );
+}

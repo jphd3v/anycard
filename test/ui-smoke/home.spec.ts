@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   assertNoConsoleErrors,
+  exitGameViaMenu,
   seedLocalStorage,
   trackConsoleMessages,
 } from "./helpers";
@@ -173,8 +174,12 @@ test("games on this device: Your games skips finished ones, the sheet lists all"
     "Their turn"
   );
   await expect(page.getByTestId("continue:local-theirs")).toContainText(
-    "On this device · 5 minutes ago"
+    "5 minutes ago"
   );
+  await expect(page.getByTestId("your-games:device")).toContainText(
+    "On this device"
+  );
+  await expect(page.getByTestId("your-games:online")).toHaveCount(0);
   await expect(page.getByTestId("continue-state:local-mine")).toHaveText(
     "Your turn"
   );
@@ -184,10 +189,10 @@ test("games on this device: Your games skips finished ones, the sheet lists all"
 
   const rows = await listedStates(page);
   expect(rows.map((row) => row.replace(/\s+/g, " "))).toEqual([
-    "Briscola On this device · 1 minute ago Finished",
-    "Briscola Online table · 2 minutes ago Not available now",
-    "Briscola On this device · 5 minutes ago Their turn",
-    "Briscola On this device · 1 hour ago Your turn",
+    "Briscola 1 minute ago Finished",
+    "Briscola 5 minutes ago Their turn",
+    "Briscola 1 hour ago Your turn",
+    "Briscola 2 minutes ago Not available now",
   ]);
   await expect(page.getByTestId("my-game:online-1")).toBeDisabled();
 
@@ -225,19 +230,92 @@ test("online games take whose turn it is and who is missing from the server", as
   await expect(page.getByTestId("continue-state:waiting")).toHaveText(
     "Waiting for 3 players"
   );
-  await expect(page.getByTestId("continue:waiting")).toContainText(
-    "Online table"
-  );
+  await expect(
+    page.getByTestId("your-games:online").getByTestId("continue:waiting")
+  ).toBeVisible();
   const rows = await listedStates(page);
   expect(rows.map((row) => row.replace(/\s+/g, " "))).toEqual([
-    "Briscola Online table · 1 minute ago Waiting",
-    "Briscola Online table · 2 minutes ago Not available now",
-    "Briscola Online table · 3 minutes ago Their turn",
+    "Briscola 1 minute ago Waiting",
+    "Briscola 2 minutes ago Not available now",
+    "Briscola 3 minutes ago Their turn",
   ]);
+  // Only the game out of play can leave the list; the others are shared.
+  const sheet = page.getByTestId("my-games-sheet");
+  await expect(sheet.locator('[data-testid^="remove-game:"]')).toHaveCount(1);
+  await sheet.getByTestId("remove-game:gone").click();
+  await expect(sheet.getByTestId("remove-confirm")).toContainText(
+    "Other players keep theirs."
+  );
+  await sheet.getByTestId("remove-confirm-yes").click();
+  await expect(sheet.getByTestId("my-game:gone")).toHaveCount(0);
+  await expect(sheet.locator('[data-testid^="my-game:"]')).toHaveCount(2);
   // Sign-in is off on the test server, so nothing offers it.
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("family-sign-in")).toHaveCount(0);
   await expect(page.getByTestId("header-sign-in")).toHaveCount(0);
+  assertNoConsoleErrors(consoleMessages);
+});
+
+test("a game on this device is deleted with its save, and finished ones clear together", async ({
+  page,
+}) => {
+  const consoleMessages = trackConsoleMessages(page);
+  await seedLocalStorage(page, {
+    "recent-games": [
+      kept("local-done1", 3, { turn: "them", finished: true }),
+      kept("local-done2", 4, { turn: "you", finished: true }),
+    ],
+  });
+  await page.goto("/?offline=1");
+  await page.getByTestId("game-tile:briscola").click();
+  await page.getByTestId("play").click();
+  await expect(page).toHaveURL(/\/briscola\/local-/, { timeout: 20000 });
+  const gameId = new URL(page.url()).pathname.split("/")[2]!;
+  await exitGameViaMenu(page);
+
+  const saved = () =>
+    page.evaluate(
+      (id) =>
+        new Promise<boolean>((resolve, reject) => {
+          const open = indexedDB.open("anycard", 1);
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const get = open.result
+              .transaction("games")
+              .objectStore("games")
+              .count(id);
+            get.onsuccess = () => {
+              open.result.close();
+              resolve(get.result > 0);
+            };
+          };
+        }),
+      gameId
+    );
+  await expect.poll(saved).toBe(true);
+
+  await page.getByTestId("all-my-games").click();
+  const sheet = page.getByTestId("my-games-sheet");
+  await sheet.getByTestId(`remove-game:${gameId}`).click();
+  await expect(sheet.getByTestId("remove-confirm")).toContainText(
+    "This can't be undone."
+  );
+  // Cancel keeps it.
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet.getByTestId(`my-game:${gameId}`)).toBeVisible();
+  await sheet.getByTestId(`remove-game:${gameId}`).click();
+  await sheet.getByTestId("remove-confirm-yes").click();
+  await expect(sheet.getByTestId(`my-game:${gameId}`)).toHaveCount(0);
+  await expect.poll(saved).toBe(false);
+
+  await sheet.getByTestId("clear-finished:device").click();
+  await expect(sheet.getByTestId("remove-confirm")).toContainText(
+    "Delete 2 games from the device?"
+  );
+  await sheet.getByTestId("remove-confirm-yes").click();
+  // Nothing is left, so the sheet closes and Home has no games to list.
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId("home-continue")).toHaveCount(0);
   assertNoConsoleErrors(consoleMessages);
 });
 

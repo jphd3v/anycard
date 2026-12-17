@@ -224,8 +224,20 @@ export const es: Readonly<Record<string, string>> = {
   Waiting: "Esperando",
   Finished: "Terminada",
   "Not available now": "No disponible ahora",
+  "Clear finished ({n})": "Borrar terminadas ({n})",
+  Delete: "Borrar",
+  Remove: "Quitar",
+  "Delete {name}": "Borrar {name}",
+  "Remove {name} from your list": "Quitar {name} de tu lista",
+  "Delete this game from the device? This can't be undone.":
+    "¿Borrar esta partida del dispositivo? No se puede deshacer.",
+  "Delete {n} games from the device? This can't be undone.":
+    "¿Borrar {n} partidas del dispositivo? No se puede deshacer.",
+  "Remove this game from your list? Other players keep theirs.":
+    "¿Quitar esta partida de tu lista? Los demás jugadores conservan la suya.",
+  "Remove {n} games from your list? Other players keep theirs.":
+    "¿Quitar {n} partidas de tu lista? Los demás jugadores conservan las suyas.",
   "On this device": "En este dispositivo",
-  "Online table": "Mesa en línea",
   "Waiting for 1 player": "Falta 1 jugador",
   "Waiting for {n} players": "Faltan {n} jugadores",
   "Copy {label}": "Copiar: {label}",

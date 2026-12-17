@@ -11,9 +11,12 @@ export const STATE_LABEL: Record<MyGameState, string> = {
   unavailable: phrase("Not available now"),
 };
 
-export function whereLabel(game: MyGame): string {
-  return game.where === "device" ? t("On this device") : t("Online table");
-}
+/** Where games are kept, in the order Home lists them; titles in English. */
+export const PLACES: ReadonlyArray<{ where: MyGame["where"]; title: string }> =
+  [
+    { where: "device", title: phrase("On this device") },
+    { where: "online", title: phrase("Online") },
+  ];
 
 export function playedAgo(game: MyGame, now: number): string {
   return seenAgo(new Date(game.lastPlayedAt).toISOString(), now);

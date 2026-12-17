@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   openGames,
+  canRemove,
   listMyGames,
   progressOf,
 } from "../frontend/src/session/myGames.js";
@@ -128,4 +129,25 @@ test("progress compares the turn with the viewer's seat", () => {
     turn: "them",
     finished: true,
   });
+});
+
+test("games on this device can always be removed, online ones only once out of play", () => {
+  const games = listMyGames(
+    [
+      entry("local-a", 4, { turn: "you", finished: false, at: 4 }),
+      entry("playing", 3),
+      entry("waiting", 2),
+      entry("done", 1, { turn: "them", finished: true, at: 1 }),
+      entry("gone", 0),
+    ],
+    [
+      onlineGame("playing", {}),
+      onlineGame("waiting", { status: "waiting", numOccupiedSeats: 1 }),
+      onlineGame("done", { status: "finished" }),
+    ]
+  );
+  assert.deepEqual(
+    games.filter(canRemove).map((game) => game.gameId),
+    ["local-a", "done", "gone"]
+  );
 });

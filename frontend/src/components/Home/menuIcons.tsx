@@ -89,6 +89,7 @@ export const MenuIcons = {
       <path d="M12 11v5.5M12 7.5v.01" />
     </>
   ),
+  trash: icon(<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />),
   move: icon(
     <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
   ),

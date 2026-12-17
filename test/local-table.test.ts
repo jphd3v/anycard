@@ -120,6 +120,7 @@ function memorySaves(): LocalSaveStore & { records: Map<string, SavedGame> } {
       records.set(save.gameId, structuredClone(save));
     },
     keep: async () => {},
+    remove: async () => {},
   };
 }
 

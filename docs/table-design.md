@@ -159,7 +159,6 @@ them. Track scope and progress in the issue tracker, not here.
   covers Home. System messages (a missing game, an error) are one centred
   sheet with technical detail under Details; a table opening shows a few
   words on the baize and offers Back to Home when it takes long.
-- Home: review tile height and the Continue presentation before choosing a change.
 - Remaining tiny uppercase labels and hover-only cues: readable labels and
   usable touch feedback. Review larger-screen results explicitly.
 

@@ -3537,6 +3537,19 @@ dialog.result-layer {
     width: 100%;
   }
 }
+.your-games-place {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+.your-games-place + .your-games-place {
+  margin-top: 0.5rem;
+}
+.your-games-place-title {
+  color: var(--color-ink-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
 .your-game .game-preview {
   width: 32%;
 }
@@ -3618,22 +3631,12 @@ dialog.result-layer {
   display: flex;
   overflow-wrap: anywhere;
   width: 100%;
-  padding: 0.875rem 1.125rem 1rem;
+  padding: 0.75rem 1rem 0.875rem;
   border-radius: 0.875rem;
   background-color: var(--bid-card);
-  background-image:
-    url("./components/Home/corner.svg"),
-    linear-gradient(135deg, #fffdf780, transparent 70%);
-  background-position: bottom right;
-  background-repeat: no-repeat;
-  background-size:
-    3rem auto,
-    cover;
   color: #143a2c;
   text-align: left;
-  box-shadow:
-    inset 0 -2px 0 rgb(91 67 34 / 0.15),
-    0 2px 5px rgb(2 19 13 / 0.23);
+  box-shadow: 0 1px 3px rgb(2 19 13 / 0.2);
 }
 .game-meta {
   padding-right: 1.75rem;
@@ -3646,21 +3649,26 @@ dialog.result-layer {
   font-size: 0.9375rem;
   line-height: 1.4;
 }
+/* On a phone the filters are one row that scrolls sideways, so the games
+   start high on the screen. */
 @media (max-width: 639px) {
-  .filter-row {
-    width: 100%;
+  .catalogue-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    scrollbar-width: none;
   }
-  .filter-row .filter-chip {
-    padding-inline: 0.5rem;
-    flex-grow: 1;
+  .filter-row {
+    flex-wrap: nowrap;
+    flex: none;
+  }
+  .filter-chip {
+    flex: none;
+    white-space: nowrap;
   }
   .game-grid {
     gap: 0.625rem;
-  }
-}
-@media (max-width: 479px) {
-  .filter-row:not(.filter-players) .filter-chip {
-    flex-basis: 29%;
   }
 }
 .game-preview {
@@ -3785,7 +3793,6 @@ dialog.result-layer {
   }
   .game-row:hover {
     background-color: #fffaf0;
-    box-shadow: 0 4px 10px rgb(2 19 13 / 0.32);
   }
   .favorite-star:hover {
     background: rgb(116 78 7 / 0.08);
@@ -3816,23 +3823,17 @@ dialog.result-layer {
 .home :is(.menu-icon-button, .footer-button, .your-game, .filter-chip):active {
   box-shadow: inset 0 0 0 2px var(--felt-line);
 }
+/* Home is for finding a game: it answers a pointer by colour, not motion. */
 @media (prefers-reduced-motion: no-preference) {
   .game-row,
   .your-game {
     transition:
-      translate 150ms ease-out,
       background-color 150ms,
       box-shadow 150ms;
   }
-  @media (hover: hover) {
-    .game-row:hover,
-    .your-game:hover {
-      translate: 0 -2px;
-    }
-  }
-  .home :is(.game-row, .your-game):active {
-    translate: 0 1px;
-  }
+}
+.home .wordmark {
+  animation: none;
 }
 .home .game-row:active {
   background-color: #e5dfcd;
@@ -3943,6 +3944,20 @@ dialog.result-layer {
 .menu-group:not(.menu-disclosure) > * + *,
 .menu-disclosure-body > * + * {
   border-top: 1px solid var(--menu-line);
+}
+.my-game-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  border-left: 1px solid var(--menu-line);
+  color: var(--color-ink-muted);
+}
+@media (hover: hover) {
+  .my-game-remove:hover {
+    color: var(--color-ink);
+    background: rgb(2 24 16 / 0.4);
+  }
 }
 .menu-row {
   display: flex;

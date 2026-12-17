@@ -225,8 +225,20 @@ export const fi: Readonly<Record<string, string>> = {
   Waiting: "Odottaa",
   Finished: "Päättynyt",
   "Not available now": "Ei saatavilla nyt",
+  "Clear finished ({n})": "Poista päättyneet ({n})",
+  Delete: "Poista",
+  Remove: "Poista listalta",
+  "Delete {name}": "Poista {name}",
+  "Remove {name} from your list": "Poista {name} listaltasi",
+  "Delete this game from the device? This can't be undone.":
+    "Poistetaanko peli laitteelta? Tätä ei voi perua.",
+  "Delete {n} games from the device? This can't be undone.":
+    "Poistetaanko {n} peliä laitteelta? Tätä ei voi perua.",
+  "Remove this game from your list? Other players keep theirs.":
+    "Poistetaanko peli listaltasi? Muut pelaajat pitävät omansa.",
+  "Remove {n} games from your list? Other players keep theirs.":
+    "Poistetaanko {n} peliä listaltasi? Muut pelaajat pitävät omansa.",
   "On this device": "Tällä laitteella",
-  "Online table": "Online-pöytä",
   "Waiting for 1 player": "Odotetaan 1 pelaajaa",
   "Waiting for {n} players": "Odotetaan {n} pelaajaa",
   "Copy {label}": "Kopioi: {label}",

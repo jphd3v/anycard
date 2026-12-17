@@ -45,6 +45,7 @@ import { firstFreeSeat } from "./session/freeSeat";
 import { MyGamesSheet } from "./components/Home/MyGamesSheet";
 import { Welcome } from "./components/Home/Welcome";
 import { listMyGames } from "./session/myGames";
+import { deleteDeviceGames } from "./worker/saveStore";
 import { isOnDevice } from "./connection/gamePlace";
 import { GameSheet } from "./components/Home/GameSheet";
 import { RulesSheet } from "./components/Home/RulesSheet";
@@ -90,7 +91,7 @@ export default function App() {
   const isConnected = tableConnection !== "offline";
   const [availableGames, setAvailableGames] = useAtom(availableGamesAtom);
   const [activeGames, setActiveGames] = useAtom(activeGamesAtom);
-  const recentGames = useAtomValue(recentGamesAtom);
+  const [recentGames, setRecentGames] = useAtom(recentGamesAtom);
   const setBackendRuntime = useSetAtom(backendRuntimeAtom);
 
   const rulesId = useAtomValue(rulesIdAtom);
@@ -524,6 +525,18 @@ export default function App() {
                   onOpen={(game) => {
                     menu.clear();
                     session.openGame(game.gameId, game.rulesId);
+                  }}
+                  onRemove={(games) => {
+                    const ids = new Set(games.map((game) => game.gameId));
+                    setRecentGames((entries) =>
+                      entries.filter((entry) => !ids.has(entry.gameId))
+                    );
+                    deleteDeviceGames(
+                      games
+                        .filter((game) => game.where === "device")
+                        .map((game) => game.gameId)
+                    );
+                    if (games.length === myGames.length) menu.back();
                   }}
                   onClose={menu.back}
                 />
