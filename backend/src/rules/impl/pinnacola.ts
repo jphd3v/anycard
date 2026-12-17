@@ -39,6 +39,10 @@ function teamFor(playerId: string): Team {
   return playerId === "S" || playerId === "N" ? "A" : "B";
 }
 
+function teamSeats(team: Team): string[] {
+  return team === "A" ? ["S", "N"] : ["W", "E"];
+}
+
 function teamLabel(team: Team): Text {
   const [a, b] = PLAYERS.filter((p) => teamFor(p) === team);
   return phrase("Team {team} ({a} + {b})", {
@@ -58,9 +62,11 @@ function matchEndEvent(scores: Record<Team, number>): EngineEvent | null {
   if (scores.A < 1500 && scores.B < 1500) return null;
   if (scores.A === scores.B)
     return { type: "set-winner", winner: null, outcome: { kind: "tie" } };
+  const team: Team = scores.A > scores.B ? "A" : "B";
   return {
     type: "set-winner",
-    winner: `Team ${scores.A > scores.B ? "A" : "B"}`,
+    winner: `Team ${team}`,
+    outcome: { kind: "won", winners: teamSeats(team) },
   };
 }
 
@@ -886,7 +892,11 @@ function closeOnPinnacolone(
     anchor: { type: "screen" },
   });
   engineEvents.push({ type: "set-current-player", player: null });
-  engineEvents.push({ type: "set-winner", winner: `Team ${team}` });
+  engineEvents.push({
+    type: "set-winner",
+    winner: `Team ${team}`,
+    outcome: { kind: "won", winners: teamSeats(team) },
+  });
   engineEvents.push(scoreboardEvent(nextRS.teamScores));
   return true;
 }

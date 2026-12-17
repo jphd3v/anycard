@@ -1299,7 +1299,17 @@ function handlePlay(
         engineEvents.push(
           totalNS === totalEW
             ? { type: "set-winner", winner: null, outcome: { kind: "tie" } }
-            : { type: "set-winner", winner: totalNS > totalEW ? "NS" : "EW" }
+            : totalNS > totalEW
+              ? {
+                  type: "set-winner",
+                  winner: "NS",
+                  outcome: { kind: "won", winners: ["N", "S"] },
+                }
+              : {
+                  type: "set-winner",
+                  winner: "EW",
+                  outcome: { kind: "won", winners: ["E", "W"] },
+                }
         );
         nextPlayer = null;
       } else {

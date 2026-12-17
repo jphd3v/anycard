@@ -654,7 +654,14 @@ function finishHand(
   if (atTarget.length === 2) {
     end = { type: "set-winner", winner: null, outcome: { kind: "tie" } };
   } else if (atTarget.length === 1) {
-    end = { type: "set-winner", winner: english(teamName(atTarget[0])) };
+    end = {
+      type: "set-winner",
+      winner: english(teamName(atTarget[0])),
+      outcome: {
+        kind: "won",
+        winners: atTarget[0] === "NS" ? ["N", "S"] : ["E", "W"],
+      },
+    };
   }
 
   const dealerIndex = rulesState.dealerIndex ?? 0;

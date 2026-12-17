@@ -109,9 +109,11 @@ function matchEndEvent(gameScore: Record<Team, number>): EngineEvent | null {
   if (gameScore.A === gameScore.B) {
     return { type: "set-winner", winner: null, outcome: { kind: "tie" } };
   }
+  const teamA = gameScore.A > gameScore.B;
   return {
     type: "set-winner",
-    winner: gameScore.A > gameScore.B ? "Team A (S & N)" : "Team B (W & E)",
+    winner: teamA ? "Team A (S & N)" : "Team B (W & E)",
+    outcome: { kind: "won", winners: teamA ? ["S", "N"] : ["W", "E"] },
   };
 }
 

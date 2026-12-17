@@ -150,6 +150,15 @@ for (const plugin of ALL_GAME_PLUGINS) {
         for (const name of outcomeNames(outcome)) {
           assert.ok(!/^(DRAW|Tie at \d+)$/.test(name), `${file}: ${name}`);
         }
+        // Statistics count each player's result, so a team's win names seats.
+        const seats = game.players.map((player) => player.id);
+        for (const seat of seats) {
+          assert.notEqual(
+            seatResult(outcome, seat, seats),
+            "unknown",
+            `${file}: ${seat}'s result`
+          );
+        }
         const { view } = projectSeat(
           game,
           projectionInputs(game),
