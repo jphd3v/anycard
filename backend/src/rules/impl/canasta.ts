@@ -427,8 +427,8 @@ function buildScoreboard(
   ) => {
     cells.push(
       { row, col: 0, text: label, role: role ?? "header", align: "left" },
-      { row, col: 1, text: a, role, align: "right" },
-      { row, col: 2, text: b, role, align: "right" }
+      { row, col: 1, text: a, align: "right", ...(role && { role }) },
+      { row, col: 2, text: b, align: "right", ...(role && { role }) }
     );
     row++;
   };
