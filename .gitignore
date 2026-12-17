@@ -43,4 +43,4 @@ supabase/.temp/
 
 # Convex: the local backend and generated rules data
 .convex/
-convex/lib/rulesFiles.generated.ts
+rules/convexRulesFiles.generated.ts

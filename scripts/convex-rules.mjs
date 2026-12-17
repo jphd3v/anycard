@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes convex/lib/rulesFiles.generated.ts: the rules files the online
+// Writes rules/convexRulesFiles.generated.ts: the rules files the online
 // engine reads (initial state, metadata, landscape layout) as text, keyed
 // `<rulesId>/<fileName>`. Convex functions can't read the disk, and the file
 // is generated rather than kept in git so adding a game touches only rules/.
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rulesDir = path.join(root, "rules");
-const outFile = path.join(root, "convex", "lib", "rulesFiles.generated.ts");
+const outFile = path.join(rulesDir, "convexRulesFiles.generated.ts");
 
 const files = {};
 for (const rulesId of fs.readdirSync(rulesDir).sort()) {

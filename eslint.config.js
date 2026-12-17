@@ -50,6 +50,7 @@ export default tseslint.config(
       "backend/dist",
       "test-artifacts/**",
       "tools/anti-slop/**",
+      "convex/_generated/**",
     ],
   },
   {
@@ -119,6 +120,14 @@ export default tseslint.config(
     rules: baseRules,
   },
   {
+    // Convex's default runtime offers web APIs only, not Node's.
+    name: "convex",
+    files: ["convex/**/*.ts"],
+    extends: baseExtends,
+    languageOptions: { globals: globals.worker },
+    rules: baseRules,
+  },
+  {
     name: "test-tooling",
     files: ["test/**/*.ts", "scripts/*.ts", "playwright.config.ts"],
     extends: baseExtends,
@@ -133,6 +142,7 @@ export default tseslint.config(
       "shared/**/*.ts",
       "test/**/*.ts",
       "scripts/*.ts",
+      "convex/**/*.ts",
     ],
     languageOptions: {
       parserOptions: {
@@ -140,6 +150,7 @@ export default tseslint.config(
           "./backend/tsconfig.json",
           "./frontend/tsconfig.json",
           "./tsconfig.tools.json",
+          "./convex/tsconfig.json",
         ],
         tsconfigRootDir,
       },

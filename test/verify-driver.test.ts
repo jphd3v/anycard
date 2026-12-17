@@ -68,6 +68,7 @@ test("verify --quick runs only the fast steps", () => {
     "guard",
     "format:check",
     "lint",
+    "typecheck:convex",
     "typecheck:tools",
     "check:agnostic",
     "test:contracts",

@@ -51,9 +51,12 @@
     "android:offline:maestro:action": "maestro test test/android/maestro-action.yaml",
     "android:offline:maestro:card": "maestro test test/android/maestro-card.yaml",
     "prepare": "if [ -d .git ]; then husky; fi",
-    "lint:eslint": "eslint backend frontend shared test scripts eslint.config.js playwright.config.ts lighthouserc.cjs --max-warnings 0",
+    "lint:eslint": "eslint backend frontend shared test scripts convex eslint.config.js playwright.config.ts lighthouserc.cjs --max-warnings 0",
     "lint:anti-slop": "oxlint -c oxlint.config.ts backend/src frontend/src shared test --deny-warnings",
     "typecheck:tools": "tsc -p tsconfig.tools.json",
+    "convex:rules": "node scripts/convex-rules.mjs",
+    "convex:dev": "npm run convex:rules && convex dev",
+    "typecheck:convex": "npm run convex:rules && tsc -p convex/tsconfig.json",
     "test:contracts": "tsx --test test/*.test.ts",
     "format:check": "prettier --check .",
     "audit:lighthouse": "npm --prefix backend run build && VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= VITE_SUPABASE_EMAIL_REDIRECT_TO= npm --prefix frontend run build -- --outDir ../test-artifacts/lighthouse-build --emptyOutDir && lhci autorun"

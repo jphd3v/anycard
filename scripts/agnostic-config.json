@@ -36,6 +36,6 @@
     "natural card"
   ],
   "cardTerms": ["joker"],
-  "scanRoots": ["backend/src", "frontend/src", "shared"],
+  "scanRoots": ["backend/src", "frontend/src", "shared", "convex"],
   "excludePaths": ["backend/src/rules/impl/", "backend/src/rules/registry.ts"]
 }

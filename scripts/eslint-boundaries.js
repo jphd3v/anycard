@@ -11,7 +11,7 @@ export const pluginBoundaries = {
     schema: [],
     messages: {
       boundary:
-        "{{source}} may not import {{target}}. Keep plugins isolated and the frontend/shared code independent of the backend (only frontend/src/worker/ hosts it).",
+        "{{source}} may not import {{target}}. Keep plugins isolated, the frontend/shared code independent of the backend (only frontend/src/worker/ hosts it) and the engine independent of convex/.",
     },
   },
   create(context) {
@@ -40,7 +40,9 @@ export const pluginBoundaries = {
         pluginImportsRegistry ||
         (isFrontend && !isEngineWorker && target.startsWith("backend/")) ||
         (isShared &&
-          (target.startsWith("backend/") || target.startsWith("frontend/")));
+          (target.startsWith("backend/") || target.startsWith("frontend/"))) ||
+        ((isShared || source.startsWith("backend/")) &&
+          target.startsWith("convex/"));
       if (crossesBoundary)
         context.report({
           node,
