@@ -187,6 +187,7 @@ export function GameShell({
           <GameRoot
             view={view}
             dealView={presentation.dealView}
+            settled={presentation.settled}
             layout={layout}
             playerId={playerId}
             disabled={!isConnected}

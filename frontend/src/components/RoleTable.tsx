@@ -44,6 +44,8 @@ type PileOptions = {
 type Props = {
   view: GameView;
   dealView?: GameView | null;
+  /** No card is moving or waiting to move. */
+  tableSettled?: boolean;
   /** The game's layout, which places the seats around the table. */
   layout: GameLayout | null;
   viewerSeatId: string;
@@ -115,6 +117,7 @@ function SeatTarget({
 export function RoleTable({
   view,
   dealView,
+  tableSettled = true,
   layout,
   viewerSeatId,
   onTable,
@@ -366,10 +369,11 @@ export function RoleTable({
     return () => clearTimeout(settled);
   }, [giveMiddleRoom, tableKey, laidCards, shrink, middleBox]);
   // Laid cards wrapped onto more rows than their area holds would scroll out
-  // of sight: they give up size the same way until every row shows.
+  // of sight: they give up size the same way until every row shows. Only
+  // once no card moves: a row overflows for a moment while cards land.
   const laidCanShrink = sizes.laid.height > MIN_LAID;
   useEffect(() => {
-    if (!laidCanShrink) return;
+    if (!laidCanShrink || !tableSettled) return;
     const settled = setTimeout(() => {
       const overflows = [
         ...(ref.current?.querySelectorAll(".role-table-laid") ?? []),
@@ -383,7 +387,7 @@ export function RoleTable({
       }));
     }, LAID_SETTLE_MS);
     return () => clearTimeout(settled);
-  }, [laidCanShrink, tableKey, laidCards, shrink]);
+  }, [laidCanShrink, tableSettled, tableKey, laidCards, shrink]);
 
   const area = (size: { height: number; fan: number }): CSSProperties =>
     ({

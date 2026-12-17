@@ -83,6 +83,8 @@ const PILES = '[data-testid^="pile:"]';
 interface Props {
   view: GameView;
   dealView?: GameView | null;
+  /** No card is moving or waiting to move. */
+  settled?: boolean;
   /** The table layout as drawn, already rotated for the viewer's seat. */
   layout: GameLayout | null;
   playerId: string;
@@ -95,6 +97,7 @@ interface Props {
 export function GameRoot({
   view,
   dealView,
+  settled = true,
   layout,
   playerId,
   disabled = false,
@@ -591,6 +594,7 @@ export function GameRoot({
         <RoleTable
           view={view}
           dealView={dealView}
+          tableSettled={settled}
           layout={layout}
           viewerSeatId={localSeatId}
           onTable={pilesOnTable}
