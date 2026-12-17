@@ -2172,6 +2172,18 @@ body,
   .turn-prompt {
     font-size: 12px;
   }
+  /* Buttons that wrap onto a second row make the corner panel tall enough
+     to cover the cards above the hand; narrower buttons keep to one row. */
+  .turn-bar:not(.is-counting) .turn-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .turn-bar:not(.is-counting) .turn-action {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
 }
 
 /* A game waits for one of the actions in the bar. */

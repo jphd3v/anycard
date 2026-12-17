@@ -47,6 +47,8 @@ const crowded: {
     prefer: (intent, seat) =>
       seat === "S" && intent.type === "move" && intent.fromPileId === "discard",
   },
+  // The hand is over: the bar holds the scores and the next round.
+  { rulesId: "canasta", moves: 128 },
   { rulesId: "burraco", moves: 120 },
   { rulesId: "shithead", moves: 20 },
 ];
@@ -61,7 +63,7 @@ test.use({ reducedMotion: "reduce" });
  * (on its side). Cards overlap on purpose only within a pile. A row that
  * scrolls shows only part of its cards, opening at its top card; the rest
  * stay reachable by scrolling. Laid cards all show without scrolling, and the
- * names over the middle's piles cover no seat.
+ * names over the middle's piles cover no seat. The turn bar covers no card.
  */
 function cardCollisions(table: Element): string[] {
   /** The part of an element its scrolling row shows, or all of it. */
@@ -106,6 +108,15 @@ function cardCollisions(table: Element): string[] {
       area: ".role-table-middle",
       id: name.getAttribute("data-testid"),
       rect: name.getBoundingClientRect(),
+    });
+  }
+  // On its side the bar of prompt and actions is a panel over the table.
+  const bar = document.querySelector(".turn-bar");
+  if (bar) {
+    items.push({
+      area: ".turn-bar",
+      id: "the turn bar",
+      rect: bar.getBoundingClientRect(),
     });
   }
   const cards = items.filter((item) => item.id?.startsWith("card:"));
