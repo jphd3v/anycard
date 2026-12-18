@@ -87,12 +87,11 @@ const keystore = home(settings.ANYCARD_KEYSTORE_FILE);
 const playKey = home(settings.PLAY_SERVICE_ACCOUNT_FILE);
 if (!existsSync(keystore)) stop(`${keystore} does not exist`);
 if (!existsSync(playKey)) stop(`${playKey} does not exist`);
-// Without VITE_SERVER_URL the app plays on the phone only.
-if (
-  settings.VITE_SERVER_URL &&
-  !settings.VITE_SERVER_URL.startsWith("https://")
-)
-  stop("VITE_SERVER_URL must be an https:// address");
+// Without VITE_CONVEX_URL the app plays on the phone only.
+for (const key of ["VITE_CONVEX_URL", "VITE_CONVEX_SITE_URL"]) {
+  if (settings[key] && !settings[key].startsWith("https://"))
+    stop(`${key} must be an https:// address`);
+}
 
 const ruby = spawnSync("ruby", ["-e", "print RUBY_VERSION"], {
   encoding: "utf8",
@@ -112,12 +111,10 @@ if (!uploadOnly) {
   // Vite also reads ~/.config/anycard/frontend.env, the local development settings; an empty value overrides it,
   // so the release carries only what the settings file says.
   const viteSettings = Object.fromEntries(
-    [
-      "VITE_SERVER_URL",
-      "VITE_SUPABASE_URL",
-      "VITE_SUPABASE_PUBLISHABLE_KEY",
-      "VITE_SUPABASE_EMAIL_REDIRECT_TO",
-    ].map((k) => [k, settings[k] ?? ""])
+    ["VITE_CONVEX_URL", "VITE_CONVEX_SITE_URL"].map((k) => [
+      k,
+      settings[k] ?? "",
+    ])
   );
   run("npm", ["--prefix", "frontend", "run", "android:aab:release"], {
     ...viteSettings,

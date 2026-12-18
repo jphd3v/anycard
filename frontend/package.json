@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:mobile": "GIT_COMMIT_SHA=$(git rev-parse HEAD) MOBILE_INSECURE=false VITE_ALLOW_INSECURE_HTTP=false npm run build",
-    "build:mobile:insecure": "if [ \"$MOBILE_INSECURE\" != \"true\" ]; then echo \"Refusing insecure mobile build. Set MOBILE_INSECURE=true explicitly.\"; exit 1; fi; GIT_COMMIT_SHA=$(git rev-parse HEAD) MOBILE_INSECURE=true VITE_ALLOW_INSECURE_HTTP=true VITE_SERVER_URL=${VITE_SERVER_URL:-http://10.0.2.2:3000} npm run build",
+    "build:mobile:insecure": "if [ \"$MOBILE_INSECURE\" != \"true\" ]; then echo \"Refusing insecure mobile build. Set MOBILE_INSECURE=true explicitly.\"; exit 1; fi; GIT_COMMIT_SHA=$(git rev-parse HEAD) MOBILE_INSECURE=true VITE_ALLOW_INSECURE_HTTP=true VITE_CONVEX_URL=${VITE_CONVEX_URL:-http://10.0.2.2:3210} npm run build",
     "android:app-link-host": "node scripts/resolve-app-link-host.cjs",
     "android:add": "npx cap add android",
     "android:sync": "APP_LINK_HOST=$(npm run -s android:app-link-host) && MOBILE_INSECURE=false npm run build:mobile && MOBILE_INSECURE=false ORG_GRADLE_PROJECT_appLinkHost=$APP_LINK_HOST npx cap sync android",
