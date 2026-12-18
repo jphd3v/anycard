@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import {
   assertNoConsoleErrors,
   DEFAULT_SEED,
+  exitGameViaMenu,
   joinTable,
   openFamilyTable,
   trackConsoleMessages,
@@ -128,7 +129,7 @@ test("on the turn of a player who left, the other is told a bot will play for th
   await waitForSettledTable(page);
 
   // Whoever leads, the turn reaches P2 once P1 has played, if not already.
-  await otherPage.goto("about:blank");
+  await exitGameViaMenu(otherPage);
   const me = seatOf(page, "P1");
   const away = / is away; a bot plays for them in a minute/;
   await expect
@@ -143,7 +144,7 @@ test("on the turn of a player who left, the other is told a bot will play for th
   await expect(me.bar).toContainText(away);
 
   // Back at the table, it is their turn again, and the bar says they play.
-  await otherPage.goBack();
+  await otherPage.getByTestId(`continue:${gameId}`).click();
   await expect(otherPage.getByTestId("game-table")).toBeVisible();
   await expect(me.bar).toContainText("is playing");
   await expect(me.bar).not.toContainText("away");

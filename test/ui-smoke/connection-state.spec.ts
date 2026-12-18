@@ -6,6 +6,8 @@ import {
   exitGameViaMenu,
   fillWithBots,
   gameIdOf,
+  joinFamily,
+  joinTable,
   goToLobby,
   openFamilyTable,
   openGame,
@@ -119,6 +121,8 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
+    await page.goto("/");
+    await joinFamily(page);
     await page.goto(`/${DEFAULT_RULES_ID}/NOTEXIST`);
 
     await expect(page.getByTestId("game-not-found")).toBeVisible({
@@ -177,7 +181,7 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
     // Someone else, in another browser, opens the same game.
     const newContext = await browser.newContext();
     const newPage = await newContext.newPage();
-    await newPage.goto(`/${DEFAULT_RULES_ID}/${gameId}`);
+    await joinTable(newPage, gameId);
 
     // P1 is taken, so they sit in P2, the free seat.
     await expect(
@@ -313,6 +317,8 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
 
     const other = await browser.newContext();
     const otherPage = await other.newPage();
+    await otherPage.goto("/");
+    await joinFamily(otherPage);
     await otherPage.goto(`/${DEFAULT_RULES_ID}/${gameId}`);
 
     // Every seat is taken: they are told so and land on Home.
@@ -503,29 +509,30 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
     assertNoConsoleErrors(consoleMessages, [/ERR_INTERNET_DISCONNECTED/]);
   });
 
-  test("Server restart during game (simulated) returns user to Home", async ({
+  test("A game the server no longer has returns the user to Home", async ({
     page,
     context,
   }) => {
     const consoleMessages = trackConsoleMessages(page);
 
     const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
-    const gameUrl = page.url();
     await fillWithBots(page);
     await expect(page.locator(".game-layout").first()).toBeVisible({
       timeout: 15000,
     });
 
-    // Close the game on the server, as a restart without saves loses it.
-    const serverUrl = `http://localhost:${process.env.PW_BACKEND_PORT ?? 3011}`;
-    try {
-      await fetch(`${serverUrl}/active-games/${gameId}`, { method: "DELETE" });
-    } catch {
-      // The game is gone either way; the check below is what matters.
-    }
+    // A game the server does not have, as after a restart without saves: the
+    // table's address with its id altered (the server offers no way to delete
+    // a game).
+    const missingUrl = page
+      .url()
+      .replace(
+        gameId,
+        gameId.slice(0, -1) + (gameId.endsWith("a") ? "b" : "a")
+      );
 
     const newPage = await context.newPage();
-    await newPage.goto(gameUrl);
+    await newPage.goto(missingUrl);
 
     const errorMessage = newPage.getByText(
       /Game Not Found|not available|not found/i

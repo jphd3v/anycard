@@ -428,8 +428,6 @@ export const fi: Readonly<Record<string, string>> = {
   Details: "Tiedot",
   "Game ID, seed, times, the full log": "Pelin tunnus, siemen, ajat, koko loki",
   "{n} entries": "{n} merkintää",
-  "The server may take up to a minute to wake up.":
-    "Palvelimen herääminen voi kestää minuutin.",
   "Something went wrong. Please try again.":
     "Jokin meni vikaan. Yritä uudelleen.",
   "{player} took {cards} from {from}.": "{player} otti {cards} ({from}).",

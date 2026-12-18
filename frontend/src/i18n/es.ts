@@ -428,8 +428,6 @@ export const es: Readonly<Record<string, string>> = {
   "Game ID, seed, times, the full log":
     "ID de partida, semilla, horas, registro completo",
   "{n} entries": "{n} entradas",
-  "The server may take up to a minute to wake up.":
-    "El servidor puede tardar hasta un minuto en despertar.",
   "Something went wrong. Please try again.":
     "Algo salió mal. Inténtalo de nuevo.",
   "{player} took {cards} from {from}.": "{player} tomó {cards} ({from}).",

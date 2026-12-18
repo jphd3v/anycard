@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import {
   assertNoConsoleErrors,
   DEFAULT_SEED,
+  exitGameViaMenu,
   joinTable,
   openFamilyTable,
   trackConsoleMessages,
@@ -55,13 +56,13 @@ test("a player who leaves the table shows as away, and their hand fades, until t
   const pod = podOf(page, "P2");
   await expect(pod).not.toHaveClass(/is-away/);
 
-  await otherPage.goto("about:blank");
+  await exitGameViaMenu(otherPage);
   await expect(pod).toHaveClass(/is-away/);
   await expect(pod).toContainText("Away");
   await expect(page.locator("[data-owner-away]")).toHaveCount(1);
 
   // Back at the table, in the seat they hold.
-  await otherPage.goBack();
+  await otherPage.getByTestId(`continue:${gameId}`).click();
   await expect(otherPage.getByTestId("game-table")).toBeVisible();
   await expect(pod).not.toHaveClass(/is-away/);
   await expect(page.locator("[data-owner-away]")).toHaveCount(0);

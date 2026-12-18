@@ -6,7 +6,7 @@ import {
   exitGameViaMenu,
   fillWithBots,
   gameIdOf,
-  goToLobby,
+  joinFamily,
   openFamilyTable,
   seedLocalStorage,
   trackConsoleMessages,
@@ -23,6 +23,8 @@ test.describe("UI Smoke Tests - Error Handling & Edge Cases", () => {
       "toast-autoclose-enabled": false,
     });
 
+    await page.goto("/");
+    await joinFamily(page);
     await page.goto(`/${DEFAULT_RULES_ID}/notfound`);
 
     await expect(
@@ -80,6 +82,8 @@ test.describe("UI Smoke Tests - Error Handling & Edge Cases", () => {
     // Someone else opens the game's address directly.
     const other = await browser.newContext();
     const otherPage = await other.newPage();
+    await otherPage.goto("/");
+    await joinFamily(otherPage);
     await otherPage.goto(`/${DEFAULT_RULES_ID}/${gameId}`);
 
     // They sit down in its free seat, and the table deals.
@@ -121,7 +125,6 @@ test.describe("UI Smoke Tests - Error Handling & Edge Cases", () => {
   test("Game seed is displayed in game menu", async ({ page }) => {
     const consoleMessages = trackConsoleMessages(page);
 
-    await goToLobby(page);
     await openFamilyTable(page, { seed: DEFAULT_SEED });
     await fillWithBots(page);
     await page.locator(".game-layout").first().waitFor();

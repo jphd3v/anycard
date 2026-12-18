@@ -5,6 +5,7 @@ import {
   DEFAULT_RULES_ID,
   fillWithBots,
   goToLobby,
+  joinTable,
   openFamilyTable,
   seedLocalStorage,
   trackConsoleMessages,
@@ -19,13 +20,15 @@ test.describe("UI Smoke Tests - Advanced Scenarios", () => {
     const gameId = await openFamilyTable(page, { seed: DEFAULT_SEED });
 
     // Clear localStorage (simulating browser close/restart)
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => {
+      localStorage.clear();
+      localStorage.setItem("welcomed", "true");
+    });
 
-    await page.goto("/");
-    await page.goto(`/${DEFAULT_RULES_ID}/${gameId}`);
+    await joinTable(page, gameId);
 
-    // The seat stays its holder's; a new guest id is someone else, who sits
-    // in the free seat.
+    // The seat stays its holder's; the browser, now a new guest, is someone
+    // else, who sits in the free seat.
     await expect(
       page.locator('[data-testid="seat-pod"].is-mine[data-seat-id="P2"]')
     ).not.toHaveCount(0, { timeout: 15000 });

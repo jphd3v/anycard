@@ -64,7 +64,7 @@ test.describe("UI Smoke Tests - Table State Synchronization", () => {
     await joinTable(otherPage, gameId, { rulesId: "bridge", seatId: "E" });
 
     await expect(podOf(page, "E")).not.toHaveClass(/is-open/);
-    await expect(podOf(page, "E")).toContainText(/Guest/);
+    await expect(podOf(page, "E")).toContainText(/Tester/);
     await expect(page.getByTestId("turn-bar")).toContainText(
       "Waiting for 2 players"
     );
@@ -88,6 +88,7 @@ test.describe("UI Smoke Tests - Table State Synchronization", () => {
 
     await fillWithBots(page);
     await expect(otherPage.getByTestId("fill-with-bots")).toHaveCount(0);
+    await otherPage.getByRole("button", { name: "Skip dealing" }).click();
     await expect(podOf(otherPage, "W")).not.toHaveClass(/is-open/);
 
     await otherContext.close();
@@ -130,10 +131,7 @@ test.describe("UI Smoke Tests - Table State Synchronization", () => {
     assertNoConsoleErrors(consoleMessages);
   });
 
-  test("A player who disconnects keeps their seat", async ({
-    page,
-    browser,
-  }) => {
+  test("A player who leaves keeps their seat", async ({ page, browser }) => {
     const consoleMessages = trackConsoleMessages(page);
     const gameId = await openFamilyTable(page, {
       rulesId: "bridge",
@@ -145,14 +143,15 @@ test.describe("UI Smoke Tests - Table State Synchronization", () => {
     await joinTable(otherPage, gameId, { rulesId: "bridge", seatId: "E" });
     await expect(podOf(page, "E")).not.toHaveClass(/is-open/);
 
-    await otherContext.close();
+    await exitGameViaMenu(otherPage);
     await expect(podOf(page, "E")).toHaveClass(/is-away/);
+    await otherContext.close();
 
     // Someone else coming by the table's address sits in a free seat, not
     // in the seat of the one who is away.
     const thirdContext = await browser.newContext();
     const thirdPage = await thirdContext.newPage();
-    await thirdPage.goto(`/bridge/${gameId}`);
+    await joinTable(thirdPage, gameId, { rulesId: "bridge" });
     await expect(
       thirdPage.locator('[data-testid="seat-pod"].is-mine[data-seat-id="S"]')
     ).not.toHaveCount(0);

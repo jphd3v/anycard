@@ -1,32 +1,32 @@
-import { test, expect } from "@playwright/test";
-import { assertNoConsoleErrors, trackConsoleMessages } from "./helpers";
+import { test, expect, type WebSocketRoute } from "@playwright/test";
+import {
+  assertNoConsoleErrors,
+  goToLobby,
+  trackConsoleMessages,
+} from "./helpers";
 
 /**
- * A build with a server that cannot be reached: Home opens without waiting
- * for it, says the app is offline, and Play runs the game against bots on
- * the device.
+ * A build with a server that goes out of reach: Home stays open, says the
+ * app is offline, and Play runs the game against bots on the device.
  */
 test("with the server out of reach, Home opens and Play runs on the device", async ({
   page,
 }) => {
   const errors = trackConsoleMessages(page);
-  // A refused connection, as the browser reports one: an error, then a close.
-  await page.addInitScript(() => {
-    const Native = window.WebSocket;
-    window.WebSocket = class extends Native {
-      constructor(url: string | URL, protocols?: string | string[]) {
-        if (!String(url).includes("/socket.io/")) {
-          super(url, protocols);
-          return;
-        }
-        super("ws://127.0.0.1:9/", protocols);
-      }
-    };
+  let reachable = true;
+  const sockets: WebSocketRoute[] = [];
+  await page.routeWebSocket(/\/api\/.*\/sync/, (ws) => {
+    if (!reachable) {
+      void ws.close();
+      return;
+    }
+    sockets.push(ws);
+    ws.connectToServer();
   });
-  await page.route(/\/(active-games|config)(\?|$)/, (route) => route.abort());
 
-  await page.goto("/");
-  await expect(page.getByTestId("game-list")).toBeVisible({ timeout: 15000 });
+  await goToLobby(page);
+  reachable = false;
+  await Promise.all(sockets.map((ws) => ws.close()));
   await expect(page.getByTestId("server-status")).toHaveAttribute(
     "data-state",
     "offline",
@@ -63,12 +63,13 @@ test("while the app is connecting, Play waits and then opens a family table", as
   const answered = new Promise<void>((resolve) => {
     answer = resolve;
   });
-  await page.routeWebSocket(/socket\.io/, async (ws) => {
+  // A family member, whose sign-in the app keeps across the reload.
+  await goToLobby(page);
+  await page.routeWebSocket(/\/api\/.*\/sync/, async (ws) => {
     await answered;
     ws.connectToServer();
   });
-
-  await page.goto("/");
+  await page.reload();
   await expect(page.getByTestId("game-list")).toBeVisible({ timeout: 15000 });
   await page.getByTestId("game-tile:briscola").click();
   await page.getByTestId("play").click();
@@ -92,15 +93,12 @@ test("while the app is connecting, Play waits and then opens a family table", as
 test("a table that never opens offers the way back to Home", async ({
   page,
 }) => {
-  await page.routeWebSocket(/socket\.io/, () => {});
+  await page.routeWebSocket(/\/api\/.*\/sync/, () => {});
   await page.goto("/briscola/never-answers");
   const loading = page.getByTestId("loading-screen");
   await expect(loading).toContainText("Opening the table", {
     timeout: 15000,
   });
-  await expect(loading).toContainText(
-    "The server may take up to a minute to wake up."
-  );
   await loading
     .getByRole("button", { name: "Back to Home" })
     .click({ timeout: 15000 });

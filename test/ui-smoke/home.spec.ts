@@ -1,7 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import {
   assertNoConsoleErrors,
+  DEFAULT_SEED,
   exitGameViaMenu,
+  gameIdOf,
+  joinFamily,
+  openFamilyTable,
+  openGame,
   seedLocalStorage,
   trackConsoleMessages,
 } from "./helpers";
@@ -22,17 +27,6 @@ const kept = (
   ...(progress
     ? { progress: { ...progress, at: Date.now() - minutesAgo * MINUTE } }
     : {}),
-});
-
-const onlineGame = (gameId: string, rest: Record<string, unknown>) => ({
-  gameId,
-  rulesId: "briscola",
-  numSeats: 2,
-  numOccupiedSeats: 2,
-  hasWinner: false,
-  status: "playing",
-  currentPlayer: "P1",
-  ...rest,
 });
 
 async function listedStates(page: Page): Promise<string[]> {
@@ -205,42 +199,62 @@ test("games on this device: Your games skips finished ones, the sheet lists all"
 
 test("online games take whose turn it is and who is missing from the server", async ({
   page,
+  browser,
 }) => {
   const consoleMessages = trackConsoleMessages(page);
-  await page.route(/\/active-games$/, (route) =>
-    route.fulfill({
-      json: {
-        games: [
-          onlineGame("waiting", {
-            status: "waiting",
-            numSeats: 4,
-            numOccupiedSeats: 1,
-            currentPlayer: null,
-          }),
-          onlineGame("theirs", { currentPlayer: "P2" }),
-        ],
-      },
-    })
-  );
-  await seedLocalStorage(page, {
-    "recent-games": [kept("waiting", 1), kept("theirs", 3), kept("gone", 2)],
-  });
   await page.goto("/");
+  await joinFamily(page);
 
-  await expect(page.getByTestId("continue-state:waiting")).toHaveText(
+  // A Briscola table of two people: whoever holds P1 has the first turn.
+  const other = await browser.newContext();
+  const otherPage = await other.newPage();
+  const theirs = await openFamilyTable(otherPage, { seed: DEFAULT_SEED });
+  await page.goto(`/briscola/${theirs}`);
+  await expect(page.getByTestId("game-table")).toBeVisible();
+  await exitGameViaMenu(page);
+  await exitGameViaMenu(otherPage);
+
+  // A Bridge table that waits for three more.
+  await openGame(page, "bridge");
+  await page.getByTestId("play").click();
+  await expect(page.getByTestId("fill-with-bots")).toBeVisible();
+  const waiting = gameIdOf(page);
+  await exitGameViaMenu(page);
+
+  // A game this device remembers that the server does not have.
+  await page.evaluate(() => {
+    const games = JSON.parse(localStorage.getItem("recent-games") ?? "[]");
+    games.push({
+      gameId: "gone",
+      rulesId: "briscola",
+      lastPlayerId: "P1",
+      lastJoinedAt: Date.now() - 60_000,
+    });
+    localStorage.setItem("recent-games", JSON.stringify(games));
+  });
+  await page.reload();
+
+  await expect(page.getByTestId(`continue-state:${waiting}`)).toHaveText(
     "Waiting for 3 players"
   );
   await expect(
-    page.getByTestId("your-games:online").getByTestId("continue:waiting")
+    page.getByTestId("your-games:online").getByTestId(`continue:${waiting}`)
   ).toBeVisible();
-  const rows = await listedStates(page);
-  expect(rows.map((row) => row.replace(/\s+/g, " "))).toEqual([
-    "Briscola 1 minute ago Waiting",
-    "Briscola 2 minutes ago Not available now",
-    "Briscola 3 minutes ago Their turn",
-  ]);
+  const mine = await page.getByTestId(`continue-state:${theirs}`).innerText();
+  const theirTurn = await otherPage
+    .getByTestId(`continue-state:${theirs}`)
+    .innerText();
+  expect([mine, theirTurn].sort()).toEqual(["Their turn", "Your turn"]);
+
+  await page.getByTestId("all-my-games").click();
+  const sheet = page.getByRole("dialog", { name: "Your games" });
+  await expect(sheet.getByTestId("my-game:gone")).toContainText(
+    "Not available now"
+  );
+  await expect(sheet.getByTestId(`my-game:${waiting}`)).toContainText(
+    "Waiting"
+  );
   // Only the game out of play can leave the list; the others are shared.
-  const sheet = page.getByTestId("my-games-sheet");
   await expect(sheet.locator('[data-testid^="remove-game:"]')).toHaveCount(1);
   await sheet.getByTestId("remove-game:gone").click();
   await expect(sheet.getByTestId("remove-confirm")).toContainText(
@@ -249,10 +263,11 @@ test("online games take whose turn it is and who is missing from the server", as
   await sheet.getByTestId("remove-confirm-yes").click();
   await expect(sheet.getByTestId("my-game:gone")).toHaveCount(0);
   await expect(sheet.locator('[data-testid^="my-game:"]')).toHaveCount(2);
-  // Sign-in is off on the test server, so nothing offers it.
+  // A family member is signed in, so nothing offers it.
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("family-sign-in")).toHaveCount(0);
   await expect(page.getByTestId("header-sign-in")).toHaveCount(0);
+  await other.close();
   assertNoConsoleErrors(consoleMessages);
 });
 
@@ -324,6 +339,7 @@ test("a game's sheet has one Play, saying the family can join, and its rules ret
 }) => {
   const consoleMessages = trackConsoleMessages(page);
   await page.goto("/");
+  await joinFamily(page);
   await page.getByTestId("game-tile:bridge").click();
   const sheet = page.getByRole("dialog", { name: "Bridge" });
   await expect(sheet).toContainText("4 players · in partners");

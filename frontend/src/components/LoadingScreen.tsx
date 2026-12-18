@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { AnimatedEllipsis } from "./AnimatedEllipsis";
 
-/** How long the words stand alone before saying the wait may be long. */
-const EXPLAIN_AFTER_MS = 3000;
 /** How long before a way back is offered. */
 const OFFER_BACK_AFTER_MS = 8000;
 
@@ -22,15 +20,14 @@ export function LoadingScreen({
   onBack: () => void;
   onHistoryBack?: () => void;
 }) {
-  const [explain, setExplain] = useState(false);
   const [offerBack, setOfferBack] = useState(false);
 
   useEffect(() => {
-    const timers = [
-      window.setTimeout(() => setExplain(true), EXPLAIN_AFTER_MS),
-      window.setTimeout(() => setOfferBack(true), OFFER_BACK_AFTER_MS),
-    ];
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+    const timer = window.setTimeout(
+      () => setOfferBack(true),
+      OFFER_BACK_AFTER_MS
+    );
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -57,11 +54,6 @@ export function LoadingScreen({
       <p className="font-serif-display text-[1.5rem] leading-tight text-ink">
         <AnimatedEllipsis text={title} />
       </p>
-      {explain && (
-        <p className="loading-screen-note text-[0.875rem] text-ink-muted">
-          {t("The server may take up to a minute to wake up.")}
-        </p>
-      )}
       {offerBack && (
         <div className="loading-screen-back">
           <button
