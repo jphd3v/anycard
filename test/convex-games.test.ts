@@ -31,6 +31,7 @@ type Snapshot = {
   };
   changes: { version: number; from: number; viewEvents: unknown[] }[];
   seatId: string | null;
+  restarts: number;
 };
 
 beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"] }));
@@ -166,4 +167,120 @@ test("the family code gates every game function", async () => {
     stranger.mutation(api.games.start, { rulesId: "briscola" }),
     /family-required/
   );
+});
+
+test("take-back removes the last person move and the bot replies", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "takeback",
+    bots: true,
+  });
+  const play = async () => {
+    await runBots(t);
+    const { view } = await snapshot(anna, gameId);
+    const intent = view.legalIntents?.[0];
+    assert.ok(intent);
+    assert.deepEqual(await anna.mutation(api.games.submitIntent, { intent }), {
+      ok: true,
+    });
+    await runBots(t);
+  };
+  const moveRows = () => t.run((ctx) => ctx.db.query("moves").collect());
+
+  await play();
+  const before = await snapshot(anna, gameId);
+  const keptMoves = await moveRows();
+  await play();
+  assert.ok((await moveRows()).length > keptMoves.length);
+
+  assert.deepEqual(await anna.mutation(api.games.takeBack, { gameId }), {
+    ok: true,
+  });
+  await runBots(t);
+  const after = await snapshot(anna, gameId);
+  assert.deepEqual(
+    (await moveRows()).map((move) => move.intentJson),
+    keptMoves.map((move) => move.intentJson)
+  );
+  assert.equal(after.restarts, before.restarts + 1);
+  assert.deepEqual(after.view.legalIntents, before.view.legalIntents);
+});
+
+test("reset deals again, from the same seed or a new one", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const ben = await person(t, "Ben");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "reset",
+    seatId: "P1",
+  });
+  await ben.mutation(api.games.join, { gameId, seatId: "P2" });
+  const hand = async () =>
+    JSON.stringify(
+      (await snapshot(anna, gameId)).view.piles.find(
+        (pile) => pile.id === "P1-hand"
+      )?.cards
+    );
+  const playOnce = async () => {
+    for (const as of [anna, ben]) {
+      const intent = (await snapshot(as, gameId)).view.legalIntents?.[0];
+      if (intent) {
+        await as.mutation(api.games.submitIntent, { intent });
+        return;
+      }
+    }
+    assert.fail("someone can move");
+  };
+  const dealt = await hand();
+  await playOnce();
+  assert.notEqual(await hand(), dealt);
+
+  assert.deepEqual(await ben.mutation(api.games.reset, { gameId }), {
+    ok: true,
+  });
+  assert.equal(await hand(), "[]", "a reset waits for the deal");
+  assert.equal(
+    (await t.run((ctx) => ctx.db.query("moves").collect())).length,
+    0
+  );
+  await playOnce();
+  assert.equal(await hand(), dealt, "the same seed deals the same cards");
+
+  assert.deepEqual(
+    await anna.mutation(api.games.reset, { gameId, seed: "other" }),
+    { ok: true }
+  );
+  await playOnce();
+  assert.notEqual(await hand(), dealt);
+  const game = await t.run((ctx) => ctx.db.query("games").first());
+  assert.equal(game?.seed, "OTHER");
+  assert.equal(game?.restarts, 2);
+
+  const refused = await anna.mutation(api.games.reset, {
+    gameId,
+    seed: "x".repeat(65),
+  });
+  assert.equal(refused.ok, false);
+});
+
+test("people away from the table can't reset or take back", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const carl = await person(t, "Carl");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "outsider",
+    bots: true,
+  });
+  for (const outcome of [
+    await carl.mutation(api.games.reset, { gameId }),
+    await carl.mutation(api.games.takeBack, { gameId }),
+  ]) {
+    assert.equal(outcome.ok, false);
+  }
+  const noMove = await anna.mutation(api.games.takeBack, { gameId });
+  assert.equal(noMove.ok, false);
 });

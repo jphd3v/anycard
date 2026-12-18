@@ -48,5 +48,9 @@ export const convexApi = {
     submitIntent: mutation<{ intent: ClientIntent }, CommandOutcome>(
       "games:submitIntent"
     ),
+    reset: mutation<{ gameId: string; seed?: string }, CommandOutcome>(
+      "games:reset"
+    ),
+    takeBack: mutation<{ gameId: string }, CommandOutcome>("games:takeBack"),
   },
 };

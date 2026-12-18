@@ -53,6 +53,8 @@ export default defineSchema({
     turnJson: v.string(),
     /** The last few change batches, for animations. */
     recentJson: v.string(),
+    /** How often the game started again from its deal (reset, take-back). */
+    restarts: v.optional(v.number()),
     /** The version a turn deadlock was recorded for. */
     deadlockVersion: v.optional(v.number()),
     seats: v.array(seatValidator),

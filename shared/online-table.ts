@@ -30,6 +30,8 @@ export type TableSnapshot = {
   view: GameView & { stateVersion: number };
   /** The state version the view shows. */
   version: number;
+  /** How often the game started again from its deal; versions restart then. */
+  restarts: number;
   /** The last few changes, oldest first, so a client animates what it missed. */
   changes: ViewChange[];
   /** The newest change's action, for its bubble. */

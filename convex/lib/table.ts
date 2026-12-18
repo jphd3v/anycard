@@ -17,7 +17,12 @@ import type { Rejection } from "../../shared/online-table.js";
 import { runIntentStep } from "../../backend/src/intent-step.js";
 import { trimLogTail, type LogWindow } from "../../backend/src/event-log.js";
 import { applyEvent } from "../../backend/src/event-application.js";
-import { countTurns, type TurnCount } from "../../backend/src/state.js";
+import {
+  countTurns,
+  startingTurn,
+  type TurnCount,
+} from "../../backend/src/state.js";
+import { loadAndValidateGameConfig } from "../../backend/src/game-config.js";
 import {
   eventStateSlice,
   type EventState,
@@ -52,6 +57,8 @@ export type Table = {
   seats: Doc<"games">["seats"];
   /** Moves accepted in this mutation, written with the table. */
   moves: { intent: ClientIntent; turnNumber: number }[];
+  /** Set when the game restarted from its deal: the moves it kept. */
+  restartedWith?: number;
 };
 
 export function readTable(game: Doc<"games">): Table {
@@ -143,6 +150,59 @@ export async function applyEngineIntent(
   return null;
 }
 
+/** The game's moves in order, in engine card ids. */
+export async function movesOf(
+  ctx: MutationCtx,
+  gameId: Id<"games">
+): Promise<Doc<"moves">[]> {
+  return await ctx.db
+    .query("moves")
+    .withIndex("by_game_seq", (q) => q.eq("gameId", gameId))
+    .collect();
+}
+
+/**
+ * Starts the game again from its deal, from `seed` (the game's own by
+ * default), and replays `moves` onto it. Who runs each seat is kept. The
+ * deal is the same for the same seed: the shuffle orders the cards first.
+ * Returns the first move the rules refuse, with nothing replayed after it.
+ */
+export async function restartTable(
+  table: Table,
+  moves: ClientIntent[],
+  seed = table.game.seed
+): Promise<{ refused: Rejection; at: number } | null> {
+  const bots = new Map(
+    table.state.players.map((player) => [player.id, player.bot])
+  );
+  const dealt = loadAndValidateGameConfig(table.game.rulesId, seed);
+  const initial: GameState = {
+    ...dealt,
+    gameId: table.state.gameId,
+    players: dealt.players.map((player) => ({
+      ...player,
+      bot: bots.get(player.id) ?? player.bot,
+    })),
+  };
+  table.state = initial;
+  table.log = { count: 0, tail: [] };
+  table.turn = startingTurn(initial);
+  table.moves = [];
+  let result: { refused: Rejection; at: number } | null = null;
+  for (const [index, move] of moves.entries()) {
+    const refused = await applyEngineIntent(table, move, move);
+    if (refused) {
+      result = { refused, at: index };
+      break;
+    }
+  }
+  // The kept moves are already stored; viewers see the result, not a replay.
+  table.restartedWith = table.moves.length;
+  table.moves = [];
+  table.recent = [];
+  return result;
+}
+
 /** Records an unrecoverable problem in the log; viewers see it at once. */
 export function recordFatalError(
   table: Table,
@@ -195,7 +255,8 @@ export function botToMove(state: GameState): string | null {
  */
 export async function saveTable(ctx: MutationCtx, table: Table): Promise<void> {
   const { game } = table;
-  let deadlockVersion = game.deadlockVersion;
+  const restarted = table.restartedWith !== undefined;
+  let deadlockVersion = restarted ? undefined : game.deadlockVersion;
   const lastBatch = table.recent.at(-1);
   const justFailed =
     lastBatch?.version === table.log.count &&
@@ -211,26 +272,41 @@ export async function saveTable(ctx: MutationCtx, table: Table): Promise<void> {
   const now = Date.now();
   const phase = phaseOf(table.state);
   const revision = game.revision + 1;
+  const baseMoveCount = table.restartedWith ?? game.moveCount;
+  if (restarted) {
+    const dropped = await ctx.db
+      .query("moves")
+      .withIndex("by_game_seq", (q) =>
+        q.eq("gameId", game._id).gte("seq", baseMoveCount)
+      )
+      .collect();
+    for (const move of dropped) await ctx.db.delete(move._id);
+  }
   await ctx.db.patch(game._id, {
     phase,
+    seed: table.state.seed ?? game.seed,
     version: table.log.count,
     revision,
-    moveCount: game.moveCount + table.moves.length,
+    moveCount: baseMoveCount + table.moves.length,
     stateJson: JSON.stringify(table.state),
     tailJson: JSON.stringify(table.log.tail),
     turnJson: JSON.stringify(table.turn),
     recentJson: JSON.stringify(table.recent),
     seats: table.seats,
     updatedAt: now,
-    ...(deadlockVersion !== undefined ? { deadlockVersion } : {}),
-    ...(phase === "finished" && game.finishedAt === undefined
-      ? { finishedAt: now }
-      : {}),
+    deadlockVersion,
+    ...(restarted ? { restarts: (game.restarts ?? 0) + 1 } : {}),
+    finishedAt:
+      phase !== "finished"
+        ? undefined
+        : restarted
+          ? now
+          : (game.finishedAt ?? now),
   });
   for (const [index, move] of table.moves.entries()) {
     await ctx.db.insert("moves", {
       gameId: game._id,
-      seq: game.moveCount + index,
+      seq: baseMoveCount + index,
       intentJson: JSON.stringify(move.intent),
       turnNumber: move.turnNumber,
       at: now,

@@ -33,7 +33,9 @@ import {
   applyEngineIntent,
   applyIntent,
   loadTable,
+  movesOf,
   readTable,
+  restartTable,
   saveTable,
   seatOf,
   setSeatBot,
@@ -286,6 +288,70 @@ export const submitIntent = mutation({
   },
 });
 
+/** Anyone seated at the table may start it again or take a move back. */
+async function seatedTable(
+  ctx: Parameters<typeof saveTable>[0],
+  gameId: string
+): Promise<Table | null> {
+  const member = await requireMember(ctx);
+  const table = await loadTable(ctx, gameId);
+  return seatOf(table, member._id) ? table : null;
+}
+
+const MAX_SEED_LENGTH = 64;
+
+/** Starts the game again from the same deal, or from a new seed's. */
+export const reset = mutation({
+  args: { gameId: v.string(), seed: v.optional(v.string()) },
+  handler: async (ctx, { gameId, seed }): Promise<CommandOutcome> => {
+    const table = await seatedTable(ctx, gameId);
+    if (!table) return notAtTable();
+    const newSeed = seed?.trim();
+    if (seed !== undefined && (!newSeed || newSeed.length > MAX_SEED_LENGTH)) {
+      return refused({ kind: "error", message: "Invalid reset seed payload" });
+    }
+    await restartTable(table, [], newSeed || undefined);
+    await saveTable(ctx, table);
+    return done;
+  },
+});
+
+/**
+ * Takes back the last move a person made, and the bot moves after it: the
+ * game is replayed from its deal without them.
+ */
+export const takeBack = mutation({
+  args: { gameId: v.string() },
+  handler: async (ctx, { gameId }): Promise<CommandOutcome> => {
+    const table = await seatedTable(ctx, gameId);
+    if (!table) return notAtTable();
+    const bots = new Set(
+      table.state.players.filter((p) => p.bot).map((p) => p.id)
+    );
+    const moves = (await movesOf(ctx, table.game._id)).map(
+      (move) => JSON.parse(move.intentJson) as ClientIntent
+    );
+    let cut = moves.length - 1;
+    while (cut >= 0 && bots.has(moves[cut].playerId)) cut -= 1;
+    if (cut < 0) {
+      return refused({
+        kind: "error",
+        message: phrase("There is no move to take back."),
+      });
+    }
+    const outcome = await restartTable(table, moves.slice(0, cut));
+    if (outcome) {
+      console.error("[games.takeBack] replay refused", gameId, outcome);
+      return refused({
+        kind: "error",
+        message: phrase("There is no move to take back."),
+      });
+    }
+    await saveTable(ctx, table);
+    return done;
+  },
+});
+
 /**
  * The table as the signed-in viewer may see it: their seat's view, or the
  * public view for a member who holds no seat. Card ids are the viewer's own;
@@ -371,6 +437,7 @@ export const view = query({
     const snapshot: TableSnapshot = {
       view: view as TableSnapshot["view"],
       version: game.version,
+      restarts: game.restarts ?? 0,
       changes,
       ...(lastAction ? { lastAction } : {}),
       seats: seatStatusOf(state, {

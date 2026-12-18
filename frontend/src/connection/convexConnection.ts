@@ -33,6 +33,7 @@ type Watch = {
   latest: ViewResult | undefined;
   /** The state version last shown; null before the first. */
   version: number | null;
+  restarts: number | null;
   seatsJson: string | null;
 };
 
@@ -132,6 +133,12 @@ export function createConvexConnection(
       current.seatsJson = seatsJson;
       emit("game:seats", snapshot.seats);
     }
+    // A game started again from its deal: its log starts over too.
+    if (current.restarts !== null && snapshot.restarts !== current.restarts) {
+      current.version = null;
+      emit("game:ended");
+    }
+    current.restarts = snapshot.restarts;
     const shown = current.version;
     const newer =
       shown === null
@@ -175,6 +182,7 @@ export function createConvexConnection(
       stop: () => {},
       latest: undefined,
       version: null,
+      restarts: null,
       seatsJson: null,
     };
     const update = () => {
@@ -283,17 +291,26 @@ export function createConvexConnection(
         command(convexApi.games.setSeatBotFlag, seat);
         return;
       }
+      case "game:reset": {
+        const [gameId] = args as ServerCommands["game:reset"];
+        command(convexApi.games.reset, { gameId });
+        return;
+      }
+      case "game:reset-seed": {
+        const [{ gameId, seed }] = args as ServerCommands["game:reset-seed"];
+        command(convexApi.games.reset, { gameId, seed });
+        return;
+      }
+      case "game:take-back": {
+        const [{ gameId }] = args as ServerCommands["game:take-back"];
+        command(convexApi.games.takeBack, { gameId });
+        return;
+      }
       case "game:fill-with-bots": {
         const [{ gameId }] = args as ServerCommands["game:fill-with-bots"];
         command(convexApi.games.fillWithBots, { gameId });
         return;
       }
-      default:
-        emit("game:status", {
-          message: "Online games can't do that yet.",
-          tone: "warning",
-          source: "app",
-        });
     }
   };
 
