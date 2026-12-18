@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { convexTest } from "convex-test";
 import schema from "../convex/schema.js";
 import { api, internal } from "../convex/_generated/api.js";
@@ -62,7 +63,11 @@ async function snapshot(
 }
 
 const runBots = (t: Backend) =>
-  t.finishAllScheduledFunctions(() => mock.timers.runAll(), 1000);
+  t.finishAllScheduledFunctions(() => {
+    mock.timers.runAll();
+    // The mock clock can land between milliseconds; the backend's never does.
+    mock.timers.setTime(Math.ceil(Date.now()));
+  }, 1000);
 
 test("a person and a bot play Briscola to the end", async () => {
   const t = convexTest(schema, modules);
@@ -614,3 +619,111 @@ test("only old tables nobody started are cleared", async () => {
   assert.ok(left.includes(fresh));
   assert.ok(left.includes(played), "a game with moves is history, kept");
 });
+
+const FIXTURES = "test/fixtures/saves";
+const fixtureFiles = readdirSync(FIXTURES, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .flatMap((entry) =>
+    readdirSync(`${FIXTURES}/${entry.name}`).map(
+      (file) => `${FIXTURES}/${entry.name}/${file}`
+    )
+  );
+
+for (const file of fixtureFiles) {
+  test(`${file} replays on Convex as it was recorded`, async () => {
+    const fixture = JSON.parse(readFileSync(file, "utf8")) as {
+      save: {
+        rulesId: string;
+        seed: string;
+        bots: string[];
+        moves: Record<string, unknown>[];
+      };
+      applied: number;
+      final: {
+        piles: Record<string, string[]>;
+        currentPlayer: string | null;
+        winner: string | null;
+        rulesState: unknown;
+      };
+    };
+    const { save } = fixture;
+    const t = convexTest(schema, modules);
+    const anna = await person(t, "Anna");
+    await anna.mutation(api.games.start, {
+      rulesId: save.rulesId,
+      seed: save.seed,
+      bots: true,
+    });
+    const game = (await t.run((ctx) => ctx.db.query("games").first()))!;
+    await t.run(async (ctx) => {
+      const state = JSON.parse(game.stateJson);
+      for (const player of state.players) {
+        player.bot = save.bots.includes(player.id);
+      }
+      await ctx.db.patch(game._id, { stateJson: JSON.stringify(state) });
+      for (const [seq, move] of save.moves.entries()) {
+        await ctx.db.insert("moves", {
+          gameId: game._id,
+          seq,
+          intentJson: JSON.stringify({ ...move, gameId: "x" }),
+          turnNumber: 0,
+          at: Date.now(),
+        });
+      }
+      await ctx.db.patch(game._id, { moveCount: save.moves.length });
+    });
+
+    const outcome = await t.mutation(internal.maintenance.rebuildGame, {
+      gameId: game._id,
+    });
+    assert.equal(outcome, "rebuilt", "every recorded move still applies");
+    const after = (await t.run((ctx) => ctx.db.get(game._id)))!;
+    assert.equal(after.moveCount, fixture.applied);
+    const state = JSON.parse(after.stateJson);
+    assert.deepEqual(
+      JSON.parse(
+        JSON.stringify({
+          piles: Object.fromEntries(
+            Object.entries(
+              state.piles as Record<string, { cardIds: string[] }>
+            ).map(([id, pile]) => [id, pile.cardIds])
+          ),
+          currentPlayer: state.currentPlayer,
+          winner: state.winner,
+          rulesState: state.rulesState ?? null,
+        })
+      ),
+      fixture.final
+    );
+  });
+}
+
+const rulesIds = readdirSync(FIXTURES, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name);
+
+for (const rulesId of rulesIds) {
+  test(`${rulesId}: a person plays on against bots`, async () => {
+    const t = convexTest(schema, modules);
+    const anna = await person(t, "Anna");
+    const { gameId } = await anna.mutation(api.games.start, {
+      rulesId,
+      seed: "smoke",
+      bots: true,
+    });
+    let played = 0;
+    for (let turn = 0; turn < 20; turn++) {
+      await runBots(t);
+      const { view } = await snapshot(anna, gameId);
+      const intent = view.legalIntents?.[0];
+      if (view.winner !== null || !intent) break;
+      const outcome = await anna.mutation(api.games.submitIntent, { intent });
+      assert.deepEqual(outcome, { ok: true }, JSON.stringify(intent));
+      played += 1;
+    }
+    assert.ok(played > 1, "the person gets turns after the bots play");
+    const game = (await t.run((ctx) => ctx.db.query("games").first()))!;
+    assert.ok(!game.stateJson.includes("fatal-error"));
+    assert.ok(!game.recentJson.includes("fatal-error"));
+  });
+}
