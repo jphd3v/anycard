@@ -6,6 +6,8 @@
 //
 // Settings come from files outside the repository, readable only by you:
 //   ~/.config/anycard/convex.env   FAMILY_CODE=<the code the family joins with>
+//                                  CONVEX_TEAM=<team slug>  (optional; needed to create a deployment
+//                                  before this checkout is linked to the project)
 //   ~/.config/anycard/brevo.env    BREVO_API_KEY=...  BREVO_SENDER=<verified sender address>
 // Deployments are created in Europe (Ireland), the only European region.
 
@@ -64,15 +66,24 @@ for (const [values, key] of [
   }
 }
 
+// The CLI may default to the local backend, which is not a cloud deployment.
 let exists = true;
 try {
-  run(["env", "list", ...target], { stdio: ["ignore", "ignore", "ignore"] });
+  exists = run(["env", "get", "CONVEX_CLOUD_URL", ...target], {
+    stdio: ["ignore", "pipe", "ignore"],
+  })
+    .trim()
+    .startsWith("https://");
 } catch {
   exists = false;
 }
 if (!exists) {
   console.log(`[convex-setup] Creating the ${kind} deployment in ${REGION}.`);
-  const reference = kind === "prod" ? "prod" : "dev/anycard";
+  // Without a linked project in this checkout, the CLI needs the team too.
+  const ref = kind === "prod" ? "prod" : "eu-dev";
+  const reference = family.CONVEX_TEAM
+    ? `${family.CONVEX_TEAM}:anycard:${ref}`
+    : ref;
   run(
     [
       "deployment",
