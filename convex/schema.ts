@@ -23,6 +23,8 @@ export default defineSchema({
     userId: v.id("users"),
     name: v.string(),
     joinedAt: v.number(),
+    /** When the member last closed the app; unset while it is open. */
+    lastSeenAt: v.optional(v.number()),
   })
     .index("by_user", ["userId"])
     .index("by_name", ["name"]),
@@ -55,6 +57,8 @@ export default defineSchema({
     recentJson: v.string(),
     /** How often the game started again from its deal (reset, take-back). */
     restarts: v.optional(v.number()),
+    /** The latest table message for everyone, such as a bot standing in. */
+    notice: v.optional(v.object({ revision: v.number(), json: v.string() })),
     /** The version a turn deadlock was recorded for. */
     deadlockVersion: v.optional(v.number()),
     seats: v.array(seatValidator),
@@ -80,6 +84,30 @@ export default defineSchema({
     turnNumber: v.number(),
     at: v.number(),
   }).index("by_game_seq", ["gameId", "seq"]),
+
+  /**
+   * One open app: heartbeats move its deadline, and the game it shows. Views
+   * never read it, so heartbeats re-run no query.
+   */
+  sessions: defineTable({
+    sessionId: v.string(),
+    memberId: v.id("members"),
+    gameId: v.optional(v.id("games")),
+    deadline: v.number(),
+  })
+    .index("by_session", ["sessionId"])
+    .index("by_member", ["memberId"]),
+
+  /**
+   * Who is here: a member in the family (`room` "family") or at a game
+   * (`room` the game id). Written only when someone comes or goes.
+   */
+  here: defineTable({
+    room: v.string(),
+    memberId: v.id("members"),
+  })
+    .index("by_room", ["room", "memberId"])
+    .index("by_member", ["memberId"]),
 
   /** Wrong family codes, per account and for everyone. */
   familyAttempts: defineTable({

@@ -39,7 +39,12 @@ export type TableSnapshot = {
   seats: SeatStatusEvent;
   /** The viewer's own seat, if they hold one. */
   seatId: string | null;
+  /** The latest message for everyone at the table, with its own id. */
+  notice?: { id: number; message: Text };
 };
+
+/** How often an open app tells the backend it is still here. */
+export const PRESENCE_HEARTBEAT_MS = 30_000;
 
 export type ViewResult =
   | { ok: true; snapshotJson: string }

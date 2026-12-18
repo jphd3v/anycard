@@ -12,7 +12,7 @@ import type {
 import type { EngineEvent } from "../../shared/validation.js";
 import { isOver } from "../../shared/outcome.js";
 import { describeLifecycle } from "../../shared/lifecycle.js";
-import { phrase } from "../../shared/phrase.js";
+import { phrase, type Text } from "../../shared/phrase.js";
 import type { Rejection } from "../../shared/online-table.js";
 import { runIntentStep } from "../../backend/src/intent-step.js";
 import { trimLogTail, type LogWindow } from "../../backend/src/event-log.js";
@@ -30,9 +30,14 @@ import {
 import { findTurnDeadlock } from "../../backend/src/deadlock-detection.js";
 import { describeLastAction } from "../../backend/src/move-labels.js";
 import { toEngineIntent } from "../../backend/src/view-ids.js";
+import { refuseBotChange } from "../../backend/src/session/table-rules.js";
+import { membersHere } from "./presence";
 
 /** Bots wait at least this long per move so people can follow the table. */
 export const BOT_DELAY_MS = 300;
+
+/** How long a turn waits for a person who is away before a bot plays it. */
+export const AWAY_TURN_MS = 60_000;
 
 /** Change batches a view keeps, so a client that skipped versions still animates. */
 export const RECENT_BATCHES = 8;
@@ -59,6 +64,8 @@ export type Table = {
   moves: { intent: ClientIntent; turnNumber: number }[];
   /** Set when the game restarted from its deal: the moves it kept. */
   restartedWith?: number;
+  /** A message for everyone at the table, saved with this change. */
+  notice?: Text;
 };
 
 export function readTable(game: Doc<"games">): Table {
@@ -250,8 +257,30 @@ export function botToMove(state: GameState): string | null {
 }
 
 /**
+ * The seat to move, if a person plays it and they are not at the table
+ * (`here` holds who is). A table keeps one seat for a person; that one waits.
+ */
+export function awaySeatToMove(
+  table: Pick<Table, "state" | "seats">,
+  here: Set<Id<"members">>
+): string | null {
+  const { state } = table;
+  if (isOver(state) || describeLifecycle(state).awaitingStart) return null;
+  const seat = state.players.find(
+    (player) => player.id === state.currentPlayer
+  );
+  if (!seat || seat.bot) return null;
+  const holder = table.seats.find((s) => s.seatId === seat.id)?.memberId;
+  if (holder && here.has(holder)) return null;
+  if (refuseBotChange(state, { seatId: seat.id, bot: true, occupied: false })) {
+    return null;
+  }
+  return seat.id;
+}
+
+/**
  * Writes the table back in one patch, after the turn-deadlock self-check, and
- * schedules the next bot turn. Every change to a game ends here.
+ * schedules the next bot turn, or the check on a person who is away. Every change to a game ends here.
  */
 export async function saveTable(ctx: MutationCtx, table: Table): Promise<void> {
   const { game } = table;
@@ -296,6 +325,9 @@ export async function saveTable(ctx: MutationCtx, table: Table): Promise<void> {
     updatedAt: now,
     deadlockVersion,
     ...(restarted ? { restarts: (game.restarts ?? 0) + 1 } : {}),
+    ...(table.notice
+      ? { notice: { revision, json: JSON.stringify(table.notice) } }
+      : {}),
     finishedAt:
       phase !== "finished"
         ? undefined
@@ -314,6 +346,11 @@ export async function saveTable(ctx: MutationCtx, table: Table): Promise<void> {
   }
   if (botToMove(table.state)) {
     await ctx.scheduler.runAfter(BOT_DELAY_MS, internal.bots.play, {
+      gameId: game._id,
+      revision,
+    });
+  } else if (awaySeatToMove(table, await membersHere(ctx, game._id))) {
+    await ctx.scheduler.runAfter(AWAY_TURN_MS, internal.turns.awayCheck, {
       gameId: game._id,
       revision,
     });

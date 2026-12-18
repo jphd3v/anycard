@@ -1,10 +1,11 @@
 import type { ConvexReactClient } from "convex/react";
 import { ConvexError } from "convex/values";
 import type { FunctionReference } from "convex/server";
-import type {
-  CommandOutcome,
-  TableSnapshot,
-  ViewResult,
+import {
+  PRESENCE_HEARTBEAT_MS,
+  type CommandOutcome,
+  type TableSnapshot,
+  type ViewResult,
 } from "../../../shared/online-table";
 import {
   GameErrorCodeSchema,
@@ -35,6 +36,8 @@ type Watch = {
   version: number | null;
   restarts: number | null;
   seatsJson: string | null;
+  /** The table message last seen; undefined before the first snapshot. */
+  noticeId: number | null | undefined;
 };
 
 const errorCode = (code: unknown) => {
@@ -46,7 +49,8 @@ const errorCode = (code: unknown) => {
  * The Convex adapter. A reactive query of the table, as its viewer sees it,
  * becomes `game:seats` and `game:state` events; commands are mutations, and a
  * refused one is reported as the server reported it. The connection counts as
- * up once the WebSocket is open and the sign-in has settled.
+ * up once the WebSocket is open and the sign-in has settled. While up, a
+ * member's app sends heartbeats, so others see them here and at their table.
  */
 export function createConvexConnection(
   client: ConvexReactClient
@@ -56,6 +60,11 @@ export function createConvexConnection(
   let watch: Watch | null = null;
   let familyStatus: { required: boolean; member: boolean } | null = null;
   const held: (() => void)[] = [];
+  // `randomUUID` needs a secure origin; a LAN dev server isn't one.
+  const sessionId = Array.from(
+    crypto.getRandomValues(new Uint8Array(16)),
+    (b) => b.toString(16).padStart(2, "0")
+  ).join("");
 
   const emit = (name: string, payload?: unknown) => {
     const event = parseServerEvent(name, payload);
@@ -139,6 +148,18 @@ export function createConvexConnection(
       emit("game:ended");
     }
     current.restarts = snapshot.restarts;
+    // A message for the table is news only once the table is showing.
+    const noticeId = snapshot.notice?.id ?? null;
+    if (current.noticeId !== undefined && noticeId !== current.noticeId) {
+      if (snapshot.notice) {
+        emit("game:status", {
+          message: snapshot.notice.message,
+          tone: "info",
+          source: "app",
+        });
+      }
+    }
+    current.noticeId = noticeId;
     const shown = current.version;
     const newer =
       shown === null
@@ -163,9 +184,35 @@ export function createConvexConnection(
     });
   };
 
+  const heartbeat = () => {
+    if (!up || !familyStatus?.member) return;
+    client
+      .mutation(convexApi.presence.heartbeat, {
+        sessionId,
+        ...(watch ? { gameId: watch.gameId } : {}),
+      })
+      .catch((error: unknown) =>
+        console.warn("[convex] Heartbeat failed", error)
+      );
+  };
+  setInterval(heartbeat, PRESENCE_HEARTBEAT_MS);
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") heartbeat();
+    });
+    window.addEventListener("pagehide", () => {
+      if (!up || !familyStatus?.member) return;
+      void client
+        .mutation(convexApi.presence.disconnect, { sessionId })
+        .catch(() => {});
+    });
+  }
+
   const stopWatching = () => {
-    watch?.stop();
+    if (!watch) return;
+    watch.stop();
     watch = null;
+    heartbeat();
   };
   const watchGame = (gameId: string) => {
     if (watch?.gameId === gameId) {
@@ -175,7 +222,7 @@ export function createConvexConnection(
       show(watch);
       return;
     }
-    stopWatching();
+    watch?.stop();
     const query = client.watchQuery(convexApi.games.view, { gameId });
     const current: Watch = {
       gameId,
@@ -184,6 +231,7 @@ export function createConvexConnection(
       version: null,
       restarts: null,
       seatsJson: null,
+      noticeId: undefined,
     };
     const update = () => {
       try {
@@ -196,6 +244,7 @@ export function createConvexConnection(
     };
     current.stop = query.onUpdate(update);
     watch = current;
+    heartbeat();
     update();
   };
 
@@ -216,7 +265,9 @@ export function createConvexConnection(
     update();
   };
   follow(convexApi.family.status, ({ required, member }) => {
+    const joined = member && !familyStatus?.member;
     familyStatus = { required, member };
+    if (joined) heartbeat();
     if (up) emit("family:status", familyStatus);
   });
   follow(convexApi.family.people, (people) => {
@@ -231,6 +282,7 @@ export function createConvexConnection(
     emit(up ? "connect" : "disconnect");
     if (!up) return;
     if (familyStatus) emit("family:status", familyStatus);
+    heartbeat();
     if (watch) {
       watch.version = null;
       watch.seatsJson = null;

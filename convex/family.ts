@@ -4,6 +4,7 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { FamilyJoinAck, FamilyPerson } from "../shared/schemas.js";
 import { currentMember } from "./lib/access";
 import { anonymousSignIn } from "./auth";
+import { FAMILY_ROOM, membersHere } from "./lib/presence";
 
 const MAX_NAME_LENGTH = 24;
 const WRONG_CODE_WINDOW_MS = 10 * 60 * 1000;
@@ -147,12 +148,16 @@ export const people = query({
   handler: async (ctx): Promise<FamilyPerson[]> => {
     if (!(await currentMember(ctx))) return [];
     const members = await ctx.db.query("members").collect();
+    const online = await membersHere(ctx, FAMILY_ROOM);
     return members
       .map((member) => ({
         id: member._id,
         name: member.name,
-        online: false,
-        lastSeenAt: null,
+        online: online.has(member._id),
+        lastSeenAt:
+          member.lastSeenAt === undefined
+            ? null
+            : new Date(member.lastSeenAt).toISOString(),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   },

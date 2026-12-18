@@ -8,6 +8,7 @@ process.env.FAMILY_CODE = "test-family";
 const modules: Record<string, () => Promise<Record<string, unknown>>> = {
   family: () => import("../convex/family.js"),
   games: () => import("../convex/games.js"),
+  presence: () => import("../convex/presence.js"),
 };
 
 type Registered = {

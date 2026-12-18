@@ -53,4 +53,10 @@ export const convexApi = {
     ),
     takeBack: mutation<{ gameId: string }, CommandOutcome>("games:takeBack"),
   },
+  presence: {
+    heartbeat: mutation<{ sessionId: string; gameId?: string }, null>(
+      "presence:heartbeat"
+    ),
+    disconnect: mutation<{ sessionId: string }, null>("presence:disconnect"),
+  },
 };

@@ -16,13 +16,17 @@ const modules = {
   "../convex/family.ts": () => import("../convex/family.js"),
   "../convex/games.ts": () => import("../convex/games.js"),
   "../convex/http.ts": () => import("../convex/http.js"),
+  "../convex/presence.ts": () => import("../convex/presence.js"),
   "../convex/schema.ts": () => import("../convex/schema.js"),
+  "../convex/turns.ts": () => import("../convex/turns.js"),
 };
 
 type Backend = ReturnType<typeof convexTest>;
 type Snapshot = {
   view: {
     legalIntents?: ClientIntent[];
+    currentPlayer: string | null;
+    seats?: { seatId: string; presence?: string; bot: boolean }[];
     winner: string | null;
     piles: {
       id: string;
@@ -32,6 +36,7 @@ type Snapshot = {
   changes: { version: number; from: number; viewEvents: unknown[] }[];
   seatId: string | null;
   restarts: number;
+  notice?: { id: number; message: unknown };
 };
 
 beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"] }));
@@ -283,4 +288,94 @@ test("people away from the table can't reset or take back", async () => {
   }
   const noMove = await anna.mutation(api.games.takeBack, { gameId });
   assert.equal(noMove.ok, false);
+});
+
+test("a turn waiting for someone away goes to a bot until they are back", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const ben = await person(t, "Ben");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "away",
+    seatId: "P1",
+  });
+  await ben.mutation(api.games.join, { gameId, seatId: "P2" });
+  await anna.mutation(api.presence.heartbeat, { sessionId: "a", gameId });
+  await ben.mutation(api.presence.heartbeat, { sessionId: "b", gameId });
+  const presence = async (seatId: string) =>
+    (await snapshot(anna, gameId)).view.seats?.find(
+      (seat) => seat.seatId === seatId
+    );
+  assert.equal((await presence("P2"))?.presence, "here");
+  const online = async () =>
+    (await anna.query(api.family.people, {}))
+      .filter((p) => p.online)
+      .map((p) => p.name);
+  assert.deepEqual(await online(), ["Anna", "Ben"]);
+
+  // Anna plays if she leads, so the turn is Ben's.
+  const lead = (await snapshot(anna, gameId)).view.legalIntents?.[0];
+  if (lead) await anna.mutation(api.games.submitIntent, { intent: lead });
+  assert.equal((await snapshot(anna, gameId)).view.currentPlayer, "P2");
+
+  await ben.mutation(api.presence.disconnect, { sessionId: "b" });
+  assert.equal((await presence("P2"))?.presence, "away");
+  assert.deepEqual(await online(), ["Anna"]);
+  const benPerson = (await anna.query(api.family.people, {})).find(
+    (p) => p.name === "Ben"
+  );
+  assert.ok(benPerson?.lastSeenAt);
+
+  mock.timers.tick(59_000);
+  await t.finishInProgressScheduledFunctions();
+  assert.equal((await presence("P2"))?.bot, false, "the turn waits a minute");
+  await anna.mutation(api.presence.heartbeat, { sessionId: "a", gameId });
+
+  mock.timers.tick(2_000);
+  await t.finishInProgressScheduledFunctions();
+  const handed = await snapshot(anna, gameId);
+  assert.equal((await presence("P2"))?.bot, true);
+  assert.ok(handed.notice, "everyone at the table hears of it");
+  mock.timers.tick(1_000);
+  await t.finishInProgressScheduledFunctions();
+  assert.notEqual(
+    (await snapshot(anna, gameId)).view.currentPlayer,
+    "P2",
+    "the bot played Ben's turn"
+  );
+
+  assert.deepEqual(
+    await ben.mutation(api.games.join, { gameId, seatId: "P2" }),
+    { ok: true }
+  );
+  await ben.mutation(api.presence.heartbeat, { sessionId: "b2", gameId });
+  const back = await presence("P2");
+  assert.equal(back?.bot, false);
+  assert.equal(back?.presence, "here");
+});
+
+test("an app that stops sending heartbeats is gone after a while", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const ben = await person(t, "Ben");
+  await ben.mutation(api.presence.heartbeat, { sessionId: "b" });
+  const benOnline = async () =>
+    (await anna.query(api.family.people, {})).find((p) => p.name === "Ben")
+      ?.online;
+  assert.equal(await benOnline(), true);
+  await assert.rejects(
+    anna.mutation(api.presence.heartbeat, { sessionId: "b" }),
+    /someone else/
+  );
+
+  for (let beat = 0; beat < 4; beat++) {
+    mock.timers.tick(30_000);
+    await t.finishInProgressScheduledFunctions();
+    await ben.mutation(api.presence.heartbeat, { sessionId: "b" });
+  }
+  assert.equal(await benOnline(), true, "heartbeats keep the app here");
+
+  mock.timers.tick(80_000);
+  await t.finishInProgressScheduledFunctions();
+  assert.equal(await benOnline(), false);
 });

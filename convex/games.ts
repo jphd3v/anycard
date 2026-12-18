@@ -9,7 +9,7 @@ import {
 } from "../shared/schemas.js";
 import { isOver } from "../shared/outcome.js";
 import { describeLifecycle } from "../shared/lifecycle.js";
-import { phrase } from "../shared/phrase.js";
+import { phrase, type Text } from "../shared/phrase.js";
 import { loadAndValidateGameConfig } from "../backend/src/game-config.js";
 import { startingTurn } from "../backend/src/state.js";
 import { loadGameMeta } from "../backend/src/game-meta.js";
@@ -22,6 +22,7 @@ import {
   seatStatusOf,
 } from "../backend/src/session/table-rules.js";
 import { currentMember, requireMember } from "./lib/access";
+import { membersHere } from "./lib/presence";
 import type {
   CommandOutcome,
   Rejection,
@@ -249,10 +250,12 @@ export const setSeatBotFlag = mutation({
     const table = await loadTable(ctx, gameId);
     // Only someone seated at the table hands seats to bots or back.
     if (!seatOf(table, member._id)) return notAtTable();
+    const holder = table.seats.find((s) => s.seatId === seatId)?.memberId;
+    const here = await membersHere(ctx, table.game._id);
     const refusal = refuseBotChange(table.state, {
       seatId,
       bot,
-      occupied: table.seats.some((s) => s.seatId === seatId && s.memberId),
+      occupied: !!holder && here.has(holder),
     });
     if (refusal) return refused({ kind: "error", message: refusal });
     setSeatBot(table, seatId, bot);
@@ -381,6 +384,7 @@ export const view = query({
     const { state, recent } = table;
     const seatId = seatOf(table, member._id) ?? null;
     const holderOf = (id: string) => table.seats.find((s) => s.seatId === id);
+    const here = await membersHere(ctx, game._id);
 
     const projection = projectChange(
       state,
@@ -403,7 +407,9 @@ export const view = query({
         seatPresence: (id) => {
           const seat = state.players.find((player) => player.id === id);
           if (!seat || seat.bot) return undefined;
-          return holderOf(id)?.memberId ? "here" : "open";
+          const holder = holderOf(id)?.memberId;
+          if (!holder) return "open";
+          return here.has(holder) ? "here" : "away";
         },
       },
     });
@@ -445,6 +451,14 @@ export const view = query({
         ownerLabel: (id) => holderOf(id)?.name,
       }),
       seatId,
+      ...(game.notice
+        ? {
+            notice: {
+              id: game.notice.revision,
+              message: JSON.parse(game.notice.json) as Text,
+            },
+          }
+        : {}),
     };
     return { ok: true, snapshotJson: JSON.stringify(snapshot) };
   },
