@@ -42,7 +42,7 @@ const FORBIDDEN = [
 const PRIVATE_REPOSITORY = ["anycard", "private"].join("-");
 /** E-mail addresses that may appear: GitHub's no-reply addresses, placeholders and test domains. */
 const ALLOWED_EMAIL =
-  /^git@|@(users\.noreply\.github\.com|example\.(com|org|net|test)|email\.com)$/i;
+  /^git@|@(users\.noreply\.github\.com|example\.(com|org|net|test)|email\.com|anycard\.test)$/i;
 /** Third-party card art keeps its artists' credits, as its licence requires. */
 const CREDITED = ["frontend/public/cards/"];
 /** An address with a real-looking domain; versions (`npm@11.19.0`) and test values (`a@b.c`) are not. */
