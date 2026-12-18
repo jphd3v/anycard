@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Fails when a change lowers the quality bar instead of meeting it: new lint or type
 // suppressions, skipped or focused tests, unfinished-work markers, deleted tests, weakened
-// lint rules or strictness settings, lowered thresholds, edited migrations or risky new
-// migrations, edited or deleted save fixtures.
+// lint rules or strictness settings, lowered thresholds, edited or deleted save fixtures.
 //
 // A test may be deleted together with what it tests: a production module it imports, a
 // module it names in a `// Tests: <path>` line (for browser specs, which import none), or the
@@ -11,7 +10,7 @@
 // Compares the working tree (including uncommitted changes) with GUARD_BASE, or with the
 // merge base of HEAD and main. `--staged` checks only the staged diff.
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const git = (...args) =>
@@ -142,10 +141,16 @@ const ownerBrokeOldGames = new Set(
     .filter(Boolean)
 );
 
-/** True when the deleted test imported or named a production module that is deleted too. */
+/** True when the deleted test imported or named a production module, or read a directory, that is deleted too. */
 const testedModuleDeleted = (p) => {
   const game = /^test\/integration\/scenarios\/([^/]+)\//.exec(p)?.[1];
   if (game && deleted.has(`rules/${game}/meta.json`)) return true;
+  for (const [, dir] of before(p).matchAll(/"((?:[\w.-]+\/)+[\w.-]+)"/g))
+    if (
+      !dir.startsWith("test/") &&
+      [...deleted].some((file) => file.startsWith(`${dir}/`))
+    )
+      return true;
   for (const [, named] of before(p).matchAll(/^\/\/ Tests: (\S+)$/gm))
     if (!named.startsWith("test/") && deleted.has(named)) return true;
   for (const [, spec] of before(p).matchAll(
@@ -167,12 +172,6 @@ const testedModuleDeleted = (p) => {
 for (const [status, p] of nameStatus) {
   if (status === "D" && isTest(p) && !testedModuleDeleted(p))
     problems.push(`${p}: test deleted while the code it tests remains`);
-  if (status !== "A" && /^supabase\/migrations\//.test(p))
-    problems.push(
-      `${p}: an existing migration was changed; add a new migration instead`
-    );
-  if (status === "A" && /^supabase\/migrations\/.*\.sql$/.test(p))
-    problems.push(...migrationRisks(p, after(p)));
   // Committed saves are how old games replay (docs/adr/0006); only a removed game may drop its
   // own, or one whose break the owner chose, recorded by a line the same change adds to the ADR.
   const savedGame = /^test\/fixtures\/saves\/([^/]+)\//.exec(p)?.[1];
@@ -185,61 +184,6 @@ for (const [status, p] of nameStatus) {
     problems.push(
       `${p}: a committed save fixture was changed or deleted; old games must replay the same (docs/adr/0006). Decide how they replay instead of re-recording it (docs/agents/verification.md, Save fixtures)`
     );
-}
-
-/**
- * Statements in a new migration that can break the running server or lose data: removing or
- * renaming, new constraints on existing data, data rewrites, revoking access, and replacing a
- * function an earlier migration defined. Function bodies are not scanned for statements; a
- * replaced function is flagged by its name.
- */
-function migrationRisks(p, sql) {
-  const risky = new RegExp(
-    [
-      String.raw`\bdrop\s+(table|column|function|type|constraint|policy|view|schema)\b`,
-      String.raw`\brename\s+(to|column)\b`,
-      String.raw`\balter\s+column\s+\S+\s+(set\s+data\s+)?type\b`,
-      String.raw`\bset\s+not\s+null\b`,
-      String.raw`\badd\s+(constraint|unique|primary\s+key|check|foreign\s+key)\b`,
-      String.raw`\bcreate\s+unique\s+index\b`,
-      String.raw`\brevoke\b`,
-      String.raw`^\s*(update|delete\s+from|truncate)\b`,
-    ].join("|"),
-    "i"
-  );
-  const earlier = readdirSync("supabase/migrations")
-    .filter((f) => f.endsWith(".sql") && `supabase/migrations/${f}` !== p)
-    .map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"))
-    .join("\n");
-  const definedEarlier = new Set(
-    [
-      ...earlier.matchAll(
-        /create\s+(?:or\s+replace\s+)?function\s+(?:\w+\.)?(\w+)\s*\(/gi
-      ),
-    ].map((m) => m[1].toLowerCase())
-  );
-  const definedBefore = (name) => definedEarlier.has(name.toLowerCase());
-  const found = [];
-  let body = null;
-  for (const line of sql.split("\n")) {
-    const marked = /(breaking-ok|compatible):/.test(line);
-    if (body) {
-      if (line.includes(body)) body = null;
-      continue;
-    }
-    const code = line.replace(/--.*$/, "");
-    const replaced =
-      /create\s+or\s+replace\s+function\s+(?:\w+\.)?(\w+)\s*\(/i.exec(
-        code
-      )?.[1];
-    if (!marked && (risky.test(code) || (replaced && definedBefore(replaced))))
-      found.push(
-        `${p}: "${line.trim()}" can break the running server or lose data (after a deliberate decision, mark the line "-- compatible: <why nothing breaks>" or "-- breaking-ok: <reason>")`
-      );
-    const opened = /(\$\w*\$)/.exec(code)?.[1];
-    if (opened && code.split(opened).length === 2) body = opened;
-  }
-  return found;
 }
 
 // Strictness settings that must stay once present.

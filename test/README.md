@@ -8,7 +8,7 @@ This folder groups automated tests and test assets.
   repository's checks, run with Node's test runner.
 - `test/integration/` - deterministic, backend-only rules integration tests.
 - `test/ui-smoke/` - Playwright UI smoke tests for engine/UI changes.
-- `test/online/` - the online check against a deployed server
+- `test/online/` - the online check against a Convex deployment
   (`docs/deploy.md`); not part of `npm run verify`.
 - `test/android/` - Maestro flows for the offline Android APK
   (`frontend/android/MOBILE_ANDROID.md`).

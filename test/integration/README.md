@@ -127,7 +127,7 @@ intent. Every step it checks the global invariants below and fails on:
 - a turn that can never end. After 20 actions in a row by one seat the runner
   takes back what it can and searches for a sequence that passes the turn.
 
-When the run ends, it is saved as a device or the server saves it, restored
+When the run ends, it is saved as a device or the Convex backend saves it, restored
 through `restoreSavedGame` and replayed move by move; every step must equal the
 live game. At a table with no bots (every third seed), the last three moves
 are then taken back one at a time (`game:take-back`), each landing on the state

@@ -28,8 +28,6 @@ const baseline: Record<string, string> = {
 `,
   "eslint.config.js":
     'const engineCoreFiles = [\n  "src/a.ts",\n  "src/b.ts",\n];\nconst platformBoundEngineFiles = [\n  "src/b.ts",\n];\nexport default [{ rules: { eqeqeq: "error" } }];\n',
-  "supabase/migrations/001_init.sql":
-    "create table games (id text);\ncreate function public.touch() returns int as $$ select 1 $$ language sql;\n",
   "backend/src/engine.ts": "export const engine = 1;\n",
   "src/a.ts": "export const a = 1;\n",
   "test/engine.test.ts":
@@ -225,27 +223,6 @@ test("guard lets a browser spec go with the module its Tests line names", () => 
     "// Covers: backend/src/engine.ts",
     [spec, "backend/src/engine.ts"],
     false
-  );
-});
-
-test("guard rejects edited migrations and unmarked risky new ones", () => {
-  assertFails(
-    appendTo(
-      "supabase/migrations/001_init.sql",
-      "alter table games add x int;\n"
-    ),
-    /existing migration was changed/
-  );
-  const migration = (sql: string) => (dir: string) =>
-    write(dir, "supabase/migrations/002_next.sql", sql);
-  assertFails(migration("drop table games;\n"), /lose data/);
-  assertPasses(migration("drop table games; -- breaking-ok: fresh schema\n"));
-  assertPasses(migration("create table players (id text);\n"));
-  assertFails(
-    migration(
-      "create or replace function public.touch() returns int as $$ select 2 $$ language sql;\n"
-    ),
-    /lose data/
   );
 });
 
