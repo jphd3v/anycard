@@ -10,6 +10,7 @@ import {
 import {
   GameErrorCodeSchema,
   type ClientIntent,
+  type FamilyPerson,
   type GameErrorPayload,
   type OpenTable,
 } from "../../../shared/schemas";
@@ -271,7 +272,9 @@ export function createConvexConnection(
     if (joined) heartbeat();
     if (up) emit("family:status", familyStatus);
   });
+  let familyPeople: FamilyPerson[] | null = null;
   follow(convexApi.family.people, (people) => {
+    familyPeople = people;
     if (up) emit("family:people", { people });
   });
   let openTables: OpenTable[] | null = null;
@@ -288,6 +291,7 @@ export function createConvexConnection(
     emit(up ? "connect" : "disconnect");
     if (!up) return;
     if (familyStatus) emit("family:status", familyStatus);
+    if (familyPeople) emit("family:people", { people: familyPeople });
     if (openTables) emit("family:tables", { tables: openTables });
     heartbeat();
     if (watch) {
