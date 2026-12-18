@@ -15,6 +15,7 @@ const modules = {
   "../convex/bots.ts": () => import("../convex/bots.js"),
   "../convex/family.ts": () => import("../convex/family.js"),
   "../convex/games.ts": () => import("../convex/games.js"),
+  "../convex/history.ts": () => import("../convex/history.js"),
   "../convex/http.ts": () => import("../convex/http.js"),
   "../convex/lobby.ts": () => import("../convex/lobby.js"),
   "../convex/presence.ts": () => import("../convex/presence.js"),
@@ -455,4 +456,42 @@ test("moves don't rewrite Home's summary of a game", async () => {
   const after = await summary();
   assert.equal(after?.phase, "playing");
   assert.equal(after?.updatedAt, before?.updatedAt);
+});
+
+test("the log and the save come from the moves, for people at the table", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const ben = await person(t, "Ben");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "history",
+    bots: true,
+  });
+  await runBots(t);
+  const { view } = await snapshot(anna, gameId);
+  const intent = view.legalIntents?.[0];
+  assert.ok(intent);
+  await anna.mutation(api.games.submitIntent, { intent });
+  await runBots(t);
+
+  const log = await anna.query(api.history.log, { gameId });
+  assert.ok(log.ok);
+  assert.ok(log.entries.length > 0);
+
+  const save = await anna.query(api.history.exportSave, { gameId });
+  assert.equal(save?.format, 1);
+  assert.equal(save?.rulesId, "briscola");
+  assert.equal(save?.seed, "HISTORY");
+  assert.deepEqual(save?.moves[0], {
+    type: "action",
+    playerId: "P1",
+    action: "start-game",
+  });
+  assert.equal(save?.finished, false);
+
+  assert.deepEqual(await ben.query(api.history.log, { gameId }), {
+    ok: false,
+    message: "You are not joined to this game",
+  });
+  assert.equal(await ben.query(api.history.exportSave, { gameId }), null);
 });

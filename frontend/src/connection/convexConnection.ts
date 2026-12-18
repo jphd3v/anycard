@@ -385,9 +385,8 @@ export function createConvexConnection(
         );
       }
       if (name === "game:get-log") {
-        return Promise.resolve({
-          ok: false,
-          message: "The game log isn't available online yet.",
+        return client.query(convexApi.history.log, {
+          gameId: (payload as ServerRequests["game:get-log"]["payload"]).gameId,
         });
       }
       return Promise.resolve({

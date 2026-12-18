@@ -6,6 +6,7 @@ import type {
   FamilyJoinAck,
   FamilyPerson,
   FamilyStatus,
+  GameLogFetchAck,
   GameStartSuccessPayload,
   OpenTable,
 } from "../../../shared/schemas";
@@ -31,6 +32,9 @@ export const convexApi = {
     join: mutation<{ code: string; name: string }, FamilyJoinAck>(
       "family:join"
     ),
+  },
+  history: {
+    log: query<{ gameId: string }, GameLogFetchAck>("history:log"),
   },
   lobby: {
     openTables: query<NoArgs, OpenTable[]>("lobby:openTables"),

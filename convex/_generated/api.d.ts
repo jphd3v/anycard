@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as bots from "../bots.js";
 import type * as family from "../family.js";
 import type * as games from "../games.js";
+import type * as history from "../history.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_engine from "../lib/engine.js";
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   bots: typeof bots;
   family: typeof family;
   games: typeof games;
+  history: typeof history;
   http: typeof http;
   "lib/access": typeof lib_access;
   "lib/engine": typeof lib_engine;
