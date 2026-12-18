@@ -2,7 +2,7 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { convexTest } from "convex-test";
 import schema from "../convex/schema.js";
-import { api } from "../convex/_generated/api.js";
+import { api, internal } from "../convex/_generated/api.js";
 import type { ClientIntent } from "../shared/schemas.js";
 
 process.env.FAMILY_CODE = "test-family";
@@ -18,6 +18,7 @@ const modules = {
   "../convex/history.ts": () => import("../convex/history.js"),
   "../convex/http.ts": () => import("../convex/http.js"),
   "../convex/lobby.ts": () => import("../convex/lobby.js"),
+  "../convex/maintenance.ts": () => import("../convex/maintenance.js"),
   "../convex/presence.ts": () => import("../convex/presence.js"),
   "../convex/schema.ts": () => import("../convex/schema.js"),
   "../convex/turns.ts": () => import("../convex/turns.js"),
@@ -494,4 +495,122 @@ test("the log and the save come from the moves, for people at the table", async 
     message: "You are not joined to this game",
   });
   assert.equal(await ben.query(api.history.exportSave, { gameId }), null);
+});
+
+async function playSomeMoves(t: Backend, name: string, moves: number) {
+  const anna = await person(t, name);
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: `rebuild-${name}`,
+    bots: true,
+  });
+  for (let turn = 0; turn < moves; turn++) {
+    await runBots(t);
+    const { view } = await snapshot(anna, gameId);
+    const intent = view.legalIntents?.[0];
+    assert.ok(intent);
+    await anna.mutation(api.games.submitIntent, { intent });
+  }
+  await runBots(t);
+  return { anna, gameId };
+}
+
+test("a rebuild leaves a game the rules replay as before alone", async () => {
+  const t = convexTest(schema, modules);
+  const { anna, gameId } = await playSomeMoves(t, "Anna", 3);
+  const before = await snapshot(anna, gameId);
+  const id = (await t.run((ctx) => ctx.db.query("games").first()))!._id;
+
+  assert.equal(
+    await t.mutation(internal.maintenance.rebuildGame, { gameId: id }),
+    "unchanged"
+  );
+  assert.deepEqual(await snapshot(anna, gameId), before);
+});
+
+test("a move the rules now refuse cuts the game and keeps the full record", async () => {
+  const t = convexTest(schema, modules);
+  const { anna, gameId } = await playSomeMoves(t, "Anna", 3);
+  const game = (await t.run((ctx) => ctx.db.query("games").first()))!;
+  const stored = await t.run((ctx) =>
+    ctx.db
+      .query("moves")
+      .withIndex("by_game_seq", (q) => q.eq("gameId", game._id))
+      .collect()
+  );
+  const bad = stored.at(-1)!;
+  await t.run((ctx) =>
+    ctx.db.patch(bad._id, {
+      intentJson: JSON.stringify({
+        type: "action",
+        gameId: "x",
+        playerId: "P1",
+        action: "no-such-action",
+      }),
+    })
+  );
+
+  assert.equal(
+    await t.mutation(internal.maintenance.rebuildGame, { gameId: game._id }),
+    "cut"
+  );
+  const after = await t.run(async (ctx) => ({
+    game: await ctx.db.get(game._id),
+    moves: await ctx.db
+      .query("moves")
+      .withIndex("by_game_seq", (q) => q.eq("gameId", game._id))
+      .collect(),
+    kept: await ctx.db.query("keptGames").collect(),
+  }));
+  assert.equal(after.moves.length, stored.length - 1);
+  assert.equal(after.game?.moveCount, stored.length - 1);
+  assert.equal(after.kept.length, 1);
+  const save = JSON.parse(after.kept[0].saveJson);
+  assert.equal(save.moves.length, stored.length);
+  assert.equal(save.seed, game.seed);
+  assert.ok((await snapshot(anna, gameId)).view);
+});
+
+test("only old tables nobody started are cleared", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const { gameId: stale } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "stale",
+    seatId: "P1",
+  });
+  const { gameId: played } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "played",
+    bots: true,
+  });
+  const { view } = await snapshot(anna, played);
+  await anna.mutation(api.games.submitIntent, {
+    intent: view.legalIntents![0],
+  });
+  await runBots(t);
+  const days = (n: number) => n * 24 * 60 * 60 * 1000;
+  mock.timers.tick(days(8));
+  const { gameId: fresh } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "fresh",
+    seatId: "P1",
+  });
+  await t.run(async (ctx) => {
+    for (const id of [stale, played]) {
+      const row = await ctx.db
+        .query("tables")
+        .withIndex("by_game", (q) => q.eq("gameId", id as never))
+        .unique();
+      await ctx.db.patch(row!._id, { updatedAt: Date.now() - days(8) });
+    }
+  });
+
+  await t.mutation(internal.maintenance.clearStaleTables, {});
+  const left = await t.run(async (ctx) =>
+    (await ctx.db.query("games").collect()).map((g) => g._id as string)
+  );
+  assert.ok(!left.includes(stale));
+  assert.ok(left.includes(fresh));
+  assert.ok(left.includes(played), "a game with moves is history, kept");
 });

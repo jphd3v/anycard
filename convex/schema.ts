@@ -97,7 +97,18 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index("by_game", ["gameId"])
-    .index("by_open", ["open", "updatedAt"]),
+    .index("by_open", ["open", "updatedAt"])
+    .index("by_phase", ["phase", "updatedAt"]),
+
+  /**
+   * A game the current rules would not replay in full, as it was saved before
+   * its moves were cut back to what they accept. The owner may restore it.
+   */
+  keptGames: defineTable({
+    gameId: v.id("games"),
+    keptAt: v.number(),
+    saveJson: v.string(),
+  }).index("by_game", ["gameId"]),
 
   /** Who sits in which game, for "my games". */
   seatings: defineTable({

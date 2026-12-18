@@ -3,22 +3,19 @@ import { v } from "convex/values";
 import { query, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import {
-  SAVED_GAME_FORMAT,
-  type ClientIntent,
   type GameEvent,
   type GameLogFetchAck,
   type GameState,
   type PersistedExecutedIntent,
   type SavedGame,
-  type SavedMove,
 } from "../shared/schemas.js";
-import { isOver } from "../shared/outcome.js";
 import { runIntentStep } from "../backend/src/intent-step.js";
 import { trimLogTail, type LogWindow } from "../backend/src/event-log.js";
 import { loadAndValidateGameConfig } from "../backend/src/game-config.js";
 import { buildDeterministicGameLog } from "../backend/src/game-log.js";
 import { GAME_PLUGINS } from "../backend/src/rules/registry.js";
 import { currentMember } from "./lib/access";
+import { intentOf, saveOf } from "./lib/saves";
 import { readTable, seatOf } from "./lib/table";
 
 /**
@@ -31,26 +28,6 @@ async function movesOf(ctx: QueryCtx, game: Doc<"games">) {
     .query("moves")
     .withIndex("by_game_seq", (q) => q.eq("gameId", game._id))
     .collect();
-}
-
-const intentOf = (move: Doc<"moves">) =>
-  JSON.parse(move.intentJson) as ClientIntent;
-
-function toSavedMove(intent: ClientIntent): SavedMove {
-  if (intent.type === "action") {
-    return { type: "action", playerId: intent.playerId, action: intent.action };
-  }
-  return {
-    type: "move",
-    playerId: intent.playerId,
-    fromPileId: intent.fromPileId,
-    toPileId: intent.toPileId,
-    ...(intent.cardId !== undefined ? { cardId: intent.cardId } : {}),
-    ...(intent.cardIds !== undefined ? { cardIds: intent.cardIds } : {}),
-    ...(intent.targetIndex !== undefined
-      ? { targetIndex: intent.targetIndex }
-      : {}),
-  };
 }
 
 /** The deal the game started from, with the same seats run by bots. */
@@ -126,15 +103,6 @@ export const exportSave = query({
     if (!member || !game) return null;
     const table = readTable(game);
     if (!seatOf(table, member._id)) return null;
-    return {
-      format: SAVED_GAME_FORMAT,
-      gameId,
-      rulesId: game.rulesId,
-      seed: game.seed,
-      bots: table.state.players.filter((p) => p.bot).map((p) => p.id),
-      moves: (await movesOf(ctx, game)).map((m) => toSavedMove(intentOf(m))),
-      savedAt: new Date().toISOString(),
-      finished: isOver(table.state),
-    };
+    return { ...saveOf(game, table.state, await movesOf(ctx, game)), gameId };
   },
 });

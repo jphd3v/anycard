@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as bots from "../bots.js";
+import type * as crons from "../crons.js";
 import type * as family from "../family.js";
 import type * as games from "../games.js";
 import type * as history from "../history.js";
@@ -17,8 +18,10 @@ import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_engine from "../lib/engine.js";
 import type * as lib_presence from "../lib/presence.js";
+import type * as lib_saves from "../lib/saves.js";
 import type * as lib_table from "../lib/table.js";
 import type * as lobby from "../lobby.js";
+import type * as maintenance from "../maintenance.js";
 import type * as presence from "../presence.js";
 import type * as turns from "../turns.js";
 
@@ -31,6 +34,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   bots: typeof bots;
+  crons: typeof crons;
   family: typeof family;
   games: typeof games;
   history: typeof history;
@@ -38,8 +42,10 @@ declare const fullApi: ApiFromModules<{
   "lib/access": typeof lib_access;
   "lib/engine": typeof lib_engine;
   "lib/presence": typeof lib_presence;
+  "lib/saves": typeof lib_saves;
   "lib/table": typeof lib_table;
   lobby: typeof lobby;
+  maintenance: typeof maintenance;
   presence: typeof presence;
   turns: typeof turns;
 }>;
