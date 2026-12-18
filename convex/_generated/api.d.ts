@@ -17,12 +17,14 @@ import type * as history from "../history.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_engine from "../lib/engine.js";
+import type * as lib_mail from "../lib/mail.js";
 import type * as lib_presence from "../lib/presence.js";
 import type * as lib_saves from "../lib/saves.js";
 import type * as lib_table from "../lib/table.js";
 import type * as lobby from "../lobby.js";
 import type * as maintenance from "../maintenance.js";
 import type * as presence from "../presence.js";
+import type * as testInbox from "../testInbox.js";
 import type * as turns from "../turns.js";
 
 import type {
@@ -41,12 +43,14 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/access": typeof lib_access;
   "lib/engine": typeof lib_engine;
+  "lib/mail": typeof lib_mail;
   "lib/presence": typeof lib_presence;
   "lib/saves": typeof lib_saves;
   "lib/table": typeof lib_table;
   lobby: typeof lobby;
   maintenance: typeof maintenance;
   presence: typeof presence;
+  testInbox: typeof testInbox;
   turns: typeof turns;
 }>;
 

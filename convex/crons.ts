@@ -10,4 +10,11 @@ crons.daily(
   {}
 );
 
+crons.daily(
+  "clear old test sign-in codes",
+  { hourUTC: 3, minuteUTC: 5 },
+  internal.testInbox.clearOld,
+  {}
+);
+
 export default crons;

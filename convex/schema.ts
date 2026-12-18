@@ -152,6 +152,16 @@ export default defineSchema({
     .index("by_room", ["room", "memberId"])
     .index("by_member", ["memberId"]),
 
+  /**
+   * Sign-in codes for addresses on the reserved test domain. They are not
+   * emailed; only internal functions read them (check:online, tests).
+   */
+  testInbox: defineTable({
+    email: v.string(),
+    code: v.string(),
+    sentAt: v.number(),
+  }).index("by_email", ["email", "sentAt"]),
+
   /** Wrong family codes, per account and for everyone. */
   familyAttempts: defineTable({
     key: v.string(),
