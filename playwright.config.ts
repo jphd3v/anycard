@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 const frontendPort = Number(process.env.PW_FRONTEND_PORT ?? 5176);
 const backendPort = Number(process.env.PW_BACKEND_PORT ?? 3011);
+const backendSitePort = Number(process.env.PW_BACKEND_SITE_PORT ?? 3021);
 const frontendUrl = `http://localhost:${frontendPort}`;
 const backendUrl = `http://localhost:${backendPort}`;
 
@@ -60,16 +61,16 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `PORT=${backendPort} MAX_ACTIVE_GAMES=1000 SUPABASE_IDENTITY_ENABLED=false SUPABASE_AUTOSAVE_ENABLED=false npm --prefix backend run dev`,
-      url: `${backendUrl}/healthz`,
+      command: `node scripts/convex-test-backend.mjs --port ${backendPort} --site-port ${backendSitePort} --dir test-artifacts/convex-test-backend`,
+      wait: { stdout: /ready: / },
       reuseExistingServer: false,
-      timeout: 60000,
+      timeout: 180000,
     },
     // The tests load the production build, as the app ships it: its CSS
     // minifier rewrites rules the dev server keeps as written. The build
     // ignores frontend/.env, as the APK's does.
     {
-      command: `frontend/node_modules/.bin/vite build frontend --mode offline-android --outDir ../test-artifacts/ui-smoke-build --emptyOutDir --logLevel warn && VITE_SERVER_URL=${backendUrl} frontend/node_modules/.bin/vite preview frontend --mode offline-android --outDir ../test-artifacts/ui-smoke-build --port ${frontendPort} --strictPort`,
+      command: `VITE_CONVEX_URL=${backendUrl} frontend/node_modules/.bin/vite build frontend --mode offline-android --outDir ../test-artifacts/ui-smoke-build --emptyOutDir --logLevel warn && frontend/node_modules/.bin/vite preview frontend --mode offline-android --outDir ../test-artifacts/ui-smoke-build --port ${frontendPort} --strictPort`,
       url: frontendUrl,
       reuseExistingServer: false,
       timeout: 120000,

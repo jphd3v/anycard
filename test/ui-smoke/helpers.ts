@@ -56,8 +56,28 @@ export function assertNoConsoleErrors(
   throw new Error(`Console errors detected:\n${details}`);
 }
 
+/** The family code of the test backend (scripts/convex-local-env.mjs). */
+const FAMILY_CODE = "local-family";
+
+/**
+ * From Home: joins the family under a fresh name, so Play opens family
+ * tables. Each browser context is its own signed-in guest.
+ */
+export async function joinFamily(page: Page): Promise<void> {
+  const enter = page.getByRole("button", { name: "Enter the family code" });
+  await expect(enter).toBeVisible({ timeout: 30000 });
+  await enter.click();
+  await page.locator("#family-code").fill(FAMILY_CODE);
+  await page
+    .locator("#family-name")
+    .fill(`Tester ${Math.random().toString(36).slice(2, 8)}`);
+  await page.getByRole("button", { name: "Join the family" }).click();
+  await expect(page.locator("#family-code")).toHaveCount(0);
+}
+
 export async function goToLobby(page: Page): Promise<void> {
   await page.goto("/");
+  await joinFamily(page);
   await expect(page.getByRole("heading", { name: /AnyCard/i })).toBeVisible();
   await expect(page.getByTestId("game-list")).toBeVisible({
     timeout: 30000,
@@ -132,6 +152,8 @@ export async function joinTable(
   gameId: string,
   options: { rulesId?: string; seatId?: string } = {}
 ): Promise<void> {
+  await page.goto("/");
+  await joinFamily(page);
   await page.goto(`/${options.rulesId ?? DEFAULT_RULES_ID}/${gameId}`);
   await expect(page.getByTestId("game-table")).toBeVisible({ timeout: 15000 });
   if (options.seatId) await sitAt(page, options.seatId);
