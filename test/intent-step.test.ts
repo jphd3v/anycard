@@ -4,9 +4,6 @@ import type { ClientIntent, GameState } from "../shared/schemas.js";
 import type { RecentChange } from "../backend/src/session/notifier.js";
 import "../backend/src/game-data-fs.js";
 
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
-
 const { loadAndValidateGameConfig } =
   await import("../backend/src/game-config.js");
 const { runIntentStep } = await import("../backend/src/intent-step.js");

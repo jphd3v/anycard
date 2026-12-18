@@ -5,8 +5,6 @@ import type { EngineEvent } from "../shared/validation.js";
 import "../backend/src/game-data-fs.js";
 
 // Configuration is read on import: identity and autosave off.
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
 
 const state = await import("../backend/src/state.js");
 const pipeline = await import("../backend/src/session/intent-pipeline.js");

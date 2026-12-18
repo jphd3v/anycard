@@ -10,7 +10,7 @@ import { t } from "../i18n";
 /**
  * Who this browser plays as: a guest, or a signed-in account. Signing in with
  * a code sent by email and signing out go through here, and so does the message the
- * sign-in form shows. The account provider (Supabase in the browser, a fake
+ * sign-in form shows. The account provider (Convex Auth in the browser, a fake
  * in tests) sits behind `IdentityPort`.
  */
 

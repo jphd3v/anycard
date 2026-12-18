@@ -396,8 +396,6 @@ export const fi: Readonly<Record<string, string>> = {
     "Paikalla istuu joku, joten botti ei voi ottaa sitä.",
   "You opened this game somewhere else, so it moved there.":
     "Avasit tämän pelin muualla, joten se siirtyi sinne.",
-  "That was quick! Please wait a moment between moves.":
-    "Olipa nopeaa! Odota hetki siirtojen välillä.",
   Clubs: "risti",
   Diamonds: "ruutu",
   Hearts: "hertta",
@@ -458,10 +456,6 @@ export const fi: Readonly<Record<string, string>> = {
     "Tämä peli on tallennettu aiemmalla versiolla. Se jatkuu siirrosta {applied}/{total}; koko tallenne säilyy laitteella.",
   "This saved game could not be opened. It stays on the device.":
     "Tallennettua peliä ei voitu avata. Se säilyy laitteella.",
-  "Your sign-in could not be checked. Please sign in again.":
-    "Kirjautumistasi ei voitu tarkistaa. Kirjaudu uudelleen.",
-  "Sign in and join your family to play online.":
-    "Kirjaudu sisään ja liity perheeseesi pelataksesi verkossa.",
   "The server is busy right now. Try again in a little while.":
     "Palvelin on juuri nyt kiireinen. Yritä hetken päästä uudelleen.",
   Player: "Pelaaja",
@@ -469,10 +463,6 @@ export const fi: Readonly<Record<string, string>> = {
     "Yhtään siirtoa ei voi pelata, joten peli ei voi jatkua. Peru viimeisin siirto ja jatka siitä, tai palaa alkuun.",
   "Take back the last move": "Peru viimeisin siirto",
   "There is no move to take back.": "Perottavaa siirtoa ei ole.",
-  "Too many requests; wait a moment.": "Liian monta pyyntöä; odota hetki.",
-  "Too many new games; wait a minute.": "Liian monta uutta peliä; odota hetki.",
-  "Too many restarts; wait a minute.":
-    "Liian monta uudelleenaloitusta; odota hetki.",
   Setup: "Valmistelu",
   "{seat}": "{seat}",
 };

@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import type { GameEvent, GameState } from "../shared/schemas.js";
 import "../backend/src/game-data-fs.js";
 
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
 const state = await import("../backend/src/state.js");
 // Finished games are trimmed on the next sweep.
 state.configureGameStore({ finishedGameTtlMs: -1 });

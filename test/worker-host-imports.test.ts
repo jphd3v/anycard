@@ -26,8 +26,7 @@ const entries = [
 ];
 const forbiddenPackages =
   /^(node:|fs$|path$|url$|os$|http$|https$|crypto$|socket\.io|express$|cors$|dotenv$|@supabase\/)/;
-const serverModules =
-  /^backend\/src\/(index|socket|config|build-info|game-data-fs|util\/rules-path|identity\/.*|persistence\/.*)\.ts$/;
+const serverModules = /^backend\/src\/(game-data-fs|util\/rules-path)\.ts$/;
 const importPattern =
   /(?:^|[;\n])\s*(import|export)\s+(type\s+)?(?:[\w*{}\s,$]+?\s+from\s+)?["']([^"']+)["']/g;
 

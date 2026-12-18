@@ -8,9 +8,8 @@
     "npm": ">=11.19.0"
   },
   "scripts": {
-    "dev": "concurrently -k -n backend,frontend \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev": "concurrently -k -n convex,frontend \"npm:convex:dev\" \"npm:dev:frontend\"",
     "dev:frontend": "npm --prefix frontend run dev",
-    "dev:backend": "npm --prefix backend run dev",
     "build": "npm --prefix frontend run build && npm --prefix backend run build",
     "lint": "npm run lint:eslint && npm run lint:anti-slop",
     "format": "prettier --write .",
@@ -31,12 +30,6 @@
     "check:agnostic": "node scripts/check-agnostic.js",
     "guard": "node scripts/check-guards.mjs",
     "publish:public": "node scripts/publish-public.mjs",
-    "supabase:init": "sh -c 'REPO_DIR=\"$PWD\"; cd /tmp && NODE_OPTIONS= npx --yes supabase init --workdir \"$REPO_DIR\" \"$@\"' --",
-    "supabase:login": "sh -c 'cd /tmp && NODE_OPTIONS= npx --yes supabase login \"$@\"' --",
-    "supabase:link": "sh -c 'REPO_DIR=\"$PWD\"; cd /tmp && NODE_OPTIONS= npx --yes supabase link --workdir \"$REPO_DIR\" \"$@\"' --",
-    "supabase:db:push": "sh -c 'REPO_DIR=\"$PWD\"; cd /tmp && NODE_OPTIONS= npx --yes supabase db push --workdir \"$REPO_DIR\" \"$@\"' --",
-    "supabase:db:pull": "sh -c 'REPO_DIR=\"$PWD\"; cd /tmp && NODE_OPTIONS= npx --yes supabase db pull --workdir \"$REPO_DIR\" \"$@\"' --",
-    "render": "set -a; [ -f ~/.config/anycard/render.env ] && . ~/.config/anycard/render.env; set +a; if [ -z \"$RENDER_DEPLOY_HOOK_URL\" ]; then echo \"Set RENDER_DEPLOY_HOOK_URL in ~/.config/anycard/render.env.\"; exit 1; fi; curl -fsS -X POST \"$RENDER_DEPLOY_HOOK_URL\"",
     "deploy": "npm run deploy:convex",
     "deploy:convex": "node scripts/deploy.mjs",
     "convex:setup": "node scripts/convex-setup.mjs",
@@ -84,7 +77,6 @@
     "husky": "^9.1.7",
     "oxlint": "1.87.0",
     "prettier": "3.9.9",
-    "socket.io-client": "4.8.4",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.0.1"

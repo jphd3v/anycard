@@ -3,10 +3,6 @@ import assert from "node:assert/strict";
 import type { ClientIntent } from "../shared/schemas.js";
 import "../backend/src/game-data-fs.js";
 
-// Session modules read configuration on import; keep Supabase off.
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
-
 const state = await import("../backend/src/state.js");
 const tables = await import("../backend/src/session/tables.js");
 const presence = await import("../backend/src/session/presence.js");

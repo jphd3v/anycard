@@ -4,9 +4,6 @@ import fs from "node:fs";
 import type { GameEvent, GameOutcome, GameState } from "../shared/schemas.js";
 import "../backend/src/game-data-fs.js";
 
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
-
 const { isOver, outcomeOf, outcomeOfWinnerName, seatResult } =
   await import("../shared/outcome.js");
 const { applyEvent, foldEvents } =

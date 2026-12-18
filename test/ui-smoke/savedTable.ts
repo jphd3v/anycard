@@ -1,10 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import type { ClientIntent, SavedGame } from "../../shared/schemas.js";
 
-// Session modules read configuration on import; keep identity and saves off.
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
-
 const { configureGameData } = await import("../../backend/src/game-data.js");
 const { fsGameData } = await import("../../backend/src/game-data-fs.js");
 const { loadAndValidateGameConfig } =

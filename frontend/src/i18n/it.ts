@@ -395,8 +395,6 @@ export const it: Readonly<Record<string, string>> = {
     "Lì è seduto qualcuno, quindi un bot non può prendere il posto.",
   "You opened this game somewhere else, so it moved there.":
     "Hai aperto questa partita altrove, quindi si è spostata lì.",
-  "That was quick! Please wait a moment between moves.":
-    "Che velocità! Aspetta un attimo tra una mossa e l’altra.",
   Clubs: "fiori",
   Diamonds: "quadri",
   Hearts: "cuori",
@@ -459,10 +457,6 @@ export const it: Readonly<Record<string, string>> = {
     "Questa partita è stata salvata con una versione precedente. Riprende dalla mossa {applied} di {total}; la registrazione completa resta sul dispositivo.",
   "This saved game could not be opened. It stays on the device.":
     "Impossibile aprire la partita salvata. Resta sul dispositivo.",
-  "Your sign-in could not be checked. Please sign in again.":
-    "Impossibile verificare il tuo accesso. Accedi di nuovo.",
-  "Sign in and join your family to play online.":
-    "Accedi e unisciti alla tua famiglia per giocare online.",
   "The server is busy right now. Try again in a little while.":
     "Il server è occupato in questo momento. Riprova tra poco.",
   Player: "Giocatore",
@@ -470,10 +464,6 @@ export const it: Readonly<Record<string, string>> = {
     "Non si può giocare nessuna mossa, quindi la partita non può continuare. Annulla l'ultima mossa per riprendere da prima, o torna alla home.",
   "Take back the last move": "Annulla l'ultima mossa",
   "There is no move to take back.": "Non c'è nessuna mossa da annullare.",
-  "Too many requests; wait a moment.": "Troppe richieste; attendi un momento.",
-  "Too many new games; wait a minute.":
-    "Troppe partite nuove; attendi un minuto.",
-  "Too many restarts; wait a minute.": "Troppi riavvii; attendi un minuto.",
   Setup: "Preparazione",
   "{seat}": "{seat}",
 };

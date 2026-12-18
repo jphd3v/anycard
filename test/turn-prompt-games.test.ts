@@ -4,10 +4,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import type { ClientIntent, GameLayout, GameView } from "../shared/schemas.js";
 
-// Session modules read configuration on import; keep identity and saves off.
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
-
 const { configureGameData } = await import("../backend/src/game-data.js");
 const { fsGameData } = await import("../backend/src/game-data-fs.js");
 const state = await import("../backend/src/state.js");

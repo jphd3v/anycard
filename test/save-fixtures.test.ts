@@ -4,8 +4,6 @@ import fs from "node:fs";
 import { SavedGameSchema } from "../shared/schemas.js";
 import "../backend/src/game-data-fs.js";
 
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
 const { ALL_GAME_PLUGINS } = await import("../backend/src/rules/registry.js");
 const { replayFixture, SAVE_FIXTURES_DIR } = await import("./save-fixtures.js");
 type SaveFixture = import("./save-fixtures.js").SaveFixture;

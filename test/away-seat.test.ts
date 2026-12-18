@@ -2,10 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import "../backend/src/game-data-fs.js";
 
-// Session modules read configuration on import; keep identity off.
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
-
 const state = await import("../backend/src/state.js");
 const seatHolders = await import("../backend/src/session/seat-holders.js");
 const seating = await import("../backend/src/session/seating.js");

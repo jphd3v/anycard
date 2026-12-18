@@ -4,10 +4,6 @@ import type { ClientIntent, LastAction } from "../shared/schemas.js";
 import type { EngineEvent } from "../shared/validation.js";
 import "../backend/src/game-data-fs.js";
 
-// Session modules read configuration on import; keep identity off.
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
-
 const state = await import("../backend/src/state.js");
 const ruleEngine = await import("../backend/src/rule-engine.js");
 const viewIds = await import("../backend/src/view-ids.js");

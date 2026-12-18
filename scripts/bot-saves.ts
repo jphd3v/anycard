@@ -6,8 +6,6 @@ import fs from "node:fs";
 import type { Page } from "@playwright/test";
 import type { GameView } from "../shared/schemas.js";
 
-process.env.SUPABASE_IDENTITY_ENABLED = "false";
-process.env.SUPABASE_AUTOSAVE_ENABLED = "false";
 const { configureGameData } = await import("../backend/src/game-data.js");
 const { fsGameData } = await import("../backend/src/game-data-fs.js");
 const { createLocalTable } =
