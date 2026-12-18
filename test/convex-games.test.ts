@@ -727,3 +727,45 @@ for (const rulesId of rulesIds) {
     assert.ok(!game.recentJson.includes("fatal-error"));
   });
 }
+
+test("a move sent twice at once is applied once", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "twice",
+    bots: true,
+  });
+  const { view } = await snapshot(anna, gameId);
+  const intent = view.legalIntents![0];
+  const results = await Promise.all([
+    anna.mutation(api.games.submitIntent, { intent }),
+    anna.mutation(api.games.submitIntent, { intent }),
+  ]);
+  assert.equal(results.filter((result) => result.ok).length, 1);
+  const moves = await t.run((ctx) => ctx.db.query("moves").collect());
+  assert.equal(moves.length, 1);
+});
+
+test("a bot turn scheduled before a change does nothing once it runs", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "stale",
+    bots: true,
+  });
+  const { view } = await snapshot(anna, gameId);
+  await anna.mutation(api.games.submitIntent, {
+    intent: view.legalIntents![0],
+  });
+  const game = (await t.run((ctx) => ctx.db.query("games").first()))!;
+  const before = game.stateJson;
+  await t.mutation(internal.bots.play, {
+    gameId: game._id,
+    revision: game.revision - 1,
+  });
+  const after = (await t.run((ctx) => ctx.db.get(game._id)))!;
+  assert.equal(after.stateJson, before);
+  assert.equal(after.revision, game.revision);
+});
