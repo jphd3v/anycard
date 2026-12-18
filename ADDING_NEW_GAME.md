@@ -56,7 +56,7 @@ When the task is "add a new game", you MUST obey these constraints:
   - record a save fixture under `test/fixtures/saves/<rulesId>/` (required, see Section 6.7)
 
 - ❌ You MUST NOT:
-  - modify backend core engine files (socket handling, state, shuffler, etc.)
+  - modify backend core engine files (Convex functions, state, shuffler, etc.)
   - modify frontend components, layout system, or card renderer
   - add new engine event types or change shared schemas
   - change AI infrastructure
@@ -2036,7 +2036,7 @@ export const GAME_PLUGINS: Record<string, GamePlugin> = {
 **File:** `rules/<rulesId>/meta.json`
 
 All game metadata lives in `meta.json`. The rule module carries no name or
-description: the server reads `meta.json` for the game list, and UI-only fields
+description: the game list is built from `meta.json`, and UI-only fields
 like `supportsActions` are read directly by the frontend. Rule modules never
 read files, so they also run in the offline worker.
 

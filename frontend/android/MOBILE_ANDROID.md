@@ -85,15 +85,21 @@ adb install -r frontend/android/app/build/outputs/apk/release/anycard-release.ap
 ## 3. Backend URL for device testing
 
 Hardened builds are the default.  
-Insecure local-LAN mode requires explicit opt-in.
+Insecure local mode requires explicit opt-in.
 
-For insecure local device testing (same Wi-Fi), set `MOBILE_INSECURE=true`:
+For insecure local testing against a Convex backend running over plain HTTP,
+set `MOBILE_INSECURE=true`. The emulator reaches the host's local backend
+(`npx convex dev --local`, port 3210) at `http://10.0.2.2:3210`, the default
+`VITE_CONVEX_URL` of this script:
 
 ```bash
-MOBILE_INSECURE=true VITE_SERVER_URL=http://<your-lan-ip>:3000 npm --prefix frontend run android:apk:debug:insecure
+MOBILE_INSECURE=true npm --prefix frontend run android:apk:debug:insecure
 ```
 
-Without `MOBILE_INSECURE=true`, HTTP endpoints are rejected (the server override field is still available).
+For a phone on the same Wi-Fi, set `VITE_CONVEX_URL=http://<your-lan-ip>:3210`
+as well; the local backend must accept connections on that address.
+
+Without `MOBILE_INSECURE=true`, HTTP endpoints are rejected (the deployment override field under Settings, Advanced options is still available).
 
 ## 4. Where to put Android customizations
 
@@ -130,7 +136,7 @@ cd frontend/android
 Insecure debug APK (explicit local testing only):
 
 ```bash
-MOBILE_INSECURE=true VITE_SERVER_URL=http://<your-lan-ip>:3000 npm --prefix frontend run android:apk:debug:insecure
+MOBILE_INSECURE=true npm --prefix frontend run android:apk:debug:insecure
 ```
 
 Release APK/AAB:
@@ -170,25 +176,21 @@ ANYCARD_KEYSTORE_PASSWORD=
 ANYCARD_KEY_ALIAS=anycard
 ANYCARD_KEY_PASSWORD=
 PLAY_SERVICE_ACCOUNT_FILE=~/.config/anycard/play-service-account.json
-# For online play on the deployed server (docs/deploy.md):
-VITE_SERVER_URL=https://<render-host>
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=
-VITE_SUPABASE_EMAIL_REDIRECT_TO=https://<render-host>
+# For online play on the production deployment (docs/deploy.md):
+VITE_CONVEX_URL=https://<name>.convex.cloud
+VITE_CONVEX_SITE_URL=https://<name>.convex.site
 ```
 
-For online play all four point at the Render service: the server, and the
-same three Supabase values the web build has on Render.
-`VITE_SUPABASE_EMAIL_REDIRECT_TO` must be exactly the web build's value (the
-shared e-mail templates and the redirect allow list match it character for
-character), and its host is the App Links host, the one serving
-`assetlinks.json`. A build carries its server for good: phones keep using it
-until they update, so changing the host means a new release.
+Both must be `https://`; the release script refuses anything else.
+`VITE_CONVEX_URL` is the API the app talks to. The host of
+`VITE_CONVEX_SITE_URL` is the App Links host, the one serving
+`assetlinks.json`. A build carries its deployment for good: phones keep using
+it until they update, so a new deployment means a new release.
 
-Without `VITE_SERVER_URL` the app plays on the phone only, against bots.
-Without `VITE_SUPABASE_EMAIL_REDIRECT_TO` it claims no App Links host; the
-Supabase settings go together, all three or none. The release carries only
-the `VITE_` settings in this file, not those in `~/.config/anycard/frontend.env`.
+Without `VITE_CONVEX_URL` the app plays on the phone only, against bots.
+Without `VITE_CONVEX_SITE_URL` it claims no App Links host. The release
+carries only the `VITE_` settings in this file, not those in
+`~/.config/anycard/frontend.env`.
 
 It also needs `JAVA_HOME` (Java 21), the Android SDK, and Ruby 3 first on
 `PATH` with `bundle config set --local path vendor/bundle` and
@@ -235,29 +237,30 @@ One-time setup, in this order:
 ## 7. Quick troubleshooting
 
 - Stuck on loading screen:
-  - Verify phone browser can open `http://<lan-ip>:3000/healthz`.
-  - Restart backend.
+  - Check the deployment address (`VITE_CONVEX_URL`, or Settings, Advanced
+    options) and that the phone has a network.
+  - For a local backend, check it runs and the phone can reach its port 3210.
   - Rebuild + reinstall APK.
 - `Unsupported class file major version 69`:
   - You are on Java 25 for Gradle; switch to Java 21 (`jenv shell 21`).
-- Android cannot call `http://` server:
+- Android cannot call a `http://` backend:
   - Use explicit insecure mode:
     - `MOBILE_INSECURE=true`
     - `android:apk:debug:insecure` / `android:insecure` scripts
-- Port/CORS issues:
-  - The backend listens on all interfaces and allows the WebView origins
-    `https://localhost` and `http://localhost`; check the port and the URL.
+- Port issues:
+  - A local Convex backend listens on port 3210. The app
+    connects with a WebSocket, so there is no CORS setting.
 
 ## 8. Android App Links (open game links in the app)
 
 Android App Links host is derived from:
 
-- `VITE_SUPABASE_EMAIL_REDIRECT_TO`
+- `VITE_CONVEX_SITE_URL`
 
 Example:
 
 ```bash
-VITE_SUPABASE_EMAIL_REDIRECT_TO=https://your-public-app.example.com/
+VITE_CONVEX_SITE_URL=https://<name>.convex.site
 ```
 
 The Android scripts extract the hostname from that URL and pass it to Gradle as

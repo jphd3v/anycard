@@ -5,7 +5,7 @@ AnyCard is a persistent, event-sourced universal card-game engine. Backend rule 
 ## Language
 
 **Seat holder**:
-The person a seat belongs to: whoever sat down there first keeps it for the life of the game, through reloads, lost connections and server restarts. A signed-in family member (by user id), or a browser (by its guest id) on a server with sign-in off. Members' seats are saved with the game (`anycard.game_players`). A seat nobody holds is open. A bot given a held seat only stands in: the holder keeps the seat and gets it back on return (`backend/src/session/seat-holders.ts`).
+The person a seat belongs to: whoever sat down there first keeps it for the life of the game, through reloads, lost connections and deploys. A signed-in family member (by user id), or a browser (by its guest id) in the device's own table. Online, members' seats are the `seatings` table (`convex/lib/access.ts`). A seat nobody holds is open. A bot given a held seat only stands in: the holder keeps the seat and gets it back on return (`backend/src/session/seat-holders.ts`).
 _Avoid_: seat claim, host (both removed: there is no expiry and nobody owns a game)
 
 **Seat Order**:
@@ -13,7 +13,7 @@ A game's physical clockwise seating arrangement, as declared by that game's own 
 _Avoid_: player order, array order (as a stand-in for seat order — they coincide only by luck)
 
 **Intent pipeline**:
-The single path by which a game's event log changes. Every intent, whether from a player's socket or a backend AI turn, is queued per game and runs the same steps: authorize, map view card ids to engine ids, pre-validate, rule-validate, apply engine events, run the turn-deadlock self-check, notify viewers, schedule the next AI turn. Resets, fatal errors and seat control changes (who runs a seat: a person or a bot) share the queue; seat control stays outside the log but is ordered with intents and followed by the same deadlock check. Broadcasting state never writes to the log (`backend/src/session/intent-pipeline.ts`).
+The single path by which a game's event log changes. Every intent, whether from a player or an AI turn, goes through the same steps (queued per game on the device, one Convex mutation per move online): authorize, map view card ids to engine ids, pre-validate, rule-validate, apply engine events, run the turn-deadlock self-check, notify viewers, schedule the next AI turn. Resets, fatal errors and seat control changes (who runs a seat: a person or a bot) share the queue; seat control stays outside the log but is ordered with intents and followed by the same deadlock check. Broadcasting state never writes to the log (`backend/src/session/intent-pipeline.ts`).
 _Avoid_: intent handler (the old name of the duplicated AI-only copy)
 
 **Intent step**:
@@ -24,30 +24,30 @@ A game's action buttons and scoreboards computed from the state a move leaves, b
 
 **Viewer projection**:
 What one viewer may see of a game: a connection, or a seat's AI. Per-viewer card ids (piles, rulesState, legal intents, AI candidates and events all go through one translator), face-down cards in piles hidden from the viewer, redacted animation events and move labels, actions limited to legal ones. A seat's AI gets the same projection a human in that seat would. All hidden-information guarantees live here (`backend/src/view-projection.ts`, platform-free; the server supplies connection context through `backend/src/session/viewer-projection.ts`).
-_Avoid_: broadcast (that is delivery, which the socket adapter does)
+_Avoid_: broadcast (that is delivery, which Convex's reactive queries do online)
 
 **Presence**:
 Which live connections are in which game, as a seat occupant or a watcher choosing a free seat. Distinct from a **Seat holder**: presence is the current connection, a holder keeps the seat while away. Each person's seat shows as here, away or open in the view (`SeatView.presence`); bot seats show nothing.
 _Avoid_: player registry
 
 **Seating**:
-Who controls each seat — its **Seat holder**, whether they are connected (**Presence**), or a bot — kept consistent by one module (`backend/src/session/seating.ts`). Its operations (take a seat, leave, connection lost, give up your own seat, hand a seat to a bot, sign out) return outcomes the socket adapter turns into messages. A bot seat has no occupant, and a holder only when the bot stands in for an away player; changes to the bot flag run in the **Intent pipeline**'s queue.
+Who controls each seat — its **Seat holder**, whether they are connected (**Presence**), or a bot — kept consistent by one module (`backend/src/session/seating.ts`). Its operations (take a seat, leave, connection lost, give up your own seat, hand a seat to a bot, sign out) return outcomes the table host turns into messages. A bot seat has no occupant, and a holder only when the bot stands in for an away player; changes to the bot flag run in the **Intent pipeline**'s queue.
 _Avoid_: seat ownership (that is the Seat holder alone)
 
 **Kept games**:
-Every game written after each change and restored by replaying its moves, under one policy whatever the store (IndexedDB on the device, Supabase online): a record this version can't read is left as it is, one that replays only in part is copied aside before anything shorter is written ([ADR 0006](docs/adr/0006-games-are-kept-and-replayed.md), `backend/src/session/kept-games.ts`).
+Every game written after each change and restored by replaying its moves, under one policy whatever the store (IndexedDB on the device, the `moves` table in Convex online): a record this version can't read is left as it is, one that replays only in part is copied aside before anything shorter is written ([ADR 0006](docs/adr/0006-games-are-kept-and-replayed.md), `backend/src/session/kept-games.ts`).
 _Avoid_: autosave, online saves vs device saves (as two policies)
 
 **Table actions**:
 Who may act in a game beyond **Seating**: submit an intent as a seat (a player for their own seat) or restart it (anyone seated) (`backend/src/session/table-actions.ts`).
 
 **Table host**:
-What every table message does, whichever transport carries it: the server's sockets or the device's worker. It parses the message, runs **Seating**, **Table actions** and the **Intent pipeline**, and says what to send to whom; the transport is an adapter (`backend/src/session/table-host.ts`). Who a connection is stays with the socket adapter, which also enforces the family gate and the rate limits; what they are (which messages need a family member, how many moves, new games and restarts a connection may send) is decided by `backend/src/session/table-policy.ts`, which knows no sockets.
+What every table message does, on the device: the worker's table. It parses the message, runs **Seating**, **Table actions** and the **Intent pipeline**, and says what to send to whom; the transport is an adapter (`backend/src/session/table-host.ts`). Online there is no Table host: `convex/` does the same steps in mutations, and the family gate is the member check there.
 _Avoid_: local table (as a second implementation; `localTable.ts` is only the worker's transport)
 
 **Table**:
 A game as the family finds it: its seats, persistence metadata and progress. There are no table ids apart from the game id, and no demo or public tables: a table with a free seat is listed as an **Open table** on Home. The table module owns every per-game cache outside the event log and clears them all when the game leaves memory (`backend/src/session/tables.ts`).
-_Avoid_: room (removed as a product concept; the socket.io room named by the game id is only transport)
+_Avoid_: room (removed as a product concept; the game id is the only name a table has)
 
 **Game session**:
 The frontend's side of being at a **Table**: which game the client is in, its seat or watcher role, and the URL that names it. Every way in or out (address bar, back button, Home, opening or joining a table, a link from outside the app, a vanished game, a reconnect) goes through one module (`frontend/src/session/gameSession.ts`). Which game screen shows and the game's summary (seed, save details) are decided from it in one place (`frontend/src/session/gameScreen.ts`).
@@ -59,7 +59,7 @@ Who this player is and how they sign in, as the frontend reads it: guest or sign
 How the frontend arrives at a table, as one lifecycle that App only renders (waiting for the route, cancelling, a link, the first deal): the first deal of a game against bots (made once the table's layout is drawn, so the cards fly), where Play leads (a family table or bots on the device) and whether a link to a game seats the visitor (`frontend/src/session/tableEntry.ts`, `createTableEntry`). Distinct from the **Game session**, which holds where the client is.
 
 **Open table**:
-A family table with someone seated and at least one free seat, listed on Home for the family to join (`backend/src/session/open-tables.ts`, `family:tables`). It deals by itself once its last seat is taken or filled with bots.
+A family table with someone seated and at least one free seat, listed on Home for the family to join (`backend/src/session/open-tables.ts` on the device, the `lobby:openTables` query online). It deals by itself once its last seat is taken or filled with bots.
 
 **Pile properties**:
 What the rules set on piles during play (a layout, a caption such as who played the trick's cards), as one map. A `set-pile-properties` event replaces the whole map, so a game that changes one pile's property writes the others back with it (`rules/util/tricks.ts`).
@@ -101,9 +101,10 @@ A game's place in its deal/round cycle (`hasDealt`, `awaitingStart`, `isContinua
 - **Simplify before adding.** Prefer deleting a concept to supporting it.
 - **No backwards compatibility for old data**, but every game played is kept and replayed on newer versions ([ADR 0005](docs/adr/0005-versioned-saves-without-migration.md), [ADR 0006](docs/adr/0006-games-are-kept-and-replayed.md)).
 - **Bots are deterministic code**, generic for every game, never an LLM.
-- **The engine sits behind the wire.** The frontend sends the same messages to the server online and to a Web Worker on the device offline; only the worker entry imports engine or rule code. The frontend never imports rules or game code.
+- **The engine sits behind the wire.** The frontend sends the same intents to Convex online and to a Web Worker on the device offline; only the worker entry imports engine or rule code. The frontend never imports rules or game code.
 - **Offline play targets Android.** Web offline delivery is not built, and nothing may prevent adding it.
-- **Online play requires sign-in and the family code.** The server stays authoritative, so clients never see hidden cards.
+- **Online play requires sign-in and the family code.** The backend stays authoritative, so clients never see hidden cards.
+- **One Convex deployment is the online backend**: no long-lived server ([ADR 0010](docs/adr/0010-convex-is-the-online-backend.md)).
 - **A check that is not in `npm run verify` protects nothing**, so every deterministic check runs there.
 
 ## Deferred

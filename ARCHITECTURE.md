@@ -196,7 +196,7 @@ features, read this end-to-end.
 - `frontend/src/session/identitySession.ts` owns who this browser plays as
   (guest or signed-in account): sending the emailed sign-in code, checking
   it, signing out and the sign-in form's message, behind an `IdentityPort`
-  (Supabase in the browser, a fake in tests). `session/incomingLinks.ts`
+  (Convex Auth in the browser, a fake in tests). `session/incomingLinks.ts`
   handles links that open the app from outside (Android App Links to a game,
   `/<rulesId>/<gameId>`): it hands their path to the game session.
 - `frontend/src/connection/serverConnection.ts` is the port to the server:
@@ -204,42 +204,42 @@ features, read this end-to-end.
   changes and server events. Incoming payloads are checked against
   `shared/schemas.ts` at the seam (state payloads only by their envelope);
   malformed ones are dropped, except a malformed `game:error`, which arrives
-  as a generic error. Adapters: socket.io (`socketConnection.ts`, the default
-  `serverConnection`), the engine worker for play on the device
+  as a generic error. Adapters: Convex (`convexConnection.ts`, the default
+  `serverConnection`: a reactive query of the table as its viewer sees it, and
+  a mutation per command), the engine worker for play on the device
   (`localConnection.ts`, messages in `localProtocol.ts`) and in memory for
   tests (`memoryConnection.ts`).
 - `frontend/src/worker/` is the only frontend code that may import
   `backend/src` (`scripts/eslint-boundaries.js`). `engine.worker.ts` bundles
-  every game's `rules/` files as the game data source and runs the server's
+  every game's `rules/` files as the game data source and runs the
   Table host (`backend/src/session/table-host.ts`) behind a transport of
   its own (`localTable.ts`): the device is the one connection, holding its
   seat under a device identity, so Seating, Table actions and the Intent
-  pipeline answer it exactly as they answer a socket. Seats don't name their
-  holder there, and one game is in memory at a time; the one the device
-  moves away from stays in its save. `test/table-host-parity.test.ts` sends
-  the same commands through the socket and to the worker and requires the
-  same answers.
+  pipeline answer it as they would answer any connection. Seats don't name
+  their holder there, and one game is in memory at a time; the one the device
+  moves away from stays in its save.
   `test/server-worker-parity.test.ts` plays every registered
-  game on the server and replays it on the local table, and requires every
-  seat's view and legal intents to match after each move, and the server and
-  the device to refuse the same seat changes with the same message.
+  game on the in-memory session modules (`backend/src/session/`) and replays
+  it on the local table, and requires every seat's view and legal intents to
+  match after each move, and both to refuse the same seat changes with the
+  same message. `test/convex-games.test.ts` plays games through the Convex
+  functions under `convex-test`.
 - `frontend/src/connection/connection.ts` chooses the connection once at
   startup and is the only place the app gets `serverConnection` from: the
   local connection when the page opens with `?offline=1` or in an Android
   app with no server URL; otherwise a routed connection
-  (`routedConnection.ts`) with the socket and the local engine behind it.
+  (`routedConnection.ts`) with the Convex client and the local engine behind it.
   Someone not in the family plays against bots on the device: Play starts
   the game with `onDevice`, and from then on its `local-…` id sends every
   command for it to the worker, while sign-in, the family and online games
-  stay on the socket. The game list and each game's definition come from
-  the worker too, so Home never waits for the server; a definition the app
-  does not have is asked from the server. While a game on the device is
-  open, the socket coming and going does not reach the app.
+  stay on Convex. The game list and each game's definition come from
+  the worker too, so Home never waits for the server; the Convex deployment
+  serves neither. While a game on the device is open, Convex coming and going
+  does not reach the app.
 - The session holds one connection state, `connecting`, `online` or
-  `offline` (`connectionAtom`): connecting until the socket first answers,
-  offline when it drops, fails to connect or is cut off before it opens.
-  Socket.io keeps retrying; the lobby's REST calls retry with a growing
-  delay. The app shows a state only once it has lasted 1.5 s
+  `offline` (`connectionAtom`): connecting until the WebSocket is open and
+  the sign-in has settled, offline when it drops, fails to connect or is cut
+  off before it opens. The Convex client keeps retrying. The app shows a state only once it has lasted 1.5 s
   (`hooks/useShownConnection.ts`). What the server says about
   games (the active ones, whether one exists, its settings) comes through
   `connection/onlineGames.ts`, which answers "none" offline and for games on
@@ -247,7 +247,7 @@ features, read this end-to-end.
   is its id: `connection/gamePlace.ts` makes device ids and tells them apart. `?offline=1` lasts for
   the browser tab's session (`sessionStorage`).
 - The local table keeps every game in IndexedDB (`worker/saveStore.ts`),
-  through the same Kept games module as the server
+  through the Kept games module
   (`backend/src/session/kept-games.ts`), and restores a game when someone
   opens it. A save is never discarded
   ([ADR 0006](docs/adr/0006-games-are-kept-and-replayed.md)).
@@ -257,16 +257,25 @@ features, read this end-to-end.
   catalog) and `game:definition` (one game's meta, landscape and portrait
   layouts, rules markdown, and its seats (each with the piles it owns,
   hand first) and partners from the initial state, cached per page load in `connection/gameDefinitions.ts`), answered by `backend/src/game-definitions.ts`
-  from `rules/`. REST covers only the online games and server config
-  (`/active-games`, `/config`), in `connection/restClient.ts`.
-- The backend serves the built frontend (`frontend/dist`), so the web page,
-  REST calls and socket share one origin; in development Vite proxies the API
-  routes and the socket to the backend. Only the Android app, loaded from the
-  WebView's own origin, uses a separate server URL (`VITE_SERVER_URL` at build
-  time or the server address under Settings, Advanced options, both in `connection/serverUrl.ts`), and the
-  backend's CORS allowance covers just those WebView origins.
+  from `rules/`. The online games Home lists ("my games", open tables) are
+  Convex queries, reached through `connection/onlineGames.ts`.
+- The Convex deployment serves the built frontend (`frontend/dist`) from its
+  static hosting, at `https://<name>.convex.site`; the app talks to the same
+  deployment's API at `https://<name>.convex.cloud` over a WebSocket. The
+  address comes from `VITE_CONVEX_URL` at build time (`connection/serverUrl.ts`;
+  `npm run deploy` sets it for the web build). In development Vite serves the
+  app and it talks to a local Convex backend at `http://127.0.0.1:3210`. The
+  Android app, loaded from the WebView's own origin, is built with
+  `VITE_CONVEX_URL` too, or takes a deployment address under Settings,
+  Advanced options. Without an address the app plays on the device only.
 
 ### Backend core
+
+The engine and the session modules below are plain TypeScript with no Convex
+imports. The device's worker runs them, with `state.ts` as its in-memory
+store. Online, the Convex functions in `convex/` wrap the same engine pieces
+(the intent step, view projection, `table-rules.ts`) and keep each game in
+the database instead; see "Online backend (Convex)" below.
 
 - Keeps one record per `gameId` in `state.ts`: initial state, **event log**
   (`GameEvent[]`), seat control (who runs each seat: a person or a bot),
@@ -287,7 +296,7 @@ features, read this end-to-end.
 - Dispatches to **game plugins** but is otherwise game-agnostic.
 - `backend/src/session/` holds the game-session modules:
   - `intent-pipeline.ts` – the only path that changes a game's event log.
-    Human sockets and backend AI turns both call
+    Human moves and bot turns both call
     `submitIntent`; it serializes work per game, maps view card ids to engine
     ids, runs the intent step (`backend/src/intent-step.ts`: pre-validation,
     the rule module, event checks and the fold), appends the events in one
@@ -315,13 +324,11 @@ features, read this end-to-end.
     for public move labels.
   - `seat-holders.ts` – who holds each seat: the person who sat down there
     keeps it for the life of the game, through reloads, lost connections and
-    restarts. A signed-in member is known by user id, a browser by its guest
-    id when sign-in is off. Members are saved with the game in
-    `anycard.game_players` (`persistence/online-saves.ts`) and get their
-    seats back when the server restores it. There is no expiry and no host.
+    restarts. Online a member is known by account, and the `seatings` table
+    keeps their seats. There is no expiry and no host.
   - `open-tables.ts` – tables with people that still have a free seat,
-    which the family sees on Home (`family:tables`, sent to members, or to
-    everyone with sign-in off, whenever the list changes). A table with
+    which the family sees on Home (online, the `lobby:openTables` query,
+    which Convex re-sends whenever the list changes). A table with
     people deals by itself once its last seat is filled: when the second
     or later person sits down, or when someone presses Fill empty seats with
     bots (`game:fill-with-bots`). A game against bots is dealt by its
@@ -356,8 +363,9 @@ features, read this end-to-end.
     every store: a record this version can't read is left alone, one that
     replays only in part is copied aside before anything shorter is written,
     and nothing is written while a replay runs. The stores are adapters:
-    IndexedDB on the device (`frontend/src/worker/saveStore.ts`), Supabase on
-    the server (`persistence/online-saves.ts`), memory in tests.
+    IndexedDB on the device (`frontend/src/worker/saveStore.ts`), memory in
+    tests. Online, Convex stores each game's moves instead and replays them
+    after a deploy (see "Online backend (Convex)").
   - `table-rules.ts` – the table's decisions apart from who is connected:
     creating a game under the Table host's id, who may act for a seat
     (`authorizeSeatIntent`), who may sit in a seat, when a seat may go to a
@@ -370,18 +378,12 @@ features, read this end-to-end.
     transport. It parses each message, runs Seating, Table actions and the
     Intent pipeline, and sends the outcome through a `TableTransport` port
     (one connection, a game's room, everyone). It installs the session
-    notifier. Two adapters: socket.io on the server, the worker on the
-    device. The messages' names are declared once in `shared/schemas.ts`
+    notifier. Its adapter is the worker on the device (online play does not
+    go through it). The messages' names are declared once in `shared/schemas.ts`
     (`TABLE_COMMANDS`, `TABLE_REQUESTS`, `TABLE_EVENTS`); the host's
-    handlers, the socket adapter and the client's `ServerCommands` and event
+    handlers, the Convex connection and the client's `ServerCommands` and event
     table are typed against them, so a message one side misses fails the
     type check.
-- `socket.ts` is the socket.io adapter: who each connection is (sign-in and
-  the family), the family's own messages, and the Table host's transport,
-  where a connection is a socket and a game a room. It enforces the family
-  gate and the rate limits; what they are is `session/table-policy.ts`
-  (`needsFamily`, `createTablePolicy`), tested in `test/table-policy.test.ts`
-  without sockets. The device's worker applies neither.
 
 ### Rule modules (per game)
 
@@ -400,55 +402,91 @@ features, read this end-to-end.
   - Decides whether the move is valid.
   - Emits **engine events** to mutate the game (including the actual card moves).
 
-### Optional Supabase integrations
+### Online backend (Convex)
 
-The core engine works without Supabase, but two optional integrations exist.
+Online play runs on one Convex deployment (Europe, Ireland) that holds the
+data, runs the functions in `convex/` and serves the built web app. There is
+no long-lived server process. Deploying and settings are in
+[docs/deploy.md](docs/deploy.md); the decision is
+[ADR 0010](docs/adr/0010-convex-is-the-online-backend.md). The engine imports
+nothing from Convex: `convex/` imports `backend/src` and `shared/`, never the
+other way (`scripts/eslint-boundaries.js`), and `npm run check:agnostic` scans
+`convex/` too.
 
-#### Online saves
+- **A move** is the mutation `games:submitIntent`. It checks the caller is
+  a family member who may act for the seat (`authorizeSeatIntent`), loads the
+  game's one hot document (`convex/lib/table.ts`), runs the same intent
+  step as everywhere else, and writes the result back in one patch
+  (`saveTable`): new state, the tail of the event log, the last few change
+  batches and the move itself in the `moves` table. Moves on one game
+  conflict on its document, so Convex serializes them.
+- **The view** is the reactive query `games:view`. It returns one viewer's
+  snapshot (`TableSnapshot` in `shared/online-table.ts`: view, seats, the
+  recent changes the client animates, the table's message) built by
+  `projectChange`, so hidden cards never leave the backend. Convex re-sends
+  it when the game or the seats' presence changes.
+- **Bots** play from the scheduler. A change that leaves the turn with a bot
+  schedules `bots:play` for 300 ms later, for that revision of the game; any
+  later change makes the call stale and it does nothing. The bot is the one in
+  section 7.
+- **Presence** is client heartbeats. An open app sends
+  `presence:heartbeat` every 30 s (`PRESENCE_HEARTBEAT_MS`) with its own session
+  id and the game it shows, and each session has one scheduled
+  `presence:expire` that follows its deadline. An app that missed two and a
+  half beats (75 s) is gone; one that closes cleanly sends `presence:disconnect`.
+  When a person's last app leaves a game, their seat is away, and a turn that
+  waits for them goes to a stand-in bot after `AWAY_TURN_MS` (`turns:awayCheck`);
+  the seat stays theirs and joining takes it back. A heartbeat writes only
+  `sessions`, which views never read, so it reruns no view and does not
+  conflict with moves; `here` changes only when someone comes or goes.
+- **Lists on Home** (`lobby:openTables`, `lobby:myGames`) read the small
+  `tables` and `seatings` summaries, written only when they change, never the
+  hot documents.
+- **History** is the `moves` table. `history:log` and `history:exportSave` work
+  out the game log and the minimal save (ADR 0006) from it on request. After
+  a deploy, `maintenance:rebuildUnfinished` replays every unfinished game
+  with the current rules; a game the rules would cut is copied to `keptGames`
+  first. A daily cron clears open tables nobody dealt at for a week.
+- **Sign-in** is Convex Auth with a 6-digit email code (valid 10 minutes),
+  sent through Brevo (`convex/lib/mail.ts`). Addresses on `@anycard.test` are
+  never emailed; their codes go to the `testInbox` table for tests and
+  `check:online`. Sign-in without an address (`Anonymous`) exists only where
+  `ANYCARD_ANONYMOUS_SIGNIN=1`, which development and test backends set and
+  production never does.
+- **The family** gates online play. An account becomes a member (`members`)
+  by joining once with the deployment's family code (`FAMILY_CODE`) and a
+  name (`family:join`). Every game query and mutation requires a member and
+  refuses others with `family-required`; the lists answer empty. Five wrong
+  codes in ten minutes stop an account (`too-many-tries`), and more than
+  twenty from everyone stop joining for everybody for a minute, doubling up
+  to an hour.
+  Members see each other and whether they are online (`family:people`).
+  There are no per-connection rate limits: Convex's own function limits and
+  the member gate are all there is.
+- **Static hosting** (`@convex-dev/static-hosting`, registered last in
+  `convex/http.ts`) serves `frontend/dist` and
+  `/.well-known/assetlinks.json` at `https://<name>.convex.site`.
 
-Saving online games to Supabase (`anycard.games`) is off by default and
-activates only when `SUPABASE_AUTOSAVE_ENABLED` is on and credentials are
-present. Each change writes the game's minimal save; startup replays the
-unfinished ones; nothing is deleted.
+Offline play needs none of this. Rules still use game seat IDs (`north`,
+`south`, etc.); identity is used only for seat holders and player-facing
+labels.
 
-Setup guide: [supabase/README.md](supabase/README.md)
+Privacy baseline:
 
-#### Supabase identity (email code)
+- persisted online: the account (Convex Auth keeps its email address), the
+  family name, which seat a member holds in each online game, and the games'
+  moves. Brevo receives the address to send the code.
+- local storage/session: rejoin hints and the Convex Auth session token
+- shown to other players: the name chosen when joining the family, never the
+  account's e-mail
 
-With sign-in on, players sign in through Supabase with a 6-digit code sent
-by email and typed into the app (no passwords and no sign-in links). The
-project's email template must include `{{ .Token }}` so the email carries
-the code. With sign-in off, each browser plays under a stable local
-`guest-id`; that mode is for local development and tests.
+#### Supabase removed
 
-With sign-in on, online play is for the family: signed-in accounts that
-joined once with the deployment's family code (`FAMILY_CODE` in server
-configuration; the server refuses to start without it). Members live in the
-`anycard.players` table, which only the server reaches, with its secret key
-(`backend/src/identity/family.ts`). On connecting, a socket gets
-`family:status` (`required`, `member`); until it is a member, every `game:*`
-command except `game:definition` is refused with the `family-required` error,
-and `family:join` (code and name) is the one way in. After five wrong codes
-in ten minutes an account gets `too-many-tries` until the oldest guess is ten
-minutes old. The REST game lookups
-(`GET /active-games`, `GET /active-games/:id`) likewise need a member's
-sign-in token (`Authorization: Bearer`): 401 without one, 403 for a
-non-member, which the app shows as no games. Member connections share
-a `family` room and receive `family:people` (every member, whether online, and
-when last seen, from `anycard.players.last_seen_at`) whenever someone joins,
-comes or goes. With sign-in off, as in
-local development and tests, nothing is gated. Offline play needs neither.
-
-Rules still use game seat IDs (`north`, `south`, etc.). Identity is used only
-for seat holders and player-facing labels.
-
-Privacy baseline in identity mode:
-
-- persisted server-side: pseudonymous user ID, the family name, and which
-  seat a member holds in each online game
-- local storage/session: rejoin hints and Supabase browser session data
-- shown to other players: the name chosen when joining the family ("Family
-  member" until it is known), never the account's e-mail
+The previous online backend used Supabase for accounts and saves. Its code
+(the identity and persistence modules, `backend/src/config.ts`, the
+`supabase/` migrations and the Supabase packages) is deleted; git history
+holds the migrations. The old Supabase project stays untouched online until
+the owner shuts it down.
 
 ---
 
@@ -563,15 +601,12 @@ Frontend (React)
   ↓
 Build ClientIntent
   ↓
-Socket.io: "game:intent"
+Convex mutation: games:submitIntent (convex/games.ts)
+  - zod-validate the intent; the caller must be a family member
   ↓
-Backend socket adapter (socket.ts): family and rate limits (session/table-policy.ts)
-  ↓
-Table host (session/table-host.ts)
-  - zod-validate payload, check the connection may act for the seat
-  ↓
-Intent pipeline (session/intent-pipeline.ts), queued per game
-  - lookup GameState via projectState(gameId)         // PRE-MOVE
+loadTable (convex/lib/table.ts): the game's one hot document
+  - read GameState and the log tail                   // PRE-MOVE
+  - check the member holds a seat that may act (authorizeSeatIntent)
   - map view card ids to engine card ids
   ↓
 Intent step (intent-step.ts), pure: state + log + intent in, no store touched
@@ -586,22 +621,23 @@ Intent step (intent-step.ts), pure: state + log + intent in, no store touched
   ↓
 Rejection, or applied events with the state after each
   ↓
-Intent pipeline commits the result
-  - if invalid: emit validation + "game:invalid"
+The mutation commits the result (`saveTable` in `convex/lib/table.ts`)
+  - if invalid: the mutation returns the rejection, nothing is written; the
+    client shows it as validation feedback
   - if valid:
-      • append the whole batch to the event log in one change
+      • append the whole batch to the game's moves and the event log tail
       • turn-deadlock self-check (records a fatal-error if the seat to move,
         or with nobody to move every seat, has no legal intent: a bot seat
         by its bot list alone, a person's by the bot list or the view; or if
         the rules throw while listing them)
-      • notify viewers with the events and their per-event states
+      • schedule the next bot turn, or the check on an away person
   ↓
-Derive GameView
+Derive GameView (games:view, a reactive query, per viewer)
   - enforce visibility
   - combine with layout-landscape.json (or layout-portrait.json in portrait)
   - (GameState has NO layout info; layout files are the sole source of truth)
   ↓
-Socket.io: "game:view"
+Convex pushes the new snapshot to every viewer over their WebSocket
   ↓
 Frontend re-renders everything (piles, scoreboards, actions)
 ```
@@ -613,11 +649,15 @@ The integration runners (`test/integration/runner/`) call the same intent step,
 so a scenario passes only if the live engine would accept every intent and
 apply every event it emits.
 
-The same per-game queue also runs resets, fatal errors and seat control
-changes (`runSeatControlChange`: a person or a bot). Seat
-control is not an event, but rules and authorizers read it, so a change waits
-for in-flight intents and runs the same deadlock self-check. Broadcasting
-state is pure delivery and never writes to the log.
+On the device the worker runs the same intent step behind the Table host
+and the Intent pipeline (`backend/src/session/`), a per-game queue that also
+runs resets, fatal errors and seat control changes (`runSeatControlChange`: a
+person or a bot). Seat control is not an event, but rules and authorizers
+read it, so a change waits for in-flight intents and runs the same deadlock
+self-check. Online, Convex serializes writes to a game's document instead, and
+resets, take-backs and seat changes are mutations that end in the same
+`saveTable`. Broadcasting state is pure delivery and never writes to the
+log.
 
 ### 2.1 Engine-level pre-validations
 
@@ -1415,8 +1455,9 @@ Translations are natural and friendly, and short where space is short
 ## 7. Bot seats
 
 Move validation is **pure TypeScript**, and so are the bots. A seat handed to
-AI is a bot seat: the engine plays it (the server online, the device's worker
-offline), with no configuration and no external service.
+AI is a bot seat: the engine plays it (the Convex backend online, through
+`convex/bots.ts`; the device's worker offline), with no configuration and no
+external service.
 
 The bot simulates (`chooseBySimulation` in `backend/src/ai/ai-policy.ts`,
 search in `backend/src/ai/simulation-bot.ts`). For each candidate it samples
@@ -1481,11 +1522,11 @@ bot: `ready` is its one legal intent, so it plays it as an only move.
 ### 8.1 Seats and views
 
 - Seats may be human or a bot (`seat.bot = true`). One flag, wherever the
-  bot runs: the server online, the device's worker offline.
+  bot runs: the Convex backend online, the device's worker offline.
 - AI receives the same `GameView` a human at that seat would see:
   - per-player view,
   - hidden cards remain hidden.
-- Bots run where the engine runs: on the server for online games, in the
+- Bots run where the engine runs: in Convex mutations for online games, in the
   local table's worker offline. A browser tab never runs another seat's bot.
 
 ### 8.2 Rules decide what is legal
@@ -1548,7 +1589,9 @@ otherwise a legal card would show as unplayable.
 `backend/src/ai/ai-policy.ts` is the AI decision module: for a seat's view and
 candidates, it picks one intent. `ai/ai-turn.ts` runs one bot turn (fatal
 errors, submitting through the intent pipeline) and `ai/ai-scheduler.ts`
-decides when turns run.
+decides when turns run, for the device's table. Online, `convex/bots.ts`
+makes the same choice with the same policy and budget, and the scheduler runs
+it (section 0, "Online backend (Convex)").
 
 When it's an AI seat's turn:
 
@@ -1986,9 +2029,9 @@ have an automated winner or subsequent-deal scenario. See
 - **Saves:** There is no manual save export/import. Every game is kept in
   the minimal form of `SavedGameSchema` (rules, seed, bots and moves;
   `docs/adr/0006`) and restored by replaying its moves through the current
-  rules (`backend/src/session/kept-games.ts`): offline in the worker's
-  IndexedDB store, online in Supabase's `anycard.games`
-  (`backend/src/persistence/online-saves.ts`).
+  rules: offline in the worker's IndexedDB store
+  (`backend/src/session/kept-games.ts`), online as the `moves` table, replayed
+  after each deploy (`convex/maintenance.ts`).
 
 ---
 

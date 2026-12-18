@@ -45,9 +45,9 @@ online, from any device.
   the device.
 - **With the family, online.** Family members sign in with a code sent by
   e-mail and enter the family code once. They see who is online, open a
-  table, and join each other's tables. The server holds the game, so no one
-  sees another player's hidden cards. Online games are saved and survive a
-  server restart.
+  table, and join each other's tables. The Convex backend holds the game, so
+  no one sees another player's hidden cards. Online games are saved and
+  survive a deploy.
 
 ## Quick Start
 
@@ -59,27 +59,29 @@ Use the Node version in `.nvmrc`.
     npm install --prefix backend
     npm install --prefix frontend
     ```
-2.  **Start the development server:**
+2.  **Start the development backend and frontend:**
     ```bash
     npm run dev
     ```
 3.  **Play:** open `http://localhost:5173` in your browser.
 
-Without settings the server runs with sign-in off: every browser gets a guest
-identity and games stay in memory. That mode is for development and tests.
+`npm run dev` runs `convex dev` (the project's Convex dev deployment, created
+by `npm run convex:setup -- dev`) next to the Vite frontend. The dev
+deployment also accepts anonymous sign-in (`ANYCARD_ANONYMOUS_SIGNIN=1`, never
+set in production), so you can play without an e-mail code.
 Settings are read from `~/.config/anycard/`, outside the repository; start
 from the examples:
 
 ```bash
 mkdir -p ~/.config/anycard
-cp backend/.env.example ~/.config/anycard/backend.env
 cp frontend/.env.example ~/.config/anycard/frontend.env
 ```
 
-Sign-in and online saves need a Supabase project: see
-[supabase/README.md](supabase/README.md). Building the Android app:
+The deployment's own settings (family code, Brevo e-mail) are set by
+`npm run convex:setup`, from `convex.env` and `brevo.env` in the same folder:
+see [docs/deploy.md](docs/deploy.md). Building the Android app:
 [frontend/android/MOBILE_ANDROID.md](frontend/android/MOBILE_ANDROID.md).
-Running a server: [docs/deploy.md](docs/deploy.md).
+Deploying: [docs/deploy.md](docs/deploy.md).
 
 ## Note on View Transitions
 
@@ -104,7 +106,7 @@ applied, and the project is driven by a clear intuition and vision of what I
 wanted to create.
 
 **Important:** this is a hobby project, not a hardened product. The codebase
-may contain bugs and security vulnerabilities. If you run a server for
+may contain bugs and security vulnerabilities. If you run a deployment for
 others, deployment hardening, legal review and operational controls are your
 responsibility. Please read [LICENSE.txt](LICENSE.txt): the software is
 provided without warranty of any kind.
@@ -217,5 +219,5 @@ authors for making these available!
     Bellot.
 - **Game rules**: many implementations follow the rules at
   [Pagat.com](https://www.pagat.com), edited by John McLeod.
-- **Software dependencies** (React, Node.js, Express, Socket.IO and others)
+- **Software dependencies** (React, Node.js, Convex and others)
   are used under their own licences (MIT, Apache-2.0 and others).

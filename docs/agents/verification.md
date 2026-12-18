@@ -186,15 +186,22 @@ those contracts to satisfy stylistic bans would not prove correctness.
 
 ## Browser checks and reports
 
-Playwright owns its servers on ports 3011 and 5176 by default. Lighthouse owns
-ports 3012 and 5180 and builds into `test-artifacts/lighthouse-build/`. Keep those
-ports available; identify an existing listener before stopping it. Neither suite
-reuses a manually started server. Tests disable Supabase persistence; bot
-seats run the same simulation bot as a live server. Only the integration
-runner's auto scenarios take the first legal intent (or a seeded one).
+Playwright owns a throwaway local Convex backend on ports 3011 (API) and 3021
+(site), and the frontend on 5176. Lighthouse owns 3012 (API), 3022 (site) and
+5180, and builds into `test-artifacts/lighthouse-build/`. Keep those ports
+available; identify an existing listener before stopping it. Neither suite
+reuses a manually started server. Each run starts the backend with
+`scripts/convex-test-backend.mjs` on a fresh data folder under
+`test-artifacts/`, with the family code `local-family` and the `@anycard.test`
+sign-in. The binary comes from `~/.cache/convex/binaries`; if it is missing,
+`npx convex dev --local --once` downloads it. Nothing touches a cloud
+deployment. Bot seats run the same simulation bot as the deployed backend.
+Only the integration runner's auto scenarios take the first legal intent (or a
+seeded one).
 
 The browser tests load a production build of the frontend (built like the
-APK's into `test-artifacts/ui-smoke-build/`, served by `vite preview`), not the
+APK's into `test-artifacts/ui-smoke-build/`, with `VITE_CONVEX_URL` pointing at the
+test backend, served by `vite preview`), not the
 dev server: the build's CSS minifier rewrites rules the dev server keeps as
 written, and once left the phone table's pods off centre only in the app. A
 frontend change shows only after the suite restarts, `test:ui-watch` included.

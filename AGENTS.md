@@ -88,7 +88,7 @@ Follow `ADDING_NEW_GAME.md` literally. In short:
 - Run `npm run verify` from the root after changes. A task is done only when it
   passes. If you cannot run something, say so and name what you would have run.
 - Run browser tests headless. The test runners own their servers; keep ports
-  3011/5176 (Playwright) and 3012/5180 (Lighthouse) free, and identify any
+  3011/5176 and 3021 (Playwright), 3012/5180 and 3022 (Lighthouse) free, and identify any
   existing listener before stopping it.
 - Setup, focused checks, game regressions and failure artifacts:
   `docs/agents/verification.md`.
