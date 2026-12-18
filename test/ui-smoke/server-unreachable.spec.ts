@@ -51,6 +51,22 @@ test("with the server out of reach, Home opens and Play runs on the device", asy
   ]);
 });
 
+/** A server that never answers: the app says offline and Play runs on the device. */
+test("a server that was never reachable shows offline and Play runs on the device", async ({
+  page,
+}) => {
+  await page.routeWebSocket(/\/api\/.*\/sync/, (ws) => void ws.close());
+  await page.goto("/");
+  await expect(page.getByTestId("server-status")).toHaveAttribute(
+    "data-state",
+    "offline",
+    { timeout: 20000 }
+  );
+  await page.getByTestId("game-tile:briscola").click();
+  await page.getByTestId("play").click();
+  await expect(page).toHaveURL(/\/briscola\/local-/, { timeout: 20000 });
+});
+
 /**
  * A server still waking up: Play waits for it instead of guessing, then
  * opens the family's table.

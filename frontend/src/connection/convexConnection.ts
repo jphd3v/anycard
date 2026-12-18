@@ -47,6 +47,9 @@ const errorCode = (code: unknown) => {
   return parsed.success ? { code: parsed.data } : {};
 };
 
+/** How long a first connection may take before the server counts as out of reach. */
+const FIRST_CONNECT_MS = 8000;
+
 /**
  * The Convex adapter. A reactive query of the table, as its viewer sees it,
  * becomes `game:seats` and `game:state` events; commands are mutations, and a
@@ -303,6 +306,11 @@ export function createConvexConnection(
   };
   client.subscribeToConnectionState(setUp);
   onlineAuth.subscribe(setUp);
+  // `setUp` reports only changes, so a client that never connects would stay
+  // "connecting"; say once that the server is out of reach.
+  setTimeout(() => {
+    if (!up) emit("disconnect");
+  }, FIRST_CONNECT_MS);
 
   const send = <K extends keyof ServerCommands>(
     name: K,
