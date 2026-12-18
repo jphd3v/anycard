@@ -18,6 +18,7 @@ export type AuthActions = ReturnType<typeof useAuthActions>;
 
 let actions: AuthActions | null = null;
 let signedIn = false;
+let userId: string | null = null;
 const listeners = new Set<() => void>();
 
 function storage(): Storage | null {
@@ -41,7 +42,7 @@ function identityNow(): ClientIdentityState {
   return {
     mode: signedIn ? "user" : "guest",
     guestId: ensureGuestId(),
-    userId: null,
+    userId: signedIn ? userId : null,
     email: signedIn ? (storage()?.getItem(SIGNED_IN_EMAIL_KEY) ?? null) : null,
   };
 }
@@ -53,6 +54,11 @@ export const authBridge = {
   },
   setSignedIn(next: boolean): void {
     signedIn = next;
+    listeners.forEach((listener) => listener());
+  },
+  setUserId(next: string | null): void {
+    if (next === userId) return;
+    userId = next;
     listeners.forEach((listener) => listener());
   },
 };

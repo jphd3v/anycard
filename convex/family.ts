@@ -129,6 +129,12 @@ export const config = query({
   handler: async () => ({ anonymousSignIn }),
 });
 
+/** The caller's user id, which `people` lists them by; null signed out. */
+export const me = query({
+  args: {},
+  handler: async (ctx): Promise<string | null> => await getAuthUserId(ctx),
+});
+
 /** Whether the caller may play online here. */
 export const status = query({
   args: {},
@@ -151,7 +157,7 @@ export const people = query({
     const online = await membersHere(ctx, FAMILY_ROOM);
     return members
       .map((member) => ({
-        id: member._id,
+        id: member.userId,
         name: member.name,
         online: online.has(member._id),
         lastSeenAt:

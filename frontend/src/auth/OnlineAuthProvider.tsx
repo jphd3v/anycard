@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { ConvexAuthProvider, useAuthActions } from "@convex-dev/auth/react";
-import { useConvexAuth, type ConvexReactClient } from "convex/react";
+import { useConvexAuth, useQuery, type ConvexReactClient } from "convex/react";
 import { convexClient } from "../connection/connection";
 import { convexApi } from "../connection/convexApi";
 import { onlineAuth } from "../connection/onlineAuth";
@@ -9,6 +9,11 @@ import { authBridge } from "./convex-identity";
 function AuthBridge({ client }: { client: ConvexReactClient }) {
   const { isLoading, isAuthenticated } = useConvexAuth();
   const authActions = useAuthActions();
+  const userId = useQuery(convexApi.family.me, isAuthenticated ? {} : "skip");
+
+  useEffect(() => {
+    if (userId !== undefined) authBridge.setUserId(userId);
+  }, [userId]);
 
   useEffect(() => {
     authBridge.setActions(authActions);

@@ -62,10 +62,42 @@ export default defineSchema({
     /** The version a turn deadlock was recorded for. */
     deadlockVersion: v.optional(v.number()),
     seats: v.array(seatValidator),
+    /** The `tables` summary last written, to skip unchanged ones. */
+    summaryJson: v.optional(v.string()),
     createdBy: v.id("members"),
     updatedAt: v.number(),
     finishedAt: v.optional(v.number()),
   }),
+
+  /**
+   * A small summary of each game for Home's lists, written only when it
+   * changes, so lists never read the games' hot documents.
+   */
+  tables: defineTable({
+    gameId: v.id("games"),
+    rulesId: v.string(),
+    gameName: v.string(),
+    phase: v.union(
+      v.literal("open"),
+      v.literal("playing"),
+      v.literal("finished")
+    ),
+    currentPlayer: v.union(v.string(), v.null()),
+    seats: v.array(
+      v.object({
+        seatId: v.string(),
+        name: v.string(),
+        /** The holder's family name; unset for a free seat or a bot. */
+        holder: v.optional(v.string()),
+        isBot: v.boolean(),
+      })
+    ),
+    /** People sit there and a seat is free: the family may join. */
+    open: v.boolean(),
+    updatedAt: v.number(),
+  })
+    .index("by_game", ["gameId"])
+    .index("by_open", ["open", "updatedAt"]),
 
   /** Who sits in which game, for "my games". */
   seatings: defineTable({

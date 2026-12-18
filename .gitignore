@@ -44,3 +44,7 @@ supabase/.temp/
 # Convex: the local backend and generated rules data
 .convex/
 rules/convexRulesFiles.generated.ts
+# Agent skills the Convex CLI installs for the owner's own tooling
+.agents/
+skills-lock.json
+convex/_generated/ai/

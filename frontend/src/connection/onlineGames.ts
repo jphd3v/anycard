@@ -19,8 +19,9 @@ export type ServerConfig = {
  * checking which case they are in.
  */
 export const onlineGames = {
-  /** The server's games that are still going. */
-  active: async (): Promise<ActiveGameSummary[]> => NO_GAMES,
+  /** The games the player sits in online, wherever each one stands. */
+  active: async (): Promise<ActiveGameSummary[]> =>
+    convexClient ? convexClient.query(convexApi.lobby.myGames, {}) : NO_GAMES,
   /** Online play always signs in, if only without an address in development. */
   config: async (): Promise<ServerConfig> =>
     convexClient ? { identityEnabled: true } : {},

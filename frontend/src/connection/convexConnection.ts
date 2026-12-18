@@ -11,6 +11,7 @@ import {
   GameErrorCodeSchema,
   type ClientIntent,
   type GameErrorPayload,
+  type OpenTable,
 } from "../../../shared/schemas";
 import { convexApi } from "./convexApi";
 import { onlineAuth } from "./onlineAuth";
@@ -273,6 +274,11 @@ export function createConvexConnection(
   follow(convexApi.family.people, (people) => {
     if (up) emit("family:people", { people });
   });
+  let openTables: OpenTable[] | null = null;
+  follow(convexApi.lobby.openTables, (tables) => {
+    openTables = tables;
+    if (up) emit("family:tables", { tables });
+  });
 
   const setUp = () => {
     const next =
@@ -282,6 +288,7 @@ export function createConvexConnection(
     emit(up ? "connect" : "disconnect");
     if (!up) return;
     if (familyStatus) emit("family:status", familyStatus);
+    if (openTables) emit("family:tables", { tables: openTables });
     heartbeat();
     if (watch) {
       watch.version = null;

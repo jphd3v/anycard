@@ -16,6 +16,7 @@ const modules = {
   "../convex/family.ts": () => import("../convex/family.js"),
   "../convex/games.ts": () => import("../convex/games.js"),
   "../convex/http.ts": () => import("../convex/http.js"),
+  "../convex/lobby.ts": () => import("../convex/lobby.js"),
   "../convex/presence.ts": () => import("../convex/presence.js"),
   "../convex/schema.ts": () => import("../convex/schema.js"),
   "../convex/turns.ts": () => import("../convex/turns.js"),
@@ -378,4 +379,80 @@ test("an app that stops sending heartbeats is gone after a while", async () => {
   mock.timers.tick(80_000);
   await t.finishInProgressScheduledFunctions();
   assert.equal(await benOnline(), false);
+});
+
+test("Home lists open tables to the family and each person's own games", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const ben = await person(t, "Ben");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "lobby",
+    seatId: "P1",
+  });
+
+  const open = await ben.query(api.lobby.openTables, {});
+  assert.equal(open.length, 1);
+  assert.equal(open[0].gameId, gameId);
+  assert.deepEqual(
+    open[0].seats.map((seat) => [seat.seatId, seat.holder, seat.isBot]),
+    [
+      ["P1", "Anna", false],
+      ["P2", null, false],
+    ]
+  );
+  assert.deepEqual(
+    (await anna.query(api.lobby.myGames, {})).map((game) => [
+      game.status,
+      game.numOccupiedSeats,
+    ]),
+    [["waiting", 1]]
+  );
+  assert.deepEqual(await ben.query(api.lobby.myGames, {}), []);
+
+  await ben.mutation(api.games.join, { gameId, seatId: "P2" });
+  assert.deepEqual(await ben.query(api.lobby.openTables, {}), []);
+  const [mine] = await ben.query(api.lobby.myGames, {});
+  assert.equal(mine.numOccupiedSeats, 2);
+
+  const outsider = t.withIdentity({
+    subject: `${await t.run((ctx) => ctx.db.insert("users", {}))}|session`,
+  });
+  assert.deepEqual(await outsider.query(api.lobby.openTables, {}), []);
+  assert.deepEqual(await outsider.query(api.lobby.myGames, {}), []);
+
+  const annaId = await anna.query(api.family.me, {});
+  assert.ok(
+    (await anna.query(api.family.people, {})).some(
+      (p) => p.id === annaId && p.name === "Anna"
+    ),
+    "people are listed by the id the caller knows as their own"
+  );
+});
+
+test("moves don't rewrite Home's summary of a game", async () => {
+  const t = convexTest(schema, modules);
+  const anna = await person(t, "Anna");
+  const { gameId } = await anna.mutation(api.games.start, {
+    rulesId: "briscola",
+    seed: "quiet",
+    bots: true,
+  });
+  await runBots(t);
+  const summary = () =>
+    t.run((ctx) =>
+      ctx.db
+        .query("tables")
+        .withIndex("by_game", (q) => q.eq("gameId", gameId as never))
+        .unique()
+    );
+  const before = await summary();
+  const { view } = await snapshot(anna, gameId);
+  const intent = view.legalIntents?.[0];
+  assert.ok(intent);
+  await anna.mutation(api.games.submitIntent, { intent });
+  await runBots(t);
+  const after = await summary();
+  assert.equal(after?.phase, "playing");
+  assert.equal(after?.updatedAt, before?.updatedAt);
 });

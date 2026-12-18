@@ -1,11 +1,13 @@
 import { makeFunctionReference, type DefaultFunctionArgs } from "convex/server";
 import type { CommandOutcome, ViewResult } from "../../../shared/online-table";
 import type {
+  ActiveGameSummary,
   ClientIntent,
   FamilyJoinAck,
   FamilyPerson,
   FamilyStatus,
   GameStartSuccessPayload,
+  OpenTable,
 } from "../../../shared/schemas";
 
 /**
@@ -23,11 +25,16 @@ const mutation = <Args extends DefaultFunctionArgs, Result>(name: string) =>
 export const convexApi = {
   family: {
     config: query<NoArgs, { anonymousSignIn: boolean }>("family:config"),
+    me: query<NoArgs, string | null>("family:me"),
     status: query<NoArgs, FamilyStatus>("family:status"),
     people: query<NoArgs, FamilyPerson[]>("family:people"),
     join: mutation<{ code: string; name: string }, FamilyJoinAck>(
       "family:join"
     ),
+  },
+  lobby: {
+    openTables: query<NoArgs, OpenTable[]>("lobby:openTables"),
+    myGames: query<NoArgs, ActiveGameSummary[]>("lobby:myGames"),
   },
   games: {
     view: query<{ gameId: string }, ViewResult>("games:view"),

@@ -247,6 +247,32 @@ function phaseOf(state: GameState): Doc<"games">["phase"] {
   return describeLifecycle(state).awaitingStart ? "open" : "playing";
 }
 
+/** The game as Home lists it: the `tables` row, without its keys. */
+function summaryOf(table: Table) {
+  const { state } = table;
+  const phase = phaseOf(state);
+  const seats = state.players.map((player) => {
+    const holder = table.seats.find((s) => s.seatId === player.id)?.name;
+    return {
+      seatId: player.id,
+      name: player.name ?? player.id,
+      ...(holder ? { holder } : {}),
+      isBot: player.bot,
+    };
+  });
+  return {
+    rulesId: state.rulesId,
+    gameName: state.gameName,
+    phase,
+    currentPlayer: phase === "playing" ? state.currentPlayer : null,
+    seats,
+    open:
+      phase !== "finished" &&
+      seats.some((seat) => seat.holder) &&
+      seats.some((seat) => !seat.isBot && !seat.holder),
+  };
+}
+
 /** The seat a bot should move for now, if any. */
 export function botToMove(state: GameState): string | null {
   if (isOver(state) || describeLifecycle(state).awaitingStart) return null;
@@ -311,7 +337,18 @@ export async function saveTable(ctx: MutationCtx, table: Table): Promise<void> {
       .collect();
     for (const move of dropped) await ctx.db.delete(move._id);
   }
+  const summaryJson = JSON.stringify(summaryOf(table));
+  if (summaryJson !== game.summaryJson) {
+    const row = { ...summaryOf(table), updatedAt: now };
+    const existing = await ctx.db
+      .query("tables")
+      .withIndex("by_game", (q) => q.eq("gameId", game._id))
+      .unique();
+    if (existing) await ctx.db.patch(existing._id, row);
+    else await ctx.db.insert("tables", { gameId: game._id, ...row });
+  }
   await ctx.db.patch(game._id, {
+    summaryJson,
     phase,
     seed: table.state.seed ?? game.seed,
     version: table.log.count,
