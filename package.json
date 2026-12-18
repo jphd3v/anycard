@@ -37,7 +37,7 @@
     "supabase:db:push": "sh -c 'REPO_DIR=\"$PWD\"; cd /tmp && NODE_OPTIONS= npx --yes supabase db push --workdir \"$REPO_DIR\" \"$@\"' --",
     "supabase:db:pull": "sh -c 'REPO_DIR=\"$PWD\"; cd /tmp && NODE_OPTIONS= npx --yes supabase db pull --workdir \"$REPO_DIR\" \"$@\"' --",
     "render": "set -a; [ -f ~/.config/anycard/render.env ] && . ~/.config/anycard/render.env; set +a; if [ -z \"$RENDER_DEPLOY_HOOK_URL\" ]; then echo \"Set RENDER_DEPLOY_HOOK_URL in ~/.config/anycard/render.env.\"; exit 1; fi; curl -fsS -X POST \"$RENDER_DEPLOY_HOOK_URL\"",
-    "deploy": "npm run render",
+    "deploy": "npm run deploy:convex",
     "deploy:convex": "node scripts/deploy.mjs",
     "convex:setup": "node scripts/convex-setup.mjs",
     "convex:usage": "convex deployment usage",
@@ -63,7 +63,7 @@
     "typecheck:convex": "npm run convex:rules && tsc -p convex/tsconfig.json",
     "test:contracts": "tsx --test test/*.test.ts",
     "format:check": "prettier --check .",
-    "audit:lighthouse": "npm --prefix backend run build && VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= VITE_SUPABASE_EMAIL_REDIRECT_TO= npm --prefix frontend run build -- --outDir ../test-artifacts/lighthouse-build --emptyOutDir && lhci autorun"
+    "audit:lighthouse": "VITE_CONVEX_URL=http://127.0.0.1:3012 npm --prefix frontend run build -- --outDir ../test-artifacts/lighthouse-build --emptyOutDir && lhci autorun"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.0",

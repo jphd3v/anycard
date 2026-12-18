@@ -6,7 +6,7 @@ module.exports = {
       chromePath: chromium.executablePath(),
       startServerCommand: "node scripts/lighthouse-server.mjs",
       startServerReadyPattern: "Audit servers ready",
-      startServerReadyTimeout: 30000,
+      startServerReadyTimeout: 150000,
       url: ["http://127.0.0.1:5180/", "http://127.0.0.1:5180/?audit=lobby"],
       puppeteerScript: "./scripts/lighthouse-setup.cjs",
       numberOfRuns: 3,
