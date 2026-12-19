@@ -11,7 +11,7 @@ import {
 
 // Routes the online server answers; offline play must not reach any of them.
 const SERVER_ROUTE =
-  /^\/(socket\.io|active-games|config|healthz|games|rules)(\/|$)/;
+  /^\/(api\/[^/]+\/sync|active-games|config|healthz|games|rules)(\/|$)/;
 
 function recordServerTraffic(page: Page): string[] {
   const traffic: string[] = [];

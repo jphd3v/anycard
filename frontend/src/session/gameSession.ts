@@ -716,7 +716,7 @@ export function createGameSession(deps: GameSessionDeps) {
       commit({ routeError: null });
       if (options?.refreshLobby) refreshActiveGames("after Game Not Found");
     }),
-    /** The browser's own online/offline signal, alongside the socket's. */
+    /** The browser's own online/offline signal, alongside the connection's. */
     networkChanged: settling((online: boolean) => {
       if (online) connection.connect();
       setConnected(online);

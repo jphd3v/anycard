@@ -62,7 +62,7 @@ import { GameShell } from "./components/GameShell";
 import { createTableChrome } from "./table/tableChrome";
 import { TableChromeContext } from "./table/TableChromeContext";
 import { useGameTitle } from "./hooks/useGameTitle";
-import { useGameSocketHandlers } from "./hooks/useGameSocketHandlers";
+import { useGameEventHandlers } from "./hooks/useGameEventHandlers";
 import { useViewPresenter } from "./hooks/useViewPresenter";
 import { useToast } from "./hooks/useToast";
 import { useLobbyData } from "./hooks/useLobbyData";
@@ -319,7 +319,7 @@ export default function App() {
     showStatus,
   });
 
-  useGameSocketHandlers(presenter, { showStatus });
+  useGameEventHandlers(presenter, { showStatus });
 
   const handleReset = (seed?: string) => {
     if (!gameId || !view || !playerId) return;

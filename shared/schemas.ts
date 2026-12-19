@@ -1120,7 +1120,7 @@ export const TABLE_EVENTS = [
 ] as const;
 export type TableEvent = (typeof TABLE_EVENTS)[number];
 
-// Payloads clients send over the socket. Free strings are capped, so one
+// Payloads clients send to the table. Free strings are capped, so one
 // message can't make the server hold or log much.
 const RequestIdSchema = z.string().min(1).max(64);
 const SeedSchema = z.string().max(64);

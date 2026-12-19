@@ -106,7 +106,7 @@ export type TakeSeatOutcome =
  * Seats a connection as a player: a free seat becomes the person's, and the
  * person who holds a seat gets back into it. A newer connection takes the
  * seat from an older one, as when a refreshed browser comes back before the
- * old socket times out.
+ * old connection times out.
  */
 export function takeSeat(
   connectionId: string,

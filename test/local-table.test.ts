@@ -12,7 +12,7 @@ import {
 } from "../frontend/src/connection/serverConnection.js";
 
 /**
- * The offline table answers the client's socket messages with payloads the
+ * The offline table answers the client's table messages with payloads the
  * client accepts. The human plays P1 by choosing the first legal intent of its
  * own view that is not a pass (start-game included), the same choice the bots
  * make.

@@ -20,18 +20,18 @@ function playerMessage(message: Text): Text {
   return t("Something went wrong. Please try again.");
 }
 
-/** Session state owned by App that socket events read or update. */
-export type GameSocketSession = {
+/** Session state owned by App that game events read or update. */
+export type GameEventSession = {
   showStatus: (message: Omit<StatusMessage, "id">) => void;
 };
 
 /**
- * Subscribes to game socket events once. State payloads and move rejections
+ * Subscribes to the connection's game events once. State payloads and move rejections
  * go to the view presenter; the game session handles game events itself.
  */
-export function useGameSocketHandlers(
+export function useGameEventHandlers(
   presenter: ViewPresenter,
-  session: GameSocketSession
+  session: GameEventSession
 ) {
   const sessionRef = useRef(session);
   useEffect(() => {

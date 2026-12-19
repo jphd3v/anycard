@@ -3,7 +3,7 @@ import { holderOf } from "./seat-holders.js";
 import { SPECTATOR_VIEW_ID } from "../view-ids.js";
 
 /**
- * Presence tracks live connections: which socket is in which game, as what.
+ * Presence tracks live connections: which connection is in which game, as what.
  * It owns three indexes that must stay consistent with each other (the
  * connection entry, the seat each player connection occupies, and lobby
  * watchers that have not joined yet); callers go through the operations

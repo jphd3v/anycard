@@ -11,8 +11,8 @@ const REQUEST_TIMEOUT_MS = 10000;
 
 /**
  * The adapter for play on this device: the engine runs in a worker that
- * answers the socket message set. Payloads are checked at the seam exactly as
- * the socket adapter checks them.
+ * answers the table's message set. Payloads are checked at the seam exactly as
+ * every other connection checks them.
  */
 export function createLocalConnection(
   openWorker: () => WorkerPort

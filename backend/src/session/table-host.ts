@@ -46,7 +46,7 @@ import { phrase, seatRef, type Text } from "../../../shared/phrase.js";
 
 /**
  * The Table host: what every table command and request does, for whichever
- * transport carries it. The server's socket adapter and the offline worker
+ * transport carries it. A server transport and the offline worker
  * both hand it a parsed-or-not message and the connection that sent it; it
  * runs Seating, Table actions and the Intent pipeline and says what to send
  * to whom through the transport. Who the connection is, whether it may play

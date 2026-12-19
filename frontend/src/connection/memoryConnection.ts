@@ -15,8 +15,8 @@ export type MemoryConnection = ServerConnection & {
   /** Commands sent so far, oldest first. */
   readonly sent: SentCommand[];
   /**
-   * Delivers a raw server event through the same validation as the socket
-   * adapter. Returns false when the payload is rejected at the seam.
+   * Delivers a raw server event through the same validation as every other
+   * connection. Returns false when the payload is rejected at the seam.
    */
   deliver(name: string, raw?: unknown): boolean;
 };

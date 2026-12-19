@@ -1261,7 +1261,7 @@ and the table writes only through the link. A menu opening over
 travelling cards skips them, and a game change or exit clears the previous
 game's start overlay, highlights and floating cues, all inside the hook. It and
 Table chrome start View Transitions through one runner,
-`frontend/src/utils/viewTransition.ts`. `useGameSocketHandlers` forwards state payloads and rollbacks from
+`frontend/src/utils/viewTransition.ts`. `useGameEventHandlers` forwards state payloads and rollbacks from
 `session/gameEvents.ts` to the presenter. `test/view-presenter.test.ts` drives the presenter
 with a fake clock and transition runner; `test/presenter-parts.test.ts` tests
 the modules it composes.

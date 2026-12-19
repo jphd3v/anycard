@@ -77,7 +77,7 @@ type CommandArgs = {
 };
 
 /**
- * Fire-and-forget commands, as the argument list each socket event takes:
+ * Fire-and-forget commands, as the argument list each command takes:
  * the table's own list of commands, so a command without its arguments here
  * fails the type check.
  */
@@ -168,7 +168,7 @@ export const SERVER_EVENT_NAMES = Object.keys(
 ) as ServerEventName[];
 
 /**
- * Checks one incoming socket event against its schema. Returns null for
+ * Checks one incoming server event against its schema. Returns null for
  * unknown events and malformed payloads, except that a malformed `game:error`
  * still arrives as a generic error so the client reacts to the failure.
  */

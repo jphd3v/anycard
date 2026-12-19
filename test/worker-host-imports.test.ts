@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
  * The offline worker runs the Table host the server runs, with Kept games,
  * the AI scheduler, the game store and game definitions. Walk their runtime
  * imports and fail if any reaches a platform module or a server-only module
- * (the socket adapter, identity, persistence, or reading rules/ from disk).
+ * (a server transport, identity, persistence, or reading rules/ from disk).
  * Type-only imports are erased, so they are skipped.
  */
 

@@ -285,7 +285,7 @@ test.describe("UI Smoke Tests - Connection State Management", () => {
     await openFamilyTable(page, { seed: DEFAULT_SEED });
 
     // Rapid disconnect/reconnect cycles (2 cycles to test stability).
-    // Brief pauses between each toggle are needed to give the socket time to
+    // Brief pauses between each toggle are needed to give the connection time to
     // detect the state change; these are inherently timing-dependent and cannot
     // be replaced with assertions.
     for (let i = 0; i < 2; i++) {

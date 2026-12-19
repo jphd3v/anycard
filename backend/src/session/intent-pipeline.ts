@@ -30,7 +30,7 @@ import { english, phrase, type Text } from "../../../shared/phrase.js";
 
 /**
  * The intent pipeline is the only way a game's event log changes. Every
- * submitted intent (from a player's socket or the backend AI) runs through
+ * submitted intent (from a player's connection or the backend AI) runs through
  * the same steps, one game at a time:
  *
  *   authorize → map view card ids to engine ids → local pre-validation →
