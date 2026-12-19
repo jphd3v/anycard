@@ -7,7 +7,7 @@ const DEAL_MS = 180;
  * How long the cards take to fly back to the deck for a new round: all at
  * once, each starting a little apart (utils/viewTransition.ts).
  */
-export const GATHER_MS = 520;
+export const GATHER_MS = 680;
 
 /**
  * How long cards rest where they landed when the same move takes them away

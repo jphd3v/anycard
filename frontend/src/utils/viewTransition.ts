@@ -48,17 +48,20 @@ const scatterGather = () => {
       continue;
     }
     animation.cancel();
-    const tilt = (noise(id, 2) - 0.5) * 24;
-    const drift = (noise(id, 3) - 0.5) * 16;
-    const lift = -6 - noise(id, 4) * 10;
+    // Swept up by hand rather than dealt back: each card swings out on its
+    // own side, turns and lifts before it drops onto the packet.
+    const tilt = (noise(id, 2) - 0.5) * 70;
+    const swingX = (noise(id, 3) - 0.5) * 110;
+    const swingY = -10 - noise(id, 4) * 40;
+    const peak = 0.3 + noise(id, 5) * 0.25;
     document.documentElement.animate(
       [
         { rotate: "0deg", translate: "0 0", scale: 1 },
         {
-          offset: 0.45,
+          offset: peak,
           rotate: `${tilt}deg`,
-          translate: `${drift}% ${lift}%`,
-          scale: 0.96,
+          translate: `${swingX}% ${swingY}%`,
+          scale: 1.05,
         },
         { rotate: "0deg", translate: "0 0", scale: 1 },
       ],
