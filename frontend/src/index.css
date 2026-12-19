@@ -2480,7 +2480,7 @@ body,
   border-color: var(--bid-card-edge);
 }
 
-/* The aces of the main deck: dealt face down onto a stack, turned over
+/* Four cards of the main deck: dealt face down onto a stack, turned over
    into a fan one after another, then a gold sheen and a glow. The resting
    state is the final fan; the animations only lead into it. */
 .ace-fan {

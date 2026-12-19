@@ -1,20 +1,21 @@
 import type { CSSProperties } from "react";
 
 const DECK = "/cards/digitaldesignlabs/xl";
-const ACES = ["AC", "AD", "AH", "AS"];
+const CARDS = ["2D", "2J", "QH", "AS"];
 const ANGLES = [-21, -7, 7, 21];
 
 /**
- * The four aces of the main deck, dealt face down onto a stack and turned
- * over into a fan, with a gold sheen that passes over them now and then.
- * The welcome and About open on it. With reduced motion the fan is simply
+ * Two of diamonds, black joker, queen of hearts and ace of spades from the
+ * main deck, dealt face down onto a stack and turned over into a fan, with a
+ * gold sheen that passes over them now and then. The welcome and About open
+ * on it. With reduced motion the fan is simply
  * there.
  */
 export function AceFan({ className = "" }: { className?: string }) {
   return (
     <div className={`ace-fan ${className}`} aria-hidden>
       <div className="ace-fan-float">
-        {ACES.map((card, i) => (
+        {CARDS.map((card, i) => (
           <div
             key={card}
             className="ace-fan-card"

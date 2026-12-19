@@ -8,7 +8,7 @@ import {
 import { Overlay } from "./Overlay";
 import { useReturnFocus } from "./useReturnFocus";
 
-/** The four aces fanned over the splash, as on Home's welcome. */
+/** The card fan over the splash, as on Home's welcome. */
 import { AceFan } from "./AceFan";
 import { SuitRule, Wordmark } from "./Wordmark";
 import { copyToClipboard } from "../utils/clipboard";
