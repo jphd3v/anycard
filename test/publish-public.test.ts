@@ -125,6 +125,77 @@ test("allows placeholder addresses, env examples and card artists' credits", () 
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("with --each-commit, adds one public commit per private commit since the last publish", () => {
+  const { dir, git } = repo({ "src/a.ts": "export const a = 1;\n" });
+  assert.equal(publish(dir).status, 0);
+  fs.writeFileSync(path.join(dir, "src/a.ts"), "export const a = 2;\n");
+  git("add", "-A");
+  git(
+    "commit",
+    "-q",
+    "-m",
+    "Change a\n\nWhy it changed.",
+    "--date",
+    "2026-12-01T10:00:00+02:00"
+  );
+  fs.mkdirSync(path.join(dir, ".claude"));
+  fs.writeFileSync(path.join(dir, ".claude/settings.json"), "{}");
+  git("add", "-A");
+  git("commit", "-q", "-m", "Private settings only");
+  fs.writeFileSync(path.join(dir, "src/b.ts"), "export const b = 1;\n");
+  git("add", "-A");
+  git("commit", "-q", "-m", "Add b");
+  const sources = git("rev-list", "--reverse", "HEAD~3..HEAD").split("\n");
+
+  const dry = publish(dir, "--dry-run", "--each-commit");
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /Change a/);
+  assert.equal(git("rev-list", "--count", "public"), "1");
+
+  assert.equal(publish(dir, "--each-commit").status, 0);
+  assert.equal(
+    git("log", "--format=%s", "public~2..public"),
+    "Add b\nChange a"
+  );
+  assert.equal(
+    git("log", "-1", "--format=%B", "public~1"),
+    `Change a\n\nWhy it changed.\n\nSource of ${sources[0].slice(0, 12)}.`
+  );
+  assert.equal(
+    git("log", "-1", "--format=%aI", "public~1"),
+    "2026-12-01T10:00:00+02:00"
+  );
+  assert.equal(
+    git("log", "-1", "--format=%an <%ae>|%cn <%ce>", "public~1"),
+    `${AUTHOR}|${AUTHOR}`
+  );
+  assert.deepEqual(git("ls-tree", "-r", "--name-only", "public").split("\n"), [
+    "package.json",
+    "src/a.ts",
+    "src/b.ts",
+  ]);
+  assert.match(publish(dir, "--each-commit").stdout, /Nothing new/);
+});
+
+test("with --each-commit, refuses a secret in a commit since the last publish, even one removed later, and a private message", () => {
+  for (const [file, text, message] of [
+    ["src/k.ts", `const key = "${"sb_secret"}_abcdefghijklmnop";\n`, "Add key"],
+    ["src/c.ts", "export {};\n", "Thanks to Jane Q Owner"],
+  ]) {
+    const { dir, git } = repo({ "src/a.ts": "export {};\n" });
+    assert.equal(publish(dir).status, 0);
+    fs.writeFileSync(path.join(dir, file), text);
+    git("add", "-A");
+    git("commit", "-q", "-m", message);
+    git("rm", "-q", file);
+    git("commit", "-q", "-m", "Remove it");
+    const result = publish(dir, "--each-commit");
+    assert.equal(result.status, 1, message);
+    assert.match(result.stderr, /Not published/);
+    assert.equal(git("rev-list", "--count", "public"), "1");
+  }
+});
+
 test("an agent may run the dry run but not publish", () => {
   const { dir, git } = repo({ "src/a.ts": "export {};\n" });
   const asAgent = (...args: string[]) =>
