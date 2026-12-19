@@ -15,7 +15,7 @@ export type StatusSource = "ai" | "rules" | "engine" | "app";
 
 /**
  * Every message the session and AI modules send to clients goes through this
- * port, so they run without socket.io (socket.ts in production, an in-memory
+ * port, so they run without a network (the Table host in the app, an in-memory
  * recorder in tests).
  */
 export interface SessionNotifier {

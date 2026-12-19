@@ -15,7 +15,7 @@ import { restoreSavedGame, savedGameOf } from "./saved-games.js";
  * restored by replaying its moves. A record this version can't read is left
  * as it is; one that replays only in part is copied aside in full before the
  * shorter game is ever written over it. The same policy for every store: the
- * device's IndexedDB, the server's Supabase and memory in tests.
+ * device's IndexedDB, the Convex database and memory in tests.
  */
 
 /** Where games are written. Records are stored exactly as given. */

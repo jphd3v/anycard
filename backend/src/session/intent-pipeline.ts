@@ -41,7 +41,7 @@ import { english, phrase, type Text } from "../../../shared/phrase.js";
  * Seat control changes, resets and fatal errors share the per-game queue.
  * Intents arrive with view card ids, exactly as clients see them. Delivery to
  * clients goes through the `SessionNotifier` port (`notifier.ts`) so the
- * pipeline can run without socket.io.
+ * pipeline runs without a network.
  */
 
 export type IntentRejection =

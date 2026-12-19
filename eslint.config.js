@@ -231,7 +231,7 @@ export default tseslint.config(
             },
             {
               regex:
-                "^(fs|path|crypto|url|os|child_process|http|https|net|socket\\.io.*|express|@supabase/.*|react|react-dom)$",
+                "^(fs|path|crypto|url|os|child_process|http|https|net|convex(/.*)?|react|react-dom)$",
               message:
                 "The engine core uses no platform, network, storage or UI module.",
             },

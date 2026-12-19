@@ -25,7 +25,7 @@ const entries = [
   "backend/src/game-definitions.ts",
 ];
 const forbiddenPackages =
-  /^(node:|fs$|path$|url$|os$|http$|https$|crypto$|socket\.io|express$|cors$|dotenv$|@supabase\/)/;
+  /^(node:|fs$|path$|url$|os$|http$|https$|crypto$|convex(\/|$))/;
 const serverModules = /^backend\/src\/(game-data-fs|util\/rules-path)\.ts$/;
 const importPattern =
   /(?:^|[;\n])\s*(import|export)\s+(type\s+)?(?:[\w*{}\s,$]+?\s+from\s+)?["']([^"']+)["']/g;
