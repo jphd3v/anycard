@@ -20,8 +20,8 @@ git push public public:main            # the owner pushes
 repository: agent settings (`.claude/`), the agents' push rules
 (`.husky/pre-push`) and the Play release tooling (`fastlane/`, `Gemfile`,
 `Gemfile.lock`). It refuses to publish when the source holds an
-environment file (other than a `.env.example`), a key or token, a hosted
-Supabase address, the private repository's name, any of the terms in
+environment file (other than a `.env.example`), a key or token, a Convex
+deployment's address or name, the private repository's name, any of the terms in
 `anycard.privateTerms`, or an e-mail address other than placeholders and
 GitHub's no-reply ones. With `--each-commit` it checks every commit's source
 and message, so something added and removed since the last publish is refused

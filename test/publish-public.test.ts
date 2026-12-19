@@ -100,8 +100,14 @@ test("the first publish continues the public repository's history", () => {
 
 test("refuses secrets, environment files, private terms and addresses, and changes nothing", () => {
   for (const files of <Record<string, string>[]>[
-    { "src/k.ts": `const key = "${"sb_secret"}_abcdefghijklmnop";\n` },
-    { ".env.prod.local": "SUPABASE_URL=x\n" },
+    // Built from parts, so this file never holds what the real check would refuse.
+    { "src/k.ts": `const key = "${"ghp"}_abcdefghijklmnopqrstuvwxyz";\n` },
+    { ".env.prod.local": "CONVEX_DEPLOY_KEY=x\n" },
+    { "docs/c.md": `Served at https://${"brave"}-otter-123.convex.site\n` },
+    {
+      "docs/e.md": `API at https://${"brave"}-otter-123.eu-west-1.convex.cloud\n`,
+    },
+    { "scripts/d.sh": `CONVEX_DEPLOYMENT=${"prod"}:brave-otter-123\n` },
     { "docs/a.md": "Written by Jane Q Owner at ACME-Corp\n" },
     { "docs/r.md": `Mirror of ${["anycard", "private"].join("-")}\n` },
     // Built from parts, so this file never holds an address the real check would refuse.
@@ -179,7 +185,11 @@ test("with --each-commit, adds one public commit per private commit since the la
 
 test("with --each-commit, refuses a secret in a commit since the last publish, even one removed later, and a private message", () => {
   for (const [file, text, message] of [
-    ["src/k.ts", `const key = "${"sb_secret"}_abcdefghijklmnop";\n`, "Add key"],
+    [
+      "src/k.ts",
+      `const key = "${"ghp"}_abcdefghijklmnopqrstuvwxyz";\n`,
+      "Add key",
+    ],
     ["src/c.ts", "export {};\n", "Thanks to Jane Q Owner"],
   ]) {
     const { dir, git } = repo({ "src/a.ts": "export {};\n" });

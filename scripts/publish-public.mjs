@@ -32,13 +32,16 @@ const PRIVATE = [
 ];
 /** Text that must never leave the private repository. */
 const FORBIDDEN = [
-  [/sb_secret_[\w-]{8,}/, "a Supabase secret key"],
-  [/sb_publishable_(?!test\b)[\w-]{8,}/, "a real Supabase publishable key"],
   [/\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}/, "a JSON web token"],
   [/\b(ghp|gho|ghs|ghu)_[A-Za-z0-9]{20,}|github_pat_\w{20,}/, "a GitHub token"],
   [/AKIA[0-9A-Z]{16}/, "an AWS key"],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "a private key"],
-  [/[a-z0-9]{20}\.supabase\.co/, "a hosted Supabase address"],
+  // A region (`<name>.eu-west-1.convex.cloud`) looks like a name; only what starts the host counts.
+  [
+    /(?<![\w.-])[a-z]+-[a-z]+-\d+(\.[a-z0-9-]+)?\.convex\.(cloud|site)\b/,
+    "a Convex deployment address",
+  ],
+  [/\b(prod|dev|preview):[a-z]+-[a-z]+-\d+\b/, "a Convex deployment name"],
 ];
 /** Joined here so this file, which is published, doesn't hold the name itself. */
 const PRIVATE_REPOSITORY = ["anycard", "private"].join("-");
