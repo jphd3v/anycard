@@ -159,10 +159,3 @@ for production) and the Usage page in the dashboard. Set a warning threshold
 there. If calls run high, the first fix is a longer heartbeat
 (`PRESENCE_HEARTBEAT_MS` in `shared/online-table.ts`; the 75 second expiry
 follows it).
-
-## Supabase
-
-The previous online backend used Supabase and Render. Their code is deleted
-(git history holds the Supabase migrations). No data is migrated. The old
-Supabase project and Render service stay untouched online until the owner
-shuts them down.

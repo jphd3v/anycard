@@ -480,14 +480,6 @@ Privacy baseline:
 - shown to other players: the name chosen when joining the family, never the
   account's e-mail
 
-#### Supabase removed
-
-The previous online backend used Supabase for accounts and saves. Its code
-(the identity and persistence modules, `backend/src/config.ts`, the
-`supabase/` migrations and the Supabase packages) is deleted; git history
-holds the migrations. The old Supabase project stays untouched online until
-the owner shuts it down.
-
 ---
 
 ## 1. Stateless rule contract (pre-move model)
