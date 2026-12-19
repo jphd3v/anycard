@@ -996,8 +996,11 @@ body,
       var(--hand-shadow, drop-shadow(0 0 5px rgb(233 187 77 / 0.36)));
   }
 
+  /* An exposed hand that is not in play, such as Bridge's dummy on the
+     declarer's turn, has no --hand-shadow; the empty fallback keeps the
+     filter valid there. */
   .card-immovable-dim {
-    filter: brightness(0.72) saturate(0.6) var(--hand-shadow);
+    filter: brightness(0.72) saturate(0.6) var(--hand-shadow,);
   }
 
   .font-serif-display {

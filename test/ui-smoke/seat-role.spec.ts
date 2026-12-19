@@ -32,6 +32,10 @@ test("dummy dims with my hand when I am the one to play", async ({ page }) => {
   const cards = await dummy.locator('[data-testid^="card:"]').count();
   expect(cards).toBeGreaterThan(0);
   await expect(dummy.locator(".card-immovable-dim")).toHaveCount(cards);
+  await expect(dummy.locator(".card-immovable-dim").first()).toHaveCSS(
+    "filter",
+    /brightness/
+  );
 });
 
 /** Saved Bridge deals, played as North, with dummy at the top or a side. */
