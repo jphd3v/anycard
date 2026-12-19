@@ -244,8 +244,8 @@ function AccountRow({
             )}
             <span className="text-[0.8125rem] text-ink-muted">
               {account.familyNeeded
-                ? t("Not in the family yet")
-                : t("In the family")}
+                ? t("Family code not entered yet")
+                : t("Family code entered")}
             </span>
           </span>
           <button

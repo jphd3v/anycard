@@ -183,8 +183,8 @@ export const it: Readonly<Record<string, string>> = {
   "Highlights, dealing": "Evidenziazione, distribuzione",
   Language: "Lingua",
   "Use the device's language": "Usa la lingua del dispositivo",
-  "Not in the family yet": "Non ancora in famiglia",
-  "In the family": "In famiglia",
+  "Family code not entered yet": "Codice famiglia non ancora inserito",
+  "Family code entered": "Codice famiglia inserito",
   "Sign out": "Esci",
   "Asked once, to play together online":
     "Si chiede una volta sola, per giocare insieme online",

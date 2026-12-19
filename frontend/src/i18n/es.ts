@@ -184,8 +184,8 @@ export const es: Readonly<Record<string, string>> = {
   "Highlights, dealing": "Resaltado, reparto",
   Language: "Idioma",
   "Use the device's language": "Usar el idioma del dispositivo",
-  "Not in the family yet": "Aún no está en la familia",
-  "In the family": "En la familia",
+  "Family code not entered yet": "Aún sin código familiar",
+  "Family code entered": "Código familiar introducido",
   "Sign out": "Cerrar sesión",
   "Asked once, to play together online":
     "Se pide una vez, para jugar juntos en línea",

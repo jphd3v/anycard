@@ -184,8 +184,8 @@ export const fi: Readonly<Record<string, string>> = {
   "Highlights, dealing": "Korostukset, jakaminen",
   Language: "Kieli",
   "Use the device's language": "Käytä laitteen kieltä",
-  "Not in the family yet": "Ei vielä perheessä",
-  "In the family": "Perheessä",
+  "Family code not entered yet": "Perhekoodia ei ole vielä annettu",
+  "Family code entered": "Perhekoodi annettu",
   "Sign out": "Kirjaudu ulos",
   "Asked once, to play together online":
     "Kysytään kerran, jotta voitte pelata yhdessä verkossa",
