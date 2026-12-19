@@ -13,13 +13,19 @@ test("idle meld places leave play centred on the cloth", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openSavedGame(page, await playedGame("gin-rummy", 20), "game-table");
   await waitForSettledTable(page);
-  const hand = (await box(page, "pile:P1-hand"))!;
-  const stock = (await box(page, "pile:deck"))!;
-  const discard = (await box(page, "pile:discard"))!;
-  expect(Math.abs(hand.x + hand.width / 2 - 720)).toBeLessThan(2);
-  expect(
-    Math.abs((stock.x + discard.x + discard.width) / 2 - 720)
-  ).toBeLessThan(2);
+  // On a busy machine the piles can still shift for a moment after the table
+  // settles, so wait for the final layout instead of measuring the first one.
+  await expect
+    .poll(async () => {
+      const hand = (await box(page, "pile:P1-hand"))!;
+      const stock = (await box(page, "pile:deck"))!;
+      const discard = (await box(page, "pile:discard"))!;
+      return Math.max(
+        Math.abs(hand.x + hand.width / 2 - 720),
+        Math.abs((stock.x + discard.x + discard.width) / 2 - 720)
+      );
+    })
+    .toBeLessThan(2);
 });
 
 test("a long name at a side seat stays clear of team cards", async ({
