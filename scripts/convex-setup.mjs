@@ -9,7 +9,8 @@
 //                                  CONVEX_TEAM=<team slug>  (optional; needed to create a deployment
 //                                  before this checkout is linked to the project)
 //   ~/.config/anycard/brevo.env    BREVO_API_KEY=...  BREVO_SENDER=<verified sender address>
-// Deployments are created in Europe (Ireland), the only European region.
+// Deployments are created in Europe (Ireland), the only European region; a
+// deployment found elsewhere is replaced and deleted.
 
 import { execFileSync } from "node:child_process";
 import {
@@ -66,21 +67,50 @@ for (const [values, key] of [
   }
 }
 
-// The CLI may default to the local backend, which is not a cloud deployment.
-let exists = true;
-try {
-  exists = run(["env", "get", "CONVEX_CLOUD_URL", ...target], {
-    stdio: ["ignore", "pipe", "ignore"],
-  })
-    .trim()
-    .startsWith("https://");
-} catch {
-  exists = false;
+/**
+ * Deletes the deployment at this address through the Management API, as the
+ * account `npx convex login` signed in. Convex keeps it recoverable for 7 days.
+ */
+async function deleteDeployment(url) {
+  const name = new URL(url).hostname.split(".")[0];
+  const { accessToken } = JSON.parse(
+    readFileSync(join(homedir(), ".convex", "config.json"), "utf8")
+  );
+  const response = await fetch(
+    `https://api.convex.dev/v1/deployments/${encodeURIComponent(name)}/delete`,
+    { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } }
+  );
+  if (!response.ok) {
+    console.error(
+      `[convex-setup] Couldn't delete ${name}: ${response.status} ${await response.text()}`
+    );
+    process.exit(1);
+  }
+  console.log(`[convex-setup] Deleted ${name} (recoverable for 7 days).`);
 }
-if (!exists) {
+
+// A deployment outside the US carries its region in its address
+// (<name>.eu-west-1.convex.cloud), and its region never changes: one elsewhere
+// is replaced by a new one here. The CLI may also default to the local
+// backend, which is not a cloud deployment.
+const cloudUrl = () => {
+  try {
+    return run(["env", "get", "CONVEX_CLOUD_URL", ...target], {
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+};
+const inRegion = (url) =>
+  url.startsWith("https://") && url.includes(".eu-west-1.");
+const found = cloudUrl();
+const replacing = found.startsWith("https://");
+if (!inRegion(found)) {
+  if (replacing) console.log(`[convex-setup] ${found} is outside ${REGION}.`);
   console.log(`[convex-setup] Creating the ${kind} deployment in ${REGION}.`);
   // Without a linked project in this checkout, the CLI needs the team too.
-  const ref = kind === "prod" ? "prod" : "eu-dev";
+  const ref = kind === "prod" ? "eu-prod" : "eu-dev";
   const reference = family.CONVEX_TEAM
     ? `${family.CONVEX_TEAM}:anycard:${ref}`
     : ref;
@@ -93,11 +123,19 @@ if (!exists) {
       kind,
       "--region",
       REGION,
-      "--select",
-      ...(kind === "prod" ? ["--default"] : []),
+      // Selecting writes .env.local, which `npx convex dev` pushes to: never
+      // the production deployment.
+      ...(kind === "prod" ? ["--default"] : ["--select"]),
     ],
     { stdio: "inherit" }
   );
+  if (!inRegion(cloudUrl())) {
+    console.error(
+      `[convex-setup] The new deployment did not become the ${kind} one.`
+    );
+    process.exit(1);
+  }
+  if (replacing) await deleteDeployment(found);
 }
 
 execFileSync("node", ["scripts/convex-auth-keys.mjs", ...target], {

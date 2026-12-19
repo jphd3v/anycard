@@ -87,11 +87,6 @@ const keystore = home(settings.ANYCARD_KEYSTORE_FILE);
 const playKey = home(settings.PLAY_SERVICE_ACCOUNT_FILE);
 if (!existsSync(keystore)) stop(`${keystore} does not exist`);
 if (!existsSync(playKey)) stop(`${playKey} does not exist`);
-// Without VITE_CONVEX_URL the app plays on the phone only.
-for (const key of ["VITE_CONVEX_URL", "VITE_CONVEX_SITE_URL"]) {
-  if (settings[key] && !settings[key].startsWith("https://"))
-    stop(`${key} must be an https:// address`);
-}
 
 const ruby = spawnSync("ruby", ["-e", "print RUBY_VERSION"], {
   encoding: "utf8",
@@ -108,16 +103,40 @@ if (spawnSync("bundle", ["check"], { stdio: "ignore" }).status !== 0) {
 const out = join("dist-android", `anycard-${version}-${code}.aab`);
 if (!uploadOnly) {
   if (!process.env.JAVA_HOME) stop("set JAVA_HOME to Java 21");
-  // Vite also reads ~/.config/anycard/frontend.env, the local development settings; an empty value overrides it,
-  // so the release carries only what the settings file says.
-  const viteSettings = Object.fromEntries(
-    ["VITE_CONVEX_URL", "VITE_CONVEX_SITE_URL"].map((k) => [
-      k,
-      settings[k] ?? "",
-    ])
-  );
+  // The app plays on the production deployment, as the Convex CLI names it.
+  // These override ~/.config/anycard/frontend.env, the local development settings Vite also reads.
+  const prod = (name) => {
+    try {
+      return execFileSync("npx", ["convex", "env", "get", name, "--prod"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "inherit"],
+      }).trim();
+    } catch {
+      stop(
+        `could not read ${name} of the production deployment: run \`npm run convex:setup -- prod\``
+      );
+    }
+  };
+  const convexUrl = prod("CONVEX_CLOUD_URL");
+  const siteUrl = prod("CONVEX_SITE_URL");
+  // Players must sign in with an email code: a deployment that signs anyone in without one is not production.
+  const config = await fetch(`${convexUrl}/api/query`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path: "family:config", args: {}, format: "json" }),
+  })
+    .then((r) => r.json())
+    .catch(() => null);
+  if (config?.status !== "success")
+    stop(
+      `${convexUrl} did not answer family:config: run \`npm run deploy\` first`
+    );
+  if (config.value.anonymousSignIn)
+    stop(`${convexUrl} signs players in without an email code`);
+  console.log(`The app will play on ${convexUrl}.`);
   run("npm", ["--prefix", "frontend", "run", "android:aab:release"], {
-    ...viteSettings,
+    VITE_CONVEX_URL: convexUrl,
+    VITE_CONVEX_SITE_URL: siteUrl,
     ANYCARD_KEYSTORE_FILE: keystore,
     ANYCARD_KEYSTORE_PASSWORD: settings.ANYCARD_KEYSTORE_PASSWORD,
     ANYCARD_KEY_ALIAS: settings.ANYCARD_KEY_ALIAS,

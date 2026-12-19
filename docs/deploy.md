@@ -42,13 +42,13 @@ Nothing secret is in the repository. Local files in `~/.config/anycard/`
 (owner-readable only) hold the values; the setup script copies the
 deployment's share into the deployment's environment.
 
-| File                                  | Holds                                                                                               |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `convex.env`                          | `FAMILY_CODE`, and `CONVEX_TEAM` (team slug) if the checkout is not linked to the project yet       |
-| `brevo.env`                           | `BREVO_API_KEY`, `BREVO_SENDER` (a sender address verified in Brevo)                                |
-| `frontend.env`                        | `VITE_` values for local development (Vite loads it); not read for an offline Android build         |
-| `release.env`                         | the Play release settings, including `VITE_CONVEX_URL` and `VITE_CONVEX_SITE_URL` (both `https://`) |
-| keystore, `play-service-account.json` | Android signing and the Play upload                                                                 |
+| File                                  | Holds                                                                                                       |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `convex.env`                          | `FAMILY_CODE`, and `CONVEX_TEAM` (team slug) if the checkout is not linked to the project yet               |
+| `brevo.env`                           | `BREVO_API_KEY`, `BREVO_SENDER` (a sender address verified in Brevo)                                        |
+| `frontend.env`                        | `VITE_` values for local development (Vite loads it); not read for an offline Android build                 |
+| `release.env`                         | the Play release settings: signing and upload keys (the release takes the production addresses from Convex) |
+| keystore, `play-service-account.json` | Android signing and the Play upload                                                                         |
 
 `npm run convex:setup -- dev|prod` creates the deployment if it is missing,
 then sets these in it:
@@ -72,7 +72,9 @@ log.
 Done once, by the owner:
 
 1. Put `convex.env` and `brevo.env` in `~/.config/anycard/`.
-2. `npm run convex:setup -- prod`.
+2. `npm run convex:setup -- prod`. It creates production in Europe
+   (`aws-eu-west-1`); a production deployment found in another region is
+   replaced by a new one there and deleted (recoverable for 7 days).
 3. `npm run deploy`.
 4. Run the online check below.
 5. Sign in once with a real address, to see the e-mail carries a code.
@@ -119,9 +121,10 @@ part of `npm run verify`: it needs a deployment and its secrets.
 
 ## Android
 
-A Play build plays online when it is built with `VITE_CONVEX_URL` and
-`VITE_CONVEX_SITE_URL` set to the production deployment; App Links take their
-host from the second, and `assetlinks.json` is served by static hosting. See
+A Play build plays online on the production deployment: `npm run release:play`
+asks the Convex CLI for its addresses and refuses one that signs players in
+without an email code. App Links take their host from the site address, and
+`assetlinks.json` is served by static hosting. See
 [frontend/android/MOBILE_ANDROID.md](../frontend/android/MOBILE_ANDROID.md).
 
 ## Usage and the free plan

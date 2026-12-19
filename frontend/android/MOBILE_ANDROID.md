@@ -176,21 +176,16 @@ ANYCARD_KEYSTORE_PASSWORD=
 ANYCARD_KEY_ALIAS=anycard
 ANYCARD_KEY_PASSWORD=
 PLAY_SERVICE_ACCOUNT_FILE=~/.config/anycard/play-service-account.json
-# For online play on the production deployment (docs/deploy.md):
-VITE_CONVEX_URL=https://<name>.convex.cloud
-VITE_CONVEX_SITE_URL=https://<name>.convex.site
 ```
 
-Both must be `https://`; the release script refuses anything else.
-`VITE_CONVEX_URL` is the API the app talks to. The host of
-`VITE_CONVEX_SITE_URL` is the App Links host, the one serving
-`assetlinks.json`. A build carries its deployment for good: phones keep using
-it until they update, so a new deployment means a new release.
-
-Without `VITE_CONVEX_URL` the app plays on the phone only, against bots.
-Without `VITE_CONVEX_SITE_URL` it claims no App Links host. The release
-carries only the `VITE_` settings in this file, not those in
-`~/.config/anycard/frontend.env`.
+The release plays on the production deployment: the script asks the Convex
+CLI for its addresses (`CONVEX_CLOUD_URL`, `CONVEX_SITE_URL` with `--prod`)
+and builds them in as `VITE_CONVEX_URL` and `VITE_CONVEX_SITE_URL`, never
+those in `~/.config/anycard/frontend.env`. It stops if that deployment does
+not answer or signs players in without an email code, so run
+`npm run deploy` first. The site address's host is the App Links host, the one
+serving `assetlinks.json`. A build carries its deployment for good: phones keep
+using it until they update, so a new deployment means a new release.
 
 It also needs `JAVA_HOME` (Java 21), the Android SDK, and Ruby 3 first on
 `PATH` with `bundle config set --local path vendor/bundle` and
