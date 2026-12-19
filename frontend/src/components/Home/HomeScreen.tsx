@@ -8,7 +8,8 @@ import { OpenTables } from "./OpenTables";
 import { YourGames } from "./YourGames";
 import { ServerStatus } from "./ServerStatus";
 import { MenuIcons } from "./menuIcons";
-import { LogoMark, Wordmark } from "../Wordmark";
+import { LogoMark } from "../AceFan";
+import { Wordmark } from "../Wordmark";
 import { useShownConnection } from "../../hooks/useShownConnection";
 import { t } from "../../i18n";
 import { AnimatedEllipsis } from "../AnimatedEllipsis";
@@ -85,10 +86,21 @@ export function HomeScreen({
     <div data-testid="home" className="home">
       <div className="home-pane home-pane-main">
         <header className="home-header">
-          <h1 className="home-brand">
-            <LogoMark />
-            <Wordmark />
-          </h1>
+          <div className="home-brand">
+            <button
+              type="button"
+              data-testid="home-logo"
+              onClick={onOpenAbout}
+              aria-haspopup="dialog"
+              aria-label={t("About")}
+              className="logo-button"
+            >
+              <LogoMark />
+            </button>
+            <h1>
+              <Wordmark />
+            </h1>
+          </div>
           <ServerStatus connection={shownConnection} />
           {signedIn ? (
             <button

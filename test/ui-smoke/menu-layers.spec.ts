@@ -52,6 +52,14 @@ test("Settings and About over Home go back to Home, focus on their openers", asy
   );
   await expectFocused(about);
 
+  const logo = page.getByTestId("home-logo");
+  await logo.click();
+  await expect(
+    page.getByRole("dialog", { name: "About AnyCard" })
+  ).toBeVisible();
+  await page.goBack();
+  await expectFocused(logo);
+
   const avatar = page.getByTestId("account-button");
   await avatar.click();
   await expect(settings(page)).toBeVisible();

@@ -2686,23 +2686,30 @@ body,
     background-position: 0% 0;
   }
 }
+.logo-button {
+  display: flex;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.logo-button:focus-visible {
+  outline: 2px solid var(--felt-ink);
+  outline-offset: 2px;
+}
+/* The welcome's fan in small: the same cards, each turned about a point
+   below the stack, the outer ones furthest. */
 .logo-mark {
   display: grid;
   place-items: center;
-  width: 1.75em;
-  height: 1.25em;
+  width: 2em;
+  height: 1.35em;
 }
 .logo-mark img {
   grid-area: 1 / 1;
   height: 1.25em;
   width: auto;
+  transform-origin: 50% 110%;
+  transform: rotate(calc((var(--i) - 1.5) * 15deg));
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
-}
-.logo-mark img:first-child {
-  transform: translate(-40%, 4%) rotate(-18deg);
-}
-.logo-mark img:last-child {
-  transform: translate(40%, 4%) rotate(18deg);
 }
 .suit-rule {
   display: flex;
@@ -2762,7 +2769,7 @@ body,
     animation: none !important;
   }
 }
-/* About: a full-screen splash on the baize, the aces fanned over the name,
+/* About: a full-screen splash on the baize, the card fan over the name,
    and the credits on a sheet below. */
 dialog.about-splash-layer {
   padding: calc(3.75rem + env(safe-area-inset-top)) 0 0;
