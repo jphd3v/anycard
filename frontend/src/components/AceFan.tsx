@@ -1,4 +1,7 @@
 import type { CSSProperties } from "react";
+import { useAtomValue } from "jotai";
+import { cardSetAtom } from "../state";
+import { getCardAssetPaths } from "../utils/cardAssets";
 
 const FAN_DECK = "/cards/digitaldesignlabs/xl";
 /** Ten of diamonds, jack of clubs, queen of hearts and ace of spades. */
@@ -36,14 +39,20 @@ export function AceFan({ className = "" }: { className?: string }) {
   );
 }
 
-/** The welcome's fan in small, beside the name on Home. */
+/** The welcome's fan in small, beside the name on Home, in the chosen deck. */
 export function LogoMark() {
+  const deck = useAtomValue(cardSetAtom);
   return (
     <span className="logo-mark" aria-hidden>
       {FAN_CARDS.map((card, i) => (
         <img
           key={card}
-          src={`${FAN_DECK}/${card}.svg`}
+          src={
+            getCardAssetPaths(
+              { id: 0, rank: card[0], suit: card[1], faceDown: false },
+              deck
+            ).front
+          }
           style={{ "--i": i } as CSSProperties}
           alt=""
         />
