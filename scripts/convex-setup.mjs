@@ -68,25 +68,56 @@ for (const [values, key] of [
 }
 
 /**
- * Deletes the deployment at this address through the Management API, as the
- * account `npx convex login` signed in. Convex keeps it recoverable for 7 days.
+ * Calls the Management API as the account `npx convex login` signed in, and
+ * stops on a refusal.
  */
-async function deleteDeployment(url) {
-  const name = new URL(url).hostname.split(".")[0];
+async function api(method, path, body) {
   const { accessToken } = JSON.parse(
     readFileSync(join(homedir(), ".convex", "config.json"), "utf8")
   );
-  const response = await fetch(
-    `https://api.convex.dev/v1/deployments/${encodeURIComponent(name)}/delete`,
-    { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } }
-  );
+  const response = await fetch(`https://api.convex.dev/v1/${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
   if (!response.ok) {
     console.error(
-      `[convex-setup] Couldn't delete ${name}: ${response.status} ${await response.text()}`
+      `[convex-setup] ${method} ${path}: ${response.status} ${await response.text()}`
     );
     process.exit(1);
   }
-  console.log(`[convex-setup] Deleted ${name} (recoverable for 7 days).`);
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+/**
+ * Replaces the deployment at this address with one in REGION. A project has
+ * one default deployment of a kind, so the new one is created beside it, takes
+ * the default over, and the old one is deleted (recoverable for 7 days).
+ */
+async function replaceDeployment(url, reference) {
+  const old = new URL(url).hostname.split(".")[0];
+  const { projectId } = await api("GET", `deployments/${old}`);
+  const created = await api("POST", `projects/${projectId}/create_deployment`, {
+    type: kind,
+    region: REGION,
+    reference,
+    isDefault: false,
+  });
+  console.log(`[convex-setup] Created ${created.name}.`);
+  await api("PATCH", `deployments/${old}`, { isDefault: false });
+  await api("PATCH", `deployments/${created.name}`, { isDefault: true });
+  if (!inRegion(cloudUrl())) {
+    console.error(
+      `[convex-setup] ${created.name} did not become the ${kind} deployment; ${old} is kept.`
+    );
+    process.exit(1);
+  }
+  await api("POST", `deployments/${old}/delete`);
+  console.log(`[convex-setup] Deleted ${old} (recoverable for 7 days).`);
 }
 
 // A deployment outside the US carries its region in its address
@@ -105,12 +136,13 @@ const cloudUrl = () => {
 const inRegion = (url) =>
   url.startsWith("https://") && url.includes(".eu-west-1.");
 const found = cloudUrl();
-const replacing = found.startsWith("https://");
-if (!inRegion(found)) {
-  if (replacing) console.log(`[convex-setup] ${found} is outside ${REGION}.`);
+const ref = kind === "prod" ? "eu-prod" : "eu-dev";
+if (found.startsWith("https://") && !inRegion(found)) {
+  console.log(`[convex-setup] ${found} is outside ${REGION}; replacing it.`);
+  await replaceDeployment(found, ref);
+} else if (!inRegion(found)) {
   console.log(`[convex-setup] Creating the ${kind} deployment in ${REGION}.`);
   // Without a linked project in this checkout, the CLI needs the team too.
-  const ref = kind === "prod" ? "eu-prod" : "eu-dev";
   const reference = family.CONVEX_TEAM
     ? `${family.CONVEX_TEAM}:anycard:${ref}`
     : ref;
@@ -129,13 +161,6 @@ if (!inRegion(found)) {
     ],
     { stdio: "inherit" }
   );
-  if (!inRegion(cloudUrl())) {
-    console.error(
-      `[convex-setup] The new deployment did not become the ${kind} one.`
-    );
-    process.exit(1);
-  }
-  if (replacing) await deleteDeployment(found);
 }
 
 execFileSync("node", ["scripts/convex-auth-keys.mjs", ...target], {
