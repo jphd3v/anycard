@@ -96,6 +96,17 @@ served with `cache-control: public, max-age=14400` and an `etag`.
 Logs: `npm run convex:logs`. Type check of the functions: `npm run
 typecheck:convex`.
 
+## Releasing everything
+
+`npm run release` (`scripts/release.mjs`) runs `npm run deploy`, the online
+check against production and `npm run release:play`, in that order, and stops
+at the first failure, so a failing check ships no Play build. Before anything
+changes it checks that the tree is clean and HEAD is on `origin/main`, and
+finds Java 21, Ruby 3 and the Android SDK, falling back to the Homebrew and
+Android Studio defaults when `JAVA_HOME`, `PATH` or `ANDROID_HOME` don't name
+them. The check's site address and family code come from the production
+deployment. Like `release:play`, it refuses to run from an agent.
+
 ## Online check
 
 `npm run check:online` plays one online game on a deployment with two browser

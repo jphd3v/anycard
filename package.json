@@ -41,6 +41,7 @@
     "test:mutation": "npm --prefix backend exec -- tsx scripts/mutation-test.ts",
     "previews": "npm --prefix backend exec -- tsx scripts/game-previews.ts",
     "android:offline:build": "node scripts/android-offline-build.mjs",
+    "release": "node scripts/release.mjs",
     "release:play": "node scripts/release-play.mjs",
     "android:offline:install": "adb install -r frontend/android/app/build/outputs/apk/debug/anycard-debug.apk",
     "android:offline:test": "node scripts/android-offline-test.mjs",
