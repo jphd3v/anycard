@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
 const FAN_DECK = "/cards/digitaldesignlabs/xl";
-/** Ten of diamonds, black joker, queen of hearts and ace of spades. */
-const FAN_CARDS = ["TD", "2J", "QH", "AS"];
+/** Ten of diamonds, jack of clubs, queen of hearts and ace of spades. */
+const FAN_CARDS = ["TD", "JC", "QH", "AS"];
 const ANGLES = [-21, -7, 7, 21];
 
 /**
