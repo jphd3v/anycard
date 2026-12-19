@@ -17,13 +17,19 @@ export type CardMotion =
   "gather" | "play-card" | "deal" | "receive-card" | "place-packet";
 
 /**
+ * A transition's kind: how its cards move. `linger` takes away cards that
+ * have just landed, setting off slowly so the table can still be read.
+ */
+export type TransitionType = CardMotion | "linger";
+
+/**
  * Runs one DOM update as an animated transition.
  * `start` returns null when the transition could not start; the update has
  * not been applied in that case.
  */
 export type TransitionRunner = {
   isAvailable(): boolean;
-  start(update: () => void, type?: CardMotion): TransitionHandle | null;
+  start(update: () => void, type?: TransitionType): TransitionHandle | null;
 };
 
 export type TableSound =
@@ -46,6 +52,8 @@ export type PresenterEffects = {
   stopSounds(): void;
   setTransitionDuration(ms: number): void;
   getFlipPauseMs(): number;
+  /** The viewer asked for reduced motion, so cards do not visibly travel. */
+  reducedMotion(): boolean;
   /** A new game's first deal started; the game and AI logs belong to the previous game. */
   clearLogs(): void;
 };

@@ -47,6 +47,8 @@ const browserEffects: Omit<PresenterEffects, "clearLogs"> = {
       `${ms}ms`
     ),
   getFlipPauseMs: getCardFlipDurationMs,
+  reducedMotion: () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 };
 
 /**

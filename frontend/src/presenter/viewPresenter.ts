@@ -682,6 +682,10 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
     );
     let pendingFlipPause = false;
     let shuffled = false;
+    // Cards just landed that the next move takes away rest this long; when
+    // cards visibly travel, the rest becomes the slow start of that move.
+    let lingerMs = 0;
+    const lingers = !effects.reducedMotion() && transitions.isAvailable();
     // The moves from `start` on that take cards on the table back to the
     // stock, as a new round begins; they fly together.
     const gatherRun = (start: number) => {
@@ -748,6 +752,15 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       const uniqueCardIds = Array.from(new Set(event.cardIds));
       const gathered = isNextDeal ? gatherRun(index) : [];
       if (gathered.length > 1) {
+        if (lingerMs > 0) {
+          await skip.wait(lingerMs);
+          lingerMs = 0;
+          if (isStale()) return;
+          if (skip.isRequested()) {
+            skipToFinal(index);
+            return;
+          }
+        }
         let gatheredView = workingView;
         for (const move of gathered) {
           gatheredView = sortForDisplay(
@@ -822,6 +835,17 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       const motion = travels
         ? cardMotion(destinationRole, isDealing, uniqueCardIds.length)
         : undefined;
+      const linger = lingerMs;
+      lingerMs = 0;
+      if (linger > 0 && !motion) {
+        await skip.wait(linger);
+        if (isStale()) return;
+        if (skip.isRequested()) {
+          skipToFinal(index);
+          return;
+        }
+      }
+      const lingering = linger > 0 && !!motion;
       const isGather =
         isNextDeal &&
         event.fromPileId !== event.toPileId &&
@@ -908,23 +932,40 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
         audible && event !== confirmedDrop && (toVisible || fromVisible)
           ? motion
           : undefined;
-      if (heardMotion === "deal" && isStartGameAction && !shuffled) {
-        shuffled = true;
-        effects.playSound("shuffle");
-      } else if (heardMotion === "gather") {
-        effects.playSound("sweep");
-      } else if (heardMotion && heardMotion !== "deal" && !alreadyLifted) {
-        effects.playSound("lift");
-      }
+      const departure: TableSound | undefined =
+        heardMotion === "deal" && isStartGameAction && !shuffled
+          ? "shuffle"
+          : heardMotion === "gather"
+            ? "sweep"
+            : heardMotion && heardMotion !== "deal" && !alreadyLifted
+              ? "lift"
+              : undefined;
+      if (departure === "shuffle") shuffled = true;
       alreadyLifted = false;
+      // A lingering move is heard as its cards speed up, not as they stir.
+      let departureTimer: number | null = null;
+      if (departure && lingering) {
+        departureTimer = clock.setTimeout(() => {
+          departureTimer = null;
+          if (!isStale()) effects.playSound(departure);
+        }, linger);
+      } else if (departure) {
+        effects.playSound(departure);
+      }
+      if (lingering) effects.setTransitionDuration(duration + linger);
 
-      const transition = transitions.start(() => {
-        if (isStale()) return;
-        workingView = nextWorkingView;
-        lastAuthoritativeView = workingView;
-        commit({ headerTransitionCards: exitCards, view: workingView }, true);
-      }, motion);
+      const transition = transitions.start(
+        () => {
+          if (isStale()) return;
+          workingView = nextWorkingView;
+          lastAuthoritativeView = workingView;
+          commit({ headerTransitionCards: exitCards, view: workingView }, true);
+        },
+        lingering ? "linger" : motion
+      );
       if (!transition) {
+        if (departureTimer !== null) clock.clearTimeout(departureTimer);
+        if (lingering) effects.setTransitionDuration(duration);
         workingView = nextWorkingView;
         lastAuthoritativeView = workingView;
         commit(
@@ -939,6 +980,8 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
       }
 
       await skip.awaitTransition(transition);
+      if (departureTimer !== null) clock.clearTimeout(departureTimer);
+      if (lingering) effects.setTransitionDuration(duration);
       if (isStale()) return;
       if (skip.isRequested()) {
         skipToFinal(index + 1);
@@ -993,11 +1036,15 @@ export function createViewPresenter(deps: ViewPresenterDeps) {
         }
       }
       if (!isDealing && takenAgainNext(animationEvents, index)) {
-        await skip.wait(SHOWN_BEFORE_TAKEN_MS);
-        if (isStale()) return;
-        if (skip.isRequested()) {
-          skipToFinal(index + 1);
-          return;
+        if (lingers) {
+          lingerMs = SHOWN_BEFORE_TAKEN_MS;
+        } else {
+          await skip.wait(SHOWN_BEFORE_TAKEN_MS);
+          if (isStale()) return;
+          if (skip.isRequested()) {
+            skipToFinal(index + 1);
+            return;
+          }
         }
       }
     }

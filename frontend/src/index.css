@@ -630,6 +630,20 @@ body,
     animation-timing-function: cubic-bezier(0.18, 0.45, 0.45, 1);
   }
 
+  /* Cards that have just landed set off barely moving, so the table can
+     still be read, then snap to where they go. */
+  :root:active-view-transition-type(linger)::view-transition-group(
+      *.travelling
+    ) {
+    animation-timing-function: cubic-bezier(0.7, 0.02, 0.92, 0.42);
+  }
+
+  :root:active-view-transition-type(linger)::view-transition-image-pair(
+      *.travelling
+    ) {
+    animation: linger-lift var(--transition-duration) ease-in-out;
+  }
+
   :root:active-view-transition-type(gather)::view-transition-image-pair(
       *.travelling
     ) {
@@ -695,6 +709,15 @@ body,
     82% {
       rotate: 0.6deg;
       translate: 0 -1%;
+    }
+  }
+
+  @keyframes linger-lift {
+    55% {
+      translate: 0 -4%;
+      scale: 1.03;
+      rotate: -1.5deg;
+      filter: drop-shadow(0 7px 6px rgb(1 15 10 / 0.3));
     }
   }
 

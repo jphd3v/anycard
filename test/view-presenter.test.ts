@@ -132,6 +132,7 @@ function setup(
     drawnOffLayoutPileIds?: ReadonlySet<string>;
     skipDeals?: boolean;
     layout?: GameLayout | null;
+    reducedMotion?: boolean;
   } = {}
 ) {
   const clock = new FakeClock();
@@ -147,6 +148,7 @@ function setup(
       stopSounds: () => {},
       setTransitionDuration: (ms) => durations.push(ms),
       getFlipPauseMs: () => 0,
+      reducedMotion: () => options.reducedMotion ?? false,
       clearLogs: () => {
         logClears += 1;
       },
@@ -1243,9 +1245,10 @@ test("plays waiting behind one another travel at the same pace as a single play"
   assert.deepEqual(new Set(durations), new Set([durations[0]]));
 });
 
-test("cards that land and are taken away by the same move are shown at rest first", async () => {
+test("with reduced motion, cards that land and are taken away by the same move rest first", async () => {
   let flights = 0;
   const { presenter, clock } = setup({
+    reducedMotion: true,
     transitions: {
       isAvailable: () => true,
       start(update) {
@@ -1282,6 +1285,48 @@ test("cards that land and are taken away by the same move are shown at rest firs
   await clock.advance(1);
   await shown;
   assert.equal(flights, 2);
+});
+
+test("cards that land and are taken away by the same move set off slowly at once", async () => {
+  const types: (string | undefined)[] = [];
+  const { presenter, durations } = setup({
+    transitions: {
+      isAvailable: () => true,
+      start(update, type) {
+        types.push(type);
+        update();
+        return { finished: Promise.resolve() };
+      },
+    },
+  });
+  await presenter.receive(makeView(1, [1], [2]));
+  durations.length = 0;
+  await presenter.receive(
+    makeView(2, [1, 2], [], {
+      lastViewEvents: [
+        {
+          type: "move-cards",
+          fromPileId: "deck",
+          toPileId: "hand-p2",
+          cardIds: [1],
+        },
+        {
+          type: "move-cards",
+          fromPileId: "hand-p2",
+          toPileId: "deck",
+          cardIds: [2, 1],
+        },
+      ],
+    })
+  );
+  assert.deepEqual(types, ["play-card", "linger"]);
+  const travel = durations[0];
+  assert.ok(durations.includes(travel + SHOWN_BEFORE_TAKEN_MS));
+  assert.equal(
+    durations.at(-1),
+    travel,
+    "later moves travel at the usual pace"
+  );
 });
 
 test("cards taken away by a move other than the one that landed them go at once", async () => {
